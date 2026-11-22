@@ -9,24 +9,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#070709",
-        surface: "#10131E",
-        surfaceElevated: "#161B28",
-        glassBorder: "rgba(212, 175, 55, 0.15)",
+        background: "#FAF8F5", // Warm Ivory / Soft Cream Base
+        surface: "#FFFFFF", // Crisp Clean White Card
+        surfaceElevated: "#F5F1E8", // Warm Beige / Champagne Tint
+        surfaceWarm: "#FFFDF9",
+        borderLight: "#E8E2D5",
+        textPrimary: "#18181B", // Deep Charcoal
+        textSecondary: "#52525B", // Readable Slate
+        textMuted: "#71717A",
         brand: {
-          gold: "#D4AF37",
-          goldBright: "#FFD700",
-          goldMuted: "#AA820A",
-          emerald: "#10B981",
-          crimson: "#EF4444",
-          obsidian: "#070709",
-          champagne: "#F5E6C8",
+          gold: "#C59B27", // Rich Royal Gold
+          goldDark: "#996515",
+          goldBright: "#D4AF37",
+          goldLight: "#FBF3DE",
+          goldCream: "#FFF9E6",
+          emerald: "#059669",
+          emeraldLight: "#ECFDF5",
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
-        syne: ["var(--font-syne)", "Syne", "sans-serif"],
-        mono: ["var(--font-mono)", "JetBrains Mono", "monospace"],
+        outfit: ["var(--font-outfit)", "Outfit", "system-ui", "sans-serif"],
+        playfair: ["var(--font-playfair)", "Playfair Display", "Georgia", "serif"],
+        sans: ["var(--font-outfit)", "Outfit", "system-ui", "sans-serif"],
       },
     },
   },

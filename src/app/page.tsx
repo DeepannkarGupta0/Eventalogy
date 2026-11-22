@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   Sparkles,
@@ -18,316 +19,618 @@ import {
   Layers,
   PhoneCall,
   Crown,
-  Zap,
-  RotateCw,
+  Camera,
+  HeartHandshake,
+  MapPin,
+  Users,
+  Check,
+  Calendar,
+  Lock,
+  Phone,
+  Mail,
 } from "lucide-react";
 
-import ThreeBackground from "@/components/ThreeBackground";
-import TiltCard from "@/components/TiltCard";
-import Interactive3DStage from "@/components/Interactive3DStage";
+import CallbackModal from "@/components/CallbackModal";
+import StorytellingScroll from "@/components/StorytellingScroll";
 
 export default function HomePage() {
-  return (
-    <div className="relative min-h-screen bg-[#070709] text-white overflow-hidden">
-      {/* ── 0. THREE.JS 3D WEBGL BACKGROUND CANVAS ──────────────────────────── */}
-      <ThreeBackground />
+  const [callbackModalOpen, setCallbackModalOpen] = useState(false);
 
-      {/* ── 1. HERO SECTION & 3 GATEWAY HUBS ─────────────────────────────────── */}
-      <section className="relative z-10 px-6 lg:px-8 pt-12 pb-24 md:pt-16 md:pb-32 max-w-7xl mx-auto space-y-12">
-        {/* Top Floating Badge */}
-        <div className="text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-4 py-1.5 shadow-[0_0_20px_rgba(212,175,55,0.2)]">
-            <Sparkles className="h-4 w-4 text-[#FFD700]" />
-            <span className="font-syne text-xs sm:text-sm font-bold tracking-wider text-[#FFD700] uppercase">
-              Eventalogy International &bull; Royal Weddings &bull; Concerts &bull; Global Summits
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit antialiased selection:bg-[#FDE68A] selection:text-[#78350F]">
+      {/* ── CALLBACK CONCIERGE MODAL ────────────────────────────────────────── */}
+      <CallbackModal
+        isOpen={callbackModalOpen}
+        onClose={() => setCallbackModalOpen(false)}
+      />
+
+      {/* ── 1. HERO SECTION & INTEGRATED BRAND IDENTITY (NO SEPARATE HEADER) ─── */}
+      <section className="relative px-6 lg:px-8 pt-10 pb-16 md:pt-16 md:pb-24 max-w-7xl mx-auto space-y-10">
+        {/* Integrated Brand Identity at Top of Page */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-8 border-b border-[#E8E2D5]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#B8860B] shadow-sm text-white">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-outfit text-xl sm:text-2xl font-black tracking-wider text-[#18181B]">
+                  EVENTALOGY
+                </span>
+                <span className="font-outfit text-xs font-extrabold tracking-widest text-[#B8860B] uppercase">
+                  INTERNATIONAL
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Royal Weddings &bull; Stadium Concerts &bull; Luxury Galas
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Access Badges */}
+          <div className="flex items-center gap-2.5">
+            <a
+              href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+              <span>WhatsApp 24/7</span>
+            </a>
+
+            <button
+              onClick={() => setCallbackModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#FFF8E7] px-3.5 py-1.5 text-xs font-bold text-[#B8860B] hover:bg-[#FDF3DE] transition-colors"
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              <span>Request Callback</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Hero Title & Subtitle */}
+        <div className="text-center pt-4 max-w-4xl mx-auto space-y-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#FFF8E7] px-4 py-1.5 shadow-sm">
+            <Sparkles className="h-4 w-4 text-[#B8860B]" />
+            <span className="font-outfit text-xs sm:text-sm font-bold tracking-wider text-[#B8860B] uppercase">
+              Premier Global Event Production &bull; Handpicked Venues
             </span>
           </div>
 
-          {/* Monumental Headline */}
-          <h1 className="mt-6 font-syne text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-white max-w-5xl mx-auto leading-[1.08]">
-            Curating <span className="gold-gradient-text">Extraordinary</span> Celebrations &amp; Stadium Experiences.
+          <h1 className="font-outfit text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-[#18181B] leading-[1.08]">
+            Curating <span className="gold-gradient-text">Extraordinary</span> Celebrations Worldwide.
           </h1>
 
-          {/* Friendly Subtitle */}
-          <p className="mt-6 mx-auto max-w-3xl text-base sm:text-xl text-slate-300 leading-relaxed font-normal">
-            Whether you are planning a royal destination wedding, a stadium concert, or a luxury corporate gala,{" "}
-            <span className="text-white font-semibold">Eventalogy International</span> is your complete event production
-            partner. Enter our digital web app, chat with our automated bots, or connect with our on-ground directors.
+          <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal max-w-2xl mx-auto">
+            From heritage palaces in Rajasthan and coastal lawns in Goa, to mega concerts and corporate summits —{" "}
+            <span className="text-[#B8860B] font-bold">Eventalogy International</span> is your complete production partner.
+            Enter our web app, chat with our automated bots, or connect directly with our directors.
           </p>
         </div>
-
-        {/* ── THE 3 INTERACTIVE 3D GATEWAY CARDS ──────────────────────────────── */}
-        <div id="gateways" className="pt-6 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {/* Gateway 1: Web App Studio */}
-          <TiltCard
-            glareColor="rgba(212, 175, 55, 0.35)"
-            className="border border-[#D4AF37]/40 bg-gradient-to-b from-[#161B28] to-[#0A0D15] p-8 shadow-2xl flex flex-col justify-between hover:border-[#FFD700] group"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#FFD700] shadow-md group-hover:scale-110 transition-transform">
-                  <Laptop className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-[#10B981]/15 px-3 py-1 text-[11px] font-mono font-bold text-emerald-400 border border-emerald-500/30">
-                  INSTANT IN-BROWSER
-                </span>
-              </div>
-              <h2 className="font-syne text-2xl font-bold text-white group-hover:text-[#FFD700] transition-colors">
-                Web App Studio
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Open our full interactive workspace. Design 3D floorplans, browse 450+ verified venues, receive live
-                itemized vendor bids, and manage milestone payments.
-              </p>
-            </div>
-
-            <div className="pt-6 mt-6 border-t border-white/10">
-              <Link
-                href="/app"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] py-3.5 text-xs font-bold uppercase tracking-wider text-black shadow-lg hover:brightness-110 active:scale-95 transition-all"
-              >
-                <span>Launch Web App</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </TiltCard>
-
-          {/* Gateway 2: WhatsApp Bot & Concierge */}
-          <TiltCard
-            glareColor="rgba(37, 211, 102, 0.35)"
-            className="border border-emerald-500/30 bg-gradient-to-b from-[#0F1E19] to-[#08120F] p-8 shadow-2xl flex flex-col justify-between hover:border-emerald-400 group"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 shadow-md group-hover:scale-110 transition-transform">
-                  <MessageCircle className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-mono font-bold text-emerald-300 border border-emerald-500/30">
-                  24/7 AUTOMATED BOT
-                </span>
-              </div>
-              <h2 className="font-syne text-2xl font-bold text-white group-hover:text-emerald-300 transition-colors">
-                WhatsApp Concierge
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Connect directly with our WhatsApp assistant. Get instant budget estimates, check venue date
-                availabilities, and chat with our senior event production architects.
-              </p>
-            </div>
-
-            <div className="pt-6 mt-6 border-t border-white/10">
-              <a
-                href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 py-3.5 text-xs font-bold uppercase tracking-wider text-black shadow-lg active:scale-95 transition-all"
-              >
-                <span>Chat on WhatsApp</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-          </TiltCard>
-
-          {/* Gateway 3: Instagram Reels & Inspiration */}
-          <TiltCard
-            glareColor="rgba(236, 72, 153, 0.35)"
-            className="border border-pink-500/30 bg-gradient-to-b from-[#1C0F19] to-[#0E070D] p-8 shadow-2xl flex flex-col justify-between hover:border-pink-400 group"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-500/20 border border-pink-500/40 text-pink-400 shadow-md group-hover:scale-110 transition-transform">
-                  <Instagram className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-pink-500/20 px-3 py-1 text-[11px] font-mono font-bold text-pink-300 border border-pink-500/30">
-                  LIVE REELS &amp; DM BOT
-                </span>
-              </div>
-              <h2 className="font-syne text-2xl font-bold text-white group-hover:text-pink-300 transition-colors">
-                Instagram &amp; Reels
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Explore real event footage, behind-the-scenes stage lighting, celebrity artist concerts, and floral
-                mandap decor. Drop a DM to trigger our Instagram event concierge.
-              </p>
-            </div>
-
-            <div className="pt-6 mt-6 border-t border-white/10">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 hover:brightness-110 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg active:scale-95 transition-all"
-              >
-                <span>Explore on Instagram</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-          </TiltCard>
-        </div>
       </section>
+
+      {/* ── 3D STORYTELLING SCROLL ANIMATION (CARD → GATEWAY → CELEBRATION → DOCK) ── */}
+      <StorytellingScroll onOpenCallback={() => setCallbackModalOpen(true)} />
 
       {/* ── 2. TRUST STRIP ─────────────────────────────────────────────────── */}
-      <section className="relative z-10 border-y border-white/10 bg-[#0B0D14]/80 backdrop-blur-md py-8 px-6 lg:px-8">
+      <section className="border-y border-[#E8E2D5] bg-white py-8 px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           <div className="space-y-1">
-            <p className="font-syne text-3xl font-extrabold text-[#FFD700]">1,200+</p>
-            <p className="text-xs text-slate-300 font-medium">Curated Luxury Events</p>
+            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-[#B8860B]">1,200+</p>
+            <p className="text-xs text-slate-600 font-medium">Curated Luxury Events</p>
           </div>
           <div className="space-y-1">
-            <p className="font-syne text-3xl font-extrabold text-white">450+</p>
-            <p className="text-xs text-slate-300 font-medium">Handpicked Palaces &amp; Arenas</p>
+            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-[#18181B]">450+</p>
+            <p className="text-xs text-slate-600 font-medium">Handpicked Palaces &amp; Arenas</p>
           </div>
           <div className="space-y-1">
-            <p className="font-syne text-3xl font-extrabold text-emerald-400">100%</p>
-            <p className="text-xs text-slate-300 font-medium">Milestone Escrow Security</p>
+            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-emerald-600">100%</p>
+            <p className="text-xs text-slate-600 font-medium">Milestone Escrow Security</p>
           </div>
           <div className="space-y-1">
-            <p className="font-syne text-3xl font-extrabold text-white">4.95 / 5</p>
-            <p className="text-xs text-slate-300 font-medium">Verified Client Satisfaction</p>
+            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-[#18181B]">4.95 / 5</p>
+            <p className="text-xs text-slate-600 font-medium">Verified Client Satisfaction</p>
           </div>
         </div>
       </section>
 
-      {/* ── 3. WHAT WE DO (THE 4 PILLARS) ──────────────────────────────────── */}
-      <section id="what-we-do" className="relative z-10 py-20 lg:py-28 px-6 lg:px-8 max-w-7xl mx-auto space-y-16">
-        <div className="text-center space-y-4 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37]/10 px-3.5 py-1 text-xs font-bold text-[#FFD700] border border-[#D4AF37]/20 uppercase tracking-widest">
+      {/* ── 3. EVERYTHING YOU NEED UNDER ONE ROOF (6 CATEGORIES) ─────────────── */}
+      <section id="services" className="py-20 lg:py-28 px-6 lg:px-8 max-w-7xl mx-auto space-y-14">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8E7] px-3.5 py-1 text-xs font-bold text-[#B8860B] border border-[#FDE68A] uppercase tracking-widest">
             <Crown className="h-3.5 w-3.5" />
-            <span>End-to-End Production</span>
+            <span>Complete Event Services</span>
           </div>
-          <h2 className="font-syne text-3xl sm:text-5xl font-black text-white">
-            What We Take Care of For You
+          <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B]">
+            Everything You Need Under One Roof
           </h2>
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Forget running around 20 different contractors. Eventalogy International unifies venues, stage production,
-            decor, gourmet dining, and on-ground management under one trusted team.
+          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+            Forget coordinating between 20 separate contractors. Eventalogy International unifies verified luxury venues,
+            floral designers, stage sound engineers, and royal banquets under one trusted directorate.
           </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Category 1: Venues */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-6 hover:border-[#D4AF37] hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm group">
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl overflow-hidden relative">
+                <img
+                  src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=800&auto=format&fit=crop"
+                  alt="Luxury Venues"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-[#B8860B] shadow-sm">
+                  450+ Venues
+                </span>
+                <span className="absolute bottom-3 left-3 font-outfit text-lg font-bold text-white drop-shadow-md">
+                  Palaces &amp; Heritage Forts
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Grand royal palaces in Jaipur, beachfront lawns in Goa, and 3,000-pax pillarless arenas in Delhi NCR with verified dates and clear sound permits.
+              </p>
+            </div>
+            <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#B8860B]">
+              <span>Verified Heritage Inventory</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* Category 2: Decor & Floral Architecture */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-6 hover:border-[#D4AF37] hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm group">
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl overflow-hidden relative">
+                <img
+                  src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=800&auto=format&fit=crop"
+                  alt="Thematic Decor"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-[#B8860B] shadow-sm">
+                  Custom Concepts
+                </span>
+                <span className="absolute bottom-3 left-3 font-outfit text-lg font-bold text-white drop-shadow-md">
+                  Thematic Decor &amp; Mandaps
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Carved wooden pavilions, illuminated entry tunnels, crystal chandeliers, floral arches, and ambient fairy-lit garden walkways.
+              </p>
+            </div>
+            <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#B8860B]">
+              <span>Bespoke Set Design</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* Category 3: Audio & Concert Lighting */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-6 hover:border-[#D4AF37] hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm group">
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl overflow-hidden relative">
+                <img
+                  src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=800&auto=format&fit=crop"
+                  alt="Sound & Lighting"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-[#B8860B] shadow-sm">
+                  Concert Grade
+                </span>
+                <span className="absolute bottom-3 left-3 font-outfit text-lg font-bold text-white drop-shadow-md">
+                  Audio, Lights &amp; 4K LED
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                JBL VTX &amp; L-Acoustics line arrays, grandMA3 intelligent beam fixtures, high-refresh 4K LED backdrops, and silent DG power generators.
+              </p>
+            </div>
+            <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#B8860B]">
+              <span>Certified Sound Engineers</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* Category 4: Catering & Royal Banquets */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-6 hover:border-[#D4AF37] hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm group">
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl overflow-hidden relative">
+                <img
+                  src="https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=800&auto=format&fit=crop"
+                  alt="Royal Catering"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-[#B8860B] shadow-sm">
+                  FSSAI Certified
+                </span>
+                <span className="absolute bottom-3 left-3 font-outfit text-lg font-bold text-white drop-shadow-md">
+                  Royal Banquets &amp; Dining
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Multi-cuisine royal buffets, live artisan street food stations, premium cocktail mixology bars, and uniformed five-star banquet crews.
+              </p>
+            </div>
+            <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#B8860B]">
+              <span>White-Glove Hospitality</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* Category 5: Cinematic Films & Photography */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-6 hover:border-[#D4AF37] hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm group">
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl overflow-hidden relative">
+                <img
+                  src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?q=80&w=800&auto=format&fit=crop"
+                  alt="Photography"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-[#B8860B] shadow-sm">
+                  4K Cinema
+                </span>
+                <span className="absolute bottom-3 left-3 font-outfit text-lg font-bold text-white drop-shadow-md">
+                  Films &amp; Photography
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Pre-wedding destination shoots, cinematic 4K drone videography, candid emotional portraiture, and instant same-day teaser edits.
+              </p>
+            </div>
+            <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#B8860B]">
+              <span>Celebrity Shooters</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* Category 6: Entertainment & Celebrity Artists */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-6 hover:border-[#D4AF37] hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm group">
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl overflow-hidden relative">
+                <img
+                  src="https://images.unsplash.com/photo-1465847899084-d164df4dedc6?q=80&w=800&auto=format&fit=crop"
+                  alt="Live Artists"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-[#B8860B] shadow-sm">
+                  A-List Talent
+                </span>
+                <span className="absolute bottom-3 left-3 font-outfit text-lg font-bold text-white drop-shadow-md">
+                  Celebrity Artists &amp; DJs
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Bollywood playback singers, Sufi ensembles, club-circuit DJs, traditional Punjabi dhol troupes, and international aerial performers.
+              </p>
+            </div>
+            <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#B8860B]">
+              <span>Direct Roster Booking</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. FEATURED LUXURY VENUES (TRANSPARENT TARIFFS & PAX) ─────────── */}
+      <section className="py-16 px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8E7] px-3 py-1 text-xs font-bold text-[#B8860B] border border-[#FDE68A] uppercase tracking-widest">
+              <Building className="h-3.5 w-3.5" />
+              <span>Handpicked Destinations</span>
+            </div>
+            <h2 className="font-outfit text-3xl sm:text-4xl font-black text-[#18181B] mt-2">
+              Featured Luxury Venues
+            </h2>
+            <p className="text-slate-600 text-sm mt-1">
+              Verified availability, upfront transparent pricing, and confirmed technical load-in specs.
+            </p>
+          </div>
+
+          <button
+            onClick={() => setCallbackModalOpen(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B8860B] hover:underline"
+          >
+            <span>Request Full 450+ Venue Catalog</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Pillar 1 */}
-          <div className="rounded-2xl border border-white/10 bg-[#10131E] p-6 space-y-4 hover:border-[#D4AF37]/50 transition-all flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#D4AF37]/10 text-[#FFD700] border border-[#D4AF37]/30">
-                <Building className="h-6 w-6" />
+          {/* Venue 1 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden flex flex-col justify-between hover:border-[#D4AF37] hover:shadow-xl transition-all shadow-sm group">
+            <div>
+              <div className="h-48 w-full relative overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=800&auto=format&fit=crop"
+                  alt="Jaipur Palace"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-[#FDE68A]" />
+                  <span>Jaipur, Rajasthan</span>
+                </span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-[#B8860B] text-white px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                  ₹5,20,000 / day
+                </span>
               </div>
-              <h3 className="font-syne text-xl font-bold text-white">Curated Luxury Venues</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Heritage palaces in Rajasthan, private beachfront lawns in Goa, and grand convention arenas in Delhi &amp; Mumbai with confirmed dates and clear load-in permits.
-              </p>
+              <div className="p-5 space-y-2">
+                <h3 className="font-outfit text-lg font-bold text-[#18181B] group-hover:text-[#B8860B] transition-colors">
+                  The Grand Imperial Fort
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Authentic heritage palace with royal courtyards, fountain lawn, and grand chandeliers.
+                </p>
+                <div className="flex items-center gap-4 text-xs text-slate-500 pt-2 font-medium">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5 text-[#B8860B]" />
+                    <span>1,200 Pax</span>
+                  </span>
+                  <span>Heritage Lawn</span>
+                </div>
+              </div>
             </div>
-            <Link href="/venues" className="inline-flex items-center gap-1 text-xs font-bold text-[#FFD700] hover:underline pt-3 border-t border-white/10">
-              <span>View Venue Catalog</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
+            <div className="p-5 pt-0">
+              <Link
+                href="/app"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] py-2.5 text-xs font-bold text-[#B8860B] hover:bg-[#B8860B] hover:text-white transition-all"
+              >
+                <span>Book via Web App</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
-          {/* Pillar 2 */}
-          <div className="rounded-2xl border border-white/10 bg-[#10131E] p-6 space-y-4 hover:border-[#D4AF37]/50 transition-all flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#D4AF37]/10 text-[#FFD700] border border-[#D4AF37]/30">
-                <Palette className="h-6 w-6" />
+          {/* Venue 2 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden flex flex-col justify-between hover:border-[#D4AF37] hover:shadow-xl transition-all shadow-sm group">
+            <div>
+              <div className="h-48 w-full relative overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800&auto=format&fit=crop"
+                  alt="Goa Beachfront"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-[#FDE68A]" />
+                  <span>North Goa</span>
+                </span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-[#B8860B] text-white px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                  ₹4,80,000 / day
+                </span>
               </div>
-              <h3 className="font-syne text-xl font-bold text-white">Thematic Decor &amp; Floral Art</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Royal mandap architecture, illuminated entrance tunnels, crystal chandeliers, ambient tree fairy lighting, and fresh imported floral artistry.
-              </p>
+              <div className="p-5 space-y-2">
+                <h3 className="font-outfit text-lg font-bold text-[#18181B] group-hover:text-[#B8860B] transition-colors">
+                  Seaside Horizon Lawn
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Open-air oceanfront lawns with private beach access, sunset deck, and breezy cabanas.
+                </p>
+                <div className="flex items-center gap-4 text-xs text-slate-500 pt-2 font-medium">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5 text-[#B8860B]" />
+                    <span>450 Pax</span>
+                  </span>
+                  <span>Beachfront</span>
+                </div>
+              </div>
             </div>
-            <Link href="/vendors" className="inline-flex items-center gap-1 text-xs font-bold text-[#FFD700] hover:underline pt-3 border-t border-white/10">
-              <span>View Decor Portfolios</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
+            <div className="p-5 pt-0">
+              <Link
+                href="/app"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] py-2.5 text-xs font-bold text-[#B8860B] hover:bg-[#B8860B] hover:text-white transition-all"
+              >
+                <span>Book via Web App</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
-          {/* Pillar 3 */}
-          <div className="rounded-2xl border border-white/10 bg-[#10131E] p-6 space-y-4 hover:border-[#D4AF37]/50 transition-all flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#D4AF37]/10 text-[#FFD700] border border-[#D4AF37]/30">
-                <Speaker className="h-6 w-6" />
+          {/* Venue 3 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden flex flex-col justify-between hover:border-[#D4AF37] hover:shadow-xl transition-all shadow-sm group">
+            <div>
+              <div className="h-48 w-full relative overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"
+                  alt="Delhi Convention Arena"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-[#FDE68A]" />
+                  <span>Aerocity, Delhi</span>
+                </span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-[#B8860B] text-white px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                  ₹12,00,000 / day
+                </span>
               </div>
-              <h3 className="font-syne text-xl font-bold text-white">Concert Audio, Light &amp; AV</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                JBL VTX / L-Acoustics line array systems, grandMA3 intelligent beam lights, 4K high-refresh LED walls, silent DG power, and certified sound engineers.
-              </p>
+              <div className="p-5 space-y-2">
+                <h3 className="font-outfit text-lg font-bold text-[#18181B] group-hover:text-[#B8860B] transition-colors">
+                  Imperial Convention Arena
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Massive pillarless arena with 20m ceiling height, heavy truss rigging, and 500 kVA dual DG.
+                </p>
+                <div className="flex items-center gap-4 text-xs text-slate-500 pt-2 font-medium">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5 text-[#B8860B]" />
+                    <span>3,000 Pax</span>
+                  </span>
+                  <span>Mega Arena</span>
+                </div>
+              </div>
             </div>
-            <Link href="/vendors" className="inline-flex items-center gap-1 text-xs font-bold text-[#FFD700] hover:underline pt-3 border-t border-white/10">
-              <span>Explore Technical Specs</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
+            <div className="p-5 pt-0">
+              <Link
+                href="/app"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] py-2.5 text-xs font-bold text-[#B8860B] hover:bg-[#B8860B] hover:text-white transition-all"
+              >
+                <span>Book via Web App</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
-          {/* Pillar 4 */}
-          <div className="rounded-2xl border border-white/10 bg-[#10131E] p-6 space-y-4 hover:border-[#D4AF37]/50 transition-all flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#D4AF37]/10 text-[#FFD700] border border-[#D4AF37]/30">
-                <UtensilsCrossed className="h-6 w-6" />
+          {/* Venue 4 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden flex flex-col justify-between hover:border-[#D4AF37] hover:shadow-xl transition-all shadow-sm group">
+            <div>
+              <div className="h-48 w-full relative overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800&auto=format&fit=crop"
+                  alt="Raipur Imperial Lawn"
+                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-[#FDE68A]" />
+                  <span>Raipur, CG</span>
+                </span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-[#B8860B] text-white px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                  ₹3,50,000 / day
+                </span>
               </div>
-              <h3 className="font-syne text-xl font-bold text-white">Royal Banquets &amp; Catering</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Curated multi-cuisine feasts, live artisan food counters, cocktail mixology bars, uniformed white-glove staff, and FSSAI-certified kitchen standards.
-              </p>
+              <div className="p-5 space-y-2">
+                <h3 className="font-outfit text-lg font-bold text-[#18181B] group-hover:text-[#B8860B] transition-colors">
+                  The Grand Imperial Lawn
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Manicured emerald green lawn with 125 kVA 3-phase power and air-conditioned banquet wing.
+                </p>
+                <div className="flex items-center gap-4 text-xs text-slate-500 pt-2 font-medium">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5 text-[#B8860B]" />
+                    <span>650 Pax</span>
+                  </span>
+                  <span>Lawn &amp; Hall</span>
+                </div>
+              </div>
             </div>
-            <Link href="/vendors" className="inline-flex items-center gap-1 text-xs font-bold text-[#FFD700] hover:underline pt-3 border-t border-white/10">
-              <span>Explore Menus &amp; Bars</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
+            <div className="p-5 pt-0">
+              <Link
+                href="/app"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] py-2.5 text-xs font-bold text-[#B8860B] hover:bg-[#B8860B] hover:text-white transition-all"
+              >
+                <span>Book via Web App</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── 4. INTERACTIVE 3D STAGE & LIGHTING EXPERIENCE ──────────────────── */}
-      <section className="relative z-10 py-12 px-6 lg:px-8 max-w-7xl mx-auto">
-        <Interactive3DStage />
+      {/* ── 5. HOW IT WORKS (3 SIMPLE, FRIENDLY STEPS) ──────────────────────── */}
+      <section className="py-20 lg:py-28 px-6 lg:px-8 max-w-7xl mx-auto space-y-14 bg-[#FAF7F2] rounded-3xl border border-[#E8E2D5] my-12">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8E7] px-3.5 py-1 text-xs font-bold text-[#B8860B] border border-[#FDE68A] uppercase tracking-widest">
+            <HeartHandshake className="h-3.5 w-3.5" />
+            <span>Stress-Free Planning</span>
+          </div>
+          <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B]">
+            How It Works in 3 Easy Steps
+          </h2>
+          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+            Planning a celebration shouldn&apos;t feel overwhelming. We make finding venues, booking specialists, and executing your day effortless.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {/* Step 1 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-8 space-y-4 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF8E7] text-[#B8860B] border border-[#FDE68A] font-outfit text-xl font-black">
+              1
+            </div>
+            <h3 className="font-outfit text-2xl font-bold text-[#18181B]">
+              Share Your Vision &amp; Dates
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Tell us your target destination, guest count, and event style. Launch our web app for interactive layout planning or message our WhatsApp bot.
+            </p>
+            <div className="pt-2 text-xs text-[#B8860B] font-semibold flex items-center justify-center gap-1">
+              <Check className="h-4 w-4 text-emerald-600" />
+              <span>Instant budget estimations</span>
+            </div>
+          </div>
+
+          {/* Step 2 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-8 space-y-4 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF8E7] text-[#B8860B] border border-[#FDE68A] font-outfit text-xl font-black">
+              2
+            </div>
+            <h3 className="font-outfit text-2xl font-bold text-[#18181B]">
+              Pick Venues &amp; Specialists
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Explore verified 5-star venue photos, real pricing, and certified catering/sound specialists. Lock dates with zero guesswork and complete transparency.
+            </p>
+            <div className="pt-2 text-xs text-[#B8860B] font-semibold flex items-center justify-center gap-1">
+              <Check className="h-4 w-4 text-emerald-600" />
+              <span>100% verified KYC contractors</span>
+            </div>
+          </div>
+
+          {/* Step 3 */}
+          <div className="rounded-3xl border border-[#E8E2D5] bg-white p-8 space-y-4 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF8E7] text-[#B8860B] border border-[#FDE68A] font-outfit text-xl font-black">
+              3
+            </div>
+            <h3 className="font-outfit text-2xl font-bold text-[#18181B]">
+              Celebrate with Peace of Mind
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Our on-ground production director oversees soundcheck, vendor coordination, and timelines. Payments stay safe in our 25/50/25 milestone escrow.
+            </p>
+            <div className="pt-2 text-xs text-[#B8860B] font-semibold flex items-center justify-center gap-1">
+              <Check className="h-4 w-4 text-emerald-600" />
+              <span>Dedicated on-site director</span>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* ── 5. THE WEB APP EXPERIENCE PREVIEW ──────────────────────────────── */}
-      <section className="relative z-10 py-20 lg:py-28 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
+      {/* ── 6. THE WEB APP DIGITAL STUDIO PREVIEW ───────────────────────────── */}
+      <section className="py-16 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-400 border border-emerald-500/30">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span>The Eventalogy Digital Studio</span>
             </div>
-            <h2 className="font-syne text-3xl sm:text-5xl font-black text-white leading-tight">
-              All Booking, 3D Drafting &amp; Planning Lives Inside the Web App.
+            <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B] leading-tight">
+              All Digital Drafting, Reverse Bidding &amp; Contracts Live in the Web App.
             </h2>
-            <p className="text-slate-300 text-base leading-relaxed">
-              When you launch our web app, you unlock the complete operational command center for your event. No downloads
-              needed — everything works smoothly on any desktop or mobile browser.
+            <p className="text-slate-600 text-base leading-relaxed">
+              When you launch our web app, you unlock the complete operational command center. No app downloads
+              required — everything works smoothly in your desktop or mobile browser.
             </p>
 
             <div className="space-y-4 pt-2">
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4AF37]/15 text-[#FFD700] shrink-0 mt-0.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF8E7] text-[#B8860B] shrink-0 mt-0.5 border border-[#FDE68A]">
                   <Layers className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm">Interactive 3D Seating &amp; Stage Layout</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Drag-and-drop banquet tables, stage risers, lighting trusses, and guest seating with instant capacity math.
+                  <h4 className="font-bold text-[#18181B] text-sm">Interactive Seating &amp; Stage Layout Studio</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Plan banquet tables, stage risers, lighting trusses, and guest seating with instant capacity math.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4AF37]/15 text-[#FFD700] shrink-0 mt-0.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF8E7] text-[#B8860B] shrink-0 mt-0.5 border border-[#FDE68A]">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm">Direct Reverse Vendor Bidding</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <h4 className="font-bold text-[#18181B] text-sm">Direct Reverse Vendor Bidding</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Verified sound, lighting, and catering contractors submit itemized proposals for your dates — saving you up to 25%.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 shrink-0 mt-0.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 shrink-0 mt-0.5 border border-emerald-200">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm">25/50/25 Milestone Escrow Protection</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <h4 className="font-bold text-[#18181B] text-sm">25/50/25 Milestone Escrow Protection</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Your money stays locked safely: 25% to book, 50% on soundcheck setup, and 25% only after successful event sign-off.
                   </p>
                 </div>
@@ -337,211 +640,170 @@ export default function HomePage() {
             <div className="pt-4 flex flex-wrap items-center gap-4">
               <Link
                 href="/app"
-                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] px-6 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-black shadow-lg hover:brightness-110 active:scale-95 transition-all"
+                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#C59B27] px-6 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-white shadow-md hover:brightness-105 active:scale-95 transition-all"
               >
                 <span>Launch Web App Studio</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
-              <span className="text-xs text-slate-400 font-mono">100% Free to Explore &bull; Zero Installation</span>
+              <span className="text-xs text-slate-500 font-medium">100% Free to Explore &bull; Zero Installation</span>
             </div>
           </div>
 
           {/* Right Visual Box */}
           <div className="lg:col-span-6">
-            <TiltCard
-              glareColor="rgba(212, 175, 55, 0.25)"
-              className="border border-[#D4AF37]/30 bg-[#0C0F17] p-5 shadow-2xl space-y-4"
-            >
+            <div className="rounded-3xl border border-[#E8E2D5] bg-white p-5 shadow-xl space-y-4">
               {/* Window Controls */}
-              <div className="flex items-center justify-between border-b border-white/10 pb-3 px-2">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 px-2">
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-red-500/80"></span>
-                  <span className="h-3 w-3 rounded-full bg-yellow-500/80"></span>
-                  <span className="h-3 w-3 rounded-full bg-green-500/80"></span>
-                  <span className="ml-2 font-mono text-xs text-slate-400">app.eventology.in/studio</span>
+                  <span className="h-3 w-3 rounded-full bg-red-400"></span>
+                  <span className="h-3 w-3 rounded-full bg-amber-400"></span>
+                  <span className="h-3 w-3 rounded-full bg-emerald-400"></span>
+                  <span className="ml-2 font-mono text-xs text-slate-500">app.eventology.in/studio</span>
                 </div>
-                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-400">
+                <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-700 border border-emerald-200">
                   STUDIO ACTIVE
                 </span>
               </div>
 
               {/* Graphic Mockup */}
-              <div className="rounded-xl border border-white/10 bg-black/70 p-6 space-y-4">
+              <div className="rounded-2xl border border-slate-100 bg-[#FAF8F5] p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-bold text-white">Grand Courtyard &amp; Royal Pavilion</p>
-                    <p className="text-xs text-slate-400">Venue Capacity: 1,200 Pax &bull; Current Layout: 780 Seats</p>
+                    <p className="text-sm font-bold text-[#18181B]">Grand Courtyard &amp; Royal Pavilion</p>
+                    <p className="text-xs text-slate-500">Venue Capacity: 1,200 Pax &bull; Current Layout: 780 Seats</p>
                   </div>
-                  <span className="rounded bg-[#D4AF37]/20 border border-[#D4AF37]/30 px-2.5 py-1 text-xs font-bold text-[#FFD700]">
+                  <span className="rounded bg-[#FFF8E7] border border-[#FDE68A] px-2.5 py-1 text-xs font-bold text-[#B8860B]">
                     STAGE OK
                   </span>
                 </div>
 
-                <div className="h-48 rounded-lg bg-[#121622] border border-white/10 relative flex items-center justify-center overflow-hidden">
-                  <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:18px_18px]" />
+                <div className="h-48 rounded-xl bg-white border border-slate-200 relative flex items-center justify-center overflow-hidden">
+                  <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000008_1px,transparent_1px),linear-gradient(to_bottom,#00000008_1px,transparent_1px)] bg-[size:18px_18px]" />
                   <div className="relative text-center space-y-2">
-                    <div className="mx-auto h-12 w-52 rounded-xl border border-[#FFD700]/60 bg-[#D4AF37]/20 flex items-center justify-center text-xs font-bold text-[#FFD700]">
+                    <div className="mx-auto h-12 w-52 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] flex items-center justify-center text-xs font-bold text-[#B8860B] shadow-sm">
                       MAIN PERFORMANCE STAGE (45x22 ft)
                     </div>
                     <div className="flex justify-center gap-2 pt-1">
-                      <span className="h-4 w-4 rounded-full bg-blue-500/30 border border-blue-400/50"></span>
-                      <span className="h-4 w-4 rounded-full bg-blue-500/30 border border-blue-400/50"></span>
-                      <span className="h-4 w-4 rounded-full bg-blue-500/30 border border-blue-400/50"></span>
-                      <span className="h-4 w-4 rounded-full bg-blue-500/30 border border-blue-400/50"></span>
-                      <span className="h-4 w-4 rounded-full bg-blue-500/30 border border-blue-400/50"></span>
+                      <span className="h-4 w-4 rounded-full bg-amber-100 border border-amber-300"></span>
+                      <span className="h-4 w-4 rounded-full bg-amber-100 border border-amber-300"></span>
+                      <span className="h-4 w-4 rounded-full bg-amber-100 border border-amber-300"></span>
+                      <span className="h-4 w-4 rounded-full bg-amber-100 border border-amber-300"></span>
+                      <span className="h-4 w-4 rounded-full bg-amber-100 border border-amber-300"></span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-mono">
+                    <p className="text-[11px] text-slate-500 font-medium">
                       48 VIP Tables &bull; Dual Line Arrays &bull; 4K LED Backdrop
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-lg bg-white/5 p-2">
-                    <p className="text-[10px] text-slate-400">Escrow Locked</p>
-                    <p className="font-bold text-white">₹42,50,000</p>
+                  <div className="rounded-xl bg-white border border-slate-100 p-2.5">
+                    <p className="text-[10px] text-slate-500">Escrow Locked</p>
+                    <p className="font-bold text-[#18181B]">₹42,50,000</p>
                   </div>
-                  <div className="rounded-lg bg-white/5 p-2">
-                    <p className="text-[10px] text-slate-400">Live Bids</p>
-                    <p className="font-bold text-[#FFD700]">16 Verified</p>
+                  <div className="rounded-xl bg-white border border-slate-100 p-2.5">
+                    <p className="text-[10px] text-slate-500">Live Bids</p>
+                    <p className="font-bold text-[#B8860B]">16 Verified</p>
                   </div>
-                  <div className="rounded-lg bg-white/5 p-2">
-                    <p className="text-[10px] text-slate-400">Day-Of Timeline</p>
-                    <p className="font-bold text-emerald-400">On Track</p>
+                  <div className="rounded-xl bg-white border border-slate-100 p-2.5">
+                    <p className="text-[10px] text-slate-500">Day-Of Timeline</p>
+                    <p className="font-bold text-emerald-600">On Track</p>
                   </div>
                 </div>
               </div>
-            </TiltCard>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 6. HOW YOU CAN REACH US / OMNICHANNEL GATEWAY ───────────────────── */}
-      <section className="relative z-10 border-t border-white/10 bg-[#090B12]/80 backdrop-blur-md py-20 lg:py-28 px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-16">
-          <div className="text-center space-y-4 max-w-2xl mx-auto">
-            <span className="text-xs font-bold tracking-widest text-[#FFD700] uppercase font-mono">
-              DIRECT ACCESS CHANNELS
-            </span>
-            <h2 className="font-syne text-3xl sm:text-5xl font-black text-white">
-              Connect With Us Anywhere, Anytime.
-            </h2>
-            <p className="text-slate-300 text-sm sm:text-base">
-              Start your planning journey through your preferred channel. Our automated assistants and production team
-              are ready 24/7.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Box 1 */}
-            <div className="rounded-3xl border border-[#D4AF37]/30 bg-[#121622] p-8 space-y-5 text-center flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#D4AF37]/20 text-[#FFD700] border border-[#D4AF37]/40">
-                  <Laptop className="h-7 w-7" />
-                </div>
-                <h3 className="font-syne text-2xl font-bold text-white">In-Browser Web Studio</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  The complete DIY &amp; professional workspace. Draft floorplans, review contractor manifests, and book
-                  with 100% milestone protection.
-                </p>
-              </div>
-              <Link
-                href="/app"
-                className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FFD700] hover:underline pt-4 border-t border-white/10"
-              >
-                <span>Launch Web Studio</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            {/* Box 2 */}
-            <div className="rounded-3xl border border-emerald-500/30 bg-[#0E1A17] p-8 space-y-5 text-center flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
-                  <MessageCircle className="h-7 w-7" />
-                </div>
-                <h3 className="font-syne text-2xl font-bold text-white">WhatsApp Bot Assistant</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Message our intelligent WhatsApp bot to receive quick budget breakdowns, check date availability, and
-                  get instant quotes directly on your phone.
-                </p>
-              </div>
-              <a
-                href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400 hover:underline pt-4 border-t border-white/10"
-              >
-                <span>Chat on WhatsApp</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
-            </div>
-
-            {/* Box 3 */}
-            <div className="rounded-3xl border border-pink-500/30 bg-[#1A0E18] p-8 space-y-5 text-center flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-500/20 text-pink-400 border border-pink-500/40">
-                  <Instagram className="h-7 w-7" />
-                </div>
-                <h3 className="font-syne text-2xl font-bold text-white">Instagram Inspiration</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Watch our latest event reels, grand mandap lighting, live concerts, and drop a direct message to trigger
-                  our Instagram concierge.
-                </p>
-              </div>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-pink-400 hover:underline pt-4 border-t border-white/10"
-              >
-                <span>Follow &amp; Message</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 7. GRAND CALL TO ACTION ──────────────────────────────────────────── */}
-      <section className="relative z-10 py-20 lg:py-28 px-6 lg:px-8 max-w-7xl mx-auto text-center">
-        <div className="rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-r from-[#1E1609] via-[#10131E] to-[#1E1609] p-10 sm:p-16 lg:p-20 space-y-8 shadow-[0_20px_60px_rgba(212,175,55,0.2)]">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#D4AF37]/20 px-4 py-1.5 text-xs font-bold text-[#FFD700] border border-[#FFD700]/30">
+      {/* ── 7. FULL PLANNING CONCIERGE BANNER ───────────────────────────────── */}
+      <section className="py-16 px-6 lg:px-8 max-w-7xl mx-auto text-center">
+        <div className="rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-r from-[#FFFBF2] via-[#FFFDF8] to-[#FFFBF2] p-10 sm:p-14 lg:p-16 space-y-6 shadow-[0_15px_50px_rgba(184,134,11,0.12)]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF8E7] px-4 py-1.5 text-xs font-bold text-[#B8860B] border border-[#FDE68A]">
             <Sparkles className="h-4 w-4" />
-            <span>LET&apos;S CREATE MAGIC TOGETHER</span>
+            <span>FULL-SERVICE EVENT CONCIERGE</span>
           </div>
 
-          <h2 className="font-syne text-3xl sm:text-5xl lg:text-6xl font-black text-white max-w-4xl mx-auto leading-tight">
-            Ready to Plan an Unforgettable Celebration?
+          <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B] max-w-3xl mx-auto leading-tight">
+            Want Our Team to Handle Everything from Start to Finish?
           </h2>
 
-          <p className="mx-auto max-w-2xl text-slate-300 text-sm sm:text-base leading-relaxed">
-            Enter the Eventalogy Web App to build your custom plan, chat with our automated bot on WhatsApp, or speak
-            directly with our senior event directors.
+          <p className="mx-auto max-w-2xl text-slate-600 text-sm sm:text-base leading-relaxed">
+            Sit back and enjoy your celebration. Our senior directors curate venues, negotiate vendor contracts, run soundchecks, and coordinate day-of execution on site.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-            <Link
-              href="/app"
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#FFD700] to-[#AA820A] px-8 py-4 font-syne text-sm sm:text-base font-bold uppercase tracking-wider text-black shadow-xl hover:brightness-110 active:scale-95 transition-all"
+            <button
+              onClick={() => setCallbackModalOpen(true)}
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#C59B27] px-7 py-3.5 font-outfit text-xs sm:text-sm font-bold uppercase tracking-wider text-white shadow-md hover:brightness-105 active:scale-95 transition-all"
             >
-              <Laptop className="h-5 w-5" />
-              <span>Enter Web App Studio</span>
-              <ArrowUpRight className="h-5 w-5" />
-            </Link>
+              <PhoneCall className="h-4 w-4" />
+              <span>Request a Call Back</span>
+            </button>
 
             <a
               href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-8 py-4 font-syne text-sm sm:text-base font-bold uppercase tracking-wider text-emerald-400 hover:bg-emerald-500/20 transition-all"
+              className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-7 py-3.5 font-outfit text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100 transition-all"
             >
-              <MessageCircle className="h-5 w-5" />
+              <MessageCircle className="h-4 w-4" />
               <span>Chat on WhatsApp</span>
             </a>
           </div>
         </div>
       </section>
+
+      {/* ── 8. INTEGRATED SINGLE-PAGE FOOTER ─────────────────────────────────── */}
+      <footer className="border-t border-[#E8E2D5] bg-white py-12 px-6 lg:px-8 text-slate-600 text-xs">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#B8860B] text-white">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-outfit font-black text-sm text-[#18181B] tracking-wider">
+                EVENTALOGY INTERNATIONAL
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Royal Weddings &bull; Concerts &bull; Luxury Galas &bull; 100% Milestone Protected
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 font-medium text-slate-600">
+            <Link href="/app" className="hover:text-[#B8860B] transition-colors">
+              Web App Studio
+            </Link>
+            <a
+              href="https://wa.me/917714009000?text=Hi%20Eventalogy!"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-700 transition-colors"
+            >
+              WhatsApp Concierge
+            </a>
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-pink-600 transition-colors"
+            >
+              Instagram Reels
+            </a>
+            <button
+              onClick={() => setCallbackModalOpen(true)}
+              className="hover:text-[#B8860B] transition-colors"
+            >
+              Request Callback
+            </button>
+          </div>
+
+          <p className="text-slate-400">
+            &copy; {new Date().getFullYear()} Eventalogy International Ltd. All rights reserved.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
