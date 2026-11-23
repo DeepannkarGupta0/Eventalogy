@@ -9,7 +9,9 @@ import {
   ArrowUpRight,
   ChevronDown,
   ShieldCheck,
-  Globe2,
+  Crown,
+  CheckCircle2,
+  Flame,
 } from 'lucide-react'
 
 interface StorytellingScrollInnerProps {
@@ -21,9 +23,11 @@ export default function StorytellingScrollInner({
 }: StorytellingScrollInnerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const confettiCanvasRef = useRef<HTMLCanvasElement>(null)
   const [scrollProgress, setScrollProgress] = useState(0)
   const [mouseTilt, setMouseTilt] = useState({ x: 0, y: 0 })
   const targetTilt = useRef({ x: 0, y: 0 })
+  const [activeEventCategory, setActiveEventCategory] = useState<number>(0)
 
   // Track scroll progress across the container
   useEffect(() => {
@@ -75,7 +79,7 @@ export default function StorytellingScrollInner({
     }
   }, [])
 
-  // Golden particle canvas background
+  // Ambient Golden Particle Canvas
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -92,7 +96,7 @@ export default function StorytellingScrollInner({
     }
     window.addEventListener('resize', handleResize)
 
-    const count = window.innerWidth < 768 ? 40 : 85
+    const count = window.innerWidth < 768 ? 40 : 90
     const particles = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -113,7 +117,7 @@ export default function StorytellingScrollInner({
         40,
         width / 2,
         height / 2,
-        Math.max(width, height) * 0.7
+        Math.max(width, height) * 0.75
       )
       gradient.addColorStop(0, 'rgba(212, 175, 55, 0.09)')
       gradient.addColorStop(0.5, 'rgba(160, 110, 30, 0.03)')
@@ -121,7 +125,7 @@ export default function StorytellingScrollInner({
       ctx.fillStyle = gradient
       ctx.fillRect(0, 0, width, height)
 
-      // Draw floating golden particles
+      // Floating golden sparkles
       particles.forEach((p) => {
         p.y -= p.speedY
         p.x += p.speedX
@@ -149,60 +153,146 @@ export default function StorytellingScrollInner({
     }
   }, [])
 
-  // ── PRECISE SCROLL PHASES ────────────────────────────────────────────────
-  // Phase 1 (0.00 to 0.20): VIP Card opens like an exclusive pass (0 to 180deg).
-  // Phase 2 (0.20 to 0.40): Camera dives into the card; dreamy golden mist rolls in.
-  //   - Card dissolves completely behind mist (card is GONE).
-  // Phase 3 (0.40 to 0.65): Golden clouds part; majestic Grand Gateway appears.
-  //   - Imposing palace gates physically swing open wide (0 to 85deg).
-  //   - Radiant stage light & golden sparkles burst forth.
-  // Phase 4 (0.65 to 0.85): Through the gate into the live celebration hall.
-  //   - An actual grand celebration / concert / gala being conducted.
-  // Phase 5 (0.85 to 1.00): Seamlessly lands into warm ivory background & 3 Gateway cards dock.
+  // Stage 4 Celebration Confetti Canvas
+  useEffect(() => {
+    const canvas = confettiCanvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
 
-  const pOpen = Math.max(0, Math.min(1, scrollProgress / 0.20))
-  const pClouds = Math.max(0, Math.min(1, (scrollProgress - 0.20) / 0.18))
-  const pGateEnter = Math.max(0, Math.min(1, (scrollProgress - 0.38) / 0.14))
-  const pGateDoors = Math.max(0, Math.min(1, (scrollProgress - 0.48) / 0.18))
-  const pCeleb = Math.max(0, Math.min(1, (scrollProgress - 0.66) / 0.18))
-  const pDock = Math.max(0, Math.min(1, (scrollProgress - 0.84) / 0.16))
+    let animId: number
+    let width = (canvas.width = window.innerWidth)
+    let height = (canvas.height = window.innerHeight)
+
+    const handleResize = () => {
+      width = canvas.width = window.innerWidth
+      height = canvas.height = window.innerHeight
+    }
+    window.addEventListener('resize', handleResize)
+
+    const colors = ['#FFD700', '#F3E5AB', '#D4AF37', '#FFF8E7', '#E5C07B', '#FFA500']
+    const confetti = Array.from({ length: 65 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      w: Math.random() * 8 + 4,
+      h: Math.random() * 5 + 3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * Math.PI * 2,
+      rotationSpeed: (Math.random() - 0.5) * 0.04,
+      vy: Math.random() * 1.2 + 0.6,
+      vx: (Math.random() - 0.5) * 0.6,
+      wobble: Math.random() * Math.PI * 2,
+    }))
+
+    const renderConfetti = () => {
+      ctx.clearRect(0, 0, width, height)
+      confetti.forEach((c) => {
+        c.y += c.vy
+        c.x += c.vx + Math.sin(c.wobble) * 0.5
+        c.wobble += 0.03
+        c.rotation += c.rotationSpeed
+        if (c.y > height + 20) {
+          c.y = -20
+          c.x = Math.random() * width
+        }
+
+        ctx.save()
+        ctx.translate(c.x, c.y)
+        ctx.rotate(c.rotation)
+        ctx.fillStyle = c.color
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h)
+        ctx.restore()
+      })
+      animId = requestAnimationFrame(renderConfetti)
+    }
+
+    renderConfetti()
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      cancelAnimationFrame(animId)
+    }
+  }, [])
+
+  // ── PRECISE SCROLL PHASES (Spanned across 650vh for cinematic pacing) ───────
+  // Phase 1 (0.00 to 0.16): VIP Pass opens smoothly; right page is 100% hidden at Y=0.
+  // Phase 2 (0.16 to 0.34): Camera dives into golden emblem; volumetric golden clouds roll in.
+  // Phase 3 (0.33 to 0.58): Monumental Royal Palace Gateway emerges; gates are firmly closed initially, then swing open.
+  // Phase 4 (0.58 to 0.84): THE GRAND LIVING CELEBRATION! Step inside with chandeliers, stage spotlights & confetti.
+  // Phase 5 (0.84 to 1.00): Land into warm ivory background (#FAF8F5) & 3 Gateway cards dock.
+
+  const pOpen = Math.max(0, Math.min(1, scrollProgress / 0.14))
+  const pClouds = Math.max(0, Math.min(1, (scrollProgress - 0.14) / 0.18))
+  const pGateEnter = Math.max(0, Math.min(1, (scrollProgress - 0.32) / 0.14))
+  // Doors remain closed until p = 0.46, then swing open until 0.58
+  const pGateDoors = Math.max(0, Math.min(1, (scrollProgress - 0.46) / 0.12))
+  // Celebration becomes visible at 0.58 as gates fade out
+  const pCeleb = Math.max(0, Math.min(1, (scrollProgress - 0.58) / 0.24))
+  const pDock = Math.max(0, Math.min(1, (scrollProgress - 0.82) / 0.18))
 
   // Book hinge: 0deg closed -> -180deg open
   const bookHingeDeg = -pOpen * 180
 
-  // As the front cover opens to the left, shift the card assembly so the 2-page spread stays centered
+  // Container shift to keep 2-page spread optically centered as left page flips
   const cardShiftX = pOpen * 180
 
   // Zoom during cloud transition
-  const cardZoom = 1 + pClouds * 2.5
-  // Card fades out completely behind clouds
-  const cardOpacity = Math.max(0, 1 - pClouds * 1.5)
+  const cardZoom = 1 + pClouds * 2.8
+  const cardOpacity = Math.max(0, 1 - pClouds * 1.6)
 
-  // Cloud density: peaks around p = 0.38 - 0.45
+  // Cloud density: peaks around p = 0.30 - 0.40
   let cloudOpacity = 0
-  if (scrollProgress >= 0.18 && scrollProgress < 0.40) {
-    cloudOpacity = (scrollProgress - 0.18) / 0.14
-  } else if (scrollProgress >= 0.40 && scrollProgress < 0.58) {
-    cloudOpacity = 1 - (scrollProgress - 0.40) / 0.18
+  if (scrollProgress >= 0.14 && scrollProgress < 0.34) {
+    cloudOpacity = (scrollProgress - 0.14) / 0.14
+  } else if (scrollProgress >= 0.34 && scrollProgress < 0.50) {
+    cloudOpacity = 1 - (scrollProgress - 0.34) / 0.16
   }
   cloudOpacity = Math.max(0, Math.min(1, cloudOpacity))
 
-  // Gate presence & scale
-  const gateOpacity = Math.max(0, Math.min(1, pGateEnter * 2 - pCeleb * 1.5))
-  const gateScale = 0.85 + pGateDoors * 0.45
-  const gateDoorsOpenDeg = pGateDoors * 85
+  // Gate presence, scale, and door angle
+  // Gate completely fades out when pCeleb takes over
+  const gateOpacity = Math.max(0, Math.min(1, pGateEnter * 2 - pCeleb * 2.5))
+  const gateScale = 0.84 + pGateDoors * 0.45
+  const gateDoorsOpenDeg = pGateDoors * 86
 
   // Idle tilt
   const isIdle = scrollProgress < 0.04
   const idleTiltX = isIdle ? mouseTilt.y : mouseTilt.y * (1 - pOpen)
   const idleTiltY = isIdle ? mouseTilt.x : mouseTilt.x * (1 - pOpen)
 
+  // Curated showcase categories for Stage 4
+  const eventShowcases = [
+    {
+      title: 'Royal Heritage Galas',
+      subtitle: 'Palaces of Udaipur, Jaipur & Heritage Forts',
+      image:
+        'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=2000&auto=format&fit=crop',
+      badge: 'Palace Scale • 500-2,000 Pax',
+      specs: 'Crystal Chandeliers • Royal Floral Pavilions • Candlelit Courtyards',
+    },
+    {
+      title: 'Stadium Mega Concerts',
+      subtitle: 'High-Voltage Sound & Automated Stage Rigging',
+      image:
+        'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2000&auto=format&fit=crop',
+      badge: 'Arena Scale • 5,000-50,000 Pax',
+      specs: 'JBL VTX Line Arrays • 4K LED Walls • Laser FX & Pyro Engineering',
+    },
+    {
+      title: 'Global C-Suite Summits',
+      subtitle: 'Executive Venues in Dubai, Davos & Singapore',
+      image:
+        'https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=2000&auto=format&fit=crop',
+      badge: 'Executive Scale • 200-1,500 Pax',
+      specs: 'Tier-1 VIP Security • Plenary Audio Engineering • Private Galas',
+    },
+  ]
+
   return (
     <div
       ref={containerRef}
       id="storytelling-container"
       className="relative w-full"
-      style={{ height: '420vh' }}
+      style={{ height: '650vh' }}
     >
       {/* ── STICKY VIEWPORT (100dvh) ────────────────────────────────────────── */}
       <div
@@ -297,6 +387,10 @@ export default function StorytellingScrollInner({
                   style={{
                     background:
                       'linear-gradient(145deg, #10131B 0%, #1A202E 50%, #0D1017 100%)',
+                    opacity: pOpen > 0.01 ? Math.min(1, pOpen * 1.5) : 0,
+                    visibility: pOpen > 0.01 ? 'visible' : 'hidden',
+                    pointerEvents: pOpen > 0.1 ? 'auto' : 'none',
+                    transition: 'opacity 0.15s ease',
                   }}
                 >
                   {/* Modern geometric gold accent border */}
@@ -315,7 +409,10 @@ export default function StorytellingScrollInner({
                   <div className="relative z-10 text-center space-y-4">
                     {/* Glowing Architectural Gate Emblem */}
                     <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
-                      <div className="absolute inset-0 rounded-full border border-amber-400/30 animate-spin" style={{ animationDuration: '20s' }} />
+                      <div
+                        className="absolute inset-0 rounded-full border border-amber-400/30 animate-spin"
+                        style={{ animationDuration: '20s' }}
+                      />
                       <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-500/20 to-yellow-500/5 border-2 border-amber-400/60 flex items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.3)] backdrop-blur-sm">
                         <Sparkles className="w-8 h-8 text-amber-300 animate-pulse" />
                       </div>
@@ -358,21 +455,20 @@ export default function StorytellingScrollInner({
                 >
                   {/* FRONT FACE OF COVER (Seen when closed — Modern Luxury VIP Pass) */}
                   <div
-                    className="absolute inset-0 rounded-2xl p-7 sm:p-9 flex flex-col justify-between border-2 border-amber-400/40 shadow-2xl overflow-hidden"
+                    className="absolute inset-0 rounded-2xl p-7 sm:p-9 flex flex-col justify-between border-2 border-amber-400/50 shadow-2xl overflow-hidden"
                     style={{
                       background:
                         'linear-gradient(145deg, #131722 0%, #1D2333 45%, #0F121B 100%)',
                       backfaceVisibility: 'hidden',
+                      transform: 'translateZ(2px)',
                     }}
                   >
                     {/* Metallic Gold Framing & Geometric Accents */}
-                    <div className="absolute inset-3 rounded-xl border border-amber-400/30 pointer-events-none" />
-                    <div className="absolute inset-5 rounded-lg border border-amber-400/15 pointer-events-none" />
+                    <div className="absolute inset-3 rounded-xl border border-amber-400/35 pointer-events-none" />
+                    <div className="absolute inset-5 rounded-lg border border-amber-400/20 pointer-events-none" />
 
                     {/* Subtle Holographic Sheen Line */}
-                    <div
-                      className="absolute -inset-x-20 top-1/3 h-24 bg-gradient-to-r from-transparent via-amber-400/10 to-transparent -rotate-45 pointer-events-none"
-                    />
+                    <div className="absolute -inset-x-20 top-1/3 h-24 bg-gradient-to-r from-transparent via-amber-400/12 to-transparent -rotate-45 pointer-events-none" />
 
                     {/* Top Row: VIP Pass Header */}
                     <div className="relative z-10 flex items-center justify-between text-amber-300/90 text-[10px] font-mono tracking-widest uppercase">
@@ -380,7 +476,7 @@ export default function StorytellingScrollInner({
                         <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                         <span className="font-bold">EXCLUSIVE ACCESS PASS</span>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-amber-400/10 border border-amber-400/30 text-[9px]">
+                      <span className="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-[9px] text-amber-200">
                         EDITION 2026
                       </span>
                     </div>
@@ -421,7 +517,7 @@ export default function StorytellingScrollInner({
                     </div>
 
                     {/* Bottom Pass Barcode & Security Badge */}
-                    <div className="relative z-10 pt-4 border-t border-amber-400/20 flex items-center justify-between">
+                    <div className="relative z-10 pt-4 border-t border-amber-400/25 flex items-center justify-between">
                       <div className="text-left font-mono">
                         <p className="text-[8px] text-zinc-500 uppercase tracking-wider">Pass Holder</p>
                         <p className="text-[10px] font-bold text-amber-200">HONOURED GUEST</p>
@@ -475,7 +571,10 @@ export default function StorytellingScrollInner({
 
                       <div className="pt-2 flex justify-center gap-2 flex-wrap">
                         {['Stadium Concerts', 'Royal Galas', 'Global Summits'].map((badge) => (
-                          <span key={badge} className="px-2.5 py-0.5 rounded-md bg-white/5 border border-amber-400/20 text-[10px] text-amber-200/90">
+                          <span
+                            key={badge}
+                            className="px-2.5 py-0.5 rounded-md bg-white/5 border border-amber-400/20 text-[10px] text-amber-200/90"
+                          >
                             {badge}
                           </span>
                         ))}
@@ -498,31 +597,31 @@ export default function StorytellingScrollInner({
           className="absolute inset-0 z-20 pointer-events-none transition-opacity duration-300"
           style={{ opacity: cloudOpacity }}
         >
-          {/* Billowing ambient mist */}
+          {/* Billowing ambient mist with warm golden rays */}
           <div
             className="absolute -top-1/4 -left-1/4 w-[150%] h-[150%] blur-3xl opacity-80"
             style={{
               background:
-                'radial-gradient(circle at 50% 50%, rgba(245, 215, 130, 0.45) 0%, rgba(180, 120, 30, 0.35) 45%, rgba(10, 15, 25, 0.85) 80%)',
+                'radial-gradient(circle at 50% 50%, rgba(245, 215, 130, 0.5) 0%, rgba(180, 120, 30, 0.35) 45%, rgba(10, 15, 25, 0.85) 80%)',
             }}
           />
           <div
-            className="absolute top-1/4 right-0 w-[600px] h-[600px] rounded-full blur-2xl opacity-60"
+            className="absolute top-1/4 right-0 w-[700px] h-[700px] rounded-full blur-3xl opacity-70"
             style={{
               background:
-                'radial-gradient(circle, rgba(255, 235, 170, 0.7) 0%, rgba(212, 175, 55, 0.3) 50%, transparent 100%)',
+                'radial-gradient(circle, rgba(255, 235, 170, 0.75) 0%, rgba(212, 175, 55, 0.35) 50%, transparent 100%)',
             }}
           />
           <div
-            className="absolute bottom-0 left-10 w-[700px] h-[500px] rounded-full blur-3xl opacity-70"
+            className="absolute bottom-0 left-10 w-[800px] h-[600px] rounded-full blur-3xl opacity-75"
             style={{
               background:
-                'radial-gradient(circle, rgba(255, 220, 130, 0.6) 0%, rgba(160, 95, 20, 0.4) 50%, transparent 100%)',
+                'radial-gradient(circle, rgba(255, 220, 130, 0.65) 0%, rgba(160, 95, 20, 0.45) 50%, transparent 100%)',
             }}
           />
         </div>
 
-        {/* ── STAGE 3: THE MONUMENTAL GRAND PALACE & ARENA GATEWAY ────────────── */}
+        {/* ── STAGE 3: THE MONUMENTAL ARCHITECTURAL PALACE GATEWAY ────────────── */}
         {gateOpacity > 0.01 && (
           <div
             className="absolute inset-0 flex items-center justify-center z-25 pointer-events-none"
@@ -530,121 +629,263 @@ export default function StorytellingScrollInner({
               perspective: '1400px',
               opacity: gateOpacity,
               transform: `scale(${gateScale})`,
-              transition: 'opacity 0.2s ease',
+              transition: 'opacity 0.25s ease',
             }}
           >
             {/* Monumental Architectural Gateway Rig */}
             <div
               className="relative flex flex-col items-center justify-center"
               style={{
-                width: 'min(780px, 94vw)',
-                height: 'min(680px, 85vh)',
+                width: 'min(860px, 94vw)',
+                height: 'min(720px, 86vh)',
                 transformStyle: 'preserve-3d',
               }}
             >
               {/* Grand Gateway Frame */}
               <div className="relative w-full h-full flex flex-col items-center">
-                {/* Crown Royal Finial & Crest */}
-                <div className="relative z-20 flex flex-col items-center -mb-2">
-                  <div className="w-14 h-14 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-400 via-amber-600 to-yellow-700 flex items-center justify-center shadow-[0_0_35px_rgba(212,175,55,0.7)] text-white">
-                    <Sparkles className="w-7 h-7 text-white" />
+                {/* Crown Royal Pediment & Ornate Finial */}
+                <div className="relative z-20 flex flex-col items-center -mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-1 bg-gradient-to-r from-transparent to-[#D4AF37]" />
+                    <div className="w-16 h-16 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-400 via-yellow-600 to-amber-700 flex items-center justify-center shadow-[0_0_40px_rgba(212,175,55,0.85)] text-white">
+                      <Crown className="w-8 h-8 text-amber-100" />
+                    </div>
+                    <div className="w-12 h-1 bg-gradient-to-l from-transparent to-[#D4AF37]" />
                   </div>
-                  <div className="w-1 h-6 bg-gradient-to-b from-amber-400 to-transparent" />
+                  <span className="font-outfit text-[11px] font-black tracking-[0.3em] text-amber-300 uppercase mt-1 drop-shadow-md">
+                    Palace of Celebrations
+                  </span>
                 </div>
 
-                {/* Main Arch Structure */}
+                {/* Main Palace Archway Structure with Wrought-Iron Detailing */}
                 <div
-                  className="relative w-full flex-1 rounded-t-[260px] border-8 border-amber-400 shadow-[0_0_80px_rgba(212,175,55,0.35)] flex overflow-hidden"
+                  className="relative w-full flex-1 rounded-t-[300px] border-8 border-amber-400/90 shadow-[0_0_100px_rgba(212,175,55,0.45)] flex overflow-hidden"
                   style={{
                     background:
-                      'radial-gradient(circle at 50% 40%, #2A2016 0%, #0F121A 80%)',
-                    perspective: '1000px',
+                      'radial-gradient(circle at 50% 30%, #221A12 0%, #0F121A 75%, #07090D 100%)',
+                    perspective: '1100px',
+                    boxShadow:
+                      '0 0 0 4px rgba(26, 32, 46, 0.9), 0 0 100px rgba(212,175,55,0.45), inset 0 0 60px rgba(0,0,0,0.85)',
                   }}
                 >
-                  {/* Ornate Gold Arch Header Trim */}
-                  <div className="absolute top-0 inset-x-0 h-10 border-b-2 border-amber-400/40 flex items-center justify-around z-30">
-                    {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                      <div
-                        key={i}
-                        className="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 shadow-[0_0_12px_rgba(255,180,40,0.8)]"
+                  {/* Ornate Arch Transom (Sunburst Fanlight Lattice above doors) */}
+                  <div className="absolute top-0 inset-x-0 h-32 border-b-4 border-amber-400/60 z-30 flex items-center justify-center overflow-hidden bg-gradient-to-b from-amber-950/60 via-amber-900/30 to-transparent">
+                    {/* SVG Fanlight Sunburst Lattice */}
+                    <svg
+                      viewBox="0 0 400 120"
+                      className="w-full h-full max-w-lg opacity-85"
+                      preserveAspectRatio="none"
+                    >
+                      <path d="M200,120 L200,0" stroke="#D4AF37" strokeWidth="2.5" />
+                      <path d="M200,120 L120,10" stroke="#D4AF37" strokeWidth="2" />
+                      <path d="M200,120 L280,10" stroke="#D4AF37" strokeWidth="2" />
+                      <path d="M200,120 L50,40" stroke="#D4AF37" strokeWidth="2" />
+                      <path d="M200,120 L350,40" stroke="#D4AF37" strokeWidth="2" />
+                      <path d="M200,120 L10,80" stroke="#D4AF37" strokeWidth="1.5" />
+                      <path d="M200,120 L390,80" stroke="#D4AF37" strokeWidth="1.5" />
+                      <path
+                        d="M60,120 A140,100 0 0,1 340,120"
+                        fill="none"
+                        stroke="#F5D77F"
+                        strokeWidth="2.5"
                       />
-                    ))}
+                      <path
+                        d="M100,120 A100,70 0 0,1 300,120"
+                        fill="none"
+                        stroke="#D4AF37"
+                        strokeWidth="2"
+                        strokeDasharray="4 3"
+                      />
+                      <path
+                        d="M140,120 A60,40 0 0,1 260,120"
+                        fill="none"
+                        stroke="#FFDF78"
+                        strokeWidth="2"
+                      />
+                    </svg>
                   </div>
 
-                  {/* Left Architectural Palace Lantern */}
-                  <div className="absolute top-20 left-8 z-30 flex flex-col items-center">
-                    <div className="w-2 h-8 bg-[#8C6B1F]" />
-                    <div className="w-10 h-14 rounded-lg border-2 border-amber-400 bg-amber-400 shadow-[0_0_35px_10px_rgba(255,200,80,0.9)] animate-pulse flex items-center justify-center">
-                      <div className="w-3 h-5 bg-white rounded-full blur-[1px]" />
+                  {/* Left Palace Coach Lantern */}
+                  <div className="absolute top-28 left-6 sm:left-10 z-35 flex flex-col items-center">
+                    <div className="w-1.5 h-10 bg-gradient-to-b from-[#8C6B1F] to-[#D4AF37]" />
+                    <div className="w-12 h-18 rounded-xl border-2 border-amber-300 bg-amber-950/80 shadow-[0_0_40px_15px_rgba(255,200,80,0.95)] flex flex-col items-center justify-center p-1.5 backdrop-blur-sm">
+                      <div className="w-full h-full rounded-lg bg-gradient-to-b from-amber-200/40 via-yellow-400/80 to-amber-600/90 flex items-center justify-center shadow-inner">
+                        <Flame className="w-5 h-5 text-amber-100 animate-pulse" />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Right Architectural Palace Lantern */}
-                  <div className="absolute top-20 right-8 z-30 flex flex-col items-center">
-                    <div className="w-2 h-8 bg-[#8C6B1F]" />
-                    <div className="w-10 h-14 rounded-lg border-2 border-amber-400 bg-amber-400 shadow-[0_0_35px_10px_rgba(255,200,80,0.9)] animate-pulse flex items-center justify-center">
-                      <div className="w-3 h-5 bg-white rounded-full blur-[1px]" />
+                  {/* Right Palace Coach Lantern */}
+                  <div className="absolute top-28 right-6 sm:right-10 z-35 flex flex-col items-center">
+                    <div className="w-1.5 h-10 bg-gradient-to-b from-[#8C6B1F] to-[#D4AF37]" />
+                    <div className="w-12 h-18 rounded-xl border-2 border-amber-300 bg-amber-950/80 shadow-[0_0_40px_15px_rgba(255,200,80,0.95)] flex flex-col items-center justify-center p-1.5 backdrop-blur-sm">
+                      <div className="w-full h-full rounded-lg bg-gradient-to-b from-amber-200/40 via-yellow-400/80 to-amber-600/90 flex items-center justify-center shadow-inner">
+                        <Flame className="w-5 h-5 text-amber-100 animate-pulse" />
+                      </div>
                     </div>
                   </div>
 
                   {/* LEFT PALACE GATE DOOR (Swings outward) */}
                   <div
-                    className="w-1/2 h-full bg-gradient-to-r from-[#171A24] via-[#242A38] to-[#141822] border-r border-amber-400/80 flex flex-col justify-around p-8 transition-transform origin-left z-20 shadow-2xl"
+                    className="w-1/2 h-full bg-gradient-to-r from-[#11141C] via-[#1E2536] to-[#141822] border-r-2 border-amber-400/90 flex flex-col justify-between p-6 sm:p-10 transition-transform origin-left z-20 shadow-2xl overflow-hidden relative"
                     style={{
                       transformStyle: 'preserve-3d',
                       transform: `rotateY(${-gateDoorsOpenDeg}deg)`,
+                      boxShadow: 'inset 0 0 40px rgba(0,0,0,0.85)',
                     }}
                   >
-                    {/* Brass Studs & Medallions on Left Door */}
-                    <div className="space-y-8">
-                      {[1, 2, 3].map((r) => (
-                        <div key={r} className="flex justify-around">
-                          <div className="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(212,175,55,0.8)]" />
-                          <div className="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(212,175,55,0.8)]" />
-                        </div>
+                    {/* Luxury Wrought-Iron Filigree SVG Overlay (Left Door) */}
+                    <div className="absolute inset-4 rounded-xl border border-amber-400/40 pointer-events-none p-3 flex flex-col justify-between">
+                      {/* Upper Baroque Acanthus Panel */}
+                      <svg viewBox="0 0 100 120" className="w-full h-32 opacity-75">
+                        <path
+                          d="M10,20 Q50,0 90,20 Q95,60 50,70 Q5,60 10,20 Z"
+                          fill="none"
+                          stroke="#D4AF37"
+                          strokeWidth="2"
+                        />
+                        <path
+                          d="M50,20 Q50,55 30,60 M50,20 Q50,55 70,60"
+                          fill="none"
+                          stroke="#F3E5AB"
+                          strokeWidth="1.5"
+                        />
+                        <circle cx="50" cy="25" r="4" fill="#D4AF37" />
+                        <circle cx="30" cy="60" r="3" fill="#D4AF37" />
+                        <circle cx="70" cy="60" r="3" fill="#D4AF37" />
+                      </svg>
+
+                      {/* Lower Diamond Lattice Panel */}
+                      <svg viewBox="0 0 100 100" className="w-full h-28 opacity-65">
+                        <line x1="10" y1="50" x2="50" y2="10" stroke="#D4AF37" strokeWidth="1.5" />
+                        <line x1="50" y1="10" x2="90" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
+                        <line x1="90" y1="50" x2="50" y2="90" stroke="#D4AF37" strokeWidth="1.5" />
+                        <line x1="50" y1="90" x2="10" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
+                        <circle cx="50" cy="50" r="3" fill="#FFD700" />
+                        <line x1="25" y1="50" x2="50" y2="25" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
+                        <line x1="75" y1="50" x2="50" y2="75" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
+                      </svg>
+                    </div>
+
+                    {/* Raised Gold Studs */}
+                    <div className="relative z-10 flex justify-between px-2 pt-24">
+                      {[1, 2, 3].map((s) => (
+                        <div
+                          key={s}
+                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
+                        />
                       ))}
                     </div>
 
-                    {/* Royal Door Handle */}
-                    <div className="self-end mr-2 w-14 h-14 rounded-full border-4 border-amber-400 bg-[#2A3142] flex items-center justify-center shadow-lg">
-                      <div className="w-4 h-4 rounded-full bg-amber-400" />
+                    {/* Sculpted Lion Head Door Knocker (Left) */}
+                    <div className="relative z-10 self-end mr-2 flex flex-col items-center">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-0.5 shadow-xl flex items-center justify-center">
+                        <div className="w-full h-full bg-[#181D2A] rounded-2xl flex items-center justify-center">
+                          <Crown className="w-7 h-7 text-amber-300" />
+                        </div>
+                      </div>
+                      <div className="w-12 h-12 -mt-3 rounded-full border-4 border-amber-300 shadow-[0_6px_15px_rgba(0,0,0,0.8)]" />
+                    </div>
+
+                    {/* Bottom Raised Studs */}
+                    <div className="relative z-10 flex justify-between px-2 pb-4">
+                      {[1, 2, 3].map((s) => (
+                        <div
+                          key={s}
+                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
+                        />
+                      ))}
                     </div>
                   </div>
 
                   {/* RIGHT PALACE GATE DOOR (Swings outward) */}
                   <div
-                    className="w-1/2 h-full bg-gradient-to-l from-[#171A24] via-[#242A38] to-[#141822] border-l border-amber-400/80 flex flex-col justify-around p-8 transition-transform origin-right z-20 shadow-2xl"
+                    className="w-1/2 h-full bg-gradient-to-l from-[#11141C] via-[#1E2536] to-[#141822] border-l-2 border-amber-400/90 flex flex-col justify-between p-6 sm:p-10 transition-transform origin-right z-20 shadow-2xl overflow-hidden relative"
                     style={{
                       transformStyle: 'preserve-3d',
                       transform: `rotateY(${gateDoorsOpenDeg}deg)`,
+                      boxShadow: 'inset 0 0 40px rgba(0,0,0,0.85)',
                     }}
                   >
-                    {/* Brass Studs & Medallions on Right Door */}
-                    <div className="space-y-8">
-                      {[1, 2, 3].map((r) => (
-                        <div key={r} className="flex justify-around">
-                          <div className="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(212,175,55,0.8)]" />
-                          <div className="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(212,175,55,0.8)]" />
-                        </div>
+                    {/* Luxury Wrought-Iron Filigree SVG Overlay (Right Door) */}
+                    <div className="absolute inset-4 rounded-xl border border-amber-400/40 pointer-events-none p-3 flex flex-col justify-between">
+                      {/* Upper Baroque Acanthus Panel */}
+                      <svg viewBox="0 0 100 120" className="w-full h-32 opacity-75">
+                        <path
+                          d="M90,20 Q50,0 10,20 Q5,60 50,70 Q95,60 90,20 Z"
+                          fill="none"
+                          stroke="#D4AF37"
+                          strokeWidth="2"
+                        />
+                        <path
+                          d="M50,20 Q50,55 70,60 M50,20 Q50,55 30,60"
+                          fill="none"
+                          stroke="#F3E5AB"
+                          strokeWidth="1.5"
+                        />
+                        <circle cx="50" cy="25" r="4" fill="#D4AF37" />
+                        <circle cx="70" cy="60" r="3" fill="#D4AF37" />
+                        <circle cx="30" cy="60" r="3" fill="#D4AF37" />
+                      </svg>
+
+                      {/* Lower Diamond Lattice Panel */}
+                      <svg viewBox="0 0 100 100" className="w-full h-28 opacity-65">
+                        <line x1="90" y1="50" x2="50" y2="10" stroke="#D4AF37" strokeWidth="1.5" />
+                        <line x1="50" y1="10" x2="10" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
+                        <line x1="10" y1="50" x2="50" y2="90" stroke="#D4AF37" strokeWidth="1.5" />
+                        <line x1="50" y1="90" x2="90" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
+                        <circle cx="50" cy="50" r="3" fill="#FFD700" />
+                        <line x1="75" y1="50" x2="50" y2="25" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
+                        <line x1="25" y1="50" x2="50" y2="75" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
+                      </svg>
+                    </div>
+
+                    {/* Raised Gold Studs */}
+                    <div className="relative z-10 flex justify-between px-2 pt-24">
+                      {[1, 2, 3].map((s) => (
+                        <div
+                          key={s}
+                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
+                        />
                       ))}
                     </div>
 
-                    {/* Royal Door Handle */}
-                    <div className="self-start ml-2 w-14 h-14 rounded-full border-4 border-amber-400 bg-[#2A3142] flex items-center justify-center shadow-lg">
-                      <div className="w-4 h-4 rounded-full bg-amber-400" />
+                    {/* Sculpted Lion Head Door Knocker (Right) */}
+                    <div className="relative z-10 self-start ml-2 flex flex-col items-center">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-0.5 shadow-xl flex items-center justify-center">
+                        <div className="w-full h-full bg-[#181D2A] rounded-2xl flex items-center justify-center">
+                          <Crown className="w-7 h-7 text-amber-300" />
+                        </div>
+                      </div>
+                      <div className="w-12 h-12 -mt-3 rounded-full border-4 border-amber-300 shadow-[0_6px_15px_rgba(0,0,0,0.8)]" />
+                    </div>
+
+                    {/* Bottom Raised Studs */}
+                    <div className="relative z-10 flex justify-between px-2 pb-4">
+                      {[1, 2, 3].map((s) => (
+                        <div
+                          key={s}
+                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
+                        />
+                      ))}
                     </div>
                   </div>
 
-                  {/* BEHIND THE GATES: Radiant Golden Burst (Revealed as doors open) */}
+                  {/* BEHIND THE GATES: Radiant Golden Burst (Only visible when doors part) */}
                   <div
-                    className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 transition-opacity duration-300"
-                    style={{ opacity: Math.min(1, pGateDoors * 2) }}
+                    className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 transition-opacity duration-300 overflow-hidden"
+                    style={{ opacity: Math.min(1, pGateDoors * 2.2) }}
                   >
-                    {/* Volumetric Light Burst */}
-                    <div className="w-72 h-72 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 blur-3xl opacity-80 animate-pulse" />
-                    <span className="font-outfit text-white text-xl sm:text-2xl font-bold tracking-widest uppercase relative z-20 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
-                      Entering The Celebration
-                    </span>
+                    {/* High-Intensity Volumetric Light Flare */}
+                    <div className="w-96 h-96 rounded-full bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 blur-3xl opacity-90 animate-pulse" />
+                    <div className="relative z-20 space-y-2">
+                      <span className="font-outfit text-white text-2xl sm:text-4xl font-black tracking-widest uppercase drop-shadow-[0_4px_25px_rgba(0,0,0,0.95)]">
+                        The Gates Are Opening
+                      </span>
+                      <p className="text-amber-200 text-xs sm:text-sm font-medium tracking-widest uppercase">
+                        ✦ Step Across Into Unrivalled Grandeur ✦
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -652,80 +893,106 @@ export default function StorytellingScrollInner({
           </div>
         )}
 
-        {/* ── STAGE 4: THE LIVING CELEBRATION HALL (Real event in progress) ─────── */}
+        {/* ── STAGE 4: THE LIVING LUXURY EVENT CELEBRATION (True Event Environment) ── */}
         <div
           className="absolute inset-0 z-30 pointer-events-none flex flex-col items-center justify-center text-center px-6 transition-opacity duration-500 overflow-hidden"
           style={{
-            opacity: Math.max(0, Math.min(1, pCeleb * 1.5 - pDock * 1.5)),
+            opacity: Math.max(0, Math.min(1, pCeleb * 1.6 - pDock * 1.5)),
           }}
         >
-          {/* High-Definition Luxury Event Backdrop (Real Celebration in progress) */}
+          {/* Active Celebration Backdrop with Dynamic Scene Selector */}
           <div
-            className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-700"
+            className="absolute inset-0 z-0 bg-cover bg-center transition-all duration-1000"
             style={{
-              backgroundImage:
-                'url("https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=2000&auto=format&fit=crop")',
-              transform: `scale(${1 + (1 - pCeleb) * 0.1})`,
+              backgroundImage: `url("${eventShowcases[activeEventCategory].image}")`,
+              transform: `scale(${1 + (1 - pCeleb) * 0.12})`,
             }}
           />
 
-          {/* Luxury Warm Amber Overlay & Vignette */}
+          {/* Balanced Luxury Ambient Vignette (Keeps image clearly visible!) */}
           <div
             className="absolute inset-0 z-1"
             style={{
               background:
-                'radial-gradient(circle at 50% 45%, rgba(15, 20, 30, 0.72) 0%, rgba(8, 10, 16, 0.92) 80%, #05060A 100%)',
+                'radial-gradient(circle at 50% 45%, rgba(10, 14, 24, 0.45) 0%, rgba(6, 8, 14, 0.78) 75%, #05060A 100%)',
             }}
           />
 
-          {/* Sweeping Concert Spotlight Beams */}
+          {/* Celebration Confetti Rain Canvas */}
+          <canvas
+            ref={confettiCanvasRef}
+            className="absolute inset-0 z-2 pointer-events-none opacity-85"
+          />
+
+          {/* Dynamic Concert Stage Spotlights */}
           <div
-            className="absolute -top-32 left-1/4 w-44 h-[900px] opacity-40 transform -rotate-12 blur-3xl pointer-events-none z-2"
+            className="absolute -top-32 left-1/5 w-52 h-[1000px] opacity-45 transform -rotate-15 blur-3xl pointer-events-none z-3"
             style={{
               background:
-                'linear-gradient(180deg, rgba(255, 235, 160, 0.85) 0%, rgba(212, 175, 55, 0.2) 60%, transparent 100%)',
+                'linear-gradient(180deg, rgba(255, 235, 160, 0.9) 0%, rgba(212, 175, 55, 0.25) 60%, transparent 100%)',
             }}
           />
           <div
-            className="absolute -top-32 right-1/4 w-44 h-[900px] opacity-40 transform rotate-12 blur-3xl pointer-events-none z-2"
+            className="absolute -top-32 right-1/5 w-52 h-[1000px] opacity-45 transform rotate-15 blur-3xl pointer-events-none z-3"
             style={{
               background:
-                'linear-gradient(180deg, rgba(255, 235, 160, 0.85) 0%, rgba(212, 175, 55, 0.2) 60%, transparent 100%)',
+                'linear-gradient(180deg, rgba(255, 235, 160, 0.9) 0%, rgba(212, 175, 55, 0.25) 60%, transparent 100%)',
             }}
           />
 
-          {/* Celebration Hall Content Overlay */}
-          <div className="relative z-10 max-w-4xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold tracking-widest uppercase shadow-xl backdrop-blur-md">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>You Have Arrived At The Celebration</span>
+          {/* Celebration Content & Multi-Tier Production Showcase */}
+          <div className="relative z-10 max-w-5xl mx-auto space-y-6 pt-12">
+            {/* Live Indicator Pill */}
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/60 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-bold tracking-widest uppercase shadow-2xl backdrop-blur-md">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+              <span>LIVE CELEBRATION IN PROGRESS &bull; {eventShowcases[activeEventCategory].title}</span>
             </div>
 
             <h1 className="font-outfit text-4xl sm:text-6xl md:text-7xl font-black text-white tracking-tight leading-[1.08] drop-shadow-2xl">
               Curating <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400">Extraordinary</span> Celebrations Worldwide.
             </h1>
 
-            <p className="text-base sm:text-lg text-amber-100/90 leading-relaxed font-light max-w-2xl mx-auto drop-shadow-lg">
-              From stadium concerts and international business summits to royal heritage galas and luxury beachfront festivities —{' '}
-              <strong className="text-amber-300 font-semibold">Eventalogy International</strong> is your complete global production partner.
+            <p className="text-sm sm:text-base md:text-lg text-amber-100/90 leading-relaxed font-light max-w-3xl mx-auto drop-shadow-lg">
+              {eventShowcases[activeEventCategory].subtitle} &bull; {eventShowcases[activeEventCategory].specs}
             </p>
 
-            {/* Event Category Badges */}
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              {[
-                'Stadium Concerts',
-                'Royal Galas & Forts',
-                'Global Summits',
-                'Beachfront Festivals',
-                'VIP Banquets',
-              ].map((cat) => (
-                <span
-                  key={cat}
-                  className="px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-black/40 backdrop-blur-md border border-amber-300/40 text-amber-100 shadow-md"
-                >
-                  {cat}
-                </span>
-              ))}
+            {/* Interactive Celebration Pillar Selector (Allows user to preview each event world) */}
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+              {eventShowcases.map((cat, idx) => {
+                const isActive = activeEventCategory === idx
+                return (
+                  <button
+                    key={cat.title}
+                    onClick={() => setActiveEventCategory(idx)}
+                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-lg backdrop-blur-md flex items-center gap-2 ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#B8860B] to-[#D4AF37] text-white border-2 border-amber-300 scale-105 shadow-[0_0_25px_rgba(212,175,55,0.6)]'
+                        : 'bg-black/50 border border-amber-400/30 text-amber-200 hover:bg-black/70 hover:border-amber-300'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{cat.title}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Production Quality Badges */}
+            <div className="pt-3 flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-amber-200/90">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>450+ Handpicked Royal Venues</span>
+              </span>
+              <span className="hidden sm:inline text-amber-500">&bull;</span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>JBL VTX & L-Acoustics Sound</span>
+              </span>
+              <span className="hidden sm:inline text-amber-500">&bull;</span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>100% Milestone Escrow Protection</span>
+              </span>
             </div>
           </div>
         </div>
