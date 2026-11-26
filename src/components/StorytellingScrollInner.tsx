@@ -214,12 +214,6 @@ export default function StorytellingScrollInner({
   }, [])
 
   // ── PRECISE SCROLL PHASES (Spanned across 650vh for cinematic pacing) ───────
-  // Phase 1 (0.00 to 0.16): VIP Pass opens smoothly; right page is 100% hidden at Y=0.
-  // Phase 2 (0.16 to 0.34): Camera dives into golden emblem; volumetric golden clouds roll in.
-  // Phase 3 (0.33 to 0.58): Monumental Royal Palace Gateway emerges; gates are firmly closed initially, then swing open.
-  // Phase 4 (0.58 to 0.84): THE GRAND LIVING CELEBRATION! Step inside with chandeliers, stage spotlights & confetti.
-  // Phase 5 (0.84 to 1.00): Land into warm ivory background (#FAF8F5) & 3 Gateway cards dock.
-
   const pOpen = Math.max(0, Math.min(1, scrollProgress / 0.14))
   const pClouds = Math.max(0, Math.min(1, (scrollProgress - 0.14) / 0.18))
   const pGateEnter = Math.max(0, Math.min(1, (scrollProgress - 0.32) / 0.14))
@@ -249,9 +243,8 @@ export default function StorytellingScrollInner({
   cloudOpacity = Math.max(0, Math.min(1, cloudOpacity))
 
   // Gate presence, scale, and door angle
-  // Gate completely fades out when pCeleb takes over
   const gateOpacity = Math.max(0, Math.min(1, pGateEnter * 2 - pCeleb * 2.5))
-  const gateScale = 0.84 + pGateDoors * 0.45
+  const gateScale = 0.85 + pGateDoors * 0.45
   const gateDoorsOpenDeg = pGateDoors * 86
 
   // Idle tilt
@@ -621,7 +614,7 @@ export default function StorytellingScrollInner({
           />
         </div>
 
-        {/* ── STAGE 3: THE MONUMENTAL ARCHITECTURAL PALACE GATEWAY ────────────── */}
+        {/* ── STAGE 3: THE MONUMENTAL SQUARE-SHAPED LUXURY PALACE DOORS ───────── */}
         {gateOpacity > 0.01 && (
           <div
             className="absolute inset-0 flex items-center justify-center z-25 pointer-events-none"
@@ -632,260 +625,313 @@ export default function StorytellingScrollInner({
               transition: 'opacity 0.25s ease',
             }}
           >
-            {/* Monumental Architectural Gateway Rig */}
+            {/* Monumental Architectural Portal Rig */}
             <div
               className="relative flex flex-col items-center justify-center"
               style={{
-                width: 'min(860px, 94vw)',
+                width: 'min(920px, 94vw)',
                 height: 'min(720px, 86vh)',
                 transformStyle: 'preserve-3d',
               }}
             >
-              {/* Grand Gateway Frame */}
+              {/* Grand Portico Architecture (Straight Classical Entablature) */}
               <div className="relative w-full h-full flex flex-col items-center">
-                {/* Crown Royal Pediment & Ornate Finial */}
-                <div className="relative z-20 flex flex-col items-center -mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-1 bg-gradient-to-r from-transparent to-[#D4AF37]" />
-                    <div className="w-16 h-16 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-400 via-yellow-600 to-amber-700 flex items-center justify-center shadow-[0_0_40px_rgba(212,175,55,0.85)] text-white">
-                      <Crown className="w-8 h-8 text-amber-100" />
-                    </div>
-                    <div className="w-12 h-1 bg-gradient-to-l from-transparent to-[#D4AF37]" />
+                {/* 1. TOP CROWN ENTABLATURE & PEDIMENT */}
+                <div className="relative z-30 w-full flex flex-col items-center shadow-2xl">
+                  {/* Classical Top Cornice with Gold Inlay */}
+                  <div className="w-full h-4 bg-gradient-to-r from-[#1A1F2C] via-[#333E56] to-[#1A1F2C] border-t-2 border-b-2 border-amber-400 shadow-[0_0_25px_rgba(212,175,55,0.4)] flex items-center justify-between px-6">
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) => (
+                      <div key={d} className="w-2.5 h-1.5 bg-amber-400/70 rounded-xs" />
+                    ))}
                   </div>
-                  <span className="font-outfit text-[11px] font-black tracking-[0.3em] text-amber-300 uppercase mt-1 drop-shadow-md">
-                    Palace of Celebrations
-                  </span>
+
+                  {/* Monumental Architrave Frieze with Centered Royal Crest */}
+                  <div className="w-full h-16 bg-gradient-to-b from-[#121622] to-[#0A0D15] border-b-4 border-amber-400/80 flex items-center justify-between px-8 sm:px-14 shadow-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-[2px] bg-gradient-to-r from-transparent to-amber-400" />
+                      <span className="font-outfit text-[11px] sm:text-xs font-black tracking-[0.25em] text-amber-300 uppercase">
+                        EVENTALOGY INTERNATIONAL
+                      </span>
+                    </div>
+
+                    {/* Centered Crown Medallion */}
+                    <div className="w-14 h-14 -mb-3 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-[2px] shadow-[0_0_35px_rgba(212,175,55,0.7)] flex items-center justify-center z-40">
+                      <div className="w-full h-full bg-[#151926] rounded-2xl flex items-center justify-center">
+                        <Crown className="w-7 h-7 text-amber-300" />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="font-outfit text-[11px] sm:text-xs font-black tracking-[0.25em] text-amber-300 uppercase">
+                        GRAND PALACE PORTAL
+                      </span>
+                      <div className="w-8 h-[2px] bg-gradient-to-l from-transparent to-amber-400" />
+                    </div>
+                  </div>
                 </div>
 
-                {/* Main Palace Archway Structure with Wrought-Iron Detailing */}
+                {/* 2. MAIN SQUARE PORTAL WITH FLANKING COLUMNS & SQUARE DOORS */}
                 <div
-                  className="relative w-full flex-1 rounded-t-[300px] border-8 border-amber-400/90 shadow-[0_0_100px_rgba(212,175,55,0.45)] flex overflow-hidden"
+                  className="relative w-full flex-1 flex overflow-hidden border-x-4 border-b-4 border-amber-400/80 shadow-[0_20px_90px_rgba(0,0,0,0.95)]"
                   style={{
-                    background:
-                      'radial-gradient(circle at 50% 30%, #221A12 0%, #0F121A 75%, #07090D 100%)',
-                    perspective: '1100px',
-                    boxShadow:
-                      '0 0 0 4px rgba(26, 32, 46, 0.9), 0 0 100px rgba(212,175,55,0.45), inset 0 0 60px rgba(0,0,0,0.85)',
+                    background: '#07090E',
+                    perspective: '1200px',
                   }}
                 >
-                  {/* Ornate Arch Transom (Sunburst Fanlight Lattice above doors) */}
-                  <div className="absolute top-0 inset-x-0 h-32 border-b-4 border-amber-400/60 z-30 flex items-center justify-center overflow-hidden bg-gradient-to-b from-amber-950/60 via-amber-900/30 to-transparent">
-                    {/* SVG Fanlight Sunburst Lattice */}
-                    <svg
-                      viewBox="0 0 400 120"
-                      className="w-full h-full max-w-lg opacity-85"
-                      preserveAspectRatio="none"
+                  {/* LEFT ARCHITECTURAL FLUTED COLUMN */}
+                  <div className="w-12 sm:w-16 h-full bg-gradient-to-r from-[#1B2130] via-[#2A344C] to-[#141822] border-r-2 border-amber-400/50 flex flex-col justify-between items-center py-6 z-30 shadow-2xl relative">
+                    {/* Column Capital */}
+                    <div className="w-full h-8 bg-gradient-to-b from-amber-400 to-amber-600 border-y border-amber-300 shadow-md flex items-center justify-center">
+                      <div className="w-8 h-1 bg-amber-100 rounded-full" />
+                    </div>
+
+                    {/* Fluting Grooves */}
+                    <div className="flex-1 w-full flex justify-around px-2 py-4 opacity-40">
+                      <div className="w-1 h-full bg-black/60 shadow-inner" />
+                      <div className="w-1 h-full bg-black/60 shadow-inner" />
+                      <div className="w-1 h-full bg-black/60 shadow-inner" />
+                    </div>
+
+                    {/* Sconce Palace Lantern Mounted on Left Column */}
+                    <div className="absolute top-1/3 left-1/2 -translate-x-1/2 flex flex-col items-center z-40">
+                      <div className="w-10 h-16 rounded-xl border-2 border-amber-300 bg-amber-950/90 shadow-[0_0_35px_12px_rgba(255,200,80,0.9)] flex items-center justify-center p-1.5 backdrop-blur-sm">
+                        <div className="w-full h-full rounded-lg bg-gradient-to-b from-amber-200/50 via-yellow-400 to-amber-600 flex items-center justify-center">
+                          <Flame className="w-5 h-5 text-amber-100 animate-pulse" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Column Base */}
+                    <div className="w-full h-8 bg-gradient-to-t from-amber-500 to-amber-700 border-t border-amber-300 shadow-md" />
+                  </div>
+
+                  {/* ── THE SQUARE DOUBLE DOORS ENCLOSURE (CENTER) ────────────────── */}
+                  <div
+                    className="relative flex-1 h-full flex"
+                    style={{
+                      perspective: '1200px',
+                      transformStyle: 'preserve-3d',
+                    }}
+                  >
+                    {/* LEFT SQUARE PALACE DOOR (Swings Outward) */}
+                    <div
+                      className="w-1/2 h-full bg-gradient-to-r from-[#121622] via-[#1E2536] to-[#141824] border-r-2 border-amber-400/90 flex flex-col justify-between p-5 sm:p-8 transition-transform origin-left z-20 shadow-2xl relative overflow-hidden"
+                      style={{
+                        transformStyle: 'preserve-3d',
+                        transform: `rotateY(${-gateDoorsOpenDeg}deg)`,
+                        boxShadow: 'inset 0 0 50px rgba(0,0,0,0.9), 10px 0 30px rgba(0,0,0,0.8)',
+                      }}
                     >
-                      <path d="M200,120 L200,0" stroke="#D4AF37" strokeWidth="2.5" />
-                      <path d="M200,120 L120,10" stroke="#D4AF37" strokeWidth="2" />
-                      <path d="M200,120 L280,10" stroke="#D4AF37" strokeWidth="2" />
-                      <path d="M200,120 L50,40" stroke="#D4AF37" strokeWidth="2" />
-                      <path d="M200,120 L350,40" stroke="#D4AF37" strokeWidth="2" />
-                      <path d="M200,120 L10,80" stroke="#D4AF37" strokeWidth="1.5" />
-                      <path d="M200,120 L390,80" stroke="#D4AF37" strokeWidth="1.5" />
-                      <path
-                        d="M60,120 A140,100 0 0,1 340,120"
-                        fill="none"
-                        stroke="#F5D77F"
-                        strokeWidth="2.5"
-                      />
-                      <path
-                        d="M100,120 A100,70 0 0,1 300,120"
-                        fill="none"
-                        stroke="#D4AF37"
-                        strokeWidth="2"
-                        strokeDasharray="4 3"
-                      />
-                      <path
-                        d="M140,120 A60,40 0 0,1 260,120"
-                        fill="none"
-                        stroke="#FFDF78"
-                        strokeWidth="2"
-                      />
-                    </svg>
-                  </div>
+                      {/* Outer Golden Panel Frame */}
+                      <div className="absolute inset-3.5 border-2 border-amber-400/60 pointer-events-none rounded-sm" />
+                      <div className="absolute inset-5 border border-amber-400/25 pointer-events-none" />
 
-                  {/* Left Palace Coach Lantern */}
-                  <div className="absolute top-28 left-6 sm:left-10 z-35 flex flex-col items-center">
-                    <div className="w-1.5 h-10 bg-gradient-to-b from-[#8C6B1F] to-[#D4AF37]" />
-                    <div className="w-12 h-18 rounded-xl border-2 border-amber-300 bg-amber-950/80 shadow-[0_0_40px_15px_rgba(255,200,80,0.95)] flex flex-col items-center justify-center p-1.5 backdrop-blur-sm">
-                      <div className="w-full h-full rounded-lg bg-gradient-to-b from-amber-200/40 via-yellow-400/80 to-amber-600/90 flex items-center justify-center shadow-inner">
-                        <Flame className="w-5 h-5 text-amber-100 animate-pulse" />
+                      {/* Visible Heavy Brass Hinges on Left Outer Edge */}
+                      <div className="absolute left-1 top-8 w-2 h-10 bg-gradient-to-r from-amber-300 to-amber-600 rounded-xs shadow-md border border-amber-200" />
+                      <div className="absolute left-1 top-1/2 -translate-y-1/2 w-2 h-10 bg-gradient-to-r from-amber-300 to-amber-600 rounded-xs shadow-md border border-amber-200" />
+                      <div className="absolute left-1 bottom-8 w-2 h-10 bg-gradient-to-r from-amber-300 to-amber-600 rounded-xs shadow-md border border-amber-200" />
+
+                      {/* 1. UPPER SQUARE COFFERED PANEL */}
+                      <div className="relative z-10 w-full h-32 rounded-sm border-2 border-amber-400/50 bg-[#0E121B] shadow-inner p-3 flex flex-col items-center justify-center">
+                        <div className="absolute inset-1.5 border border-amber-400/20" />
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400/20 to-transparent border border-amber-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.3)]">
+                          <Crown className="w-6 h-6 text-amber-300" />
+                        </div>
+                        <span className="font-outfit text-[9px] font-bold tracking-[0.25em] text-amber-300 uppercase mt-2">
+                          ROYAL ENCLAVE
+                        </span>
                       </div>
-                    </div>
-                  </div>
 
-                  {/* Right Palace Coach Lantern */}
-                  <div className="absolute top-28 right-6 sm:right-10 z-35 flex flex-col items-center">
-                    <div className="w-1.5 h-10 bg-gradient-to-b from-[#8C6B1F] to-[#D4AF37]" />
-                    <div className="w-12 h-18 rounded-xl border-2 border-amber-300 bg-amber-950/80 shadow-[0_0_40px_15px_rgba(255,200,80,0.95)] flex flex-col items-center justify-center p-1.5 backdrop-blur-sm">
-                      <div className="w-full h-full rounded-lg bg-gradient-to-b from-amber-200/40 via-yellow-400/80 to-amber-600/90 flex items-center justify-center shadow-inner">
-                        <Flame className="w-5 h-5 text-amber-100 animate-pulse" />
-                      </div>
-                    </div>
-                  </div>
+                      {/* 2. CENTER SQUARE MAIN PANEL WITH LUXURY HANDLE & KNOCKER */}
+                      <div className="relative z-10 flex-1 my-4 rounded-sm border-2 border-amber-400/50 bg-[#0E121B] shadow-inner p-4 flex flex-col justify-between items-center relative overflow-hidden">
+                        <div className="absolute inset-1.5 border border-amber-400/20" />
 
-                  {/* LEFT PALACE GATE DOOR (Swings outward) */}
-                  <div
-                    className="w-1/2 h-full bg-gradient-to-r from-[#11141C] via-[#1E2536] to-[#141822] border-r-2 border-amber-400/90 flex flex-col justify-between p-6 sm:p-10 transition-transform origin-left z-20 shadow-2xl overflow-hidden relative"
-                    style={{
-                      transformStyle: 'preserve-3d',
-                      transform: `rotateY(${-gateDoorsOpenDeg}deg)`,
-                      boxShadow: 'inset 0 0 40px rgba(0,0,0,0.85)',
-                    }}
-                  >
-                    {/* Luxury Wrought-Iron Filigree SVG Overlay (Left Door) */}
-                    <div className="absolute inset-4 rounded-xl border border-amber-400/40 pointer-events-none p-3 flex flex-col justify-between">
-                      {/* Upper Baroque Acanthus Panel */}
-                      <svg viewBox="0 0 100 120" className="w-full h-32 opacity-75">
-                        <path
-                          d="M10,20 Q50,0 90,20 Q95,60 50,70 Q5,60 10,20 Z"
-                          fill="none"
-                          stroke="#D4AF37"
-                          strokeWidth="2"
-                        />
-                        <path
-                          d="M50,20 Q50,55 30,60 M50,20 Q50,55 70,60"
-                          fill="none"
-                          stroke="#F3E5AB"
-                          strokeWidth="1.5"
-                        />
-                        <circle cx="50" cy="25" r="4" fill="#D4AF37" />
-                        <circle cx="30" cy="60" r="3" fill="#D4AF37" />
-                        <circle cx="70" cy="60" r="3" fill="#D4AF37" />
-                      </svg>
+                        {/* Ornate Filigree Corner Accents */}
+                        <div className="w-full flex justify-between">
+                          <div className="w-4 h-4 border-t-2 border-l-2 border-amber-400" />
+                          <div className="w-4 h-4 border-t-2 border-r-2 border-amber-400" />
+                        </div>
 
-                      {/* Lower Diamond Lattice Panel */}
-                      <svg viewBox="0 0 100 100" className="w-full h-28 opacity-65">
-                        <line x1="10" y1="50" x2="50" y2="10" stroke="#D4AF37" strokeWidth="1.5" />
-                        <line x1="50" y1="10" x2="90" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
-                        <line x1="90" y1="50" x2="50" y2="90" stroke="#D4AF37" strokeWidth="1.5" />
-                        <line x1="50" y1="90" x2="10" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
-                        <circle cx="50" cy="50" r="3" fill="#FFD700" />
-                        <line x1="25" y1="50" x2="50" y2="25" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
-                        <line x1="75" y1="50" x2="50" y2="75" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
-                      </svg>
-                    </div>
+                        {/* Center Hardware Assembly (Lion Knocker + Sleek Architectural Handle) */}
+                        <div className="flex flex-col items-center my-auto relative">
+                          {/* Heavy Cast-Brass Lion Head Knocker */}
+                          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-0.5 shadow-xl flex items-center justify-center">
+                            <div className="w-full h-full bg-[#181D2A] rounded-2xl flex items-center justify-center">
+                              <Crown className="w-8 h-8 text-amber-300" />
+                            </div>
+                          </div>
+                          <div className="w-12 h-12 -mt-3 rounded-full border-4 border-amber-300 shadow-[0_8px_18px_rgba(0,0,0,0.85)]" />
 
-                    {/* Raised Gold Studs */}
-                    <div className="relative z-10 flex justify-between px-2 pt-24">
-                      {[1, 2, 3].map((s) => (
-                        <div
-                          key={s}
-                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
-                        />
-                      ))}
-                    </div>
+                          {/* Architectural Long Vertical Tubular Brass Door Pull */}
+                          <div className="w-4 h-36 mt-4 rounded-full bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-600 shadow-[0_4px_20px_rgba(0,0,0,0.9),0_0_15px_rgba(212,175,55,0.6)] border border-amber-100 flex flex-col justify-between py-2 items-center">
+                            <div className="w-2 h-2 rounded-full bg-amber-900/40" />
+                            <div className="w-2.5 h-16 bg-white/25 rounded-full" />
+                            <div className="w-2 h-2 rounded-full bg-amber-900/40" />
+                          </div>
+                        </div>
 
-                    {/* Sculpted Lion Head Door Knocker (Left) */}
-                    <div className="relative z-10 self-end mr-2 flex flex-col items-center">
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-0.5 shadow-xl flex items-center justify-center">
-                        <div className="w-full h-full bg-[#181D2A] rounded-2xl flex items-center justify-center">
-                          <Crown className="w-7 h-7 text-amber-300" />
+                        <div className="w-full flex justify-between">
+                          <div className="w-4 h-4 border-b-2 border-l-2 border-amber-400" />
+                          <div className="w-4 h-4 border-b-2 border-r-2 border-amber-400" />
                         </div>
                       </div>
-                      <div className="w-12 h-12 -mt-3 rounded-full border-4 border-amber-300 shadow-[0_6px_15px_rgba(0,0,0,0.8)]" />
-                    </div>
 
-                    {/* Bottom Raised Studs */}
-                    <div className="relative z-10 flex justify-between px-2 pb-4">
-                      {[1, 2, 3].map((s) => (
-                        <div
-                          key={s}
-                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* RIGHT PALACE GATE DOOR (Swings outward) */}
-                  <div
-                    className="w-1/2 h-full bg-gradient-to-l from-[#11141C] via-[#1E2536] to-[#141822] border-l-2 border-amber-400/90 flex flex-col justify-between p-6 sm:p-10 transition-transform origin-right z-20 shadow-2xl overflow-hidden relative"
-                    style={{
-                      transformStyle: 'preserve-3d',
-                      transform: `rotateY(${gateDoorsOpenDeg}deg)`,
-                      boxShadow: 'inset 0 0 40px rgba(0,0,0,0.85)',
-                    }}
-                  >
-                    {/* Luxury Wrought-Iron Filigree SVG Overlay (Right Door) */}
-                    <div className="absolute inset-4 rounded-xl border border-amber-400/40 pointer-events-none p-3 flex flex-col justify-between">
-                      {/* Upper Baroque Acanthus Panel */}
-                      <svg viewBox="0 0 100 120" className="w-full h-32 opacity-75">
-                        <path
-                          d="M90,20 Q50,0 10,20 Q5,60 50,70 Q95,60 90,20 Z"
-                          fill="none"
-                          stroke="#D4AF37"
-                          strokeWidth="2"
-                        />
-                        <path
-                          d="M50,20 Q50,55 70,60 M50,20 Q50,55 30,60"
-                          fill="none"
-                          stroke="#F3E5AB"
-                          strokeWidth="1.5"
-                        />
-                        <circle cx="50" cy="25" r="4" fill="#D4AF37" />
-                        <circle cx="70" cy="60" r="3" fill="#D4AF37" />
-                        <circle cx="30" cy="60" r="3" fill="#D4AF37" />
-                      </svg>
-
-                      {/* Lower Diamond Lattice Panel */}
-                      <svg viewBox="0 0 100 100" className="w-full h-28 opacity-65">
-                        <line x1="90" y1="50" x2="50" y2="10" stroke="#D4AF37" strokeWidth="1.5" />
-                        <line x1="50" y1="10" x2="10" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
-                        <line x1="10" y1="50" x2="50" y2="90" stroke="#D4AF37" strokeWidth="1.5" />
-                        <line x1="50" y1="90" x2="90" y2="50" stroke="#D4AF37" strokeWidth="1.5" />
-                        <circle cx="50" cy="50" r="3" fill="#FFD700" />
-                        <line x1="75" y1="50" x2="50" y2="25" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
-                        <line x1="25" y1="50" x2="50" y2="75" stroke="#D4AF37" strokeWidth="1" strokeDasharray="2 2" />
-                      </svg>
-                    </div>
-
-                    {/* Raised Gold Studs */}
-                    <div className="relative z-10 flex justify-between px-2 pt-24">
-                      {[1, 2, 3].map((s) => (
-                        <div
-                          key={s}
-                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
-                        />
-                      ))}
-                    </div>
-
-                    {/* Sculpted Lion Head Door Knocker (Right) */}
-                    <div className="relative z-10 self-start ml-2 flex flex-col items-center">
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-0.5 shadow-xl flex items-center justify-center">
-                        <div className="w-full h-full bg-[#181D2A] rounded-2xl flex items-center justify-center">
-                          <Crown className="w-7 h-7 text-amber-300" />
+                      {/* 3. BOTTOM KICKPLATE PANEL WITH BRASS RIVETS */}
+                      <div className="relative z-10 w-full h-24 rounded-sm border-2 border-amber-400/60 bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-amber-950/40 p-3 flex flex-col justify-between shadow-inner">
+                        <div className="flex justify-between items-center px-2">
+                          {[1, 2, 3, 4, 5].map((r) => (
+                            <div
+                              key={r}
+                              className="w-3 h-3 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.85)]"
+                            />
+                          ))}
+                        </div>
+                        <div className="text-center font-mono text-[8px] font-bold tracking-widest text-amber-400/80 uppercase">
+                          PORTAL ACCESS &bull; EV-GATE-01
+                        </div>
+                        <div className="flex justify-between items-center px-2">
+                          {[1, 2, 3, 4, 5].map((r) => (
+                            <div
+                              key={r}
+                              className="w-3 h-3 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.85)]"
+                            />
+                          ))}
                         </div>
                       </div>
-                      <div className="w-12 h-12 -mt-3 rounded-full border-4 border-amber-300 shadow-[0_6px_15px_rgba(0,0,0,0.8)]" />
                     </div>
 
-                    {/* Bottom Raised Studs */}
-                    <div className="relative z-10 flex justify-between px-2 pb-4">
-                      {[1, 2, 3].map((s) => (
-                        <div
-                          key={s}
-                          className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
-                        />
-                      ))}
+                    {/* RIGHT SQUARE PALACE DOOR (Swings Outward) */}
+                    <div
+                      className="w-1/2 h-full bg-gradient-to-l from-[#121622] via-[#1E2536] to-[#141824] border-l-2 border-amber-400/90 flex flex-col justify-between p-5 sm:p-8 transition-transform origin-right z-20 shadow-2xl relative overflow-hidden"
+                      style={{
+                        transformStyle: 'preserve-3d',
+                        transform: `rotateY(${gateDoorsOpenDeg}deg)`,
+                        boxShadow: 'inset 0 0 50px rgba(0,0,0,0.9), -10px 0 30px rgba(0,0,0,0.8)',
+                      }}
+                    >
+                      {/* Outer Golden Panel Frame */}
+                      <div className="absolute inset-3.5 border-2 border-amber-400/60 pointer-events-none rounded-sm" />
+                      <div className="absolute inset-5 border border-amber-400/25 pointer-events-none" />
+
+                      {/* Center Astragal Overlap Molding on Left Edge of Right Door */}
+                      <div className="absolute left-0 inset-y-0 w-2.5 bg-gradient-to-r from-amber-300 to-amber-600 border-r border-amber-200 shadow-md" />
+
+                      {/* Visible Heavy Brass Hinges on Right Outer Edge */}
+                      <div className="absolute right-1 top-8 w-2 h-10 bg-gradient-to-l from-amber-300 to-amber-600 rounded-xs shadow-md border border-amber-200" />
+                      <div className="absolute right-1 top-1/2 -translate-y-1/2 w-2 h-10 bg-gradient-to-l from-amber-300 to-amber-600 rounded-xs shadow-md border border-amber-200" />
+                      <div className="absolute right-1 bottom-8 w-2 h-10 bg-gradient-to-l from-amber-300 to-amber-600 rounded-xs shadow-md border border-amber-200" />
+
+                      {/* 1. UPPER SQUARE COFFERED PANEL */}
+                      <div className="relative z-10 w-full h-32 rounded-sm border-2 border-amber-400/50 bg-[#0E121B] shadow-inner p-3 flex flex-col items-center justify-center">
+                        <div className="absolute inset-1.5 border border-amber-400/20" />
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400/20 to-transparent border border-amber-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.3)]">
+                          <Crown className="w-6 h-6 text-amber-300" />
+                        </div>
+                        <span className="font-outfit text-[9px] font-bold tracking-[0.25em] text-amber-300 uppercase mt-2">
+                          EXCLUSIVE ARENA
+                        </span>
+                      </div>
+
+                      {/* 2. CENTER SQUARE MAIN PANEL WITH LUXURY HANDLE & KNOCKER */}
+                      <div className="relative z-10 flex-1 my-4 rounded-sm border-2 border-amber-400/50 bg-[#0E121B] shadow-inner p-4 flex flex-col justify-between items-center relative overflow-hidden">
+                        <div className="absolute inset-1.5 border border-amber-400/20" />
+
+                        {/* Ornate Filigree Corner Accents */}
+                        <div className="w-full flex justify-between">
+                          <div className="w-4 h-4 border-t-2 border-l-2 border-amber-400" />
+                          <div className="w-4 h-4 border-t-2 border-r-2 border-amber-400" />
+                        </div>
+
+                        {/* Center Hardware Assembly (Lion Knocker + Sleek Architectural Handle) */}
+                        <div className="flex flex-col items-center my-auto relative">
+                          {/* Heavy Cast-Brass Lion Head Knocker */}
+                          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-600 to-yellow-800 p-0.5 shadow-xl flex items-center justify-center">
+                            <div className="w-full h-full bg-[#181D2A] rounded-2xl flex items-center justify-center">
+                              <Crown className="w-8 h-8 text-amber-300" />
+                            </div>
+                          </div>
+                          <div className="w-12 h-12 -mt-3 rounded-full border-4 border-amber-300 shadow-[0_8px_18px_rgba(0,0,0,0.85)]" />
+
+                          {/* Architectural Long Vertical Tubular Brass Door Pull */}
+                          <div className="w-4 h-36 mt-4 rounded-full bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-600 shadow-[0_4px_20px_rgba(0,0,0,0.9),0_0_15px_rgba(212,175,55,0.6)] border border-amber-100 flex flex-col justify-between py-2 items-center">
+                            <div className="w-2 h-2 rounded-full bg-amber-900/40" />
+                            <div className="w-2.5 h-16 bg-white/25 rounded-full" />
+                            <div className="w-2 h-2 rounded-full bg-amber-900/40" />
+                          </div>
+                        </div>
+
+                        <div className="w-full flex justify-between">
+                          <div className="w-4 h-4 border-b-2 border-l-2 border-amber-400" />
+                          <div className="w-4 h-4 border-b-2 border-r-2 border-amber-400" />
+                        </div>
+                      </div>
+
+                      {/* 3. BOTTOM KICKPLATE PANEL WITH BRASS RIVETS */}
+                      <div className="relative z-10 w-full h-24 rounded-sm border-2 border-amber-400/60 bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-amber-950/40 p-3 flex flex-col justify-between shadow-inner">
+                        <div className="flex justify-between items-center px-2">
+                          {[1, 2, 3, 4, 5].map((r) => (
+                            <div
+                              key={r}
+                              className="w-3 h-3 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.85)]"
+                            />
+                          ))}
+                        </div>
+                        <div className="text-center font-mono text-[8px] font-bold tracking-widest text-amber-400/80 uppercase">
+                          PORTAL ACCESS &bull; EV-GATE-02
+                        </div>
+                        <div className="flex justify-between items-center px-2">
+                          {[1, 2, 3, 4, 5].map((r) => (
+                            <div
+                              key={r}
+                              className="w-3 h-3 rounded-full bg-gradient-to-br from-amber-200 to-amber-600 shadow-[0_0_8px_rgba(212,175,55,0.85)]"
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* BEHIND THE SQUARE DOORS: Radiant Golden Burst (Revealed as square doors part) */}
+                    <div
+                      className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 transition-opacity duration-300 overflow-hidden"
+                      style={{ opacity: Math.min(1, pGateDoors * 2.2) }}
+                    >
+                      <div className="w-96 h-96 rounded-full bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 blur-3xl opacity-90 animate-pulse" />
+                      <div className="relative z-20 space-y-2">
+                        <span className="font-outfit text-white text-2xl sm:text-4xl font-black tracking-widest uppercase drop-shadow-[0_4px_25px_rgba(0,0,0,0.95)]">
+                          The Gates Are Opening
+                        </span>
+                        <p className="text-amber-200 text-xs sm:text-sm font-medium tracking-widest uppercase">
+                          ✦ Step Across Into Unrivalled Grandeur ✦
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* BEHIND THE GATES: Radiant Golden Burst (Only visible when doors part) */}
-                  <div
-                    className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 transition-opacity duration-300 overflow-hidden"
-                    style={{ opacity: Math.min(1, pGateDoors * 2.2) }}
-                  >
-                    {/* High-Intensity Volumetric Light Flare */}
-                    <div className="w-96 h-96 rounded-full bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 blur-3xl opacity-90 animate-pulse" />
-                    <div className="relative z-20 space-y-2">
-                      <span className="font-outfit text-white text-2xl sm:text-4xl font-black tracking-widest uppercase drop-shadow-[0_4px_25px_rgba(0,0,0,0.95)]">
-                        The Gates Are Opening
-                      </span>
-                      <p className="text-amber-200 text-xs sm:text-sm font-medium tracking-widest uppercase">
-                        ✦ Step Across Into Unrivalled Grandeur ✦
-                      </p>
+                  {/* RIGHT ARCHITECTURAL FLUTED COLUMN */}
+                  <div className="w-12 sm:w-16 h-full bg-gradient-to-l from-[#1B2130] via-[#2A344C] to-[#141822] border-l-2 border-amber-400/50 flex flex-col justify-between items-center py-6 z-30 shadow-2xl relative">
+                    {/* Column Capital */}
+                    <div className="w-full h-8 bg-gradient-to-b from-amber-400 to-amber-600 border-y border-amber-300 shadow-md flex items-center justify-center">
+                      <div className="w-8 h-1 bg-amber-100 rounded-full" />
                     </div>
+
+                    {/* Fluting Grooves */}
+                    <div className="flex-1 w-full flex justify-around px-2 py-4 opacity-40">
+                      <div className="w-1 h-full bg-black/60 shadow-inner" />
+                      <div className="w-1 h-full bg-black/60 shadow-inner" />
+                      <div className="w-1 h-full bg-black/60 shadow-inner" />
+                    </div>
+
+                    {/* Sconce Palace Lantern Mounted on Right Column */}
+                    <div className="absolute top-1/3 left-1/2 -translate-x-1/2 flex flex-col items-center z-40">
+                      <div className="w-10 h-16 rounded-xl border-2 border-amber-300 bg-amber-950/90 shadow-[0_0_35px_12px_rgba(255,200,80,0.9)] flex items-center justify-center p-1.5 backdrop-blur-sm">
+                        <div className="w-full h-full rounded-lg bg-gradient-to-b from-amber-200/50 via-yellow-400 to-amber-600 flex items-center justify-center">
+                          <Flame className="w-5 h-5 text-amber-100 animate-pulse" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Column Base */}
+                    <div className="w-full h-8 bg-gradient-to-t from-amber-500 to-amber-700 border-t border-amber-300 shadow-md" />
                   </div>
                 </div>
               </div>
