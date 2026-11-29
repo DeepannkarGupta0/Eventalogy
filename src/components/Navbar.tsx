@@ -3,13 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  Sparkles,
-  ArrowUpRight,
+  ArrowRight,
   Menu,
   X,
   MessageCircle,
-  Instagram,
-  Laptop,
   ShieldCheck,
 } from "lucide-react";
 
@@ -17,176 +14,118 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#070709]/80 backdrop-blur-xl shadow-lg">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-8">
-        {/* Brand */}
-        <Link href="/" className="flex items-center gap-3.5 group">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#AA820A] to-[#604403] border border-[#FFD700]/40 shadow-[0_0_20px_rgba(212,175,55,0.35)] transition-transform group-hover:scale-105">
-            <Sparkles className="h-6 w-6 text-black" />
+    <header className="sticky top-0 z-50 w-full border-b border-[#E8E2D5] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#18181B] p-1.5 shadow-sm transition-transform group-hover:scale-105">
+            <img src="/logo.png" alt="Eventalogy" className="h-full w-full object-contain" />
           </div>
           <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="font-outfit text-xl sm:text-2xl font-black tracking-wider text-white">
-                EVENTALOGY
-              </span>
-              <span className="font-outfit text-[10px] sm:text-xs font-bold tracking-widest text-[#FFD700] uppercase">
-                INTERNATIONAL
-              </span>
-            </div>
-            <p className="text-[10px] tracking-wider text-slate-400 font-medium">
-              Royal Weddings &bull; Concerts &bull; Global Events
-            </p>
+            <span className="font-outfit text-lg font-extrabold tracking-tight text-[#18181B] leading-none">
+              Eventalogy
+            </span>
+            <span className="text-[10px] font-semibold tracking-widest text-[#B8860B] uppercase mt-0.5">
+              AI Event Studio
+            </span>
           </div>
         </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-2 text-sm font-medium">
+        <nav className="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600">
           <Link
-            href="#what-we-do"
-            className="rounded-lg px-3.5 py-2 text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            href="/browse"
+            className="rounded-lg px-3.5 py-2 hover:text-[#18181B] hover:bg-slate-100/80 transition-colors"
           >
-            What We Do
+            Browse
           </Link>
           <Link
-            href="#gateways"
-            className="rounded-lg px-3.5 py-2 text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
-          >
-            How To Book
-          </Link>
-          <Link
-            href="/venues"
-            className="rounded-lg px-3.5 py-2 text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            href="/browse?tab=venues"
+            className="rounded-lg px-3.5 py-2 hover:text-[#18181B] hover:bg-slate-100/80 transition-colors"
           >
             Venues
           </Link>
           <Link
-            href="/vendors"
-            className="rounded-lg px-3.5 py-2 text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            href="/browse?tab=vendors"
+            className="rounded-lg px-3.5 py-2 hover:text-[#18181B] hover:bg-slate-100/80 transition-colors"
           >
-            Services
+            Vendors
           </Link>
           <Link
             href="/escrow"
-            className="rounded-lg px-3.5 py-2 text-slate-300 hover:text-emerald-400 hover:bg-white/5 transition-colors flex items-center gap-1.5"
+            className="rounded-lg px-3.5 py-2 hover:text-emerald-700 hover:bg-emerald-50 transition-colors flex items-center gap-1.5"
           >
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>Safe Escrow</span>
+          </Link>
+          <Link
+            href="/contact"
+            className="rounded-lg px-3.5 py-2 hover:text-[#18181B] hover:bg-slate-100/80 transition-colors"
+          >
+            Contact
           </Link>
         </nav>
 
-        {/* Right Action Channels */}
         <div className="hidden md:flex items-center gap-2.5">
-          {/* Instagram Button */}
           <a
-            href="https://instagram.com"
+            href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:text-pink-400 hover:border-pink-500/40 hover:bg-pink-500/10 transition-all"
-            title="Follow on Instagram"
-          >
-            <Instagram className="h-4 w-4" />
-          </a>
-
-          {/* WhatsApp Direct Bot */}
-          <a
-            href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 transition-all"
+            className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>WhatsApp Bot</span>
+            <span>WhatsApp</span>
           </a>
-
-          {/* Web App Launch Button */}
           <Link
             href="/app"
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#FFD700] to-[#AA820A] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black shadow-[0_0_20px_rgba(212,175,55,0.35)] hover:brightness-110 active:scale-95 transition-all"
+            className="flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
           >
-            <Laptop className="h-4 w-4" />
             <span>Launch Web App</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {/* Mobile Hamburger Button */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden rounded-lg p-2 text-slate-300 hover:text-white hover:bg-white/5 focus:outline-none"
+          className="md:hidden rounded-lg p-2 text-slate-700 hover:bg-slate-100"
           aria-label="Toggle navigation menu"
         >
-          {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
-      {/* Mobile Dropdown Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#070709] px-6 py-6 space-y-4">
-          <div className="flex flex-col space-y-2 text-base font-medium">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-2.5 text-slate-200 hover:bg-white/5"
-            >
-              Home
-            </Link>
-            <Link
-              href="#what-we-do"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-2.5 text-slate-200 hover:bg-white/5"
-            >
-              What We Do
-            </Link>
-            <Link
-              href="/venues"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-2.5 text-slate-200 hover:bg-white/5"
-            >
-              Luxury Venues
-            </Link>
-            <Link
-              href="/vendors"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-2.5 text-slate-200 hover:bg-white/5"
-            >
-              Services &amp; Vendors
-            </Link>
-            <Link
-              href="/escrow"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-2.5 text-slate-200 hover:bg-white/5"
-            >
-              100% Safe Escrow
-            </Link>
-          </div>
-
-          <div className="pt-4 border-t border-white/10 space-y-3">
-            <Link
-              href="/app"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] py-3 text-sm font-bold uppercase tracking-wider text-black shadow-lg"
-            >
-              <Laptop className="h-4 w-4" />
-              <span>Enter Web App Studio</span>
-            </Link>
+        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2">
+          <Link href="/browse" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Browse Marketplace
+          </Link>
+          <Link href="/browse?tab=venues" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Venues
+          </Link>
+          <Link href="/browse?tab=vendors" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Vendors
+          </Link>
+          <Link href="/escrow" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Safe Escrow
+          </Link>
+          <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Contact
+          </Link>
+          <div className="pt-2 flex gap-2">
             <a
-              href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 py-3 text-sm font-bold text-emerald-400"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-bold text-emerald-700"
             >
               <MessageCircle className="h-4 w-4" />
-              <span>Chat with WhatsApp Bot</span>
+              <span>WhatsApp</span>
             </a>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-medium text-slate-200"
+            <Link
+              href="/#demo-planner"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white"
             >
-              <Instagram className="h-4 w-4 text-pink-400" />
-              <span>Follow on Instagram</span>
-            </a>
+              <span>Try AI Planner</span>
+            </Link>
           </div>
         </div>
       )}

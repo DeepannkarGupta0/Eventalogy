@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 export default function WebAppGatewayPage() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.eventology.in";
+  const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "/studio").replace(/\/+$/, "");
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "/studio/index.html";
   const [embedActive, setEmbedActive] = useState(false);
 
   return (
@@ -182,7 +183,7 @@ export default function WebAppGatewayPage() {
 
               <div className="mt-8 pt-4 border-t border-white/10">
                 <a
-                  href={`${appUrl}/venues`}
+                  href={`${appBaseUrl}/venues`}
                   className="flex items-center justify-between w-full rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-[#FFD700] hover:text-black transition-all"
                 >
                   <span>Enter Client Studio</span>
@@ -225,7 +226,7 @@ export default function WebAppGatewayPage() {
 
               <div className="mt-8 pt-4 border-t border-white/10">
                 <a
-                  href={`${appUrl}/become-vendor`}
+                  href={`${appBaseUrl}/become-vendor`}
                   className="flex items-center justify-between w-full rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-500 hover:text-white transition-all"
                 >
                   <span>Access Vendor Portal</span>
@@ -268,7 +269,7 @@ export default function WebAppGatewayPage() {
 
               <div className="mt-8 pt-4 border-t border-white/10">
                 <a
-                  href={`${appUrl}/venues`}
+                  href={`${appBaseUrl}/venues`}
                   className="flex items-center justify-between w-full rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-500 hover:text-black transition-all"
                 >
                   <span>Access Venue Hub</span>
@@ -311,7 +312,7 @@ export default function WebAppGatewayPage() {
 
               <div className="mt-8 pt-4 border-t border-white/10">
                 <a
-                  href={`${appUrl}/admin`}
+                  href={`${appBaseUrl}/admin`}
                   className="flex items-center justify-between w-full rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-500 hover:text-black transition-all"
                 >
                   <span>Open Trust Terminal</span>
@@ -371,13 +372,13 @@ export default function WebAppGatewayPage() {
                 >
                   Launch Web App Now
                 </a>
-                <a
-                  href="/download/eventology-release.apk"
+                <Link
+                  href="/contact"
                   className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
                 >
                   <Download className="h-4 w-4 text-[#FFD700]" />
-                  <span>Download Android APK</span>
-                </a>
+                  <span>Request Android APK</span>
+                </Link>
               </div>
             </div>
 

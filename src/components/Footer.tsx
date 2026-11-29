@@ -9,8 +9,8 @@ export default function Footer() {
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#AA820A] text-black">
-                <Sparkles className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#18181B] border border-white/15 p-1.5">
+                <img src="/logo.png" alt="Eventalogy" className="h-full w-full object-contain" />
               </div>
               <div className="flex flex-col">
                 <span className="font-outfit text-xl font-black tracking-wider text-white">
@@ -22,11 +22,11 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-sm leading-relaxed text-slate-300 max-w-sm">
-              The flagship global platform for royal weddings, stadium concerts, and luxury corporate summits. Plan in 3D, chat with our bots, and book verified services with 100% milestone payment security.
+              The AI-native platform for corporate summits, royal weddings, and live concerts. Browse verified venues and vendors, plan instantly with AI, and book with 100% milestone escrow security.
             </p>
             <div className="flex items-center gap-3 pt-2">
               <a
-                href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+                href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20"
@@ -61,7 +61,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://wa.me/917714009000?text=Hi%20Eventalogy!"
+                  href="https://wa.me/918000093812?text=Hi%20Eventalogy!"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors flex items-center gap-1"

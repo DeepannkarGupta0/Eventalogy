@@ -155,7 +155,7 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
               <div className="text-center">
                 <span className="text-[11px] text-slate-500">Prefer instant messaging? </span>
                 <a
-                  href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+                  href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[11px] font-bold text-emerald-600 hover:underline inline-flex items-center gap-1"
@@ -180,7 +180,7 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
 
             <div className="pt-4 flex flex-col gap-2">
               <a
-                href={`https://wa.me/917714009000?text=Hi%20Eventalogy!%20My%20name%20is%20${encodeURIComponent(
+                href={`https://wa.me/918000093812?text=Hi%20Eventalogy!%20My%20name%20is%20${encodeURIComponent(
                   formData.name
                 )}%20and%20I%20just%20requested%20a%20callback%20for%20a%20${encodeURIComponent(
                   formData.eventType

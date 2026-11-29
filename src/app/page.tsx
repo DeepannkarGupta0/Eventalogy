@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Sparkles,
   ArrowRight,
@@ -13,6 +14,7 @@ import {
   Star,
   CheckCircle2,
   Building,
+  Building2,
   Palette,
   Speaker,
   UtensilsCrossed,
@@ -28,24 +30,133 @@ import {
   Lock,
   Phone,
   Mail,
+  Search,
 } from "lucide-react";
 
+import Navbar from "@/components/Navbar";
 import CallbackModal from "@/components/CallbackModal";
-import StorytellingScroll from "@/components/StorytellingScroll";
+import DemoPlannerChat from "@/components/DemoPlannerChat";
+import InteractiveProofSection from "@/components/InteractiveProofSection";
 
 export default function HomePage() {
+  const router = useRouter();
   const [callbackModalOpen, setCallbackModalOpen] = useState(false);
+  const [searchTab, setSearchTab] = useState<"venues" | "vendors">("venues");
+  const [heroQuery, setHeroQuery] = useState("");
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = heroQuery.trim();
+    router.push(`/browse?tab=${searchTab}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+  };
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit antialiased selection:bg-[#FDE68A] selection:text-[#78350F]">
+      <Navbar />
+
       {/* ── CALLBACK CONCIERGE MODAL ────────────────────────────────────────── */}
       <CallbackModal
         isOpen={callbackModalOpen}
         onClose={() => setCallbackModalOpen(false)}
       />
 
-      {/* ── 1. THE 3D STORYTELLING SCROLL HERO (THE HERO ELEMENT AT THE VERY TOP) ── */}
-      <StorytellingScroll onOpenCallback={() => setCallbackModalOpen(true)} />
+      {/* ── 1. CLEAN PROFESSIONAL HERO + INSTANT DEMO AI PLANNER ─────────────── */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Column: Positioning & Spalba-style 2-Tab Search */}
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FFF8E7] px-3.5 py-1.5 text-xs font-bold text-[#B8860B]">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>AI Event Planning &amp; Curated Marketplace</span>
+            </div>
+
+            <h1 className="font-outfit text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight text-[#18181B] leading-[1.08]">
+              The chaos of planning an event,{" "}
+              <span className="gold-gradient-text">handled.</span>
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
+              Browse verified <strong>Venues</strong> and <strong>Vendors</strong> across India, or start planning instantly in our AI studio with milestone escrow protection.
+            </p>
+
+            {/* Spalba-style 2-Category Quick Search -> /browse */}
+            <div className="rounded-2xl border border-[#E8E2D5] bg-white p-2.5 shadow-md space-y-2.5 max-w-xl">
+              <div className="flex items-center gap-1 border-b border-slate-100 pb-2 px-1">
+                <button
+                  type="button"
+                  onClick={() => setSearchTab("venues")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    searchTab === "venues"
+                      ? "bg-[#18181B] text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Building2 className="h-3.5 w-3.5" />
+                  <span>Venues</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchTab("vendors")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    searchTab === "vendors"
+                      ? "bg-[#18181B] text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Vendors</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleHeroSearch} className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={heroQuery}
+                    onChange={(e) => setHeroQuery(e.target.value)}
+                    placeholder={
+                      searchTab === "venues"
+                        ? "City or venue type (e.g. Jaipur, Convention Hall)..."
+                        : "Vendor service (e.g. Audio, Catering, Lighting)..."
+                    }
+                    className="w-full rounded-xl bg-slate-50 pl-9 pr-3 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B8860B]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B8860B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#9A7008] transition-colors shrink-0"
+                >
+                  <span>Browse {searchTab === "venues" ? "Venues" : "Vendors"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            </div>
+
+            {/* City Quick-Filter Chips */}
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+              <span className="text-slate-500 font-semibold">Popular cities:</span>
+              {["Bengaluru", "Jaipur", "Delhi", "Mumbai", "Raipur"].map((city) => (
+                <Link
+                  key={city}
+                  href={`/browse?tab=venues&q=${encodeURIComponent(city)}`}
+                  className="rounded-full border border-[#E8E2D5] bg-white px-3 py-1 font-semibold text-slate-700 hover:border-[#B8860B] hover:text-[#18181B] transition-colors"
+                >
+                  {city}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Right Column: Instant Demo AI Chat (Gated on 2nd/3rd message) */}
+          <div className="lg:col-span-6">
+            <DemoPlannerChat />
+          </div>
+        </div>
+      </section>
+
+      {/* ── 1.5. INTERACTIVE PROOF SECTION (QUOTE + 2D SCHEMATIC PREVIEWS) ───── */}
+      <InteractiveProofSection />
 
       {/* ── 2. TRUST STRIP ─────────────────────────────────────────────────── */}
       <section className="border-y border-[#E8E2D5] bg-white py-8 px-6 lg:px-8">
@@ -676,7 +787,7 @@ export default function HomePage() {
             </button>
 
             <a
-              href="https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-7 py-3.5 font-outfit text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100 transition-all"
@@ -692,8 +803,8 @@ export default function HomePage() {
       <footer className="border-t border-[#E8E2D5] bg-white py-12 px-6 lg:px-8 text-slate-600 text-xs">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#B8860B] text-white">
-              <Sparkles className="h-4 w-4" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#18181B] p-1.5">
+              <img src="/logo.png" alt="Eventalogy" className="h-full w-full object-contain" />
             </div>
             <div>
               <p className="font-outfit font-black text-sm text-[#18181B] tracking-wider">
@@ -710,7 +821,7 @@ export default function HomePage() {
               Web App Studio
             </Link>
             <a
-              href="https://wa.me/917714009000?text=Hi%20Eventalogy!"
+              href="https://wa.me/918000093812?text=Hi%20Eventalogy!"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-emerald-700 transition-colors"

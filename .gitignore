@@ -24,13 +24,30 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
+
+# secrets & keys
+*.key
+serviceAccount*.json
+firebase-service-account*.json
+credential*.json
+*-adminsdk-*.json
 
 # vercel
 .vercel
 
+# logs & OS
+*.log
+Thumbs.db
+
+# agent/tool artifacts
+.system_generated/
+brain/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
 .vercel
