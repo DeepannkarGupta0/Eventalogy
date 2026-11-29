@@ -18,7 +18,7 @@ class VenueTypeModel {
   });
 
   factory VenueTypeModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? {};
     return VenueTypeModel(
       venueTypeId: doc.id,
       name: data['name'] as String? ?? '',

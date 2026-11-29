@@ -51,6 +51,9 @@ export class RazorpayService {
   constructor(clientOverride?: any) {
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (process.env.NODE_ENV === "production" && !process.env.RAZORPAY_WEBHOOK_SECRET) {
+      throw new Error("[FATAL] RAZORPAY_WEBHOOK_SECRET is required in production.");
+    }
     this.webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "TEST_WEBHOOK_SECRET";
 
     if (clientOverride) {
@@ -108,7 +111,7 @@ export class RazorpayService {
     userId: string,
     amountInPaise: number,
     purpose: string,
-    metadata: { eventId?: string; bookingId?: string; allocationId?: string }
+    metadata: { eventId?: string; bookingId?: string; allocationId?: string; milestoneTranche?: string }
   ): Promise<CreateOrderResult> {
     if (amountInPaise < 100) {
       throw new Error("Payable amount must be at least ₹1.00 (100 paise).");
@@ -124,8 +127,15 @@ export class RazorpayService {
 
     const existingSnap = await query.get();
     if (!existingSnap.empty) {
-      // If already paid, reject
-      const paidDoc = existingSnap.docs.find(d => (d.data() as PaymentModel).status === "paid");
+      // If milestoneTranche is specified, scope paid check to that tranche (enables 25/50/25 milestones)
+      const paidDoc = existingSnap.docs.find((d) => {
+        const data = d.data() as PaymentModel & { milestoneTranche?: string };
+        if (data.status !== "paid") return false;
+        if (metadata.milestoneTranche) {
+          return data.milestoneTranche === metadata.milestoneTranche;
+        }
+        return true;
+      });
       if (paidDoc) {
         throw new Error("Payment has already been completed for this entity.");
       }

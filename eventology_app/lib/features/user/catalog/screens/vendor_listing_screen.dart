@@ -7,9 +7,18 @@ import '../../../../core/widgets/web_nav_bar.dart';
 import '../../../../core/widgets/web_footer.dart';
 import '../../../../core/widgets/responsive_web_container.dart';
 
-class VendorListingScreen extends StatelessWidget {
+class VendorListingScreen extends StatefulWidget {
   final String? categoryId;
   const VendorListingScreen({super.key, this.categoryId});
+
+  @override
+  State<VendorListingScreen> createState() => _VendorListingScreenState();
+}
+
+class _VendorListingScreenState extends State<VendorListingScreen> {
+  int _limit = 50;
+
+  String? get categoryId => widget.categoryId;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +134,7 @@ class VendorListingScreen extends StatelessWidget {
 
   Widget _buildCategoryVendorsStream(bool isDesktop) {
     return StreamBuilder<List<VendorModel>>(
-      stream: CatalogRepository.streamVendorsByCategory(categoryId!),
+      stream: CatalogRepository.streamVendorsByCategory(categoryId!, limit: _limit),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
@@ -167,20 +176,37 @@ class VendorListingScreen extends StatelessWidget {
             ? 3
             : (constraints.maxWidth >= 650 ? 2 : 1);
 
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 24,
-            mainAxisSpacing: 24,
-            mainAxisExtent: 330,
-          ),
-          itemCount: vendors.length,
-          itemBuilder: (context, index) {
-            final vendor = vendors[index];
-            return _buildVendorCard(context, vendor);
-          },
+        return Column(
+          children: [
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: 24,
+                mainAxisSpacing: 24,
+                mainAxisExtent: 330,
+              ),
+              itemCount: vendors.length,
+              itemBuilder: (context, index) {
+                final vendor = vendors[index];
+                return _buildVendorCard(context, vendor);
+              },
+            ),
+            if (vendors.length >= _limit)
+              Padding(
+                padding: const EdgeInsets.only(top: 28),
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _limit += 50),
+                  icon: const Icon(Icons.expand_more, color: AppColors.primary),
+                  label: Text('Load More Vendors (showing ${vendors.length})', style: const TextStyle(color: AppColors.primary)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.primary),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );

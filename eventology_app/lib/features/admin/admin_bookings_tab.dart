@@ -12,6 +12,7 @@ import '../../core/database/collections.dart';
 import 'package:intl/intl.dart';
 
 import '../../services/cancellation_api_service.dart';
+import '../../services/fulfillment_api_service.dart';
 import 'admin_cancellation_queue_tab.dart';
 
 class AdminBookingsTab extends StatefulWidget {
@@ -371,6 +372,54 @@ Widget _buildViewModeToggle() {
               ),
               Row(
                 children: [
+                  if (item.fulfillmentStatus == 'review_pending') ...[
+                    TextButton.icon(
+                      icon: const Icon(Icons.verified_outlined, color: Colors.greenAccent, size: 18),
+                      label: const Text('Approve', style: TextStyle(color: Colors.greenAccent, fontSize: 12)),
+                      onPressed: () async {
+                        try {
+                          await FulfillmentApiService().reviewCompletion(
+                            bookingId: item.bookingId,
+                            approved: true,
+                          );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Completion approved — settlement unlocked.')),
+                            );
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Review failed: $e')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        try {
+                          await FulfillmentApiService().reviewCompletion(
+                            bookingId: item.bookingId,
+                            approved: false,
+                            reason: 'Rejected by admin during completion review',
+                          );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Completion rejected.')),
+                            );
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Review failed: $e')),
+                            );
+                          }
+                        }
+                      },
+                      child: const Text('Reject', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                    ),
+                  ],
                   IconButton(
                     icon: const Icon(Icons.edit, color: Colors.white70),
                     onPressed: () => _showDialog(item),
@@ -448,7 +497,7 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
           .map((d) => {'id': d.id, 'name': d.data()['title'] ?? d.id})
           .toList();
 
-      final venSnap = await db.collection(Collections.vendors).get();
+      final venSnap = await db.collection(Collections.vendors).limit(100).get();
       _vendors = venSnap.docs
           .map((d) => {'id': d.id, 'name': d.data()['businessName'] ?? d.id})
           .toList();
@@ -458,7 +507,7 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
 
-      final venueSnap = await db.collection(Collections.venues).get();
+      final venueSnap = await db.collection(Collections.venues).limit(100).get();
       _venues = venueSnap.docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
@@ -471,13 +520,26 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
       if (widget.item != null) {
         if (_events.any((e) => e['id'] == widget.item!.eventId))
           _selectedEvent = widget.item!.eventId;
+        if (!_vendors.any((e) => e['id'] == widget.item!.vendorId)) {
+          final vDoc = await db.collection(Collections.vendors).doc(widget.item!.vendorId).get();
+          if (vDoc.exists) {
+            _vendors.add({'id': vDoc.id, 'name': vDoc.data()?['businessName'] ?? vDoc.id});
+          }
+        }
         if (_vendors.any((e) => e['id'] == widget.item!.vendorId))
           _selectedVendor = widget.item!.vendorId;
         if (_services.any((e) => e['id'] == widget.item!.serviceId))
           _selectedService = widget.item!.serviceId;
-        if (widget.item!.venueId != null &&
-            _venues.any((e) => e['id'] == widget.item!.venueId))
-          _selectedVenue = widget.item!.venueId;
+        if (widget.item!.venueId != null) {
+          if (!_venues.any((e) => e['id'] == widget.item!.venueId)) {
+            final vnDoc = await db.collection(Collections.venues).doc(widget.item!.venueId).get();
+            if (vnDoc.exists) {
+              _venues.add({'id': vnDoc.id, 'name': vnDoc.data()?['name'] ?? vnDoc.id});
+            }
+          }
+          if (_venues.any((e) => e['id'] == widget.item!.venueId))
+            _selectedVenue = widget.item!.venueId;
+        }
         if (widget.item!.packageId != null &&
             _packages.any((e) => e['id'] == widget.item!.packageId))
           _selectedPackage = widget.item!.packageId;

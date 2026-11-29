@@ -393,10 +393,17 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
           .map((d) => {'id': d.id, 'name': d.data()['title'] ?? d.id})
           .toList();
 
-      final venSnap = await db.collection(Collections.vendors).get();
+      final venSnap = await db.collection(Collections.vendors).limit(100).get();
       _vendors = venSnap.docs
           .map((d) => {'id': d.id, 'name': d.data()['businessName'] ?? d.id})
           .toList();
+      if (widget.item?.vendorId != null &&
+          !_vendors.any((e) => e['id'] == widget.item!.vendorId)) {
+        final vDoc = await db.collection(Collections.vendors).doc(widget.item!.vendorId).get();
+        if (vDoc.exists) {
+          _vendors.add({'id': vDoc.id, 'name': vDoc.data()?['businessName'] ?? vDoc.id});
+        }
+      }
 
       final srvSnap = await db.collection(Collections.services).get();
       _services = srvSnap.docs

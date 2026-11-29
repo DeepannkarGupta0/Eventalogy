@@ -25,26 +25,51 @@ class VenueRepository {
     return VenueModel.fromFirestore(doc);
   }
 
-  static Stream<List<VenueModel>> streamVenues() {
+  static Stream<List<VenueModel>> streamVenues({int limit = 50}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => VenueModel.fromFirestore(d)).toList());
   }
 
-  static Stream<List<VenueModel>> streamActiveVenues() {
+  static Stream<List<VenueModel>> streamActiveVenues({int limit = 50}) {
     return _col
         .where('status', isEqualTo: 'active')
         .where('verified', isEqualTo: true)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => VenueModel.fromFirestore(d)).toList());
   }
 
-  static Stream<List<VenueModel>> streamVenuesByType(String venueTypeId) {
+  static Stream<List<VenueModel>> streamVenuesByType(
+    String venueTypeId, {
+    int limit = 50,
+  }) {
     return _col
         .where('venueTypeId', isEqualTo: venueTypeId)
         .where('status', isEqualTo: 'active')
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => VenueModel.fromFirestore(d)).toList());
+  }
+
+  static Future<QuerySnapshot<Map<String, dynamic>>> fetchVenuesPage({
+    int limit = 30,
+    DocumentSnapshot? startAfter,
+    String? status,
+    bool? verified,
+  }) {
+    Query<Map<String, dynamic>> query = _col;
+    if (status != null) {
+      query = query.where('status', isEqualTo: status);
+    }
+    if (verified != null) {
+      query = query.where('verified', isEqualTo: verified);
+    }
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
+    }
+    return query.limit(limit).get();
   }
 
   static Future<void> updateVenue(VenueModel venue) async {

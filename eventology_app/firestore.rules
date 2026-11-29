@@ -104,7 +104,9 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && (request.resource.data.customerId == request.auth.uid || request.resource.data.userId == request.auth.uid);
       allow update: if isAdmin()
-        || (isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.userId == request.auth.uid));
+        || (isAuthenticated()
+            && (resource.data.customerId == request.auth.uid || resource.data.userId == request.auth.uid)
+            && notModifying(['customerId', 'userId', 'paymentStatus', 'technicalReviewStatus', 'technicalReviews', 'artifacts']));
       allow delete: if isAdmin();
     }
 
@@ -118,20 +120,20 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && request.resource.data.customerId == request.auth.uid;
       allow update: if isAdmin()
-        || (isAuthenticated() && resource.data.customerId == request.auth.uid)
-        || (isVendor() && resource.data.vendorId != null
-            && get(/databases/$(database)/documents/vendors/$(resource.data.vendorId)).data.userId == request.auth.uid);
+        || ((isAuthenticated() && resource.data.customerId == request.auth.uid
+            || (isVendor() && resource.data.vendorId != null
+                && get(/databases/$(database)/documents/vendors/$(resource.data.vendorId)).data.userId == request.auth.uid))
+            && notModifying(['customerId', 'vendorId', 'createdAt']));
       allow delete: if isAdmin();
     }
 
-    // bookings/{bookingId}
+    // bookings/{bookingId} — Backend Admin SDK only for creation/mutation
     match /bookings/{bookingId} {
       allow read: if isAdmin()
         || (isAuthenticated() && resource.data.customerId == request.auth.uid)
         || (isVendor() && resource.data.vendorId != null
             && get(/databases/$(database)/documents/vendors/$(resource.data.vendorId)).data.userId == request.auth.uid);
-      allow create: if isAuthenticated()
-        && request.resource.data.customerId == request.auth.uid;
+      allow create: if false; // Backend Admin SDK only (via Quotation/RFQ acceptance)
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -183,9 +185,10 @@ service cloud.firestore {
 
     // rfqs/{rfqId}
     match /rfqs/{rfqId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
       allow create: if isAuthenticated() && (isAdmin() || request.resource.data.customerId == request.auth.uid);
-      allow update: if isAuthenticated() && (isAdmin() || resource.data.customerId == request.auth.uid);
+      allow update: if isAdmin()
+        || (isAuthenticated() && resource.data.customerId == request.auth.uid && notModifying(['customerId', 'createdAt']));
       allow delete: if isAdmin();
     }
 
@@ -272,6 +275,26 @@ service cloud.firestore {
     // instagram_processed_messages/{messageId}
     match /instagram_processed_messages/{messageId} {
       allow read, write: if false; // Backend Admin SDK only
+    }
+
+    // ── BACKEND-ONLY INTERNAL COLLECTIONS ─────────────────────────────────────
+    match /agent_logs/{docId} { allow read, write: if false; }
+    match /agent_tasks/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /ai_plans/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /cancellation_requests/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /channel_identities/{docId} { allow read, write: if false; }
+    match /channel_link_tokens/{docId} { allow read, write: if false; }
+    match /engineering_reviewers/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /reservations/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /system_probes/{docId} { allow read, write: if false; }
+    match /user_channel_identities/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /vendor_availability/{docId} { allow read: if isAuthenticated(); allow write: if false; }
+    match /vendor_rfqs/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /rfq_batches/{docId} { allow read: if isAdmin(); allow write: if false; }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

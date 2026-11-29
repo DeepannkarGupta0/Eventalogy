@@ -1,8 +1,27 @@
 import { Router, Request, Response } from "express";
 import { VendorRfqService, BomLineItem, RfqItemPrice } from "../services/vendor_rfq_service";
 import { verifyFirebaseToken } from "../middleware/auth";
+import { db } from "../config/firebase";
 
 export const vendorRfqRouter = Router();
+
+async function isAdminOrWorkflowOwner(user: any, workflowId: string): Promise<boolean> {
+  if (!user?.uid) return false;
+  if (user.role === "admin") return true;
+  const wfSnap = await db.collection("agent_workflows").doc(workflowId).get();
+  if (wfSnap.exists) {
+    return wfSnap.data()?.userId === user.uid;
+  }
+  return false;
+}
+
+async function isAdminOrVendorOwner(user: any, vendorId: string): Promise<boolean> {
+  if (!user?.uid) return false;
+  if (user.role === "admin") return true;
+  if (user.vendorId && user.vendorId === vendorId) return true;
+  const vendSnap = await db.collection("vendors").doc(vendorId).get();
+  return vendSnap.exists && vendSnap.data()?.userId === user.uid;
+}
 
 /**
  * POST /api/rfq/:workflowId/dispatch
@@ -13,6 +32,9 @@ export const vendorRfqRouter = Router();
 vendorRfqRouter.post("/:workflowId/dispatch", verifyFirebaseToken, async (req: Request, res: Response) => {
   try {
     const workflowId = String(req.params.workflowId);
+    if (!(await isAdminOrWorkflowOwner((req as any).user, workflowId))) {
+      return res.status(403).json({ error: "Forbidden: Not authorized to dispatch RFQs for this workflow." });
+    }
     const {
       bomLineItems,
       eventName,
@@ -109,11 +131,10 @@ vendorRfqRouter.get("/vendor/:vendorId/packages", verifyFirebaseToken, async (re
   try {
     const requestedVendorId = String(req.params.vendorId);
 
-    // Auth check: if token provided and attaches user, ensure vendor matches
     const user = (req as any).user;
-    if (user && user.role !== "admin" && user.vendorId && user.vendorId !== requestedVendorId) {
+    if (!(await isAdminOrVendorOwner(user, requestedVendorId))) {
       return res.status(403).json({
-        error: `Forbidden: Vendor '${user.vendorId}' is not authorized to access inbox for '${requestedVendorId}'.`,
+        error: `Forbidden: Not authorized to access RFQ inbox for '${requestedVendorId}'.`,
       });
     }
 
@@ -153,6 +174,9 @@ vendorRfqRouter.post("/package/:packageId/acknowledge", verifyFirebaseToken, asy
 
     if (!vendorId) {
       return res.status(400).json({ error: "vendorId is required." });
+    }
+    if (!(await isAdminOrVendorOwner((req as any).user, vendorId))) {
+      return res.status(403).json({ error: `Forbidden: You do not own vendor '${vendorId}'.` });
     }
 
     const pkg = await VendorRfqService.acknowledgeRfq(packageId, vendorId);
@@ -200,6 +224,9 @@ vendorRfqRouter.post("/package/:packageId/quote", verifyFirebaseToken, async (re
         error: "vendorId and a positive quotedAmountPaise are required.",
       });
     }
+    if (!(await isAdminOrVendorOwner((req as any).user, vendorId))) {
+      return res.status(403).json({ error: `Forbidden: You do not own vendor '${vendorId}'.` });
+    }
 
     const pkg = await VendorRfqService.submitVendorQuotation({
       rfqPackageId: packageId,
@@ -238,6 +265,10 @@ vendorRfqRouter.post("/package/:packageId/quote", verifyFirebaseToken, async (re
 vendorRfqRouter.post("/package/:packageId/accept", verifyFirebaseToken, async (req: Request, res: Response) => {
   try {
     const packageId = String(req.params.packageId);
+    const existingPkg = await VendorRfqService.getRfqPackage(packageId);
+    if (existingPkg && !(await isAdminOrWorkflowOwner((req as any).user, existingPkg.workflowId))) {
+      return res.status(403).json({ error: "Forbidden: Not authorized to accept this quotation." });
+    }
     const result = await VendorRfqService.acceptQuotation(packageId);
 
     return res.status(200).json({
@@ -262,6 +293,10 @@ vendorRfqRouter.post("/package/:packageId/accept", verifyFirebaseToken, async (r
 vendorRfqRouter.post("/package/:packageId/decline", verifyFirebaseToken, async (req: Request, res: Response) => {
   try {
     const packageId = String(req.params.packageId);
+    const existingPkg = await VendorRfqService.getRfqPackage(packageId);
+    if (existingPkg && !(await isAdminOrWorkflowOwner((req as any).user, existingPkg.workflowId))) {
+      return res.status(403).json({ error: "Forbidden: Not authorized to decline this quotation." });
+    }
     const { declineReason } = req.body as { declineReason?: string };
     const pkg = await VendorRfqService.declineQuotation(packageId, declineReason);
     return res.status(200).json({ success: true, package: pkg });

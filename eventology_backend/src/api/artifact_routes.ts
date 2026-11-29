@@ -18,6 +18,19 @@ artifactRouter.post("/:workflowId/generate-pdf", verifyFirebaseToken, async (req
   try {
     const workflowId = String(req.params.workflowId);
     const { artifactId, artifactData } = req.body;
+    const user = (req as any).user;
+    const isAdmin = user?.role === "admin";
+    const workflowDoc = await db.collection("agent_workflows").doc(workflowId).get();
+    if (workflowDoc.exists) {
+      const ownerId = workflowDoc.data()?.userId;
+      if (ownerId && ownerId !== user?.uid && !isAdmin) {
+        res.status(403).json({ error: "Forbidden: You do not own this workflow." });
+        return;
+      }
+    } else if (!isAdmin) {
+      res.status(403).json({ error: "Forbidden: Workflow not found or unauthorized." });
+      return;
+    }
 
     let targetArtifact: ProductionArtifact | null = null;
     let eventName = "Eventology Production";
@@ -137,6 +150,8 @@ artifactRouter.post("/:workflowId/generate-pdf", verifyFirebaseToken, async (req
 artifactRouter.get("/download/:artifactId", verifyFirebaseToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const artifactId = String(req.params.artifactId);
+    const user = (req as any).user;
+    const isAdmin = user?.role === "admin";
     const record = await ArtifactStorageService.getArtifactBuffer(artifactId);
 
     if (!record) {
@@ -145,6 +160,16 @@ artifactRouter.get("/download/:artifactId", verifyFirebaseToken, async (req: Req
         message: `No stored deliverable found for artifact ID '${artifactId}'`,
       });
       return;
+    }
+
+    const wfId = (record as any).workflowId as string | undefined;
+    if (!isAdmin && wfId) {
+      const wfSnap = await db.collection("agent_workflows").doc(wfId).get();
+      const ownerId = wfSnap.exists ? wfSnap.data()?.userId : undefined;
+      if (ownerId && ownerId !== user?.uid) {
+        res.status(403).json({ error: "Forbidden", message: "You are not authorized to download this artifact." });
+        return;
+      }
     }
 
     res.setHeader("Content-Type", record.mimeType);

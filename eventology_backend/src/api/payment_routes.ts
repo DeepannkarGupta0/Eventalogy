@@ -16,7 +16,11 @@ paymentRoutes.post("/create-order", verifyFirebaseToken, async (req, res) => {
     const userId = (req as any).user!.uid;
     const userRole = (req as any).user?.role;
     const isAdmin = userRole === "admin";
-    const { bookingId, eventId } = req.body;
+    const { bookingId, eventId, milestoneTranche } = req.body as {
+      bookingId?: string;
+      eventId?: string;
+      milestoneTranche?: "deposit_25" | "pre_event_50" | "completion_25" | "full";
+    };
 
     if (!bookingId && !eventId) {
       return res.status(400).json({ error: "Either bookingId or eventId is required." });
@@ -62,6 +66,16 @@ paymentRoutes.post("/create-order", verifyFirebaseToken, async (req, res) => {
       }
 
       purpose = `Booking Payment - ${String(bookingId).substring(0, 8)}`;
+      if (milestoneTranche === "deposit_25") {
+        amountInPaise = Math.max(100, Math.round(amountInPaise * 0.25));
+        purpose = `25% Mobilization Deposit - ${String(bookingId).substring(0, 8)}`;
+      } else if (milestoneTranche === "pre_event_50") {
+        amountInPaise = Math.max(100, Math.round(amountInPaise * 0.50));
+        purpose = `50% Pre-Event Dock Escrow - ${String(bookingId).substring(0, 8)}`;
+      } else if (milestoneTranche === "completion_25") {
+        amountInPaise = Math.max(100, Math.round(amountInPaise * 0.25));
+        purpose = `25% Final Settlement - ${String(bookingId).substring(0, 8)}`;
+      }
       resolvedEventId = bookingData.eventId || eventId;
     } else {
       // 2. Retrieve event to derive trusted amount and verify ownership
@@ -119,6 +133,7 @@ paymentRoutes.post("/create-order", verifyFirebaseToken, async (req, res) => {
       {
         bookingId: resolvedBookingId,
         eventId: resolvedEventId,
+        milestoneTranche,
       }
     );
 

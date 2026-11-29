@@ -7,8 +7,15 @@ import '../../../../core/widgets/web_nav_bar.dart';
 import '../../../../core/widgets/web_footer.dart';
 import '../../../../core/widgets/responsive_web_container.dart';
 
-class VenueListingScreen extends StatelessWidget {
+class VenueListingScreen extends StatefulWidget {
   const VenueListingScreen({super.key});
+
+  @override
+  State<VenueListingScreen> createState() => _VenueListingScreenState();
+}
+
+class _VenueListingScreenState extends State<VenueListingScreen> {
+  int _limit = 50;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +98,7 @@ class VenueListingScreen extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: isDesktop ? 40 : 20),
               child: ResponsiveWebContainer(
                 child: StreamBuilder<List<VenueModel>>(
-                  stream: CatalogRepository.streamActiveVenues(),
+                  stream: CatalogRepository.streamActiveVenues(limit: _limit),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Padding(
@@ -127,20 +134,37 @@ class VenueListingScreen extends StatelessWidget {
                             ? 3
                             : (constraints.maxWidth >= 650 ? 2 : 1);
 
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            crossAxisSpacing: 24,
-                            mainAxisSpacing: 24,
-                            mainAxisExtent: 380,
-                          ),
-                          itemCount: venues.length,
-                          itemBuilder: (context, index) {
-                            final venue = venues[index];
-                            return _buildVenueCard(context, venue);
-                          },
+                        return Column(
+                          children: [
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                crossAxisSpacing: 24,
+                                mainAxisSpacing: 24,
+                                mainAxisExtent: 380,
+                              ),
+                              itemCount: venues.length,
+                              itemBuilder: (context, index) {
+                                final venue = venues[index];
+                                return _buildVenueCard(context, venue);
+                              },
+                            ),
+                            if (venues.length >= _limit)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 28),
+                                child: OutlinedButton.icon(
+                                  onPressed: () => setState(() => _limit += 50),
+                                  icon: const Icon(Icons.expand_more, color: AppColors.primary),
+                                  label: Text('Load More Venues (showing ${venues.length})', style: const TextStyle(color: AppColors.primary)),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: AppColors.primary),
+                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                                  ),
+                                ),
+                              ),
+                          ],
                         );
                       },
                     );

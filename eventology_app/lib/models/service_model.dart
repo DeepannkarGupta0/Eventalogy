@@ -33,7 +33,7 @@ class ServiceModel {
   });
 
   factory ServiceModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? {};
     return ServiceModel(
       serviceId: data['serviceId'] as String? ?? doc.id,
       name: data['name'] as String? ?? '',
