@@ -26,3 +26,21 @@ dist/
 eventology_backend/storage/
 *.pdf
 .next/
+.vercel/
+
+# Secrets & credentials (defense-in-depth at repo root)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+serviceAccountKey.json
+service-account*.json
+serviceAccount*.json
+firebase-service-account*.json
+credential*.json
+*-adminsdk-*.json
+
+# Agent/Tool artifacts
+.system_generated/
+brain/
