@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, MapPin, ShieldCheck, Compass, Layers } from "lucide-react";
-import EventJourneyStage from "./EventJourneyBackground";
 
 interface StoryChapter {
   num: string;
@@ -188,9 +187,8 @@ export default function ScrollStory3D() {
             })}
           </div>
 
-          {/* Right Column: Sticky Journey Stage + 3D Showcase Frame */}
-          <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-5">
-            <EventJourneyStage progress={scrollProgress} />
+          {/* Right Column: Sticky Scroll-Driven 3D Showcase Frame */}
+          <div className="lg:col-span-7 lg:sticky lg:top-24">
             <div style={{ perspective: "1400px" }} className="w-full">
               <div
                 style={{

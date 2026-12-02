@@ -42,6 +42,7 @@ import PackagesSection from "@/components/PackagesSection";
 import DepthFrame3D from "@/components/DepthFrame3D";
 import CredoDrum3D from "@/components/CredoDrum3D";
 import ScrollStory3D from "@/components/ScrollStory3D";
+import EventJourneyBackground from "@/components/EventJourneyBackground";
 import { PACKAGES_CATALOG } from "@/data/catalog";
 
 export default function HomePage() {
@@ -59,6 +60,9 @@ export default function HomePage() {
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit antialiased selection:bg-[#FDE68A] selection:text-[#78350F]">
       <Navbar />
+
+      {/* ── FULL-PAGE CENTERED SCROLL BACKGROUND (0% TO 100% SCROLL) ── */}
+      <EventJourneyBackground />
 
       {/* ── CALLBACK CONCIERGE MODAL ────────────────────────────────────────── */}
       <CallbackModal
