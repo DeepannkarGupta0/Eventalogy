@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -39,40 +39,13 @@ import CallbackModal from "@/components/CallbackModal";
 import DemoPlannerChat from "@/components/DemoPlannerChat";
 import ComparisonCarousel from "@/components/ComparisonCarousel";
 import PackagesSection from "@/components/PackagesSection";
-import { PACKAGES_CATALOG, type PackageItem } from "@/data/catalog";
+import { PACKAGES_CATALOG } from "@/data/catalog";
 
 export default function HomePage() {
   const router = useRouter();
   const [callbackModalOpen, setCallbackModalOpen] = useState(false);
   const [searchTab, setSearchTab] = useState<"venues" | "vendors">("venues");
   const [heroQuery, setHeroQuery] = useState("");
-  const [livePackages, setLivePackages] = useState<PackageItem[]>(PACKAGES_CATALOG);
-
-  useEffect(() => {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "https://eventology-backend-kffn.onrender.com";
-    fetch(`${apiBase}/api/public/catalog`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.packages) && data.packages.length > 0) {
-          const mapped: PackageItem[] = data.packages.slice(0, 3).map((p: any, idx: number) => ({
-            id: p.id || `pkg-${idx}`,
-            name: String(p.name || "Event Package"),
-            tierLabel: p.servicesCount ? `${p.servicesCount} Core Services Included` : "Curated Event Tier",
-            theme: idx === 0 ? "ebony" : idx === 1 ? "ivory" : "jade",
-            summary: String(p.description || "End-to-end venue, production, and hospitality coordination."),
-            priceLabel: p.price ? `From ₹${Number(p.price).toLocaleString("en-IN")}` : "Custom Quote",
-            benefits: [
-              "Verified venue & technical specification screening",
-              "Dedicated on-site production coordinator",
-              "25/50/25 milestone escrow payment protection",
-              p.discount ? `${p.discount}% package bundle savings` : "Itemized transparent pricing",
-            ],
-          }));
-          setLivePackages(mapped);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -186,7 +159,7 @@ export default function HomePage() {
 
       {/* ── 1.5. OTHER EVENT PLANNERS VS EVENTALOGY + PACKAGES ───────────────── */}
       <ComparisonCarousel />
-      <PackagesSection livePackages={livePackages} />
+      <PackagesSection livePackages={PACKAGES_CATALOG} />
 
       {/* ── 2. TRUST STRIP ─────────────────────────────────────────────────── */}
       <section className="border-y border-[#E8E2D5] bg-white py-8 px-6 lg:px-8">

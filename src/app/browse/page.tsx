@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -13,17 +13,83 @@ import {
   MessageCircle,
   Zap,
   Volume2,
-  Sparkles,
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CallbackModal from "@/components/CallbackModal";
-import { VENUES_CATALOG, VENDORS_CATALOG } from "@/data/catalog";
+import { VENUES_CATALOG, VENDORS_CATALOG, type VenueItem, type VendorItem } from "@/data/catalog";
 
 const VENUE_TYPES = ["All", "Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"] as const;
 const VENDOR_CATEGORIES = ["All", "Audio", "Lighting", "Catering", "Power", "Decor", "Photography"] as const;
+
+const FALLBACK_VENUE_IMAGES = [
+  "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?q=80&w=800&auto=format&fit=crop",
+];
+
+const FALLBACK_VENDOR_IMAGES = [
+  "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=800&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=800&auto=format&fit=crop",
+];
+
+function mapApiVenue(v: any, idx: number): VenueItem {
+  const cap = Number(v.capacityPax || v.capacity || 300);
+  const priceFrom = typeof v.priceFrom === "number" ? v.priceFrom : null;
+  return {
+    id: String(v.id || `db-v-${idx}`),
+    name: String(v.name || "Verified Venue"),
+    city: String(v.city || "India").split(",")[0].trim(),
+    fullCity: String(v.city || "India"),
+    spaceType: (["Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"].includes(v.spaceType)
+      ? v.spaceType
+      : "Convention Hall") as VenueItem["spaceType"],
+    capacityPax: cap,
+    capacityLabel: `${cap.toLocaleString("en-IN")} Guests`,
+    tariff: priceFrom ? `From ₹${priceFrom.toLocaleString("en-IN")}` : "Request Quote",
+    verified: Boolean(v.verified ?? true),
+    spacesCount: 3,
+    power: "Verified 3-Phase Feed",
+    curfew: "Standard Municipal",
+    rating: "4.90",
+    image: v.image || FALLBACK_VENUE_IMAGES[idx % FALLBACK_VENUE_IMAGES.length],
+    tags: Array.isArray(v.amenities) && v.amenities.length > 0 ? v.amenities.slice(0, 3) : [String(v.spaceType || "Event Space")],
+  };
+}
+
+function mapApiVendor(v: any, idx: number): VendorItem {
+  const cat = String(v.category || "Event Production");
+  const lower = cat.toLowerCase();
+  let key: VendorItem["categoryKey"] = "Decor";
+  if (lower.includes("audio") || lower.includes("sound") || lower.includes("dj")) key = "Audio";
+  else if (lower.includes("light") || lower.includes("truss")) key = "Lighting";
+  else if (lower.includes("cater") || lower.includes("food")) key = "Catering";
+  else if (lower.includes("power") || lower.includes("dg")) key = "Power";
+  else if (lower.includes("photo") || lower.includes("video") || lower.includes("film")) key = "Photography";
+
+  return {
+    id: String(v.id || `db-vnd-${idx}`),
+    name: String(v.name || "Verified Partner"),
+    city: String(v.city || "Pan-India"),
+    category: cat,
+    categoryKey: key,
+    tier: v.verified ? "KYC VERIFIED" : "LISTED PARTNER",
+    rating: String(v.rating || "4.90"),
+    pricing: v.priceRange ? String(v.priceRange) : "Request Quote",
+    manifest: `${cat} • ${v.pricingModel || "package"} • Verified production partner`,
+    crewCount: "Verified Production Team",
+    image: v.image || FALLBACK_VENDOR_IMAGES[idx % FALLBACK_VENDOR_IMAGES.length],
+  };
+}
 
 function BrowseContent() {
   const searchParams = useSearchParams();
@@ -37,7 +103,65 @@ function BrowseContent() {
   const [selectedVendorCategory, setSelectedVendorCategory] = useState<string>("All");
   const [callbackOpen, setCallbackOpen] = useState(false);
 
-  const filteredVenues = VENUES_CATALOG.filter((v) => {
+  const [venues, setVenues] = useState<VenueItem[]>(VENUES_CATALOG);
+  const [vendors, setVendors] = useState<VendorItem[]>(VENDORS_CATALOG);
+  const [totalCounts, setTotalCounts] = useState({ venues: 5600, vendors: 3248 });
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "https://eventology-backend-kffn.onrender.com";
+    const qParam = searchQuery.trim() ? `&q=${encodeURIComponent(searchQuery.trim())}` : "";
+
+    const load = async () => {
+      if (page === 1) setLoading(true);
+      else setLoadingMore(true);
+
+      try {
+        const res = await fetch(`${apiBase}/api/public/catalog?tab=${activeTab}&page=${page}&limit=24${qParam}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled && data?.success) {
+            if (data.counts) {
+              setTotalCounts({
+                venues: Number(data.counts.venues || 5600),
+                vendors: Number(data.counts.vendors || 3248),
+              });
+            }
+            if (activeTab === "venues" && Array.isArray(data.venues) && data.venues.length > 0) {
+              const mapped = data.venues.map(mapApiVenue);
+              setVenues((prev) => (page === 1 ? mapped : [...prev, ...mapped]));
+            }
+            if (activeTab === "vendors" && Array.isArray(data.vendors) && data.vendors.length > 0) {
+              const mapped = data.vendors.map(mapApiVendor);
+              setVendors((prev) => (page === 1 ? mapped : [...prev, ...mapped]));
+            }
+          }
+        }
+      } catch {
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    const timer = setTimeout(load, searchQuery ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeTab, page, searchQuery]);
+
+  const handleTabChange = (tab: "venues" | "vendors") => {
+    setActiveTab(tab);
+    setPage(1);
+  };
+
+  const filteredVenues = venues.filter((v) => {
     const matchesQ =
       !searchQuery.trim() ||
       v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -48,7 +172,7 @@ function BrowseContent() {
     return matchesQ && matchesType && matchesCap;
   });
 
-  const filteredVendors = VENDORS_CATALOG.filter((v) => {
+  const filteredVendors = vendors.filter((v) => {
     const matchesQ =
       !searchQuery.trim() ||
       v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -69,15 +193,14 @@ function BrowseContent() {
         <div className="mx-auto max-w-7xl space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8E7] border border-[#FDE68A] px-3 py-1 text-[11px] font-bold text-[#B8860B] uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Curated Event Marketplace</span>
-              </div>
+              <p className="text-[11px] font-bold text-[#B8860B] uppercase tracking-widest">
+                Curated Event Marketplace
+              </p>
               <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[#18181B]">
                 Browse Verified {activeTab === "venues" ? "Venues" : "Vendors"}
               </h1>
               <p className="text-sm text-slate-600 max-w-2xl">
-                Cleanly organized into two dedicated pillars — Venues and Vendors — with verified capacities, technical specs, and transparent pricing.
+                {totalCounts.venues.toLocaleString("en-IN")} venues &amp; {totalCounts.vendors.toLocaleString("en-IN")} production vendors organized cleanly into two dedicated pillars.
               </p>
             </div>
 
@@ -85,7 +208,7 @@ function BrowseContent() {
             <div className="inline-flex rounded-2xl border border-[#E8E2D5] bg-[#FAF8F5] p-1.5 self-start">
               <button
                 type="button"
-                onClick={() => setActiveTab("venues")}
+                onClick={() => handleTabChange("venues")}
                 className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
                   activeTab === "venues"
                     ? "bg-[#18181B] text-white shadow-sm"
@@ -93,11 +216,11 @@ function BrowseContent() {
                 }`}
               >
                 <Building2 className="h-4 w-4" />
-                <span>Venues ({VENUES_CATALOG.length})</span>
+                <span>Venues ({totalCounts.venues.toLocaleString("en-IN")})</span>
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab("vendors")}
+                onClick={() => handleTabChange("vendors")}
                 className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
                   activeTab === "vendors"
                     ? "bg-[#18181B] text-white shadow-sm"
@@ -105,7 +228,7 @@ function BrowseContent() {
                 }`}
               >
                 <Users className="h-4 w-4" />
-                <span>Vendors ({VENDORS_CATALOG.length})</span>
+                <span>Vendors ({totalCounts.vendors.toLocaleString("en-IN")})</span>
               </button>
             </div>
           </div>
@@ -117,10 +240,13 @@ function BrowseContent() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder={
                   activeTab === "venues"
-                    ? "Search by city, venue name, or space tag (e.g. Jaipur, Ballroom, Bengaluru)..."
+                    ? "Search by city, venue name, or space type (e.g. Jaipur, Ballroom, Bengaluru)..."
                     : "Search by service, city, or gear (e.g. Audio, Catering, Lighting, Mumbai)..."
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:border-[#B8860B] focus:outline-none"
@@ -179,7 +305,13 @@ function BrowseContent() {
 
       {/* Listings Grid */}
       <section className="mx-auto max-w-7xl py-10 px-4 sm:px-6 lg:px-8">
-        {activeTab === "venues" ? (
+        {loading && page === 1 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="h-96 rounded-3xl border border-[#E8E2D5] bg-white animate-pulse" />
+            ))}
+          </div>
+        ) : activeTab === "venues" ? (
           filteredVenues.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
               <p className="text-base font-bold text-[#18181B]">No venues match those filters</p>
@@ -189,6 +321,7 @@ function BrowseContent() {
                   setSearchQuery("");
                   setSelectedSpaceType("All");
                   setMinCapacity(0);
+                  setPage(1);
                 }}
                 className="rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white"
               >
@@ -196,74 +329,163 @@ function BrowseContent() {
               </button>
             </div>
           ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredVenues.map((venue) => (
+                  <div
+                    key={venue.id}
+                    className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
+                  >
+                    <div>
+                      <Link href={`/browse/${venue.id}`} className="block relative h-52 overflow-hidden">
+                        <img
+                          src={venue.image}
+                          alt={venue.name}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <span className="absolute top-3 left-3 rounded-full bg-white/95 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-[#18181B] shadow-sm">
+                          {venue.spaceType}
+                        </span>
+                        <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
+                          <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                          {venue.rating}
+                        </span>
+                      </Link>
+
+                      <div className="p-5 space-y-3">
+                        <div>
+                          <Link href={`/browse/${venue.id}`} className="hover:text-[#B8860B] transition-colors">
+                            <h2 className="text-lg font-extrabold text-[#18181B] leading-snug">
+                              {venue.name}
+                            </h2>
+                          </Link>
+                          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-medium">
+                            <MapPin className="h-3.5 w-3.5 text-[#B8860B]" />
+                            {venue.fullCity}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#FAF8F5] p-3 text-xs">
+                          <div>
+                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Capacity</span>
+                            <span className="font-bold text-[#18181B]">{venue.capacityLabel}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Tariff</span>
+                            <span className="font-bold text-[#B8860B]">{venue.tariff}</span>
+                          </div>
+                          <div className="flex items-center gap-1 text-slate-600 pt-1">
+                            <Zap className="h-3 w-3 text-amber-600" />
+                            <span className="truncate">{venue.power}</span>
+                          </div>
+                          <div className="flex items-center gap-1 text-slate-600 pt-1">
+                            <Volume2 className="h-3 w-3 text-slate-500" />
+                            <span className="truncate">{venue.curfew}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCallbackOpen(true)}
+                        className="flex-1 rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+                      >
+                        Get Free Quote
+                      </button>
+                      <a
+                        href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'm interested in booking ${venue.name} (${venue.city}).`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-10 text-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-xl border border-[#E8E2D5] bg-white px-6 py-3 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors disabled:opacity-50"
+                >
+                  {loadingMore ? "Loading more venues..." : `Load More Venues (Showing ${filteredVenues.length} of ${totalCounts.venues.toLocaleString("en-IN")})`}
+                </button>
+              </div>
+            </>
+          )
+        ) : filteredVendors.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
+            <p className="text-base font-bold text-[#18181B]">No vendors match those filters</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setSelectedVendorCategory("All");
+                setPage(1);
+              }}
+              className="rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white"
+            >
+              Reset Vendor Filters
+            </button>
+          </div>
+        ) : (
+          <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredVenues.map((venue) => (
+              {filteredVendors.map((vendor) => (
                 <div
-                  key={venue.id}
+                  key={vendor.id}
                   className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
                 >
                   <div>
-                    <Link href={`/browse/${venue.id}`} className="block relative h-52 overflow-hidden">
+                    <Link href={`/browse/${vendor.id}`} className="block relative h-48 overflow-hidden">
                       <img
-                        src={venue.image}
-                        alt={venue.name}
+                        src={vendor.image}
+                        alt={vendor.name}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                        <span className="rounded-full bg-white/95 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-[#18181B] shadow-sm">
-                          {venue.spaceType}
-                        </span>
-                        <span className="rounded-full bg-[#18181B]/85 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-white">
-                          {venue.spacesCount} Spaces
-                        </span>
-                      </div>
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {vendor.tier}
+                      </span>
                       <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
                         <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                        {venue.rating}
+                        {vendor.rating}
                       </span>
                     </Link>
 
                     <div className="p-5 space-y-3">
                       <div>
-                        <Link href={`/browse/${venue.id}`} className="hover:text-[#B8860B] transition-colors">
-                          <h2 className="text-lg font-extrabold text-[#18181B] leading-snug">
-                            {venue.name}
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#B8860B]">
+                          {vendor.category}
+                        </p>
+                        <Link href={`/browse/${vendor.id}`} className="hover:text-[#B8860B] transition-colors">
+                          <h2 className="text-lg font-extrabold text-[#18181B] leading-snug mt-0.5">
+                            {vendor.name}
                           </h2>
                         </Link>
                         <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-medium">
-                          <MapPin className="h-3.5 w-3.5 text-[#B8860B]" />
-                          {venue.fullCity}
+                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                          {vendor.city}
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#FAF8F5] p-3 text-xs">
-                        <div>
-                          <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Capacity</span>
-                          <span className="font-bold text-[#18181B]">{venue.capacityLabel}</span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Tariff</span>
-                          <span className="font-bold text-[#B8860B]">{venue.tariff}</span>
-                        </div>
-                        <div className="flex items-center gap-1 text-slate-600 pt-1">
-                          <Zap className="h-3 w-3 text-amber-600" />
-                          <span>{venue.power}</span>
-                        </div>
-                        <div className="flex items-center gap-1 text-slate-600 pt-1">
-                          <Volume2 className="h-3 w-3 text-slate-500" />
-                          <span className="truncate">{venue.curfew}</span>
-                        </div>
-                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed rounded-2xl bg-[#FAF8F5] p-3">
+                        {vendor.manifest}
+                      </p>
 
-                      <div className="flex flex-wrap gap-1.5">
-                        {venue.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600"
-                          >
-                            {tag}
-                          </span>
-                        ))}
+                      <div className="flex items-center justify-between text-xs pt-1">
+                        <span className="font-bold text-[#18181B]">{vendor.pricing}</span>
+                        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          Escrow Eligible
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -277,7 +499,7 @@ function BrowseContent() {
                       Get Free Quote
                     </button>
                     <a
-                      href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'm interested in booking ${venue.name} (${venue.city}).`)}`}
+                      href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'd like a quote from ${vendor.name} (${vendor.category}).`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
@@ -289,113 +511,35 @@ function BrowseContent() {
                 </div>
               ))}
             </div>
-          )
-        ) : filteredVendors.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
-            <p className="text-base font-bold text-[#18181B]">No vendors match those filters</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setSelectedVendorCategory("All");
-              }}
-              className="rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white"
-            >
-              Reset Vendor Filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredVendors.map((vendor) => (
-              <div
-                key={vendor.id}
-                className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
+
+            <div className="mt-10 text-center">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded-xl border border-[#E8E2D5] bg-white px-6 py-3 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors disabled:opacity-50"
               >
-                <div>
-                  <Link href={`/browse/${vendor.id}`} className="block relative h-48 overflow-hidden">
-                    <img
-                      src={vendor.image}
-                      alt={vendor.name}
-                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
-                      <CheckCircle2 className="h-3 w-3" />
-                      {vendor.tier}
-                    </span>
-                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
-                      <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                      {vendor.rating}
-                    </span>
-                  </Link>
-
-                  <div className="p-5 space-y-3">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#B8860B]">
-                        {vendor.category}
-                      </p>
-                      <Link href={`/browse/${vendor.id}`} className="hover:text-[#B8860B] transition-colors">
-                        <h2 className="text-lg font-extrabold text-[#18181B] leading-snug mt-0.5">
-                          {vendor.name}
-                        </h2>
-                      </Link>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-medium">
-                        <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                        {vendor.city} &bull; {vendor.crewCount}
-                      </p>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed rounded-2xl bg-[#FAF8F5] p-3">
-                      {vendor.manifest}
-                    </p>
-
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="font-bold text-[#18181B]">{vendor.pricing}</span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Escrow Eligible
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCallbackOpen(true)}
-                    className="flex-1 rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
-                  >
-                    Get Free Quote
-                  </button>
-                  <a
-                    href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'd like a quote from ${vendor.name} (${vendor.category}).`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WhatsApp</span>
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
+                {loadingMore ? "Loading more vendors..." : `Load More Vendors (Showing ${filteredVendors.length} of ${totalCounts.vendors.toLocaleString("en-IN")})`}
+              </button>
+            </div>
+          </>
         )}
 
-        {/* Bottom AI Planner CTA */}
+        {/* Bottom Concierge CTA */}
         <div className="mt-14 rounded-3xl border border-[#E8E2D5] bg-white p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
           <div className="space-y-1.5">
             <h3 className="text-xl font-extrabold text-[#18181B]">
-              Want our AI Planner to match Venues &amp; Vendors for your budget?
+              Want our Event Concierge to match Venues &amp; Vendors for your budget?
             </h3>
             <p className="text-sm text-slate-600">
-              Try the instant demo chat on the home page — get a tailored shortlist in seconds.
+              Start your brief on the home page or open the full studio web app.
             </p>
           </div>
           <Link
             href="/#demo-planner"
             className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shrink-0"
           >
-            <span>Start Instant AI Plan</span>
+            <span>Start Event Brief</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

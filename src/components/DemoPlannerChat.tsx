@@ -115,7 +115,7 @@ export default function DemoPlannerChat() {
     }
   }, [messages, isTyping]);
 
-  const processUserMessage = (text: string, nextCount: number, user?: LeadUser | null) => {
+  const processUserMessage = async (text: string, nextCount: number, user?: LeadUser | null) => {
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -125,19 +125,47 @@ export default function DemoPlannerChat() {
     setUserMessageCount(nextCount);
     setIsTyping(true);
 
-    setTimeout(() => {
-      const reply = generateDemoReply(text, nextCount, user?.name);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: reply.content,
-          highlights: reply.highlights,
-        },
-      ]);
-      setIsTyping(false);
-    }, 550);
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || "https://eventology-backend-kffn.onrender.com";
+      const resp = await fetch(`${apiBase}/api/public/demo-chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.success && data?.reply) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-${Date.now()}`,
+              role: "assistant",
+              content: data.reply,
+              highlights: data.counts
+                ? [
+                    `${Number(data.counts.venues || 5600).toLocaleString("en-IN")} verified venues & ${Number(data.counts.vendors || 3248).toLocaleString("en-IN")} production vendors available`,
+                    "Continue inside the full Web App for floor plans, BOM & booking",
+                  ]
+                : undefined,
+            },
+          ]);
+          setIsTyping(false);
+          return;
+        }
+      }
+    } catch {}
+
+    const reply = generateDemoReply(text, nextCount, user?.name);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        content: reply.content,
+        highlights: reply.highlights,
+      },
+    ]);
+    setIsTyping(false);
   };
 
   const handleSend = (rawText?: string) => {
