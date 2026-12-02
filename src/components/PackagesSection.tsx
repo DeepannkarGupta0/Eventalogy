@@ -23,7 +23,7 @@ export default function PackagesSection({ livePackages }: PackagesSectionProps) 
   };
 
   return (
-    <section id="packages" className="bg-white py-16 lg:py-20 px-4 sm:px-6 lg:px-8 border-b border-[#E8E2D5]">
+    <section id="packages" className="relative z-10 bg-white py-16 lg:py-20 px-4 sm:px-6 lg:px-8 border-b border-[#E8E2D5]">
       <div className="mx-auto max-w-6xl space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <h2 className="font-outfit text-2xl sm:text-4xl font-bold tracking-tight text-[#18181B]">

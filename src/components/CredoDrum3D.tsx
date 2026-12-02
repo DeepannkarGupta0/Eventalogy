@@ -22,7 +22,7 @@ export default function CredoDrum3D() {
   const angle = activeIndex * -90;
 
   return (
-    <section className="bg-[#141518] border-y border-white/10 py-14 px-4 sm:px-6 lg:px-8 text-white overflow-hidden">
+    <section className="relative z-10 bg-[#141518] border-y border-white/10 py-14 px-4 sm:px-6 lg:px-8 text-white overflow-hidden">
       <div className="mx-auto max-w-4xl text-center space-y-5">
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
           Built on Certainty

@@ -123,7 +123,7 @@ export default function ScrollStory3D() {
   return (
     <section
       ref={containerRef}
-      className="relative bg-[#FAF8F5] border-y border-[#E8E2D5] py-16 lg:py-24 px-4 sm:px-6 lg:px-8"
+      className="relative z-10 bg-[#FAF8F5]/75 border-y border-[#E8E2D5] py-16 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl space-y-2 mb-12 lg:mb-16">
