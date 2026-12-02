@@ -3,13 +3,13 @@
 import { useState, useRef, useEffect } from "react";
 import {
   Send,
-  Sparkles,
   Lock,
   CheckCircle2,
   X,
   MessageCircle,
   ArrowRight,
   UserCheck,
+  Calendar,
 } from "lucide-react";
 
 interface ChatMessage {
@@ -82,7 +82,7 @@ export default function DemoPlannerChat() {
       id: "welcome",
       role: "assistant",
       content:
-        "Hi! I'm the Eventalogy AI Planner. Tell me what event you're planning (guests, city, budget, or vibe) and I'll build an instant production brief and venue/vendor shortlist.",
+        "Share your event type, city, guest count, and approximate budget — our concierge desk will prepare an instant venue & production shortlist.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -188,17 +188,17 @@ export default function DemoPlannerChat() {
   return (
     <div id="demo-planner" className="relative rounded-3xl border border-[#E8E2D5] bg-white shadow-xl overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#FFFDF7] to-[#F8FAFF] px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-slate-100 bg-[#FCFCFD] px-5 py-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#18181B] text-[#FDE68A]">
-            <Sparkles className="h-4 w-4" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#18181B] text-white">
+            <Calendar className="h-4 w-4" />
           </div>
           <div>
             <p className="text-sm font-bold text-[#18181B] leading-tight">
-              Instant Event AI Planner
+              Event Concierge
             </p>
             <p className="text-[11px] text-slate-500">
-              Try planning right here &bull; No signup needed to start
+              Start your event brief &bull; Instant shortlist
             </p>
           </div>
         </div>
@@ -209,8 +209,8 @@ export default function DemoPlannerChat() {
             <span>{loggedInUser.name}</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-            Demo Preview
+          <span className="text-[11px] font-semibold text-slate-400">
+            Direct Desk
           </span>
         )}
       </div>

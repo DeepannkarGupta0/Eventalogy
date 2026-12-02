@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-3">
           <h2 className="text-xl font-bold text-white">5. Contact Data Privacy Officer</h2>
           <p>
-            For inquiries regarding data retention, rectification, or architectural asset deletion, contact our Data Privacy Officer at <span className="text-[#FFD700] font-mono">legal@eventalogy.in</span> or call <span className="text-white font-mono">+91 771 400 9000</span>.
+            For inquiries regarding data retention, rectification, or architectural asset deletion, contact our Data Privacy Officer at <span className="text-[#FFD700] font-mono">legal@eventalogy.in</span> or call <span className="text-white font-mono">+91 80000 93812</span>.
           </p>
         </section>
       </div>

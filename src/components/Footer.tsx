@@ -1,140 +1,74 @@
 import Link from "next/link";
-import { Sparkles, ShieldCheck, Instagram, MessageCircle, Laptop, ArrowUpRight, Heart } from "lucide-react";
+import { ShieldCheck, MessageCircle, ArrowUpRight } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-white/10 bg-[#05060A] text-slate-400 py-16 lg:py-20 relative z-10">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8 space-y-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
-          {/* Brand Info */}
+    <footer className="border-t border-[#E8E2D5] bg-[#141518] text-slate-400 py-14 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+          {/* Brand */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#18181B] border border-white/15 p-1.5">
-                <img src="/logo.png" alt="Eventalogy" className="h-full w-full object-contain" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-outfit text-xl font-black tracking-wider text-white">
-                  EVENTALOGY
-                </span>
-                <span className="font-outfit text-xs font-bold tracking-widest text-[#FFD700] uppercase">
-                  INTERNATIONAL
-                </span>
-              </div>
+              <img src="/logo.png" alt="Eventalogy" className="h-9 w-9 rounded-lg object-contain" />
+              <span className="font-outfit text-lg font-bold tracking-widest text-white uppercase">
+                EVENTALOGY
+              </span>
             </div>
-            <p className="text-sm leading-relaxed text-slate-300 max-w-sm">
-              The AI-native platform for corporate summits, royal weddings, and live concerts. Browse verified venues and vendors, plan instantly with AI, and book with 100% milestone escrow security.
+            <p className="text-sm leading-relaxed text-slate-400 max-w-md">
+              Curated luxury venues, verified production partners, and transparent 25/50/25 milestone escrow for weddings, corporate summits, and live concerts across India.
             </p>
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex items-center gap-3 pt-1">
               <a
                 href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
               >
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span>WhatsApp Bot</span>
-              </a>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-lg border border-pink-500/30 bg-pink-500/10 px-3 py-1.5 text-xs font-bold text-pink-400 hover:bg-pink-500/20"
-              >
-                <Instagram className="h-3.5 w-3.5" />
-                <span>Instagram</span>
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                <span>WhatsApp: +91 80000 93812</span>
               </a>
             </div>
           </div>
 
-          {/* Access Channels */}
+          {/* Marketplace & Studio */}
           <div>
             <h3 className="text-xs font-bold tracking-widest text-white uppercase mb-4">
-              Enter The Platform
+              Explore
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link href="/app" className="text-[#FFD700] font-bold hover:underline flex items-center gap-1">
-                  <Laptop className="h-4 w-4" />
-                  <span>Web App Studio</span>
-                  <ArrowUpRight className="h-3 w-3" />
+                <Link href="/browse?tab=venues" className="hover:text-white transition-colors">
+                  Browse Venues
                 </Link>
               </li>
               <li>
-                <a
-                  href="https://wa.me/918000093812?text=Hi%20Eventalogy!"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-white transition-colors flex items-center gap-1"
-                >
-                  <span>WhatsApp Concierge</span>
-                </a>
+                <Link href="/browse?tab=vendors" className="hover:text-white transition-colors">
+                  Browse Vendors
+                </Link>
               </li>
               <li>
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-white transition-colors"
-                >
-                  Instagram Reels &amp; Inspiration
-                </a>
+                <Link href="/#packages" className="hover:text-white transition-colors">
+                  Event Packages
+                </Link>
               </li>
               <li>
-                <Link href="/escrow" className="hover:text-white transition-colors">
-                  100% Escrow Protection
+                <Link href="/app" className="text-[#FDE68A] font-semibold hover:underline inline-flex items-center gap-1">
+                  <span>Open Web App</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Services & Venues */}
+          {/* Terms & Policies */}
           <div>
             <h3 className="text-xs font-bold tracking-widest text-white uppercase mb-4">
-              Events &amp; Venues
+              Terms &amp; Policies
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link href="/venues" className="hover:text-white transition-colors">
-                  Palaces &amp; Heritage Forts
-                </Link>
-              </li>
-              <li>
-                <Link href="/venues" className="hover:text-white transition-colors">
-                  Beach Resorts &amp; Lawns
-                </Link>
-              </li>
-              <li>
-                <Link href="/vendors" className="hover:text-white transition-colors">
-                  Concert Sound &amp; Intelligent Lighting
-                </Link>
-              </li>
-              <li>
-                <Link href="/vendors" className="hover:text-white transition-colors">
-                  Mandap &amp; Thematic Decor
-                </Link>
-              </li>
-              <li>
-                <Link href="/vendors" className="hover:text-white transition-colors">
-                  Royal Banquets &amp; Catering
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Company & Support */}
-          <div>
-            <h3 className="text-xs font-bold tracking-widest text-white uppercase mb-4">
-              Company &amp; Legal
-            </h3>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link href="/contact" className="hover:text-white transition-colors">
-                  Book a Consultation
-                </Link>
-              </li>
               <li>
                 <Link href="/terms" className="hover:text-white transition-colors">
-                  Terms of Service
+                  Terms &amp; Conditions
                 </Link>
               </li>
               <li>
@@ -142,18 +76,27 @@ export default function Footer() {
                   Privacy Policy
                 </Link>
               </li>
+              <li>
+                <Link href="/escrow" className="hover:text-white transition-colors flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Milestone Escrow Policy</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-white transition-colors">
+                  Contact &amp; Support
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Strip */}
-        <div className="border-t border-white/10 pt-8 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex items-center gap-2 text-slate-400">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span>Eventalogy International Directorate &bull; 100% Milestone Protected</span>
-          </div>
-          <div>
-            <span>&copy; {new Date().getFullYear()} Eventalogy International Ltd. All rights reserved.</span>
+        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <p>&copy; {new Date().getFullYear()} Eventalogy International Solutions Pvt. Ltd. All rights reserved.</p>
+          <div className="flex items-center gap-5">
+            <Link href="/terms" className="hover:text-slate-300">Terms</Link>
+            <Link href="/privacy" className="hover:text-slate-300">Privacy</Link>
+            <Link href="/escrow" className="hover:text-slate-300">Escrow</Link>
           </div>
         </div>
       </div>

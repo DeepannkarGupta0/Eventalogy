@@ -30,6 +30,61 @@ export interface VendorItem {
   image: string;
 }
 
+export interface PackageItem {
+  id: string;
+  name: string;
+  tierLabel: string;
+  theme: "ebony" | "ivory" | "jade";
+  summary: string;
+  priceLabel: string;
+  benefits: string[];
+}
+
+export const PACKAGES_CATALOG: PackageItem[] = [
+  {
+    id: "pkg-signature",
+    name: "Signature",
+    tierLabel: "Flagship Full-Production",
+    theme: "ebony",
+    summary: "End-to-end production for royal weddings, destination celebrations, and multi-day galas.",
+    priceLabel: "From ₹12,00,000",
+    benefits: [
+      "Curated heritage palace or 5-star resort sourcing",
+      "Custom stage, floral architecture & mandap design",
+      "Line-array audio, intelligent lighting & silent DG backup",
+      "Dedicated on-site directorate & 25/50/25 milestone escrow",
+    ],
+  },
+  {
+    id: "pkg-classic",
+    name: "Classic",
+    tierLabel: "Curated Social & Milestone",
+    theme: "ivory",
+    summary: "Structured venue, decor, and hospitality management for receptions, sangeets, and private milestones.",
+    priceLabel: "From ₹5,50,000",
+    benefits: [
+      "Verified banquet hall or open lawn selection",
+      "FSSAI-certified catering fleet & table styling",
+      "Complete sound, ambient lighting & power management",
+      "Single-point production coordinator & escrow protection",
+    ],
+  },
+  {
+    id: "pkg-executive",
+    name: "Executive",
+    tierLabel: "Corporate Summits & Live Shows",
+    theme: "jade",
+    summary: "Precision technical production for conferences, product launches, and corporate offsites.",
+    priceLabel: "From ₹7,50,000",
+    benefits: [
+      "Pillarless convention hall & breakout room sourcing",
+      "Ultra-wide LED wall, trussing & multi-cam broadcast",
+      "NBC 2016 egress pre-check & acoustic compliance",
+      "Itemized corporate BOM & GST-compliant invoicing",
+    ],
+  },
+];
+
 export const VENUES_CATALOG: VenueItem[] = [
   {
     id: "v-raipur-imperial",

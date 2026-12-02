@@ -1,17 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Sparkles,
   ArrowRight,
   ArrowUpRight,
   MessageCircle,
-  Instagram,
-  Laptop,
   ShieldCheck,
-  Star,
   CheckCircle2,
   Building,
   Building2,
@@ -31,18 +27,52 @@ import {
   Phone,
   Mail,
   Search,
+  Sparkles,
+  Star,
+  Laptop,
+  Instagram,
 } from "lucide-react";
 
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import CallbackModal from "@/components/CallbackModal";
 import DemoPlannerChat from "@/components/DemoPlannerChat";
-import InteractiveProofSection from "@/components/InteractiveProofSection";
+import ComparisonCarousel from "@/components/ComparisonCarousel";
+import PackagesSection from "@/components/PackagesSection";
+import { PACKAGES_CATALOG, type PackageItem } from "@/data/catalog";
 
 export default function HomePage() {
   const router = useRouter();
   const [callbackModalOpen, setCallbackModalOpen] = useState(false);
   const [searchTab, setSearchTab] = useState<"venues" | "vendors">("venues");
   const [heroQuery, setHeroQuery] = useState("");
+  const [livePackages, setLivePackages] = useState<PackageItem[]>(PACKAGES_CATALOG);
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "https://eventology-backend-kffn.onrender.com";
+    fetch(`${apiBase}/api/public/catalog`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.packages) && data.packages.length > 0) {
+          const mapped: PackageItem[] = data.packages.slice(0, 3).map((p: any, idx: number) => ({
+            id: p.id || `pkg-${idx}`,
+            name: String(p.name || "Event Package"),
+            tierLabel: p.servicesCount ? `${p.servicesCount} Core Services Included` : "Curated Event Tier",
+            theme: idx === 0 ? "ebony" : idx === 1 ? "ivory" : "jade",
+            summary: String(p.description || "End-to-end venue, production, and hospitality coordination."),
+            priceLabel: p.price ? `From ₹${Number(p.price).toLocaleString("en-IN")}` : "Custom Quote",
+            benefits: [
+              "Verified venue & technical specification screening",
+              "Dedicated on-site production coordinator",
+              "25/50/25 milestone escrow payment protection",
+              p.discount ? `${p.discount}% package bundle savings` : "Itemized transparent pricing",
+            ],
+          }));
+          setLivePackages(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,15 +90,14 @@ export default function HomePage() {
         onClose={() => setCallbackModalOpen(false)}
       />
 
-      {/* ── 1. CLEAN PROFESSIONAL HERO + INSTANT DEMO AI PLANNER ─────────────── */}
+      {/* ── 1. CLEAN MINIMAL HERO + EVENT CONCIERGE ──────────────────────────── */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Positioning & Spalba-style 2-Tab Search */}
+          {/* Left Column: Editorial Headline & 2-Tab Search */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FFF8E7] px-3.5 py-1.5 text-xs font-bold text-[#B8860B]">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>AI Event Planning &amp; Curated Marketplace</span>
-            </div>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#B8860B]">
+              Curated Venues &amp; Verified Event Production
+            </p>
 
             <h1 className="font-outfit text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight text-[#18181B] leading-[1.08]">
               The chaos of planning an event,{" "}
@@ -76,7 +105,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-              Browse verified <strong>Venues</strong> and <strong>Vendors</strong> across India, or start planning instantly in our AI studio with milestone escrow protection.
+              Browse verified <strong>Venues</strong> and <strong>Vendors</strong> across India, compare curated packages, and book with 25/50/25 milestone escrow protection.
             </p>
 
             {/* Spalba-style 2-Category Quick Search -> /browse */}
@@ -155,8 +184,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 1.5. INTERACTIVE PROOF SECTION (QUOTE + 2D SCHEMATIC PREVIEWS) ───── */}
-      <InteractiveProofSection />
+      {/* ── 1.5. OTHER EVENT PLANNERS VS EVENTALOGY + PACKAGES ───────────────── */}
+      <ComparisonCarousel />
+      <PackagesSection livePackages={livePackages} />
 
       {/* ── 2. TRUST STRIP ─────────────────────────────────────────────────── */}
       <section className="border-y border-[#E8E2D5] bg-white py-8 px-6 lg:px-8">
@@ -799,56 +829,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 8. INTEGRATED SINGLE-PAGE FOOTER ─────────────────────────────────── */}
-      <footer className="border-t border-[#E8E2D5] bg-white py-12 px-6 lg:px-8 text-slate-600 text-xs">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#18181B] p-1.5">
-              <img src="/logo.png" alt="Eventalogy" className="h-full w-full object-contain" />
-            </div>
-            <div>
-              <p className="font-outfit font-black text-sm text-[#18181B] tracking-wider">
-                EVENTALOGY INTERNATIONAL
-              </p>
-              <p className="text-[11px] text-slate-500">
-                Royal Weddings &bull; Concerts &bull; Luxury Galas &bull; 100% Milestone Protected
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6 font-medium text-slate-600">
-            <Link href="/app" className="hover:text-[#B8860B] transition-colors">
-              Web App Studio
-            </Link>
-            <a
-              href="https://wa.me/918000093812?text=Hi%20Eventalogy!"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-700 transition-colors"
-            >
-              WhatsApp Concierge
-            </a>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-pink-600 transition-colors"
-            >
-              Instagram Reels
-            </a>
-            <button
-              onClick={() => setCallbackModalOpen(true)}
-              className="hover:text-[#B8860B] transition-colors"
-            >
-              Request Callback
-            </button>
-          </div>
-
-          <p className="text-slate-400">
-            &copy; {new Date().getFullYear()} Eventalogy International Ltd. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      {/* ── 8. FOOTER WITH TERMS & POLICIES ────────────────────────────────── */}
+      <Footer />
     </div>
   );
 }
