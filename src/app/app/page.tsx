@@ -373,7 +373,7 @@ export default function WebAppGatewayPage() {
                   Launch Web App Now
                 </a>
                 <a
-                  href="/download/eventology-release.apk"
+                  href="https://github.com/DeepannkarGupta0/Eventalogy/raw/5816c8f/public/download/eventology-release.apk"
                   download="eventology-release.apk"
                   className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
                 >
