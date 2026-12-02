@@ -29,7 +29,10 @@ class VendorDashboardView extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-            onPressed: () {},
+            tooltip: 'Open RFQ Inbox',
+            onPressed: () => context.push(
+              '/vendor/rfqs?vendorId=${vendor.vendorId}&vendorName=${Uri.encodeComponent(vendor.businessName)}',
+            ),
           ),
         ],
       ),
@@ -82,9 +85,9 @@ class VendorDashboardView extends StatelessWidget {
                               const Icon(Icons.verified, color: AppColors.primary, size: 14),
                             ],
                           ),
-                          const Text(
-                            'Premium Vendor',
-                            style: TextStyle(
+                          Text(
+                            '${vendor.status.toUpperCase()} • ${vendor.verified ? 'VERIFIED KYC' : 'PENDING KYC'}',
+                            style: const TextStyle(
                               fontSize: 10,
                               color: AppColors.textSecondary,
                               letterSpacing: 1.2,
@@ -146,29 +149,33 @@ class VendorDashboardView extends StatelessWidget {
                       child: const Icon(Icons.timer_rounded, color: AppColors.primary, size: 20),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    Expanded(
+                      child: StreamBuilder(
+                        stream: BookingsRepository.streamVendorBookings(vendor.id),
+                        builder: (context, bookingSnap) {
+                          final bookings = bookingSnap.data ?? [];
+                          final active = bookings.where((b) => b.status != 'cancelled').toList();
+                          final titleText = active.isNotEmpty
+                              ? 'Next Booking • ${DateFormat('MMM dd, yyyy').format(active.first.bookingDate.toDate())}'
+                              : 'No Upcoming Bookings';
+                          final subText = active.isNotEmpty
+                              ? '${active.length} active booking(s) • Status: ${active.first.status.toUpperCase()}'
+                              : 'Check your RFQ Inbox & Enquiries to win new events';
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Next Gig Call Time',
-                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                titleText,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                               ),
-                              SizedBox(width: 6),
+                              const SizedBox(height: 2),
                               Text(
-                                '• 10:00 AM',
-                                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+                                subText,
+                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
                               ),
                             ],
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Mayfair Resort, Raipur • 10:00 PM Municipal Noise Curfew Active',
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 10),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -444,10 +451,10 @@ class VendorDashboardView extends StatelessWidget {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () {},
+                    onPressed: () => context.go('/vendor/enquiries'),
                     icon: const Icon(Icons.tune, color: AppColors.primary, size: 16),
                     label: const Text(
-                      'Filter',
+                      'All Leads',
                       style: TextStyle(color: AppColors.primary, fontSize: 12),
                     ),
                   ),
@@ -548,10 +555,6 @@ class VendorDashboardView extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
               color: AppColors.surfaceHighlight,
-              image: const DecorationImage(
-                image: NetworkImage('https://lh3.googleusercontent.com/aida-public/AB6AXuCt9KCDCjVqvBLq-9d5QEAqR4KyGssaJzSyB0NEKUN1u6iupUvP4kPKMyhfhOsj-vFxYglXQ2U-034R6mOoQ3EZSuDjHN7bjekc0noS4OB4y8O8LtK7qeCpJrjapQinP86DbMTNbRMhmtonGgBMAMfhDJYAMEf9yvJT23JPLdeUd2SmOZy5Gu4Oo6EqTX9rH9ls_iHAogHL6RZwyROdlwdwaFaqlLveA0fJd6JcbTjSZUs1ZRon_-s35qYj8J55W2FLZ5HwW3UqzQ'),
-                fit: BoxFit.cover,
-              ),
             ),
             child: Stack(
               children: [
@@ -592,7 +595,7 @@ class VendorDashboardView extends StatelessWidget {
                   bottom: 12,
                   left: 12,
                   child: Text(
-                    'Enquiry #${enquiry.id.substring(0, 5)}',
+                    'Enquiry #${enquiry.id.length > 5 ? enquiry.id.substring(0, 5) : enquiry.id}',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                 ),
@@ -633,7 +636,7 @@ class VendorDashboardView extends StatelessWidget {
                 const SizedBox(height: 16),
                 if (enquiry.status == 'pending')
                   ElevatedButton(
-                    onPressed: () {},
+                    onPressed: () => context.go('/vendor/enquiries'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.background,

@@ -27,6 +27,15 @@ class AllocationModel {
 
   String get id => allocationId;
 
+  static Timestamp? _parseTimestamp(dynamic value) {
+    if (value is Timestamp) return value;
+    if (value is String) {
+      final dt = DateTime.tryParse(value);
+      if (dt != null) return Timestamp.fromDate(dt);
+    }
+    return null;
+  }
+
   factory AllocationModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     return AllocationModel(
@@ -37,9 +46,9 @@ class AllocationModel {
       serviceId: data['serviceId'] as String?,
       assignedBy: data['assignedBy'] as String? ?? '',
       status: data['status'] as String? ?? '',
-      startTime: data['startTime'] as Timestamp? ?? Timestamp.now(),
-      endTime: data['endTime'] as Timestamp? ?? Timestamp.now(),
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      startTime: _parseTimestamp(data['startTime']) ?? Timestamp.now(),
+      endTime: _parseTimestamp(data['endTime']) ?? Timestamp.now(),
+      createdAt: _parseTimestamp(data['createdAt']) ?? Timestamp.now(),
     );
   }
 

@@ -1,5 +1,6 @@
 import * as express from "express";
 import { getAuth } from "firebase-admin/auth";
+import { db } from "../config/firebase";
 
 /**
  * Middleware that verifies a Firebase ID token from the Authorization header.
@@ -43,7 +44,22 @@ export async function verifyFirebaseToken(
 
   try {
     const decoded = await getAuth().verifyIdToken(idToken);
-    (req as any).user = decoded;
+    const enrichedUser: any = { ...decoded };
+    if (!enrichedUser.role && decoded.uid) {
+      try {
+        const userSnap = await db.collection("users").doc(decoded.uid).get();
+        if (userSnap.exists) {
+          const userData = userSnap.data();
+          if (userData?.role) enrichedUser.role = userData.role;
+          if (userData?.vendorId && !enrichedUser.vendorId) {
+            enrichedUser.vendorId = userData.vendorId;
+          }
+        }
+      } catch {
+        // Ignore Firestore fallback lookup failures so valid JWT auth still succeeds
+      }
+    }
+    (req as any).user = enrichedUser;
     next();
   } catch (err: any) {
     // SECURITY HARDENING: In production, NEVER accept unverified base64 tokens.

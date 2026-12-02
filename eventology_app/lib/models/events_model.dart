@@ -37,6 +37,15 @@ class EventModel {
     this.updatedAt,
   });
 
+  static Timestamp? _parseTimestamp(dynamic value) {
+    if (value is Timestamp) return value;
+    if (value is String) {
+      final dt = DateTime.tryParse(value);
+      if (dt != null) return Timestamp.fromDate(dt);
+    }
+    return null;
+  }
+
   factory EventModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     final reqs = data['requirements'] != null && data['requirements'] is Map
@@ -47,8 +56,8 @@ class EventModel {
       customerId: (data['customerId'] as String?) ?? (data['userId'] as String?) ?? '',
       eventTypeId: data['eventTypeId'] as String? ?? '',
       title: data['title'] as String? ?? '',
-      eventDate: data['eventDate'] as Timestamp? ?? Timestamp.now(),
-      guestCount: data['guestCount'] as int?,
+      eventDate: _parseTimestamp(data['eventDate']) ?? Timestamp.now(),
+      guestCount: (data['guestCount'] as num?)?.toInt(),
       budget: (data['budget'] as num?)?.toDouble(),
       locationId: data['locationId'] as String?,
       venueId: data['venueId'] as String?,
@@ -57,8 +66,8 @@ class EventModel {
       paymentStatus: data['paymentStatus'] as String?,
       conversationId: data['conversationId'] as String? ?? (reqs?['conversationId'] as String?),
       workflowId: data['workflowId'] as String? ?? (reqs?['workflowId'] as String?),
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      createdAt: _parseTimestamp(data['createdAt']) ?? Timestamp.now(),
+      updatedAt: _parseTimestamp(data['updatedAt']),
     );
   }
 

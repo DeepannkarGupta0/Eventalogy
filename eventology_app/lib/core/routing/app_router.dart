@@ -103,9 +103,10 @@ final appRouter = GoRouter(
       return '/home';
     }
 
-    // 5. Vendor Routing: Vendors must ONLY access vendor routes
+    // 5. Vendor Routing: Vendors must ONLY access vendor routes (except /become-vendor when profile is missing)
     if (role == 'vendor') {
-      if (!state.matchedLocation.startsWith('/vendor')) {
+      if (!state.matchedLocation.startsWith('/vendor') &&
+          state.matchedLocation != '/become-vendor') {
         return '/vendor';
       }
       return null;

@@ -136,7 +136,6 @@ class _AdminVendorsTabState extends State<AdminVendorsTab> {
                   try {
                     try {
                       await AdminApiService.verifyVendor(vendor.vendorId);
-                      await AdminApiService.changeVendorStatus(vendor.vendorId, 'active');
                     } catch (_) {
                       await VendorRepository.updateVendor(vendor.copyWith(
                         verified: true,

@@ -51,12 +51,18 @@ router.post("/register-vendor", verifyFirebaseToken, async (req: Request, res: R
       return res.status(409).json({ error: "A vendor account already exists for this user" });
     }
 
-    // 1. Set Firebase Custom Claim: role = 'vendor'
-    await getAuth().setCustomUserClaims(uid, { role: "vendor" });
-
-    // 2. Create vendor document
+    // 1. Create vendor document ID first so we can include vendorId in custom claims
     const vendorRef = db.collection("vendors").doc();
     const vendorId = vendorRef.id;
+
+    // 2. Preserve existing custom claims (e.g. admin) while setting vendor role + vendorId
+    const userRecord = await getAuth().getUser(uid);
+    const existingClaims = userRecord.customClaims || {};
+    await getAuth().setCustomUserClaims(uid, {
+      ...existingClaims,
+      role: existingClaims.role === "admin" ? "admin" : "vendor",
+      vendorId,
+    });
 
     const vendorData = {
       vendorId,

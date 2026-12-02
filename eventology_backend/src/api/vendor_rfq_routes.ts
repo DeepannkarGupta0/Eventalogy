@@ -44,6 +44,7 @@ vendorRfqRouter.post("/:workflowId/dispatch", verifyFirebaseToken, async (req: R
       deliveryDeadlineIso,
       specialRequirements,
       linkedArtifactId,
+      candidateVendors,
     } = req.body as {
       bomLineItems: BomLineItem[];
       eventName: string;
@@ -53,6 +54,7 @@ vendorRfqRouter.post("/:workflowId/dispatch", verifyFirebaseToken, async (req: R
       deliveryDeadlineIso: string;
       specialRequirements?: string[];
       linkedArtifactId?: string;
+      candidateVendors?: any[];
     };
 
     if (!Array.isArray(bomLineItems) || bomLineItems.length === 0) {
@@ -65,6 +67,17 @@ vendorRfqRouter.post("/:workflowId/dispatch", verifyFirebaseToken, async (req: R
       return res.status(400).json({ error: "deliveryDeadlineIso is required." });
     }
 
+    // Auto-resolve active candidate vendors from Firestore if none were provided
+    let resolvedCandidates = candidateVendors;
+    if (!Array.isArray(resolvedCandidates) || resolvedCandidates.length === 0) {
+      try {
+        const vendSnap = await db.collection("vendors").where("status", "==", "active").limit(10).get();
+        resolvedCandidates = vendSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch {
+        resolvedCandidates = [];
+      }
+    }
+
     const result = await VendorRfqService.dispatchRfqBatch({
       workflowId,
       bomLineItems,
@@ -75,6 +88,7 @@ vendorRfqRouter.post("/:workflowId/dispatch", verifyFirebaseToken, async (req: R
       deliveryDeadlineIso,
       specialRequirements,
       linkedArtifactId,
+      candidateVendors: resolvedCandidates,
     });
 
     return res.status(201).json({
