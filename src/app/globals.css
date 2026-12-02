@@ -53,3 +53,9 @@ body {
 .warm-shadow-hover:hover {
   box-shadow: 0 12px 32px -4px rgba(184, 134, 11, 0.16), 0 4px 12px -2px rgba(0, 0, 0, 0.06);
 }
+
+/* Subtle architectural paper grain */
+.paper-grain {
+  background-image: radial-gradient(rgba(24, 24, 27, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}

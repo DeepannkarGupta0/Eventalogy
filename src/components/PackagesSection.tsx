@@ -41,11 +41,21 @@ export default function PackagesSection({ livePackages }: PackagesSectionProps) 
               <Link
                 key={pkg.id}
                 href={`/packages/${pkg.id}`}
-                className={`group rounded-2xl border p-7 flex flex-col justify-between transition-all hover:-translate-y-1 hover:shadow-xl ${getThemeClasses(
+                style={{
+                  boxShadow:
+                    idx === 1
+                      ? "0 4px 12px rgba(24,24,27,0.06), 0 24px 50px -20px rgba(184,134,11,0.22)"
+                      : "0 2px 6px rgba(24,24,27,0.06), 0 20px 44px -20px rgba(24,24,27,0.18)",
+                }}
+                className={`relative group rounded-2xl border p-7 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 ${getThemeClasses(
                   pkg.theme,
                   idx
                 )}`}
               >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-6 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#D4AF37]/75 to-transparent"
+                />
                 <div className="space-y-5">
                   <div className="border-b border-current/15 pb-4">
                     <p className="text-xl font-bold tracking-wide uppercase">

@@ -39,6 +39,8 @@ import CallbackModal from "@/components/CallbackModal";
 import DemoPlannerChat from "@/components/DemoPlannerChat";
 import ComparisonCarousel from "@/components/ComparisonCarousel";
 import PackagesSection from "@/components/PackagesSection";
+import DepthFrame3D from "@/components/DepthFrame3D";
+import CredoDrum3D from "@/components/CredoDrum3D";
 import { PACKAGES_CATALOG } from "@/data/catalog";
 
 export default function HomePage() {
@@ -63,8 +65,8 @@ export default function HomePage() {
         onClose={() => setCallbackModalOpen(false)}
       />
 
-      {/* ── 1. CLEAN MINIMAL HERO + EVENT CONCIERGE ──────────────────────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
+      {/* ── 1. CLEAN MINIMAL HERO + 3D DEPTH EVENT CONCIERGE ────────────────── */}
+      <section className="relative overflow-hidden paper-grain bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column: Editorial Headline & 2-Tab Search */}
           <div className="lg:col-span-6 space-y-6">
@@ -150,16 +152,19 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Column: Instant Demo AI Chat (Gated on 2nd/3rd message) */}
+          {/* Right Column: 3D Perspective Frame + Event Concierge */}
           <div className="lg:col-span-6">
-            <DemoPlannerChat />
+            <DepthFrame3D maxTiltDeg={3}>
+              <DemoPlannerChat />
+            </DepthFrame3D>
           </div>
         </div>
       </section>
 
-      {/* ── 1.5. OTHER EVENT PLANNERS VS EVENTALOGY + PACKAGES ───────────────── */}
+      {/* ── 1.5. OTHER EVENT PLANNERS VS EVENTALOGY + PACKAGES + 3D DRUM ─────── */}
       <ComparisonCarousel />
       <PackagesSection livePackages={PACKAGES_CATALOG} />
+      <CredoDrum3D />
 
       {/* ── 2. TRUST STRIP ─────────────────────────────────────────────────── */}
       <section className="border-y border-[#E8E2D5] bg-white py-8 px-6 lg:px-8">
