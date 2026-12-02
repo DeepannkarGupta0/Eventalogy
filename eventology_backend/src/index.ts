@@ -21,6 +21,7 @@ import { vendorRfqRouter } from "./api/vendor_rfq_routes";
 import { liveOperationsRouter } from "./api/live_operations_routes";
 import { trainingRouter } from "./api/training_routes";
 import { instagramRouter } from "./api/instagram_routes";
+import { publicRouter } from "./api/public_routes";
 
 dotenv.config();
 
@@ -101,6 +102,7 @@ app.use("/api/rfq", vendorRfqRouter);
 app.use("/api/operations", liveOperationsRouter);
 app.use("/api/training", trainingRouter);
 app.use("/api/instagram", instagramRouter);
+app.use("/api/public", publicRouter);
 
 import { db } from './config/firebase';
 import { Timestamp } from 'firebase-admin/firestore';
