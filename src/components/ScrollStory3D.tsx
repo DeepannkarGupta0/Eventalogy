@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, MapPin, ShieldCheck, Compass, Layers } from "lucide-react";
+import EventJourneyStage from "./EventJourneyBackground";
 
 interface StoryChapter {
   num: string;
@@ -126,7 +127,7 @@ export default function ScrollStory3D() {
       className="relative z-10 bg-[#FAF8F5]/75 border-y border-[#E8E2D5] py-16 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
       <div className="mx-auto max-w-7xl">
-        <div className="max-w-2xl space-y-2 mb-12 lg:mb-16">
+        <div className="max-w-2xl space-y-2 mb-10 lg:mb-14">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8860B]">
             How Eventalogy Works
           </p>
@@ -187,8 +188,9 @@ export default function ScrollStory3D() {
             })}
           </div>
 
-          {/* Right Column: Sticky Scroll-Driven 3D Showcase Frame */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24">
+          {/* Right Column: Sticky Journey Stage + 3D Showcase Frame */}
+          <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-5">
+            <EventJourneyStage progress={scrollProgress} />
             <div style={{ perspective: "1400px" }} className="w-full">
               <div
                 style={{

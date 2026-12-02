@@ -42,7 +42,6 @@ import PackagesSection from "@/components/PackagesSection";
 import DepthFrame3D from "@/components/DepthFrame3D";
 import CredoDrum3D from "@/components/CredoDrum3D";
 import ScrollStory3D from "@/components/ScrollStory3D";
-import EventJourneyBackground from "@/components/EventJourneyBackground";
 import { PACKAGES_CATALOG } from "@/data/catalog";
 
 export default function HomePage() {
@@ -61,9 +60,6 @@ export default function HomePage() {
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit antialiased selection:bg-[#FDE68A] selection:text-[#78350F]">
       <Navbar />
 
-      {/* ── ANIMATED ARTICULATED SVG JOURNEY BACKDROP (WALKING GUESTS + COACH + ARCH) ── */}
-      <EventJourneyBackground />
-
       {/* ── CALLBACK CONCIERGE MODAL ────────────────────────────────────────── */}
       <CallbackModal
         isOpen={callbackModalOpen}
@@ -71,7 +67,7 @@ export default function HomePage() {
       />
 
       {/* ── 1. CLEAN MINIMAL HERO + 3D DEPTH EVENT CONCIERGE ────────────────── */}
-      <section className="relative z-10 overflow-hidden paper-grain bg-gradient-to-b from-[#FFFDF9]/85 via-[#FAF8F5]/70 to-transparent pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="relative z-10 overflow-hidden paper-grain bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column: Editorial Headline & 2-Tab Search */}
           <div className="lg:col-span-6 space-y-6">
