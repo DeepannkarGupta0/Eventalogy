@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import AnalyticsProvider from "@/components/AnalyticsProvider";
 
 export const metadata: Metadata = {
   title: "Eventalogy International | Luxury Events, Grand Venues & Production Platform",
@@ -59,6 +60,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#FAF8F5] text-[#18181B] antialiased min-h-screen font-outfit selection:bg-[#FDE68A] selection:text-[#78350F]">
+        <AnalyticsProvider />
         <main>{children}</main>
       </body>
     </html>

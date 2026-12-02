@@ -144,7 +144,7 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
               </div>
             </div>
 
-            <div className="pt-2 space-y-3">
+            <div className="pt-2 space-y-2.5">
               <button
                 type="submit"
                 className="w-full rounded-xl bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#C59B27] py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:brightness-105 active:scale-95 transition-all"
@@ -152,18 +152,15 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
                 Request Free Callback
               </button>
 
-              <div className="text-center">
-                <span className="text-[11px] text-slate-500">Prefer instant messaging? </span>
-                <a
-                  href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-bold text-emerald-600 hover:underline inline-flex items-center gap-1"
-                >
-                  <MessageCircle className="h-3 w-3" />
-                  <span>Chat on WhatsApp directly</span>
-                </a>
-              </div>
+              <a
+                href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 py-3 text-xs font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100 transition-colors"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>Chat on WhatsApp</span>
+              </a>
             </div>
           </form>
         ) : (

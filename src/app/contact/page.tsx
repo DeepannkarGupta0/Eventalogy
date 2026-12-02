@@ -4,6 +4,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Mail, Phone, MapPin, Send, CheckCircle2, Building2, ArrowLeft } from "lucide-react";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { COMPANY_INFO } from "@/data/legacySiteData";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -22,7 +25,9 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="py-12 md:py-20 px-6 lg:px-8 space-y-12 max-w-5xl mx-auto">
+    <div className="min-h-screen bg-[#0B0D12] text-white flex flex-col">
+      <Navbar />
+      <div className="flex-1 py-12 md:py-20 px-6 lg:px-8 space-y-12 max-w-5xl mx-auto w-full">
       <div>
         <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#FFD700] hover:underline mb-4 font-mono">
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -48,17 +53,22 @@ export default function ContactPage() {
             <div className="space-y-4 text-xs text-slate-300">
               <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 text-[#FFD700] shrink-0 mt-0.5" />
-                <span>
-                  VIP Estate, Shankar Nagar, Raipur, Chhattisgarh 492007, India
-                </span>
+                <span>{COMPANY_INFO.address}</span>
               </div>
               <div className="flex items-center gap-3">
                 <Phone className="h-4 w-4 text-[#10B981] shrink-0" />
-                <span className="font-mono text-sm">+91 771 400 9000</span>
+                <span className="font-mono text-sm">+91 80000 93812</span>
               </div>
-              <div className="flex items-center gap-3">
-                <Mail className="h-4 w-4 text-[#3B82F6] shrink-0" />
-                <span className="font-mono">dispatch@eventology.in</span>
+              <div className="flex items-start gap-3">
+                <Mail className="h-4 w-4 text-[#3B82F6] shrink-0 mt-0.5" />
+                <div className="flex flex-col space-y-1 font-mono">
+                  <a href={`mailto:${COMPANY_INFO.bookingEmail}`} className="hover:text-white transition-colors">
+                    {COMPANY_INFO.bookingEmail}
+                  </a>
+                  <a href={`mailto:${COMPANY_INFO.businessEmail}`} className="hover:text-white transition-colors text-slate-400">
+                    {COMPANY_INFO.businessEmail}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -207,6 +217,8 @@ export default function ContactPage() {
           </div>
         </div>
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }

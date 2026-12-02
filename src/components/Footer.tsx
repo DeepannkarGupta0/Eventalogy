@@ -67,6 +67,11 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
+                <Link href="/about" className="hover:text-white transition-colors">
+                  About Us &amp; Team
+                </Link>
+              </li>
+              <li>
                 <Link href="/terms" className="hover:text-white transition-colors">
                   Terms &amp; Conditions
                 </Link>
@@ -92,8 +97,9 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>&copy; {new Date().getFullYear()} Eventalogy International Solutions Pvt. Ltd. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Aavni Enterprises Pvt Ltd &amp; Eventalogy India &bull; CCC Building, NIT Raipur, GE Road, Raipur CG.</p>
           <div className="flex items-center gap-5">
+            <Link href="/about" className="hover:text-slate-300">About</Link>
             <Link href="/terms" className="hover:text-slate-300">Terms</Link>
             <Link href="/privacy" className="hover:text-slate-300">Privacy</Link>
             <Link href="/escrow" className="hover:text-slate-300">Escrow</Link>
