@@ -372,13 +372,14 @@ export default function WebAppGatewayPage() {
                 >
                   Launch Web App Now
                 </a>
-                <Link
-                  href="/contact"
+                <a
+                  href="/download/eventology-release.apk"
+                  download="eventology-release.apk"
                   className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
                 >
                   <Download className="h-4 w-4 text-[#FFD700]" />
-                  <span>Request Android APK</span>
-                </Link>
+                  <span>Download Android APK (60.9 MB)</span>
+                </a>
               </div>
             </div>
 
