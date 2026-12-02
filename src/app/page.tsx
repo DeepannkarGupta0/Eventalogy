@@ -41,6 +41,7 @@ import ComparisonCarousel from "@/components/ComparisonCarousel";
 import PackagesSection from "@/components/PackagesSection";
 import DepthFrame3D from "@/components/DepthFrame3D";
 import CredoDrum3D from "@/components/CredoDrum3D";
+import ScrollStory3D from "@/components/ScrollStory3D";
 import { PACKAGES_CATALOG } from "@/data/catalog";
 
 export default function HomePage() {
@@ -161,7 +162,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 1.5. OTHER EVENT PLANNERS VS EVENTALOGY + PACKAGES + 3D DRUM ─────── */}
+      {/* ── 1.5. SCROLL-DRIVEN 3D STORYTELLING + COMPARISON + PACKAGES ───────── */}
+      <ScrollStory3D />
       <ComparisonCarousel />
       <PackagesSection livePackages={PACKAGES_CATALOG} />
       <CredoDrum3D />
