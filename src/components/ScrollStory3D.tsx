@@ -100,12 +100,12 @@ export default function ScrollStory3D() {
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const totalScrollable = rect.height - window.innerHeight;
-      if (totalScrollable <= 0) return;
-
-      const raw = Math.min(1, Math.max(0, -rect.top / totalScrollable));
+      // Start progressing as soon as section enters the middle of the viewport on desktop & mobile
+      const totalScrollable = Math.max(1, rect.height - window.innerHeight * 0.55);
+      const traveled = window.innerHeight * 0.35 - rect.top;
+      const raw = Math.min(1, Math.max(0, traveled / totalScrollable));
       setScrollProgress(raw);
-      const idx = Math.min(CHAPTERS.length - 1, Math.floor(raw * CHAPTERS.length));
+      const idx = Math.min(CHAPTERS.length - 1, Math.floor(raw * (CHAPTERS.length - 0.01)));
       setActiveIdx(idx);
     };
 
@@ -137,7 +137,7 @@ export default function ScrollStory3D() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left Column: Continuous Thread + 4 Scroll Chapters */}
-          <div className="lg:col-span-5 relative pl-7 space-y-10 lg:space-y-24 lg:py-8">
+          <div className="lg:col-span-5 relative pl-7 space-y-10 lg:space-y-44 lg:py-16">
             {/* Vertical Thread */}
             <div
               aria-hidden="true"

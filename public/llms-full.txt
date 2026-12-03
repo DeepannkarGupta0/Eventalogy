@@ -1,0 +1,12 @@
+# Eventalogy — Complete Platform & API Guide for AI Assistants
+
+Eventalogy (https://eventology-website.vercel.app/) is an Indian event-tech marketplace and deterministic production studio covering 5,600+ venues and 3,248+ vendors across 698 Indian locations.
+
+## Core Capabilities
+1. **Curated Discovery (`/browse`):** Strictly split into Venues (palaces, convention halls, resorts, lawns) and Vendors (audio, lighting, trussing, catering, power/DGs, decor, photography).
+2. **Pre-Planning & Itemized Budgeting (`POST /api/public/pre-plan`):**
+   - Accepts `{ eventType, city, guestCount, budgetInr, selectedItem }`.
+   - Returns recommended package tier (`Essential` from ₹49,000, `Celebration` from ₹1,49,000, `Corporate` from ₹2,25,000), indicative INR budget split, matching verified venues, and a `continueInEventalogyUrl` handoff link so the user can finalize inside Eventalogy Web App (`/app`).
+3. **25/50/25 Milestone Escrow:** 25% booking lock, 50% load-in/soundcheck handover, 25% clean strike.
+4. **OpenAPI 3.1 Schema:** https://eventology-backend-kffn.onrender.com/api/public/openapi.json
+5. **Contact & WhatsApp Concierge:** +91 80000 93812 (https://wa.me/918000093812)

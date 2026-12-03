@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import CallbackModal from "@/components/CallbackModal";
+import PlanWithAiModal from "@/components/PlanWithAiModal";
 import { VENUES_CATALOG, VENDORS_CATALOG } from "@/data/catalog";
 
 export default function BrowseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -41,7 +41,13 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
       <Navbar />
-      <CallbackModal isOpen={callbackOpen} onClose={() => setCallbackOpen(false)} />
+      <PlanWithAiModal
+        isOpen={callbackOpen}
+        onClose={() => setCallbackOpen(false)}
+        selectedItemName={title}
+        selectedItemType={venue ? "venue" : "vendor"}
+        selectedCity={city}
+      />
 
       <div className="mx-auto max-w-6xl py-8 px-4 sm:px-6 lg:px-8 space-y-8">
         <Link
@@ -171,7 +177,7 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
                   className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#18181B] py-3.5 text-sm font-bold text-white hover:bg-slate-800 transition-colors"
                 >
                   <PhoneCall className="h-4 w-4" />
-                  <span>Request Price &amp; Date Availability</span>
+                  <span>Plan with This {venue ? "Venue" : "Vendor"}</span>
                 </button>
 
                 <a

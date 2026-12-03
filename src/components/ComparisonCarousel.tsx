@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 const COMPARISON_REASONS = [
@@ -33,13 +33,26 @@ const COMPARISON_REASONS = [
 
 export default function ComparisonCarousel() {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const current = COMPARISON_REASONS[index];
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => {
+      setIndex((i) => (i === COMPARISON_REASONS.length - 1 ? 0 : i + 1));
+    }, 4200);
+    return () => clearInterval(id);
+  }, [paused]);
 
   const prev = () => setIndex((i) => (i === 0 ? COMPARISON_REASONS.length - 1 : i - 1));
   const next = () => setIndex((i) => (i === COMPARISON_REASONS.length - 1 ? 0 : i + 1));
 
   return (
-    <section className="relative z-10 bg-[#18191D] py-16 lg:py-20 px-4 sm:px-6 lg:px-8 text-white">
+    <section
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="relative z-10 bg-[#18191D] py-14 lg:py-20 px-4 sm:px-6 lg:px-8 text-white"
+    >
       <div className="mx-auto max-w-4xl space-y-8 text-center">
         <div className="space-y-2">
           <h2 className="font-outfit text-2xl sm:text-3xl font-bold tracking-tight text-white">

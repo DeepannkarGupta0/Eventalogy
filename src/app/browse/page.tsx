@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import CallbackModal from "@/components/CallbackModal";
+import PlanWithAiModal from "@/components/PlanWithAiModal";
 import { VENUES_CATALOG, VENDORS_CATALOG, type VenueItem, type VendorItem } from "@/data/catalog";
 
 const VENUE_TYPES = ["All", "Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"] as const;
@@ -101,7 +101,12 @@ function BrowseContent() {
   const [selectedSpaceType, setSelectedSpaceType] = useState<string>("All");
   const [minCapacity, setMinCapacity] = useState<number>(0);
   const [selectedVendorCategory, setSelectedVendorCategory] = useState<string>("All");
-  const [callbackOpen, setCallbackOpen] = useState(false);
+  const [planModal, setPlanModal] = useState<{ open: boolean; name: string; type: "venue" | "vendor"; city: string }>({
+    open: false,
+    name: "",
+    type: "venue",
+    city: "",
+  });
 
   const [venues, setVenues] = useState<VenueItem[]>(VENUES_CATALOG);
   const [vendors, setVendors] = useState<VendorItem[]>(VENDORS_CATALOG);
@@ -186,7 +191,13 @@ function BrowseContent() {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
       <Navbar />
-      <CallbackModal isOpen={callbackOpen} onClose={() => setCallbackOpen(false)} />
+      <PlanWithAiModal
+        isOpen={planModal.open}
+        onClose={() => setPlanModal((p) => ({ ...p, open: false }))}
+        selectedItemName={planModal.name}
+        selectedItemType={planModal.type}
+        selectedCity={planModal.city}
+      />
 
       {/* Header + 2-Pillar Switcher */}
       <section className="border-b border-[#E8E2D5] bg-white pt-10 pb-8 px-4 sm:px-6 lg:px-8">
@@ -389,10 +400,10 @@ function BrowseContent() {
                     <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setCallbackOpen(true)}
+                        onClick={() => setPlanModal({ open: true, name: venue.name, type: "venue", city: venue.city })}
                         className="flex-1 rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
                       >
-                        Get Free Quote
+                        Plan with This Venue
                       </button>
                       <a
                         href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'm interested in booking ${venue.name} (${venue.city}).`)}`}
@@ -493,10 +504,10 @@ function BrowseContent() {
                   <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setCallbackOpen(true)}
+                      onClick={() => setPlanModal({ open: true, name: vendor.name, type: "vendor", city: vendor.city })}
                       className="flex-1 rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
                     >
-                      Get Free Quote
+                      Plan with This Vendor
                     </button>
                     <a
                       href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'd like a quote from ${vendor.name} (${vendor.category}).`)}`}

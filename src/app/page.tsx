@@ -35,7 +35,7 @@ import {
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import CallbackModal from "@/components/CallbackModal";
+import PlanWithAiModal from "@/components/PlanWithAiModal";
 import DemoPlannerChat from "@/components/DemoPlannerChat";
 import ComparisonCarousel from "@/components/ComparisonCarousel";
 import PackagesSection from "@/components/PackagesSection";
@@ -71,8 +71,8 @@ export default function HomePage() {
       {/* ── FULL-PAGE CENTERED SCROLL BACKGROUND (0% TO 100% SCROLL) ── */}
       <EventJourneyBackground />
 
-      {/* ── CALLBACK CONCIERGE MODAL ────────────────────────────────────────── */}
-      <CallbackModal
+      {/* ── DIRECT-TO-AI PLANNER MODAL ──────────────────────────────────────── */}
+      <PlanWithAiModal
         isOpen={callbackModalOpen}
         onClose={() => setCallbackModalOpen(false)}
       />
@@ -879,7 +879,7 @@ export default function HomePage() {
               className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#C59B27] px-7 py-3.5 font-outfit text-xs sm:text-sm font-bold uppercase tracking-wider text-white shadow-md hover:brightness-105 active:scale-95 transition-all"
             >
               <PhoneCall className="h-4 w-4" />
-              <span>Request a Call Back</span>
+              <span>Start Event Plan</span>
             </button>
 
             <a

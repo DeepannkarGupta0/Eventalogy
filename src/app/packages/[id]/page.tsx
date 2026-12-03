@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ShieldCheck, MessageCircle, PhoneCall } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import CallbackModal from "@/components/CallbackModal";
+import PlanWithAiModal from "@/components/PlanWithAiModal";
 import { PACKAGES_CATALOG, type PackageItem } from "@/data/catalog";
 
 export default function PackageDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -73,7 +73,12 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
       <Navbar />
-      <CallbackModal isOpen={callbackOpen} onClose={() => setCallbackOpen(false)} />
+      <PlanWithAiModal
+        isOpen={callbackOpen}
+        onClose={() => setCallbackOpen(false)}
+        selectedItemName={`${pkg.name} Package`}
+        selectedItemType="package"
+      />
 
       <div className="mx-auto max-w-4xl py-10 px-4 sm:px-6 lg:px-8 space-y-8">
         <Link
@@ -135,7 +140,7 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
                 className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-3 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
               >
                 <PhoneCall className="h-4 w-4" />
-                <span>Book Consultation</span>
+                <span>Plan with This Package</span>
               </button>
               <a
                 href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I want details on the ${pkg.name} package.`)}`}
