@@ -44,33 +44,33 @@ export default function WebAppGatewayPage() {
               Open the Eventalogy workspace directly in your browser or download the Android app. Browse verified venues, send vendor RFQs, and track every booking with 25/50/25 milestone escrow.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3.5">
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <a
                 href={appUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3.5 text-sm font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
               >
-                <span>Open Web App</span>
+                <span>Open Web Studio</span>
                 <ExternalLink className="h-4 w-4" />
               </a>
-
-              <button
-                onClick={() => setEmbedActive(!embedActive)}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3.5 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
-              >
-                <Laptop className="h-4 w-4 text-[#B8860B]" />
-                <span>{embedActive ? "Close Preview" : "Preview on This Page"}</span>
-              </button>
 
               <a
                 href={APK_URL}
                 download="eventology-release.apk"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-[#FFF8E7] px-5 py-3.5 text-sm font-semibold text-[#78350F] hover:bg-[#FEF0C7] transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
               >
                 <Download className="h-4 w-4 text-[#B8860B]" />
                 <span>Android APK (60.9 MB)</span>
               </a>
+
+              <button
+                onClick={() => setEmbedActive(!embedActive)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-[#18181B] transition-colors"
+              >
+                <Laptop className="h-3.5 w-3.5 text-[#B8860B]" />
+                <span>{embedActive ? "Hide Preview" : "Preview Inline"}</span>
+              </button>
             </div>
           </div>
         </section>
@@ -268,40 +268,25 @@ export default function WebAppGatewayPage() {
           </div>
         </section>
 
-        {/* ── 4. Desktop & Mobile Access Card ───────────────────────────────── */}
-        <section className="pb-20 px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl rounded-3xl border border-[#E8E2D5] bg-white p-8 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center shadow-sm">
-            <div className="space-y-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#B8860B]">
-                Cross-Platform Access
+        {/* ── 4. Mobile Companion Strip ────────────────────────────────────── */}
+        <section className="pb-16 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl rounded-2xl border border-[#E8E2D5] bg-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-[#18181B]">
+                Need the Android field app for day-of coordination?
               </p>
-              <h2 className="font-outfit text-2xl sm:text-3xl font-black text-[#18181B]">
-                Use on Desktop Web or Android
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Everything syncs in real time between the browser app and the Android APK — plan on desktop, coordinate on site from your phone.
+              <p className="text-xs text-slate-600">
+                Real-time sync with your Web Studio account — plan on desktop, run check-ins on site.
               </p>
             </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 md:justify-end">
-              <a
-                href={appUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 transition-colors"
-              >
-                <Laptop className="h-4 w-4" />
-                <span>Launch Web App</span>
-              </a>
-              <a
-                href={APK_URL}
-                download="eventology-release.apk"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-[#78350F] hover:bg-[#FEF0C7] transition-colors"
-              >
-                <Smartphone className="h-4 w-4 text-[#B8860B]" />
-                <span>Download APK</span>
-              </a>
-            </div>
+            <a
+              href={APK_URL}
+              download="eventology-release.apk"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] px-5 py-2.5 text-xs font-bold text-[#78350F] hover:bg-[#FEF0C7] transition-colors shrink-0"
+            >
+              <Smartphone className="h-4 w-4 text-[#B8860B]" />
+              <span>Download Android APK</span>
+            </a>
           </div>
         </section>
       </main>

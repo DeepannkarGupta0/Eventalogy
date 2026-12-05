@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
 
@@ -53,6 +54,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 ];
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const isOnAppPage = pathname === "/app";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileAccordion, setMobileAccordion] = useState<string | null>("Product");
@@ -60,12 +63,13 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#E8E2D5] bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <img
-            src="/wordmark.png"
-            alt="Eventalogy"
-            className="h-8 w-auto object-contain"
-          />
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181B] text-[#D4AF37] font-outfit text-sm font-black tracking-tight shadow-sm group-hover:bg-[#27272A] transition-colors">
+            E
+          </span>
+          <span className="font-outfit text-lg font-black tracking-[0.14em] text-[#18181B] uppercase">
+            Eventalogy
+          </span>
         </Link>
 
         {/* Desktop 5-Pillar Sitemap Nav */}
@@ -127,13 +131,23 @@ export default function Navbar() {
           >
             Browse
           </Link>
-          <Link
-            href="/app"
-            className="flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
-          >
-            <span>Open Web App</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {isOnAppPage ? (
+            <a
+              href="/studio/"
+              className="flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+            >
+              <span>Launch Studio</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <Link
+              href="/app"
+              className="flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+            >
+              <span>Open Web App</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
 
         <button

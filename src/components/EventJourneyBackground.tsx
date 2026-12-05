@@ -87,7 +87,7 @@ export default function EventJourneyBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-20 select-none opacity-[0.17]"
+      className="pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-0 select-none opacity-[0.09] sm:opacity-[0.11]"
     >
       <svg
         viewBox="0 0 1440 240"

@@ -83,9 +83,9 @@ function mapApiVendor(v: any, idx: number): VendorItem {
     category: cat,
     categoryKey: key,
     tier: v.verified ? "KYC VERIFIED" : "LISTED PARTNER",
-    rating: String(v.rating || "4.90"),
-    pricing: v.priceRange ? String(v.priceRange) : "Request Quote",
-    manifest: `${cat} • ${v.pricingModel || "package"} • Verified production partner`,
+    rating: String(v.rating || "4.9"),
+    pricing: v.priceRange ? String(v.priceRange) : "Custom Quote",
+    manifest: `${cat} • ${v.pricingModel && String(v.pricingModel).toLowerCase() !== "quote" ? v.pricingModel : "Custom Quote"} • Verified Partner`,
     crewCount: "Verified Production Team",
     image: v.image || FALLBACK_VENDOR_IMAGES[idx % FALLBACK_VENDOR_IMAGES.length],
   };
@@ -97,6 +97,11 @@ function BrowseContent() {
   const initialQ = searchParams.get("q") ?? "";
 
   const [activeTab, setActiveTab] = useState<"venues" | "vendors">(initialTab);
+
+  useEffect(() => {
+    const paramTab = searchParams.get("tab") === "vendors" ? "vendors" : "venues";
+    setActiveTab(paramTab);
+  }, [searchParams]);
   const [searchQuery, setSearchQuery] = useState(initialQ);
   const [selectedSpaceType, setSelectedSpaceType] = useState<string>("All");
   const [minCapacity, setMinCapacity] = useState<number>(0);
@@ -125,7 +130,7 @@ function BrowseContent() {
       else setLoadingMore(true);
 
       try {
-        const res = await fetch(`${apiBase}/api/public/catalog?tab=${activeTab}&page=${page}&limit=24${qParam}`);
+        const res = await fetch(`${apiBase}/api/public/catalog?tab=${activeTab}&page=${page}&limit=12${qParam}`);
         if (res.ok) {
           const data = await res.json();
           if (!cancelled && data?.success) {
@@ -257,8 +262,8 @@ function BrowseContent() {
                 }}
                 placeholder={
                   activeTab === "venues"
-                    ? "Search by city, venue name, or space type (e.g. Jaipur, Ballroom, Bengaluru)..."
-                    : "Search by service, city, or gear (e.g. Audio, Catering, Lighting, Mumbai)..."
+                    ? "Search city, venue, or type..."
+                    : "Search service, city, or gear..."
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:border-[#B8860B] focus:outline-none"
               />
@@ -319,7 +324,14 @@ function BrowseContent() {
         {loading && page === 1 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="h-96 rounded-3xl border border-[#E8E2D5] bg-white animate-pulse" />
+              <div key={n} className="rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden animate-pulse">
+                <div className="h-52 bg-slate-200/70" />
+                <div className="p-5 space-y-3">
+                  <div className="h-5 w-3/4 rounded bg-slate-200/70" />
+                  <div className="h-3.5 w-1/2 rounded bg-slate-200/60" />
+                  <div className="h-20 rounded-2xl bg-slate-100" />
+                </div>
+              </div>
             ))}
           </div>
         ) : activeTab === "venues" ? (
@@ -342,16 +354,20 @@ function BrowseContent() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredVenues.map((venue) => (
+                {filteredVenues.map((venue, idx) => (
                   <div
                     key={venue.id}
                     className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
                   >
                     <div>
-                      <Link href={`/browse/${venue.id}`} className="block relative h-52 overflow-hidden">
+                      <Link href={`/browse/${venue.id}`} className="block relative h-52 overflow-hidden bg-slate-100">
                         <img
                           src={venue.image}
                           alt={venue.name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = FALLBACK_VENUE_IMAGES[idx % FALLBACK_VENUE_IMAGES.length];
+                          }}
                           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                         <span className="absolute top-3 left-3 rounded-full bg-white/95 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-[#18181B] shadow-sm">
@@ -366,13 +382,13 @@ function BrowseContent() {
                       <div className="p-5 space-y-3">
                         <div>
                           <Link href={`/browse/${venue.id}`} className="hover:text-[#B8860B] transition-colors">
-                            <h2 className="text-lg font-extrabold text-[#18181B] leading-snug">
+                            <h2 title={venue.name} className="text-lg font-extrabold text-[#18181B] leading-snug line-clamp-1">
                               {venue.name}
                             </h2>
                           </Link>
-                          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-medium">
-                            <MapPin className="h-3.5 w-3.5 text-[#B8860B]" />
-                            {venue.fullCity}
+                          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-medium line-clamp-1">
+                            <MapPin className="h-3.5 w-3.5 text-[#B8860B] shrink-0" />
+                            <span className="truncate">{venue.fullCity}</span>
                           </p>
                         </div>
 
@@ -449,16 +465,20 @@ function BrowseContent() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredVendors.map((vendor) => (
+              {filteredVendors.map((vendor, idx) => (
                 <div
                   key={vendor.id}
                   className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
                 >
                   <div>
-                    <Link href={`/browse/${vendor.id}`} className="block relative h-48 overflow-hidden">
+                    <Link href={`/browse/${vendor.id}`} className="block relative h-48 overflow-hidden bg-slate-100">
                       <img
                         src={vendor.image}
                         alt={vendor.name}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = FALLBACK_VENDOR_IMAGES[idx % FALLBACK_VENDOR_IMAGES.length];
+                        }}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">

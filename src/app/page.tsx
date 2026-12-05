@@ -77,6 +77,7 @@ export default function HomePage() {
         onClose={() => setCallbackModalOpen(false)}
       />
 
+      <main className="relative z-10">
       {/* ── 1. CLEAN MINIMAL HERO + 3D DEPTH EVENT CONCIERGE ────────────────── */}
       <section className="relative z-10 overflow-hidden paper-grain bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white pt-10 pb-16 lg:pt-14 lg:pb-20 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -133,8 +134,8 @@ export default function HomePage() {
                     onChange={(e) => setHeroQuery(e.target.value)}
                     placeholder={
                       searchTab === "venues"
-                        ? "City or venue type (e.g. Jaipur, Convention Hall)..."
-                        : "Vendor service (e.g. Audio, Catering, Lighting)..."
+                        ? "Search city or venue (e.g. Jaipur)..."
+                        : "Search service (e.g. Audio, Decor)..."
                     }
                     className="w-full rounded-xl bg-slate-50 pl-9 pr-3 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B8860B]"
                   />
@@ -825,7 +826,6 @@ export default function HomePage() {
               <img
                 src={photo.src}
                 alt={photo.caption}
-                loading="lazy"
                 className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
@@ -894,6 +894,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </main>
 
       {/* ── 8. FOOTER WITH TERMS & POLICIES ────────────────────────────────── */}
       <Footer />

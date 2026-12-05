@@ -244,7 +244,7 @@ export default function DemoPlannerChat() {
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="h-[320px] overflow-y-auto p-5 space-y-4 bg-[#FCFCFD]">
+      <div ref={scrollRef} className="min-h-[130px] max-h-[300px] overflow-y-auto p-5 space-y-4 bg-[#FCFCFD]">
         {messages.map((m) => (
           <div
             key={m.id}
