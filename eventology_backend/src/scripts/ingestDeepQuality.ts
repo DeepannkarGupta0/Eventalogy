@@ -142,7 +142,15 @@ function detectLocation(url: string, fallbackCity = '', fallbackState = ''): { l
   return { locationId: 'loc_india', city: 'India', state: 'India' };
 }
 
-const GENERIC_PHONES = ['8048192000', '8069000000', '9967581110', '9999999999', '8470804805'];
+const GENERIC_PHONES = [
+  '8048192000',
+  '8069000000',
+  '9967581110',
+  '9999999999',
+  '8470804805',
+  '7409920219',
+  '7597282263',
+];
 
 function extractPhones(html: string): string[] {
   return [...new Set([...html.matchAll(/(?:\+91[- ]?)?[6-9]\d{9}/g)].map((m) => m[0]))].filter(
@@ -200,8 +208,9 @@ export async function ingestDeepQuality() {
 
   // ── 1. VENUELOOK.COM (High-detail EventVenue JSON-LD: capacity, priceRange, 5-8 photos, address) ──
   const vlSitemaps: Array<{ url: string; skip: number; limit: number }> = [
-    { url: 'https://www.venuelook.com/sitemap/venues-sitemap.xml', skip: 1200, limit: 1800 },
-    { url: 'https://www.venuelook.com/sitemap/venues-sitemap2.xml', skip: 0, limit: 1000 },
+    { url: 'https://www.venuelook.com/sitemap/venues-sitemap.xml', skip: 3000, limit: 3000 },
+    { url: 'https://www.venuelook.com/sitemap/venues-sitemap3.xml', skip: 0, limit: 1200 },
+    { url: 'https://www.venuelook.com/sitemap/venues-sitemap4.xml', skip: 0, limit: 1200 },
   ];
 
   for (const sm of vlSitemaps) {
@@ -276,12 +285,11 @@ export async function ingestDeepQuality() {
     console.log(`  ✅ VenueLook deep venues ingested: ${vlCount}`);
   }
 
-  // ── 2. WEDDINGBAZAAR.COM (With OpenGraph + Gallery HTML Fallback for Caterers & Photographers!) ──
+  // ── 2. WEDDINGBAZAAR.COM (Smaller batches & low concurrency to avoid WAF rate-limits) ──
   const wbSitemaps: Array<{ url: string; categoryId: string; skip: number; limit: number }> = [
-    { url: 'https://www.weddingbazaar.com/sitemap/caterersitemap.xml', categoryId: 'cat_catering', skip: 0, limit: 800 },
-    { url: 'https://www.weddingbazaar.com/sitemap/photographersitemap.xml', categoryId: 'cat_photography', skip: 1000, limit: 800 },
-    { url: 'https://www.weddingbazaar.com/sitemap/weddingplannersitemap.xml', categoryId: 'cat_planners', skip: 600, limit: 600 },
-    { url: 'https://www.weddingbazaar.com/sitemap/weddingdecoratorsitemap.xml', categoryId: 'cat_decor', skip: 600, limit: 600 },
+    { url: 'https://www.weddingbazaar.com/sitemap/photographersitemap.xml', categoryId: 'cat_photography', skip: 1000, limit: 450 },
+    { url: 'https://www.weddingbazaar.com/sitemap/weddingplannersitemap.xml', categoryId: 'cat_planners', skip: 1200, limit: 450 },
+    { url: 'https://www.weddingbazaar.com/sitemap/weddingdecoratorsitemap.xml', categoryId: 'cat_decor', skip: 1200, limit: 450 },
   ];
 
   for (const sm of wbSitemaps) {
@@ -296,7 +304,7 @@ export async function ingestDeepQuality() {
     console.log(`  Found ${allUrls.length} URLs -> processing ${targetUrls.length} (offset ${sm.skip})`);
 
     let count = 0;
-    await runPool(targetUrls, 8, async (url) => {
+    await runPool(targetUrls, 5, async (url) => {
       const html = await fetchText(url);
       if (!html) return;
       const lds = extractLdJsonBlocks(html);
