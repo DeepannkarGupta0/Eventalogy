@@ -8,6 +8,8 @@ import '../../../models/event_type_model.dart';
 import '../../../models/location_model.dart';
 import '../../../services/firestore/catalog_repository.dart';
 import '../../../services/firestore/location_repository.dart';
+import 'web_photo_picker_stub.dart'
+    if (dart.library.html) 'web_photo_picker_web.dart';
 
 class UserPlannerView extends StatefulWidget {
   const UserPlannerView({super.key});
@@ -22,9 +24,25 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   // Step 1: Event Type
   String _selectedEventType = 'Wedding';
 
-  // Step 2: City & Venue Style
+  // Step 2: Location (Country -> State -> City/Area) & Venue vs. Custom Space
+  String _selectedCountry = 'India';
+  String _selectedState = '';
   String _selectedCity = 'Raipur';
+  String _selectedArea = '';
+  final TextEditingController _locationSearchCtrl = TextEditingController();
+  String _locationSearchQuery = '';
+
+  // 'eventalogy_venue' (Eventalogy handles CAD & design) vs 'custom' (user's own room/space)
+  String _spaceMode = 'eventalogy_venue';
   String _selectedVenueStyle = 'Heritage Palace / Ballroom';
+  String _customEnvironment = 'Indoor';
+  final TextEditingController _customLengthCtrl = TextEditingController();
+  final TextEditingController _customWidthCtrl = TextEditingController();
+  final TextEditingController _customHeightCtrl = TextEditingController();
+  final TextEditingController _customNotesCtrl = TextEditingController();
+  final TextEditingController _customPhotoUrlCtrl = TextEditingController();
+  final List<PickedSpacePhoto> _customPhotos = [];
+  final List<String> _customPhotoUrls = [];
 
   // Step 3: Date & Guest Scale
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 45));
@@ -91,6 +109,12 @@ class _UserPlannerViewState extends State<UserPlannerView> {
 
   @override
   void dispose() {
+    _locationSearchCtrl.dispose();
+    _customLengthCtrl.dispose();
+    _customWidthCtrl.dispose();
+    _customHeightCtrl.dispose();
+    _customNotesCtrl.dispose();
+    _customPhotoUrlCtrl.dispose();
     _customBudgetCtrl.dispose();
     _visionNotesCtrl.dispose();
     super.dispose();
@@ -101,6 +125,16 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ? _customBudgetCtrl.text.trim()
           : _selectedBudgetLabel;
 
+  String get _formattedLocation {
+    final parts = <String>[
+      if (_selectedArea.trim().isNotEmpty) _selectedArea.trim(),
+      if (_selectedCity.trim().isNotEmpty) _selectedCity.trim(),
+      if (_selectedState.trim().isNotEmpty) _selectedState.trim(),
+      if (_selectedCountry.trim().isNotEmpty) _selectedCountry.trim(),
+    ];
+    return parts.isEmpty ? 'Raipur, India' : parts.join(', ');
+  }
+
   void _launchAgentsWithPlan() {
     final chosenServices = _selectedServices.entries
         .where((e) => e.value)
@@ -110,10 +144,43 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     final guests = _guestCount.round();
     final notes = _visionNotesCtrl.text.trim();
 
+    final isCustom = _spaceMode == 'custom';
+    final len = _customLengthCtrl.text.trim();
+    final wid = _customWidthCtrl.text.trim();
+    final hgt = _customHeightCtrl.text.trim();
+    final customNotes = _customNotesCtrl.text.trim();
+    final totalPhotos = _customPhotos.length + _customPhotoUrls.length;
+
     final promptBuffer = StringBuffer()
       ..writeln('Create a full production plan from my 5-step brief:')
       ..writeln('1. Event Type: $_selectedEventType')
-      ..writeln('2. City & Setting: $_selectedCity ($_selectedVenueStyle)')
+      ..writeln('2. Location: $_formattedLocation');
+
+    if (isCustom) {
+      final dims = [
+        if (len.isNotEmpty) 'Length ${len}ft',
+        if (wid.isNotEmpty) 'Width ${wid}ft',
+        if (hgt.isNotEmpty) 'Roof Height ${hgt}ft',
+      ].join(' × ');
+      promptBuffer.writeln(
+        '   Space Mode: Custom / Own Space ($_customEnvironment'
+        '${dims.isNotEmpty ? ', $dims' : ''}'
+        '${totalPhotos > 0 ? ', $totalPhotos space photo(s) attached' : ''})',
+      );
+      if (_customPhotoUrls.isNotEmpty) {
+        promptBuffer.writeln('   Space Photo URLs: ${_customPhotoUrls.join(", ")}');
+      }
+      if (customNotes.isNotEmpty) {
+        promptBuffer.writeln('   Custom Space Notes: $customNotes');
+      }
+      promptBuffer.writeln('   Note: Please have the AI & CAD planning agents design a custom layout for this space.');
+    } else {
+      promptBuffer.writeln(
+        '   Space Mode: Eventalogy Curated Venue ($_selectedVenueStyle) — Eventalogy handles CAD design & production specs.',
+      );
+    }
+
+    promptBuffer
       ..writeln('3. Date & Guest Count: $formattedDate for $guests guests')
       ..writeln('4. Target Budget: $_effectiveBudget')
       ..writeln('5. Required Services: ${chosenServices.isEmpty ? "Full Production" : chosenServices.join(", ")}');
@@ -124,11 +191,26 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     final initialRequirements = <String, dynamic>{
       'eventType': _selectedEventType,
       'location': _selectedCity,
+      'fullLocation': _formattedLocation,
+      'country': _selectedCountry,
+      'state': _selectedState,
+      'area': _selectedArea,
+      'spaceMode': _spaceMode,
+      if (isCustom)
+        'customSpace': {
+          'environment': _customEnvironment,
+          'lengthFt': double.tryParse(len),
+          'widthFt': double.tryParse(wid),
+          'ceilingHeightFt': double.tryParse(hgt),
+          'photoNames': _customPhotos.map((p) => p.name).toList(),
+          'photoUrls': _customPhotoUrls,
+          'notes': customNotes,
+        },
       'dateStr': formattedDate,
       'guestCount': guests,
       'budgetStr': _effectiveBudget,
       'preferences': [
-        _selectedVenueStyle,
+        isCustom ? 'Custom $_customEnvironment Space' : _selectedVenueStyle,
         ...chosenServices,
         if (notes.isNotEmpty) notes,
       ],
@@ -413,61 +495,8 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         return StreamBuilder<List<LocationModel>>(
           stream: LocationRepository.streamLocations(),
           builder: (context, snapshot) {
-            final cities = (snapshot.data ?? [])
-                .map((l) => l.city)
-                .where((c) => c.trim().isNotEmpty)
-                .toSet()
-                .toList();
-            final options = cities.isNotEmpty ? cities : _fallbackCities;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Where will it take place, and what venue setting do you prefer?',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: options.map((city) {
-                    final selected = city == _selectedCity;
-                    return ChoiceChip(
-                      label: Text(city),
-                      selected: selected,
-                      onSelected: (_) => setState(() => _selectedCity = city),
-                      selectedColor: AppColors.primary,
-                      backgroundColor: AppColors.surfaceLighter,
-                      labelStyle: TextStyle(
-                        color: selected ? Colors.black : Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Preferred Venue Style',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: _venueStyles.map((style) {
-                    final selected = style == _selectedVenueStyle;
-                    return ChoiceChip(
-                      label: Text(style),
-                      selected: selected,
-                      onSelected: (_) => setState(() => _selectedVenueStyle = style),
-                      selectedColor: AppColors.accentBlue,
-                      backgroundColor: AppColors.surfaceLighter,
-                      labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                    );
-                  }).toList(),
-                ),
-              ],
-            );
+            final allLocations = snapshot.data ?? [];
+            return _buildLocationAndSpaceStep(allLocations);
           },
         );
 
@@ -684,6 +713,635 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildLocationAndSpaceStep(List<LocationModel> allLocations) {
+    final countries = allLocations
+        .map((l) => l.country.trim())
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    if (countries.isEmpty) countries.add('India');
+    final activeCountry = countries.contains(_selectedCountry) ? _selectedCountry : countries.first;
+
+    final countryLocations = allLocations
+        .where((l) => l.country.trim().toLowerCase() == activeCountry.toLowerCase())
+        .toList();
+
+    final states = countryLocations
+        .map((l) => l.state.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    final activeState = states.contains(_selectedState) ? _selectedState : '';
+
+    final stateLocations = activeState.isEmpty
+        ? countryLocations
+        : countryLocations.where((l) => l.state.trim() == activeState).toList();
+
+    final cityAreaLabels = <String>{};
+    final cityAreaMap = <String, LocationModel>{};
+    for (final loc in stateLocations) {
+      final c = loc.city.trim();
+      if (c.isEmpty) continue;
+      final a = loc.area.trim();
+      final label = a.isNotEmpty ? '$c — $a' : c;
+      if (cityAreaLabels.add(label)) {
+        cityAreaMap[label] = loc;
+      }
+    }
+    final sortedLabels = cityAreaLabels.toList()..sort();
+    final currentLabel = _selectedArea.trim().isNotEmpty
+        ? '${_selectedCity.trim()} — ${_selectedArea.trim()}'
+        : _selectedCity.trim();
+    final activeCityLabel = sortedLabels.contains(currentLabel) ? currentLabel : null;
+
+    final q = _locationSearchQuery.trim().toLowerCase();
+    final searchMatches = q.isEmpty
+        ? <LocationModel>[]
+        : allLocations
+            .where((l) =>
+                l.city.toLowerCase().contains(q) ||
+                l.area.toLowerCase().contains(q) ||
+                l.state.toLowerCase().contains(q) ||
+                l.country.toLowerCase().contains(q))
+            .take(8)
+            .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Where is your event, and are you using an Eventalogy venue or your own space?',
+          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Selected: $_formattedLocation',
+          style: const TextStyle(color: AppColors.primary, fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 14),
+
+        // Quick popular cities
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _fallbackCities.map((city) {
+            final selected = city.toLowerCase() == _selectedCity.toLowerCase() && _selectedArea.isEmpty;
+            return ChoiceChip(
+              label: Text(city),
+              selected: selected,
+              onSelected: (_) => setState(() {
+                _selectedCountry = 'India';
+                _selectedState = '';
+                _selectedCity = city;
+                _selectedArea = '';
+              }),
+              selectedColor: AppColors.primary,
+              backgroundColor: AppColors.surfaceLighter,
+              labelStyle: TextStyle(
+                color: selected ? Colors.black : Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+
+        // Quick search across all locations
+        TextField(
+          controller: _locationSearchCtrl,
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          onChanged: (v) => setState(() => _locationSearchQuery = v),
+          decoration: InputDecoration(
+            hintText: 'Search country, state, city, or area...',
+            hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            prefixIcon: const Icon(Icons.search, color: AppColors.primary, size: 18),
+            suffixIcon: _locationSearchQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.close, color: AppColors.textSecondary, size: 16),
+                    onPressed: () {
+                      _locationSearchCtrl.clear();
+                      setState(() => _locationSearchQuery = '');
+                    },
+                  )
+                : null,
+            filled: true,
+            fillColor: const Color(0xFF0E1018),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.glassBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.glassBorder),
+            ),
+          ),
+        ),
+
+        if (searchMatches.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF0E1018),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              children: searchMatches.map((loc) {
+                final areaPart = loc.area.trim().isNotEmpty ? '${loc.area}, ' : '';
+                return ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.location_on_outlined, color: AppColors.primary, size: 16),
+                  title: Text(
+                    '$areaPart${loc.city}',
+                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${loc.state}, ${loc.country}',
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _selectedCountry = loc.country.isNotEmpty ? loc.country : 'India';
+                      _selectedState = loc.state;
+                      _selectedCity = loc.city;
+                      _selectedArea = loc.area;
+                      _locationSearchCtrl.clear();
+                      _locationSearchQuery = '';
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 12),
+
+        // Cascading Country -> State -> City/Area dropdowns
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 600;
+            final countryDd = _buildDropdownBox(
+              label: 'Country',
+              value: activeCountry,
+              items: countries,
+              onChanged: (val) {
+                if (val == null) return;
+                setState(() {
+                  _selectedCountry = val;
+                  _selectedState = '';
+                  _selectedArea = '';
+                });
+              },
+            );
+            final stateDd = _buildDropdownBox(
+              label: 'State / Region',
+              value: activeState.isEmpty ? 'All States' : activeState,
+              items: ['All States', ...states],
+              onChanged: (val) {
+                setState(() {
+                  _selectedState = (val == null || val == 'All States') ? '' : val;
+                  _selectedArea = '';
+                });
+              },
+            );
+            final cityDd = _buildDropdownBox(
+              label: 'City / Area (${sortedLabels.length})',
+              value: activeCityLabel,
+              hint: 'Select city / area',
+              items: sortedLabels,
+              onChanged: (val) {
+                if (val == null) return;
+                final picked = cityAreaMap[val];
+                setState(() {
+                  if (picked != null) {
+                    _selectedCity = picked.city;
+                    _selectedArea = picked.area;
+                    if (picked.state.isNotEmpty) _selectedState = picked.state;
+                  } else {
+                    _selectedCity = val;
+                    _selectedArea = '';
+                  }
+                });
+              },
+            );
+
+            if (isWide) {
+              return Row(
+                children: [
+                  Expanded(flex: 2, child: countryDd),
+                  const SizedBox(width: 10),
+                  Expanded(flex: 3, child: stateDd),
+                  const SizedBox(width: 10),
+                  Expanded(flex: 4, child: cityDd),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: countryDd),
+                    const SizedBox(width: 10),
+                    Expanded(child: stateDd),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                cityDd,
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 22),
+        const Text(
+          'Space & Design Responsibility',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 10),
+
+        // 2-Option Selector: Eventalogy Venue vs Custom Room / Space
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 560;
+            final optA = _buildSpaceModeCard(
+              mode: 'eventalogy_venue',
+              icon: Icons.apartment_rounded,
+              title: 'Eventalogy Curated Venue',
+              subtitle: 'We provide the venue & handle all CAD floorplans, rigging & design.',
+            );
+            final optB = _buildSpaceModeCard(
+              mode: 'custom',
+              icon: Icons.home_work_outlined,
+              title: 'Custom Location / My Room',
+              subtitle: 'Share indoor/outdoor, room dimensions & photos for our AI & CAD agents.',
+            );
+            if (isWide) {
+              return Row(
+                children: [
+                  Expanded(child: optA),
+                  const SizedBox(width: 12),
+                  Expanded(child: optB),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                optA,
+                const SizedBox(height: 10),
+                optB,
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 16),
+
+        if (_spaceMode == 'eventalogy_venue') ...[
+          const Text(
+            'Preferred Venue Style',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _venueStyles.map((style) {
+              final selected = style == _selectedVenueStyle;
+              return ChoiceChip(
+                label: Text(style),
+                selected: selected,
+                onSelected: (_) => setState(() => _selectedVenueStyle = style),
+                selectedColor: AppColors.accentBlue,
+                backgroundColor: AppColors.surfaceLighter,
+                labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _emerald.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _emerald.withValues(alpha: 0.3)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.verified_outlined, color: _emerald, size: 18),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'CAD floorplans, stage sizing, power load & NBC 2016 safety specs are handled by Eventalogy for our listed venues.',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          _buildCustomSpaceFields(),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDropdownBox({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+    String? hint,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1018),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
+          ),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              isExpanded: true,
+              isDense: true,
+              hint: hint != null
+                  ? Text(hint, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13))
+                  : null,
+              dropdownColor: const Color(0xFF141724),
+              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+              items: items
+                  .map((e) => DropdownMenuItem<String>(
+                        value: e,
+                        child: Text(e, overflow: TextOverflow.ellipsis),
+                      ))
+                  .toList(),
+              onChanged: onChanged,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSpaceModeCard({
+    required String mode,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final selected = _spaceMode == mode;
+    return InkWell(
+      onTap: () => setState(() => _spaceMode = mode),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary.withValues(alpha: 0.12) : const Color(0xFF0E1018),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.glassBorder,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: selected ? AppColors.primary : AppColors.textSecondary, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: selected ? AppColors.primary : Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomSpaceFields() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1018),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Custom Space Specifications (For AI & CAD Agents)',
+            style: TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+
+          // Indoor / Outdoor / Semi-Covered
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ['Indoor', 'Outdoor', 'Semi-Covered'].map((env) {
+              final selected = _customEnvironment == env;
+              return ChoiceChip(
+                label: Text(env),
+                selected: selected,
+                onSelected: (_) => setState(() => _customEnvironment = env),
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surfaceLighter,
+                labelStyle: TextStyle(
+                  color: selected ? Colors.black : Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
+
+          // Length, Width, Roof Height
+          Row(
+            children: [
+              Expanded(child: _buildDimInput(_customLengthCtrl, 'Length (ft)', 'e.g. 40')),
+              const SizedBox(width: 10),
+              Expanded(child: _buildDimInput(_customWidthCtrl, 'Width (ft)', 'e.g. 25')),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDimInput(
+                  _customHeightCtrl,
+                  _customEnvironment == 'Outdoor' ? 'Clearance (ft)' : 'Roof Height (ft)',
+                  _customEnvironment == 'Outdoor' ? 'Open Sky' : 'e.g. 12',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Photos Upload + URL fallback
+          const Text(
+            'Space Photos / Floorplan (Optional, up to 5)',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await pickSpacePhotos();
+                  if (picked.isNotEmpty) {
+                    setState(() {
+                      for (final p in picked) {
+                        if (_customPhotos.length < 5) _customPhotos.add(p);
+                      }
+                    });
+                  }
+                },
+                icon: const Icon(Icons.add_a_photo_outlined, color: AppColors.primary, size: 16),
+                label: const Text(
+                  'Upload Room / Site Photos',
+                  style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+              ),
+              SizedBox(
+                width: 240,
+                child: TextField(
+                  controller: _customPhotoUrlCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Or paste photo URL & tap +',
+                    hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.add_circle_outline, color: AppColors.primary, size: 18),
+                      onPressed: () {
+                        final u = _customPhotoUrlCtrl.text.trim();
+                        if (u.isNotEmpty) {
+                          setState(() {
+                            _customPhotoUrls.add(u);
+                            _customPhotoUrlCtrl.clear();
+                          });
+                        }
+                      },
+                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.glassBorder),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          if (_customPhotos.isNotEmpty || _customPhotoUrls.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ..._customPhotos.asMap().entries.map((entry) {
+                  return Chip(
+                    avatar: const Icon(Icons.image_outlined, color: AppColors.primary, size: 16),
+                    label: Text(entry.value.name, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                    deleteIcon: const Icon(Icons.close, size: 14, color: AppColors.textSecondary),
+                    onDeleted: () => setState(() => _customPhotos.removeAt(entry.key)),
+                    backgroundColor: AppColors.surfaceLighter,
+                  );
+                }),
+                ..._customPhotoUrls.asMap().entries.map((entry) {
+                  return Chip(
+                    avatar: const Icon(Icons.link, color: AppColors.primary, size: 16),
+                    label: Text(
+                      entry.value.length > 26 ? '${entry.value.substring(0, 26)}...' : entry.value,
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                    ),
+                    deleteIcon: const Icon(Icons.close, size: 14, color: AppColors.textSecondary),
+                    onDeleted: () => setState(() => _customPhotoUrls.removeAt(entry.key)),
+                    backgroundColor: AppColors.surfaceLighter,
+                  );
+                }),
+              ],
+            ),
+          ],
+
+          const SizedBox(height: 12),
+          TextField(
+            controller: _customNotesCtrl,
+            style: const TextStyle(color: Colors.white, fontSize: 12.5),
+            decoration: InputDecoration(
+              labelText: 'Access, Pillars, or Power Notes (Optional)',
+              labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              hintText: 'e.g. 2nd floor terrace, 8ft door width, 3-phase power available',
+              hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppColors.glassBorder),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDimInput(TextEditingController ctrl, String label, String hint) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+        hintText: hint,
+        hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+      ),
     );
   }
 }
