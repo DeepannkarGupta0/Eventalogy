@@ -18,8 +18,11 @@ class WebFooter extends StatelessWidget {
           top: BorderSide(color: Color(0x1AFFFFFF), width: 1),
         ),
       ),
-      padding: EdgeInsets.symmetric(
-        vertical: isDesktop ? 64 : 40,
+      padding: EdgeInsets.fromLTRB(
+        0,
+        isDesktop ? 64 : 40,
+        0,
+        isDesktop ? 88 : 56,
       ),
       child: ResponsiveWebContainer(
         child: Column(
@@ -62,7 +65,7 @@ class WebFooter extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '© 2026 Eventology Technology Solutions Pvt. Ltd. All rights reserved.',
+                    '© 2026 Eventalogy India. All rights reserved.',
                     style: TextStyle(
                       color: AppColors.textSecondary.withOpacity(0.7),
                       fontSize: 12,

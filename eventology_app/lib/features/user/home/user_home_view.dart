@@ -158,34 +158,39 @@ class _UserHomeViewState extends State<UserHomeView> {
                           // Featured Venues Section Header
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Featured Venues & Palaces',
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Featured Venues & Palaces',
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'NBC 2016 safety-certified ballrooms, forts and open lawns with metric CAD models.',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: isDesktop ? 13 : 11,
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'NBC 2016 safety-certified ballrooms, forts and open lawns with metric CAD models.',
+                                      style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: isDesktop ? 13 : 11.5,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               TextButton(
                                 onPressed: () => context.push('/venues'),
                                 child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'Explore All Venues',
+                                      'Explore All',
                                       style: TextStyle(
                                         color: AppColors.primary,
                                         fontSize: 13,
@@ -223,34 +228,39 @@ class _UserHomeViewState extends State<UserHomeView> {
                           // Verified Production Vendors Section Header
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Verified Production Crews',
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Verified Production Crews',
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '5-Tier KYC validated sound, lighting, trussing, and luxury catering contractors.',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: isDesktop ? 13 : 11,
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '5-Tier KYC validated sound, lighting, trussing, and luxury catering contractors.',
+                                      style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: isDesktop ? 13 : 11.5,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               TextButton(
                                 onPressed: () => context.push('/vendors'),
                                 child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'Explore All Crews',
+                                      'Explore All',
                                       style: TextStyle(
                                         color: AppColors.primary,
                                         fontSize: 13,
@@ -706,14 +716,16 @@ class _UserHomeViewState extends State<UserHomeView> {
         }
         final venues = snapshot.data ?? [];
         if (venues.isEmpty) {
+          final curated = _curatedVenueFallbacks();
           return Row(
-            children: [
-              Expanded(child: _buildVenueCardPlaceholder()),
-              const SizedBox(width: 20),
-              Expanded(child: _buildVenueCardPlaceholder()),
-              const SizedBox(width: 20),
-              Expanded(child: _buildVenueCardPlaceholder()),
-            ],
+            children: curated.map((v) {
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: _buildVenueCard(context, v),
+                ),
+              );
+            }).toList(),
           );
         }
 
@@ -743,7 +755,13 @@ class _UserHomeViewState extends State<UserHomeView> {
           }
           final venues = snapshot.data ?? [];
           if (venues.isEmpty) {
-            return _buildVenueCardPlaceholder();
+            final curated = _curatedVenueFallbacks();
+            return ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: curated.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 14),
+              itemBuilder: (context, index) => _buildVenueCard(context, curated[index]),
+            );
           }
 
           return ListView.separated(
@@ -885,12 +903,11 @@ class _UserHomeViewState extends State<UserHomeView> {
     );
   }
 
-  Widget _buildVenueCardPlaceholder() {
-    return _buildVenueCard(
-      context,
+  List<VenueModel> _curatedVenueFallbacks() {
+    return [
       VenueModel(
         venueId: 'v-demo-palace',
-        name: 'The Grand Imperial Lawn & Palace',
+        name: 'The Grand Imperial Palace',
         venueTypeId: 'palace',
         locationId: 'raipur',
         capacity: 650,
@@ -903,7 +920,94 @@ class _UserHomeViewState extends State<UserHomeView> {
         verified: true,
         createdAt: Timestamp.now(),
       ),
-    );
+      VenueModel(
+        venueId: 'v-demo-courtyard',
+        name: 'Aravalli Heritage Lawn & Fort',
+        venueTypeId: 'lawn',
+        locationId: 'jaipur',
+        capacity: 1200,
+        priceFrom: 520000,
+        priceTo: 750000,
+        images: const [
+          'https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=600&auto=format&fit=crop',
+        ],
+        status: 'active',
+        verified: true,
+        createdAt: Timestamp.now(),
+      ),
+      VenueModel(
+        venueId: 'v-demo-convention',
+        name: 'Skyline Pillarless Convention Hall',
+        venueTypeId: 'convention',
+        locationId: 'bengaluru',
+        capacity: 900,
+        priceFrom: 280000,
+        priceTo: 420000,
+        images: const [
+          'https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=600&auto=format&fit=crop',
+        ],
+        status: 'active',
+        verified: true,
+        createdAt: Timestamp.now(),
+      ),
+    ];
+  }
+
+  List<VendorModel> _curatedVendorFallbacks() {
+    return [
+      VendorModel(
+        vendorId: 'vnd-demo-audio',
+        userId: 'sys',
+        businessName: 'Apex Line-Array & Acoustic Systems',
+        ownerName: 'Production Desk',
+        description: 'JBL VTX Line Array, wireless RF & FOH acoustic engineering',
+        categoryIds: const ['audio'],
+        pricingModel: 'Package',
+        portfolioImages: const [
+          'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=400&auto=format&fit=crop',
+        ],
+        rating: 4.9,
+        verified: true,
+        status: 'active',
+        createdAt: Timestamp.now(),
+      ),
+      VendorModel(
+        vendorId: 'vnd-demo-light',
+        userId: 'sys',
+        businessName: 'Lumina Truss & DMX Lighting',
+        ownerName: 'Production Desk',
+        description: 'Eurotruss FD34 box rigging, 4K LED walls & intelligent beams',
+        categoryIds: const ['lighting'],
+        pricingModel: 'Package',
+        portfolioImages: const [
+          'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=400&auto=format&fit=crop',
+        ],
+        rating: 4.9,
+        verified: true,
+        status: 'active',
+        createdAt: Timestamp.now(),
+      ),
+      VendorModel(
+        vendorId: 'vnd-demo-catering',
+        userId: 'sys',
+        businessName: 'Royal Heritage Banquet & Catering',
+        ownerName: 'Production Desk',
+        description: 'FSSAI-certified gourmet buffets, live counters & hospitality',
+        categoryIds: const ['catering'],
+        pricingModel: 'Per Plate',
+        portfolioImages: const [
+          'https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=400&auto=format&fit=crop',
+        ],
+        rating: 4.8,
+        verified: true,
+        status: 'active',
+        createdAt: Timestamp.now(),
+      ),
+    ];
+  }
+
+  Widget _buildVenueCardPlaceholder() {
+    return _buildVenueCard(context, _curatedVenueFallbacks().first);
   }
 
   // ── Desktop Vendors Grid ─────────────────────────────────────────────
@@ -916,7 +1020,17 @@ class _UserHomeViewState extends State<UserHomeView> {
         }
         final vendors = snapshot.data ?? [];
         if (vendors.isEmpty) {
-          return _buildEmptyState('No production vendors found', Icons.storefront);
+          final curated = _curatedVendorFallbacks();
+          return Row(
+            children: curated.map((v) {
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: _buildVendorCard(context, v),
+                ),
+              );
+            }).toList(),
+          );
         }
 
         return Row(
@@ -943,7 +1057,10 @@ class _UserHomeViewState extends State<UserHomeView> {
         }
         final vendors = snapshot.data ?? [];
         if (vendors.isEmpty) {
-          return _buildEmptyState('No production vendors found', Icons.storefront);
+          final curated = _curatedVendorFallbacks();
+          return Column(
+            children: curated.map((v) => _buildVendorCard(context, v)).toList(),
+          );
         }
         return Column(
           children: vendors.map((v) => _buildVendorCard(context, v)).toList(),
@@ -1107,49 +1224,50 @@ class _UserHomeViewState extends State<UserHomeView> {
   }
 
   Widget _buildQuickNavigateSection(BuildContext context) {
+    final isDesktop = MediaQuery.of(context).size.width >= 900;
+    final cards = [
+      _CategoryCard(
+        title: 'Weddings',
+        label: 'LUXURY',
+        imageUrl: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=600&auto=format&fit=crop',
+        onTap: () => context.push('/planner/details/et_wedding'),
+      ),
+      _CategoryCard(
+        title: 'Corporate',
+        label: 'OFFICIAL',
+        imageUrl: 'https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=600&auto=format&fit=crop',
+        onTap: () => UserShellScreen.of(context).changeTab(2),
+      ),
+      _CategoryCard(
+        title: 'Birthdays',
+        label: 'CELEBRATION',
+        imageUrl: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?q=80&w=600&auto=format&fit=crop',
+        onTap: () => context.push('/planner/details/et_birthday'),
+      ),
+    ];
+
+    if (isDesktop) {
+      return SizedBox(
+        height: 185,
+        child: Row(
+          children: [
+            Expanded(child: cards[0]),
+            const SizedBox(width: 16),
+            Expanded(child: cards[1]),
+            const SizedBox(width: 16),
+            Expanded(child: cards[2]),
+          ],
+        ),
+      );
+    }
+
     return SizedBox(
-      height: 160,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              children: [
-                Expanded(
-                  child: _CategoryCard(
-                    title: 'Weddings',
-                    label: 'LUXURY',
-                    imageUrl: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=500&auto=format&fit=crop',
-                    onTap: () => context.push('/planner/details/et_wedding'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              children: [
-                Expanded(
-                  child: _CategoryCard(
-                    title: 'Corporate',
-                    label: 'OFFICIAL',
-                    imageUrl: 'https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=500&auto=format&fit=crop',
-                    onTap: () => UserShellScreen.of(context).changeTab(2),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: _CategoryCard(
-                    title: 'Birthdays',
-                    label: 'CELEBRATION',
-                    imageUrl: 'https://images.unsplash.com/photo-1530103862676-de3c9de59f9e?q=80&w=500&auto=format&fit=crop',
-                    onTap: () => context.push('/planner/details/et_birthday'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      height: 150,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: cards.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, index) => SizedBox(width: 220, child: cards[index]),
       ),
     );
   }

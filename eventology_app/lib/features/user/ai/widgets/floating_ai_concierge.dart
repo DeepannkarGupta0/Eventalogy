@@ -96,7 +96,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
     return GestureDetector(
       onTap: () => setState(() => _isOpen = true),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [Color(0xFFFFD700), Color(0xFFB8860B)],
