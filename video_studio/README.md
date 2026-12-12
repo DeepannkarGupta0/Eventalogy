@@ -97,3 +97,20 @@ Keep tracks in `assets\music\`. Use the same one for a while so your reels feel 
    powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Subject "Top 5 Luxury Wedding Venues in Raipur" -WordByWord
    ```
 
+---
+
+# Minimalist AI Video Stack (8 GB VRAM Ready)
+
+All tools below are installed locally in `video_studio\`:
+
+- **[STYLE.md](STYLE.md)** — Locked to Eventology's dark-luxury minimalist palette (`#070709`, `#141416`, `#F9FAFB`, `#9CA3AF`, `#FFD700`).
+- **`hyperframes`** (CLI installed globally + repo at `video_studio\hyperframes`) — HTML/CSS/GSAP → MP4 motion graphics & promo cards.
+- **`video-use`** (`video_studio\video-use\.venv`) — Conversational rough-cut, silence/filler removal, minimalist color grade, and captioning (`SKILL.md` + `helpers\`).
+- **`ComfyUI`** (`video_studio\ComfyUI\.venv` with CUDA PyTorch + `ComfyUI-GGUF` + `ComfyUI-VideoHelperSuite`) — Launch with:
+  ```powershell
+  cd d:\Projects\Eventology\video_studio\ComfyUI
+  .\.venv\Scripts\python.exe main.py --highvram
+  ```
+  Recommended 8 GB VRAM models: `flux1-schnell-q4_k_m.gguf` (images) + `wan2.1_t2v_1.3B_Q4_K_M.gguf` (480×832 B-roll).
+- **`AI-B-roll`** (`video_studio\AI-B-roll`) — Whisper + LLM + Pexels automated B-roll reference notebook.
+

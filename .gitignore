@@ -25,3 +25,12 @@ dist/
 storage/
 *.pdf
 .next/
+
+# Video Studio external toolchains & models (cloned/installed locally)
+video_studio/ComfyUI/
+video_studio/hyperframes/
+video_studio/video-use/
+video_studio/AI-B-roll/
+video_studio/MoneyPrinterTurbo/.venv/
+video_studio/MoneyPrinterTurbo/config.toml
+video_studio/MoneyPrinterTurbo/storage/
