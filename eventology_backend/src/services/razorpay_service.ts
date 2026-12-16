@@ -53,9 +53,13 @@ export class RazorpayService {
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (process.env.NODE_ENV === "production" && !process.env.RAZORPAY_WEBHOOK_SECRET) {
-      throw new Error("[FATAL] RAZORPAY_WEBHOOK_SECRET is required in production.");
+      console.warn(
+        "[RazorpayService] RAZORPAY_WEBHOOK_SECRET is not set; webhook verification will reject requests until configured."
+      );
     }
-    this.webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "TEST_WEBHOOK_SECRET";
+    this.webhookSecret =
+      process.env.RAZORPAY_WEBHOOK_SECRET ||
+      (process.env.NODE_ENV === "production" ? "" : "TEST_WEBHOOK_SECRET");
 
     if (clientOverride) {
       this.razorpay = clientOverride;
@@ -261,7 +265,7 @@ export class RazorpayService {
    * Matches documented raw body HMAC SHA256 against webhook secret.
    */
   verifyWebhookSignature(rawBody: string, signature: string): boolean {
-    if (!rawBody || !signature) {
+    if (!this.webhookSecret || !rawBody || !signature) {
       return false;
     }
 
