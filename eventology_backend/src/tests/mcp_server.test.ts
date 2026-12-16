@@ -100,6 +100,22 @@ describe("Eventology MCP Server, Connector Keys & Transport Suite", () => {
           "plan_event_with_agent",
         ])
       );
+      expect(res.data.tools).toHaveLength(21);
+      expect(res.data.studioUrl).toBe("https://eventology-website.vercel.app/studio");
+
+      // Verify reverse-proxy HTTPS headers emit https:// origin URLs
+      const proxiedRes = await axios.get(`${baseUrl}/.well-known/mcp.json`, {
+        headers: {
+          "x-forwarded-proto": "https",
+          Host: "eventology-backend-kffn.onrender.com",
+        },
+        proxy: false,
+      });
+      expect(proxiedRes.data.transports.streamableHttp).toBe("https://eventology-backend-kffn.onrender.com/mcp");
+      expect(proxiedRes.data.transports.sse).toBe("https://eventology-backend-kffn.onrender.com/mcp/sse");
+      expect(proxiedRes.data.authentication.keysApiEndpoint).toBe(
+        "https://eventology-backend-kffn.onrender.com/api/connectors/keys"
+      );
     });
 
     it("creates, lists, and revokes scoped evt_mcp_ API keys", async () => {
@@ -369,6 +385,42 @@ describe("Eventology MCP Server, Connector Keys & Transport Suite", () => {
 
       expect(listRes.status).toBe(200);
       expect(listRes.data.result.tools.length).toBeGreaterThanOrEqual(20);
+    });
+
+    it("enforces connector scopes on write/planning tools", async () => {
+      const { rawKey } = await ConnectorKeyService.createKey({
+        userId: "mcp-readonly-001",
+        name: "Read-Only Key",
+        scopes: ["mcp:read"],
+      });
+
+      const writeAttempt = await axios.post(
+        `${baseUrl}/mcp`,
+        {
+          jsonrpc: "2.0",
+          id: 11,
+          method: "tools/call",
+          params: {
+            name: "create_event_workspace",
+            arguments: {
+              title: "Unauthorized Write",
+              eventDateStr: "2026-12-20",
+            },
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${rawKey}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          proxy: false,
+        }
+      );
+
+      expect(writeAttempt.status).toBe(200);
+      expect(writeAttempt.data.result.isError).toBe(true);
+      expect(writeAttempt.data.result.content[0].text).toContain("lacks required scope");
     });
 
     it("opens SSE stream on GET /mcp/sse with valid API key and emits endpoint event", async () => {

@@ -2,7 +2,11 @@
   "mcpServers": {
     "eventology": {
       "command": "npx",
-      "args": ["-y", "@eventology/mcp"],
+      "args": [
+        "-y",
+        "--package=https://github.com/DeepannkarGupta0/Eventalogy/releases/download/v1.1.0/eventology-mcp-1.0.0.tgz",
+        "eventology-mcp"
+      ],
       "env": {
         "EVENTOLOGY_API_URL": "https://eventology-backend-kffn.onrender.com",
         "EVENTOLOGY_API_KEY": "evt_mcp_YOUR_KEY"

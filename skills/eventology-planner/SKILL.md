@@ -9,7 +9,8 @@ Use this skill whenever the user asks to plan, scope, engineer, price, or coordi
 
 ## Prerequisites & Authentication
 
-- Connect to the **Eventology MCP server** either remotely (`https://eventology-backend-kffn.onrender.com/mcp`) or via the local stdio bridge (`npx -y @eventology/mcp`).
+- Connect to the **Eventology MCP server** either remotely (`https://eventology-backend-kffn.onrender.com/mcp`) or via the local stdio bridge (`npx -y --package=https://github.com/DeepannkarGupta0/Eventalogy/releases/download/v1.1.0/eventology-mcp-1.0.0.tgz eventology-mcp`).
+- Discovery metadata: `https://eventology-backend-kffn.onrender.com/.well-known/mcp.json`
 - Authenticate with a scoped personal API key (`evt_mcp_...`) generated from [Eventology Studio Connectors](https://eventology-website.vercel.app/studio/connectors) (`POST /api/connectors/keys`).
 
 ## Recommended Planning Workflow
@@ -23,7 +24,7 @@ Gather or confirm the core parameters before querying availability:
 - **Estimated Budget (INR)** and required crew categories (`list_service_categories`)
 
 ### 2. Discover & Verify Availability (Deterministic)
-Never guess prices or datesâ€”always query live Eventology tools:
+Never guess prices or dates -- always query live Eventology tools:
 1. Call `search_venues` with `city`, `minCapacity`, and `maxCapacity`.
 2. Call `check_venue_availability` for shortlisted `venueId` values on the exact `dateStr`.
 3. Call `get_venue_pricing` and `get_venue_details` to confirm capacity, amenities, and starting rates.

@@ -11,7 +11,8 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 const VERSION = "1.0.0";
-const DEFAULT_API_URL = "https://api.eventology.in";
+const DEFAULT_API_URL = "https://eventology-backend-kffn.onrender.com";
+const CONNECTORS_URL = "https://eventology-website.vercel.app/studio/connectors";
 
 export interface BridgeConfig {
   mcpEndpoint: string;
@@ -21,8 +22,13 @@ export interface BridgeConfig {
 
 export function resolveBridgeConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
   const rawBase = (env.EVENTOLOGY_API_URL || DEFAULT_API_URL).trim().replace(/\/+$/, "");
-  const mcpEndpoint = rawBase.endsWith("/mcp") ? rawBase : `${rawBase}/mcp`;
-  const sseEndpoint = mcpEndpoint.endsWith("/sse") ? mcpEndpoint : `${mcpEndpoint}/sse`;
+  const normalizedBase = rawBase.endsWith("/mcp/sse")
+    ? rawBase.slice(0, -"/mcp/sse".length)
+    : rawBase.endsWith("/mcp")
+      ? rawBase.slice(0, -"/mcp".length)
+      : rawBase;
+  const mcpEndpoint = `${normalizedBase}/mcp`;
+  const sseEndpoint = `${normalizedBase}/mcp/sse`;
   const apiKey = (env.EVENTOLOGY_API_KEY || "").trim();
   return { mcpEndpoint, sseEndpoint, apiKey };
 }
@@ -30,7 +36,7 @@ export function resolveBridgeConfig(env: NodeJS.ProcessEnv = process.env): Bridg
 async function createRemoteClient(config: BridgeConfig): Promise<Client> {
   if (!config.apiKey) {
     throw new Error(
-      "EVENTOLOGY_API_KEY is not set. Generate an evt_mcp_... key in Eventology Studio (https://app.eventology.in/connectors) and set EVENTOLOGY_API_KEY."
+      `EVENTOLOGY_API_KEY is not set. Generate an evt_mcp_... key in Eventology Studio (${CONNECTORS_URL}) and set EVENTOLOGY_API_KEY.`
     );
   }
 
@@ -128,11 +134,12 @@ function printHelp(): void {
       `Eventology MCP Stdio Bridge v${VERSION}`,
       "",
       "Usage:",
-      "  npx @eventology/mcp",
+      "  npx -y --package=https://github.com/DeepannkarGupta0/Eventalogy/releases/download/v1.1.0/eventology-mcp-1.0.0.tgz eventology-mcp",
+      "  # or after npm install -g: eventology-mcp",
       "",
       "Environment Variables:",
-      "  EVENTOLOGY_API_KEY   Required. Personal connector key (evt_mcp_...) from https://app.eventology.in/connectors",
-      "  EVENTOLOGY_API_URL   Optional. Defaults to https://api.eventology.in",
+      `  EVENTOLOGY_API_KEY   Required. Personal connector key (evt_mcp_...) from ${CONNECTORS_URL}`,
+      `  EVENTOLOGY_API_URL   Optional. Defaults to ${DEFAULT_API_URL}`,
     ].join("\n")
   );
 }
