@@ -1,0 +1,30 @@
+{
+  "default": "editorial-neutral",
+  "presets": {
+    "editorial-neutral": {
+      "label": "Editorial Neutral",
+      "description": "Clean -10% saturation, gentle contrast lift, and crisp micro-sharpening for natural daylight and indoor venues.",
+      "ffmpeg_filter": "eq=saturation=0.90:contrast=1.04:brightness=0.0,colorbalance=rs=-0.01:gs=-0.01:bs=0.01:rm=0.0:gm=0.0:bm=0.0:rh=0.02:gh=0.01:bh=-0.01,unsharp=3:3:0.25:3:3:0.0"
+    },
+    "eventology-midnight": {
+      "label": "Eventology Midnight",
+      "description": "Deep cool-charcoal shadows (#070709/#141416), -15% saturation, lifted blacks, and subtle champagne highlights.",
+      "ffmpeg_filter": "eq=saturation=0.85:contrast=1.05:brightness=-0.01:gamma=0.98,colorbalance=rs=-0.03:gs=-0.02:bs=0.03:rm=-0.01:gm=-0.01:bm=0.01:rh=0.03:gh=0.02:bh=-0.02,curves=master='0/0.02 0.25/0.22 0.75/0.77 1/0.96',unsharp=3:3:0.20:3:3:0.0"
+    },
+    "warm-champagne": {
+      "label": "Warm Champagne",
+      "description": "Warm #FFF0A8/#FFD700 highlight kiss with -12% saturation for candlelit receptions and architectural warmth.",
+      "ffmpeg_filter": "eq=saturation=0.88:contrast=1.03:gamma=1.02,colorbalance=rs=0.01:gs=0.00:bs=-0.02:rm=0.02:gm=0.01:bm=-0.02:rh=0.05:gh=0.03:bh=-0.04,curves=master='0/0.01 0.5/0.51 1/0.98',unsharp=3:3:0.20:3:3:0.0"
+    },
+    "soft-filmic": {
+      "label": "Soft Filmic",
+      "description": "35mm matte shadow lift, soft highlight rolloff, and -15% saturation for calm, understated editorial B-roll.",
+      "ffmpeg_filter": "eq=saturation=0.85:contrast=1.02:gamma=1.01,curves=master='0/0.03 0.20/0.19 0.50/0.50 0.80/0.82 1/0.95',colorbalance=rs=-0.01:gs=0.00:bs=0.01:rh=0.02:gh=0.02:bh=-0.01"
+    },
+    "monochrome-editorial": {
+      "label": "Monochrome Editorial",
+      "description": "Desaturated black-and-white with subtle cool-shadow / warm-champagne split-tone and crisp contrast.",
+      "ffmpeg_filter": "eq=saturation=0.0:contrast=1.08:brightness=-0.01,curves=master='0/0.02 0.25/0.22 0.75/0.78 1/0.97',colorbalance=rs=-0.01:gs=-0.01:bs=0.01:rh=0.03:gh=0.02:bh=-0.02,unsharp=3:3:0.30:3:3:0.0"
+    }
+  }
+}

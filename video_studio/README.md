@@ -44,6 +44,10 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 |---|---|---|
 | `-Folder` | required | folder of clips to stitch |
 | `-Name` | timestamp | output filename |
+| `-Grade` | `editorial-neutral` | Eventology preset from `presets\color_grades.json` (`editorial-neutral`, `eventology-midnight`, `warm-champagne`, `soft-filmic`, `monochrome-editorial`) |
+| `-Lut` | none | path to a `.cube` 3D LUT (uses FFmpeg `lut3d`) |
+| `-NoGrade` | off | disable color grading |
+| `-AutoCut` | off | strip dead air/silence per clip via `auto-editor` before normalization |
 | `-Music` | none | path to a music file; loops to cover the reel |
 | `-MusicDb` | -12 | bed level relative to voice (more negative = quieter) |
 | `-Lufs` | -14 | loudness target |
@@ -69,6 +73,23 @@ Keep tracks in `assets\music\`. Use the same one for a while so your reels feel 
 - One reel per session. Not four versions of it.
 - Editing past 20 minutes means you are hiding. Ship it.
 - Boring day? Post it anyway. Raw and honest beats polished and absent.
+
+---
+
+# Eventology Video Studio Web Dashboard
+
+Launch the unified Streamlit dashboard (`#070709` / `#141416` / `#F9FAFB` / `#FFD700` theme):
+
+```powershell
+cd d:\Projects\Eventology\video_studio
+powershell -ExecutionPolicy Bypass -File .\start-studio.ps1
+```
+
+Opens on `http://localhost:8502` with tabs for:
+- **Raw Reel Studio:** Browse/upload clips in `Stock Videos\`, fetch reference clips via `yt-dlp` (with optional `scenedetect`), pick a `presets\color_grades.json` look or `.cube` LUT (exportable via `presets\generate_luts.py`), toggle `-AutoCut`, and render via `make-reel.ps1`.
+- **AI Reel (MoneyPrinterTurbo):** Run `generate-ai-reel.ps1` with `STYLE.md` captions.
+- **Pipeline & Automation:** Run `video-use` local Whisper transcription, `HyperFrames` renders, `ComfyUI`, and `n8n` / `Postiz` Docker automation.
+- **Exported Reels:** Preview and download rendered reels from `Exported Videos\reels\`.
 
 ---
 

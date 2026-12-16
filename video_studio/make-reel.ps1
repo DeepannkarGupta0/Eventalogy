@@ -12,7 +12,13 @@ param(
 
     [switch]$NoGrade,
 
-    [switch]$KeepNormalized
+    [switch]$KeepNormalized,
+
+    [string]$Grade = 'editorial-neutral',
+
+    [string]$Lut,
+
+    [switch]$AutoCut
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,8 +36,45 @@ function Resolve-RepoPath([string]$p) {
 
 $Folder = Resolve-RepoPath $Folder
 if ($Music) { $Music = Resolve-RepoPath $Music }
+if ($Lut) { $Lut = Resolve-RepoPath $Lut }
 
 if (-not (Test-Path -LiteralPath $Folder)) { throw "Folder not found: $Folder" }
+
+function Resolve-Tool([string]$name, [string]$venvRel) {
+    $cmd = Get-Command $name -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $venvPath = Join-Path $root $venvRel
+    if (Test-Path -LiteralPath $venvPath) { return $venvPath }
+    return $null
+}
+
+$autoEditorExe = $null
+if ($AutoCut) {
+    $autoEditorExe = Resolve-Tool 'auto-editor' 'MoneyPrinterTurbo\.venv\Scripts\auto-editor.exe'
+    if (-not $autoEditorExe) { throw 'auto-editor not found in PATH or MoneyPrinterTurbo\.venv\Scripts\auto-editor.exe' }
+}
+
+function Get-GradeFilter {
+    if ($NoGrade) { return '' }
+    if ($Lut) {
+        if (-not (Test-Path -LiteralPath $Lut)) { throw "LUT file not found: $Lut" }
+        $lutEsc = ($Lut -replace '\\', '/') -replace ':', '\:'
+        return ",lut3d=file='${lutEsc}':interp=tetrahedral"
+    }
+    $presetsFile = Join-Path $root 'presets\color_grades.json'
+    if (Test-Path -LiteralPath $presetsFile) {
+        $cfg = Get-Content -LiteralPath $presetsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $presetObj = $cfg.presets.PSObject.Properties[$Grade]
+        if (-not $presetObj) {
+            $avail = ($cfg.presets.PSObject.Properties.Name) -join ', '
+            throw "Unknown -Grade '$Grade'. Available presets: $avail"
+        }
+        return ',' + $presetObj.Value.ffmpeg_filter
+    }
+    return ',eq=saturation=0.90:contrast=1.03'
+}
+
+$gradeFilter = Get-GradeFilter
 
 $clips = Get-ChildItem -LiteralPath $Folder -File -Filter *.mp4 |
     Where-Object { $_.Name -notlike '_norm_*' -and $_.Name -notlike 'reel-*' } |
@@ -66,15 +109,32 @@ try {
 
     foreach ($c in $clips) {
         $i++
+        $srcPath = $c.FullName
         $dest = Join-Path $tmp ('_norm_{0:d2}.mp4' -f $i)
 
-        $dims = & ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 $c.FullName
+        if ($AutoCut -and (Test-HasAudio $srcPath)) {
+            $cutDest = Join-Path $tmp ('_cut_{0:d2}.mp4' -f $i)
+            Write-Host ("  [{0}/{1}] auto-editor: {2}" -f $i, $clips.Count, $c.Name) -ForegroundColor DarkCyan
+            $prevErr = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            & $autoEditorExe $srcPath --edit audio:threshold=4% --margin 0.2sec --output $cutDest 2>&1 |
+                ForEach-Object { Write-Host "      $_" -ForegroundColor DarkGray }
+            $cutCode = $LASTEXITCODE
+            $ErrorActionPreference = $prevErr
+            if ($cutCode -eq 0 -and (Test-Path -LiteralPath $cutDest)) {
+                $srcPath = $cutDest
+            } else {
+                Write-Host "      auto-editor skipped or failed (exit $cutCode); using original clip" -ForegroundColor Yellow
+            }
+        }
+
+        $dims = & ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 $srcPath
         $wh = $dims.ToString().Split(',')
         $w = [double]$wh[0]
         $h = [double]$wh[1]
         $landscape = ($w -gt $h)
 
-        $grade = if ($NoGrade) { '' } else { ',eq=saturation=0.90:contrast=1.03' }
+        $grade = $gradeFilter
         if ($landscape) {
             $vf = '[0:v]split=2[bg][fg];' +
                   '[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=40,setsar=1[bg2];' +
@@ -84,14 +144,14 @@ try {
             $vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${grade},fps=30,format=yuv420p[v]"
         }
 
-        $dur = Get-Duration $c.FullName
+        $dur = Get-Duration $srcPath
         $cutFadeOut = [math]::Round([math]::Max(0, $dur - 0.03), 3)
-        if (Test-HasAudio $c.FullName) {
-            $ffArgs = @('-hide_banner','-v','error','-y','-i',$c.FullName,
+        if (Test-HasAudio $srcPath) {
+            $ffArgs = @('-hide_banner','-v','error','-y','-i',$srcPath,
                       '-filter_complex', ($vf + ";[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,afade=t=in:st=0:d=0.03,afade=t=out:st=${cutFadeOut}:d=0.03[a]"),
                       '-map','[v]','-map','[a]')
         } else {
-            $ffArgs = @('-hide_banner','-v','error','-y','-i',$c.FullName,
+            $ffArgs = @('-hide_banner','-v','error','-y','-i',$srcPath,
                       '-f','lavfi','-t',"$dur",'-i','anullsrc=r=48000:cl=stereo',
                       '-filter_complex', $vf,
                       '-map','[v]','-map','1:a','-shortest')

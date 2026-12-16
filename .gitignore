@@ -34,3 +34,5 @@ video_studio/AI-B-roll/
 video_studio/MoneyPrinterTurbo/.venv/
 video_studio/MoneyPrinterTurbo/config.toml
 video_studio/MoneyPrinterTurbo/storage/
+__pycache__/
+*.pyc
