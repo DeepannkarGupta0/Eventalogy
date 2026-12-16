@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { db, hasFirestoreCredentials } from "../config/firebase";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
 
 export type OmnichannelPlatform = "whatsapp" | "instagram";
 
@@ -25,6 +25,17 @@ export interface ChannelLinkToken {
 // In-memory fallback stores for test isolation when Firestore is mocked or offline
 const inMemoryIdentities = new Map<string, UserChannelIdentity>();
 const inMemoryTokens = new Map<string, ChannelLinkToken>();
+
+function shouldUseFirestore(): boolean {
+  if (!hasFirestoreCredentials || !db || typeof db.collection !== "function") {
+    return false;
+  }
+  const isRealFirestore = db.constructor?.name === "Firestore";
+  if (process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore) {
+    return false;
+  }
+  return true;
+}
 
 export class UserChannelIdentityService {
   /**
@@ -89,7 +100,7 @@ export class UserChannelIdentityService {
       createdAt: now.toISOString(),
     };
 
-    if (hasFirestoreCredentials && db && typeof db.collection === "function") {
+    if (shouldUseFirestore()) {
       try {
         await db.collection("channel_link_tokens").doc(token).set(record);
       } catch (err) {
@@ -115,7 +126,7 @@ export class UserChannelIdentityService {
     const normalizedExternalId = this.normalizeExternalId(channel, rawExternalId);
     let tokenDoc: ChannelLinkToken | null = null;
 
-    if (hasFirestoreCredentials && db && typeof db.collection === "function") {
+    if (shouldUseFirestore()) {
       try {
         const snap = await db.collection("channel_link_tokens").doc(token).get();
         if (snap.exists) {
@@ -161,7 +172,7 @@ export class UserChannelIdentityService {
     inMemoryTokens.set(token, tokenDoc);
     inMemoryIdentities.set(docKey, identity);
 
-    if (hasFirestoreCredentials && db && typeof db.collection === "function") {
+    if (shouldUseFirestore()) {
       try {
         const batch = db.batch();
         batch.update(db.collection("channel_link_tokens").doc(token), { used: true, consumedAt: now });
@@ -185,7 +196,7 @@ export class UserChannelIdentityService {
     const normalized = this.normalizeExternalId(channel, rawExternalId);
     const docKey = `${channel}_${normalized}`;
 
-    if (hasFirestoreCredentials && db && typeof db.collection === "function") {
+    if (shouldUseFirestore()) {
       try {
         const snap = await db.collection("user_channel_identities").doc(docKey).get();
         if (snap.exists) {
@@ -205,7 +216,7 @@ export class UserChannelIdentityService {
   public static async getIdentitiesForUser(userId: string): Promise<UserChannelIdentity[]> {
     if (!userId) return [];
 
-    if (hasFirestoreCredentials && db && typeof db.collection === "function") {
+    if (shouldUseFirestore()) {
       try {
         const snap = await db.collection("user_channel_identities").where("userId", "==", userId).get();
         const results: UserChannelIdentity[] = [];
@@ -242,7 +253,7 @@ export class UserChannelIdentityService {
 
     inMemoryIdentities.set(docKey, updated);
 
-    if (hasFirestoreCredentials && db && typeof db.collection === "function") {
+    if (shouldUseFirestore()) {
       try {
         await db.collection("user_channel_identities").doc(docKey).update({ status: "unlinked" });
       } catch (_) {

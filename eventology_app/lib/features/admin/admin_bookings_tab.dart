@@ -492,28 +492,27 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
     try {
       final db = FirestoreConfig.instance;
 
-      final evSnap = await db.collection(Collections.events).get();
-      _events = evSnap.docs
+      final snaps = await Future.wait([
+        db.collection(Collections.events).limit(100).get(),
+        db.collection(Collections.vendors).limit(100).get(),
+        db.collection(Collections.services).limit(100).get(),
+        db.collection(Collections.venues).limit(100).get(),
+        db.collection(Collections.packages).limit(100).get(),
+      ]);
+
+      _events = snaps[0].docs
           .map((d) => {'id': d.id, 'name': d.data()['title'] ?? d.id})
           .toList();
-
-      final venSnap = await db.collection(Collections.vendors).limit(100).get();
-      _vendors = venSnap.docs
+      _vendors = snaps[1].docs
           .map((d) => {'id': d.id, 'name': d.data()['businessName'] ?? d.id})
           .toList();
-
-      final srvSnap = await db.collection(Collections.services).get();
-      _services = srvSnap.docs
+      _services = snaps[2].docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
-
-      final venueSnap = await db.collection(Collections.venues).limit(100).get();
-      _venues = venueSnap.docs
+      _venues = snaps[3].docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
-
-      final pkgSnap = await db.collection(Collections.packages).get();
-      _packages = pkgSnap.docs
+      _packages = snaps[4].docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
 

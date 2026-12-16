@@ -101,16 +101,15 @@ export async function sendApprovalPrompt(
  * Send an account-linking prompt to an unlinked user.
  */
 export async function sendLinkingPrompt(to: string, token: string): Promise<void> {
-  const webUrl = process.env.EVENTOLOGY_WEB_URL ?? "http://localhost:3001";
-  const linkUrl = `${webUrl}/link-whatsapp?code=${token}`;
+  const appUrl = (process.env.EVENTOLOGY_APP_URL ?? process.env.EVENTOLOGY_WEB_URL ?? "https://eventology-website.vercel.app/studio").replace(/\/+$/, "");
+  const linkUrl = `${appUrl}/link-whatsapp?code=${token}`;
 
   const text =
     `👋 Welcome to *Eventology*!\n\n` +
-    `To use our AI event planning service on WhatsApp, please link your account:\n\n` +
+    `Connect your WhatsApp in 1 tap to plan events and sync quotes with Studio:\n\n` +
     `🔗 ${linkUrl}\n\n` +
-    `Or visit Eventology on the web and go to *Profile → Link WhatsApp* and enter this code:\n\n` +
-    `*${token.slice(0, 8).toUpperCase()}*\n\n` +
-    `_(Code expires in 15 minutes)_`;
+    `Or open *Connectors* in Eventology Studio (${appUrl}/connectors) and enter code *${token.slice(0, 8).toUpperCase()}* (or DM a \`LNK-WH-...\` token here).\n\n` +
+    `_(Expires in 15 minutes)_`;
 
   await sendWhatsAppText(to, text);
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/responsive_web_container.dart';
 import '../../../../models/bookings_model.dart';
 import '../../../../models/quotations_model.dart';
 import '../../../../services/firestore/bookings_repository.dart';
@@ -232,11 +233,11 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background.withValues(alpha: 0.95),
+        backgroundColor: AppColors.background,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -248,11 +249,15 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         title: const Text(
           'BOOKING CHECKOUT',
           style: TextStyle(
-            color: AppColors.primary,
+            color: AppColors.textPrimary,
             fontSize: 13,
-            letterSpacing: 2.0,
-            fontWeight: FontWeight.bold,
+            letterSpacing: 1.8,
+            fontWeight: FontWeight.w600,
           ),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.glassBorder),
         ),
       ),
       body: _isLoading
@@ -289,10 +294,13 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               : booking == null
                   ? const SizedBox()
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                      padding: const EdgeInsets.fromLTRB(0, 20, 0, 120),
+                      child: ResponsiveWebContainer(
+                        maxWidth: 840,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                           // Success Alert
                           if (_checkoutSuccessMessage != null)
                             Container(
@@ -365,7 +373,8 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                             const SizedBox(height: 16),
                             _buildDeliveryProgressCard(booking),
                           ],
-                        ],
+                          ],
+                        ),
                       ),
                     ),
       bottomNavigationBar: _booking != null ? _buildBottomBar(_booking!) : null,
@@ -511,9 +520,9 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,11 +534,12 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: AppColors.surfaceLighter,
                   borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.glassBorder),
                 ),
                 child: const Text('100% Full Obligation',
-                    style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold)),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w500)),
               ),
             ],
           ),

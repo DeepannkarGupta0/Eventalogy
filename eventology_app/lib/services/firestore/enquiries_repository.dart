@@ -23,8 +23,9 @@ class EnquiriesRepository {
     return EnquiryModel.fromFirestore(doc);
   }
 
-  static Stream<List<EnquiryModel>> stream() {
+  static Stream<List<EnquiryModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => EnquiryModel.fromFirestore(d)).toList());
   }
@@ -36,23 +37,25 @@ class EnquiriesRepository {
     await _col.doc(item.enquiryId).update(updates);
   }
 
-  static Stream<List<EnquiryModel>> streamVendorEnquiries(String vendorId) {
+  static Stream<List<EnquiryModel>> streamVendorEnquiries(String vendorId, {int limit = 100}) {
     if (vendorId.trim().isEmpty || vendorId == 'test_vendor_id') {
       return Stream.value(<EnquiryModel>[]);
     }
     return _col
         .where('vendorId', isEqualTo: vendorId)
         .orderBy('createdAt', descending: true)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => EnquiryModel.fromFirestore(d)).toList());
   }
 
-  static Stream<List<EnquiryModel>> streamCustomerEnquiries(String customerId) {
+  static Stream<List<EnquiryModel>> streamCustomerEnquiries(String customerId, {int limit = 100}) {
     if (customerId.trim().isEmpty) {
       return Stream.value(<EnquiryModel>[]);
     }
     return _col
         .where('customerId', isEqualTo: customerId)
+        .limit(limit)
         .snapshots()
         .map((s) {
           final list = s.docs.map((d) => EnquiryModel.fromFirestore(d)).toList();

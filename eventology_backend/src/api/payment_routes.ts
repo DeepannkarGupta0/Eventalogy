@@ -139,6 +139,7 @@ paymentRoutes.post("/create-order", verifyFirebaseToken, async (req, res) => {
 
     res.status(200).json({
       ...orderResult,
+      keyId: razorpayService.getPublicKeyId(),
       isTestMode: razorpayService.isUsingTestDouble(),
     });
   } catch (error: any) {
@@ -270,6 +271,23 @@ paymentRoutes.post("/webhook", async (req, res) => {
           failureReason,
           "webhook",
           paymentEntity
+        );
+      }
+
+      return res.status(200).json({ success: true, processed: true, event: event.event });
+    }
+
+    if (event.event === "refund.processed" || event.event === "payment.refunded") {
+      const refundEntity = event.payload?.refund?.entity;
+      const paymentEntity = event.payload?.payment?.entity;
+      const razorpayPaymentId = refundEntity?.payment_id || paymentEntity?.id;
+      const refundId = refundEntity?.id;
+
+      if (razorpayPaymentId) {
+        await razorpayService.handlePaymentRefund(
+          razorpayPaymentId,
+          refundId,
+          refundEntity || paymentEntity
         );
       }
 

@@ -1071,166 +1071,198 @@ export class SettlementService {
       throw new Error("Unauthorized: Admin authorization required to view settlement review queue.");
     }
 
-    const allocationsSnap = await db.collection("allocations").get();
-    const items: EligibleAllocationItem[] = [];
+    const allocationsSnap = await db.collection("allocations").limit(200).get();
+    if (allocationsSnap.empty) return [];
 
-    for (const allocDoc of allocationsSnap.docs) {
-      const allocation = allocDoc.data();
-      const allocationId = allocDoc.id;
-      const eventId = allocation.eventId;
-      const vendorId = allocation.vendorId;
-      const bookingId = allocation.bookingId;
+    // Request-scoped deduplication caches prevent N+1 duplicate reads for shared vendors/events/bookings
+    const vendorCache = new Map<string, Promise<string | undefined>>();
+    const eventCache = new Map<string, Promise<string | undefined>>();
+    const bookingCache = new Map<string, Promise<any | null>>();
+    const eventPaidPaymentCache = new Map<string, Promise<any | null>>();
 
-      // 1. Contracted Amount
-      let contractedPaise = 0;
-      if (typeof allocation.amountInPaise === "number") {
-        contractedPaise = allocation.amountInPaise;
-      } else if (typeof allocation.amount === "number") {
-        contractedPaise = Math.round(allocation.amount * 100);
+    const getVendorName = (vendorId?: string): Promise<string | undefined> => {
+      if (!vendorId) return Promise.resolve(undefined);
+      let pending = vendorCache.get(vendorId);
+      if (!pending) {
+        pending = db
+          .collection("vendors")
+          .doc(vendorId)
+          .get()
+          .then((vDoc) => (vDoc.exists ? (vDoc.data()?.vendorName || vDoc.data()?.name) : undefined));
+        vendorCache.set(vendorId, pending);
       }
+      return pending;
+    };
 
-      // Look up linked booking if available
-      let bookingData: any = null;
-      if (bookingId) {
-        const bDoc = await db.collection("bookings").doc(bookingId).get();
-        if (bDoc.exists) {
-          bookingData = bDoc.data();
-          if (contractedPaise === 0 && typeof bookingData.amount === "number") {
-            contractedPaise = Math.round(bookingData.amount * 100);
-          }
-        }
+    const getEventTitle = (eventId?: string): Promise<string | undefined> => {
+      if (!eventId) return Promise.resolve(undefined);
+      let pending = eventCache.get(eventId);
+      if (!pending) {
+        pending = db
+          .collection("events")
+          .doc(eventId)
+          .get()
+          .then((eDoc) => (eDoc.exists ? eDoc.data()?.title : undefined));
+        eventCache.set(eventId, pending);
       }
+      return pending;
+    };
 
-      // If still 0, fallback to query bookings for event + vendor
-      if (contractedPaise === 0) {
-        const bSnap = await db
+    const getBookingById = (bookingId?: string): Promise<any | null> => {
+      if (!bookingId) return Promise.resolve(null);
+      let pending = bookingCache.get(bookingId);
+      if (!pending) {
+        pending = db
           .collection("bookings")
-          .where("eventId", "==", eventId)
-          .where("vendorId", "==", vendorId)
-          .get();
-        if (!bSnap.empty) {
-          const firstB = bSnap.docs[0].data();
-          bookingData = bookingData || firstB;
-          contractedPaise = bSnap.docs.reduce((sum, d) => {
-            const b = d.data();
-            return sum + (typeof b.amount === "number" ? Math.round(b.amount * 100) : 0);
-          }, 0);
-        }
+          .doc(bookingId)
+          .get()
+          .then((bDoc) => (bDoc.exists ? bDoc.data() : null));
+        bookingCache.set(bookingId, pending);
       }
+      return pending;
+    };
 
-      // 2. Look up Payment
-      let paymentDoc: any = null;
-      if (bookingId) {
-        const pSnap = await db
-          .collection("payments")
-          .where("bookingId", "==", bookingId)
-          .limit(1)
-          .get();
-        if (!pSnap.empty) {
-          paymentDoc = pSnap.docs[0];
-        }
-      }
-      if (!paymentDoc) {
-        const pSnap = await db
+    const getEventPaidPayment = (eventId?: string): Promise<any | null> => {
+      if (!eventId) return Promise.resolve(null);
+      let pending = eventPaidPaymentCache.get(eventId);
+      if (!pending) {
+        pending = db
           .collection("payments")
           .where("eventId", "==", eventId)
           .where("status", "==", "paid")
           .limit(1)
-          .get();
-        if (!pSnap.empty) {
-          paymentDoc = pSnap.docs[0];
-        }
+          .get()
+          .then((pSnap) => (pSnap.empty ? null : pSnap.docs[0]));
+        eventPaidPaymentCache.set(eventId, pending);
       }
+      return pending;
+    };
 
-      const paymentId = paymentDoc?.id;
-      const paymentStatus = paymentDoc ? paymentDoc.data().status : (bookingData?.paymentStatus || "unpaid");
+    const items = await Promise.all(
+      allocationsSnap.docs.map(async (allocDoc): Promise<EligibleAllocationItem> => {
+        const allocation = allocDoc.data();
+        const allocationId = allocDoc.id;
+        const eventId = allocation.eventId;
+        const vendorId = allocation.vendorId;
+        const bookingId = allocation.bookingId;
 
-      // 3. Existing Settlements on Allocation
-      const settlementsSnap = await db
-        .collection("settlements")
-        .where("allocationId", "==", allocationId)
-        .get();
-
-      let committedSettledPaise = 0;
-      let pendingApprovalPaise = 0;
-
-      settlementsSnap.docs.forEach((d) => {
-        const s = d.data() as SettlementModel;
-        if (["approved", "processing", "paid"].includes(s.status)) {
-          committedSettledPaise += s.grossAmountPaise;
-        } else if (s.status === "pending_approval") {
-          pendingApprovalPaise += s.grossAmountPaise;
+        // 1. Contracted Amount
+        let contractedPaise = 0;
+        if (typeof allocation.amountInPaise === "number") {
+          contractedPaise = allocation.amountInPaise;
+        } else if (typeof allocation.amount === "number") {
+          contractedPaise = Math.round(allocation.amount * 100);
         }
-      });
 
-      const remainingEligiblePaise = Math.max(
-        0,
-        contractedPaise - (committedSettledPaise + pendingApprovalPaise)
-      );
+        // Run independent lookups in parallel
+        const [bookingByIdData, bookingPaymentSnap, settlementsSnap, vendorName, eventTitle] = await Promise.all([
+          getBookingById(bookingId),
+          bookingId
+            ? db.collection("payments").where("bookingId", "==", bookingId).limit(1).get()
+            : Promise.resolve(null),
+          db.collection("settlements").where("allocationId", "==", allocationId).get(),
+          getVendorName(vendorId),
+          getEventTitle(eventId),
+        ]);
 
-      const fulfillmentStatus = bookingData?.fulfillmentStatus || (allocation.status === "confirmed" ? "confirmed" : "unassigned");
-      const settlementEligibility = allocation.settlementEligibility || "not_eligible";
-
-      // 4. Resolve Eligibility & Blocked Reason
-      let isEligible = true;
-      let blockedReason: string | null = null;
-
-      if (allocation.status !== "confirmed") {
-        isEligible = false;
-        blockedReason = `Allocation status is '${allocation.status}' (requires confirmed).`;
-      } else if (settlementEligibility !== "eligible") {
-        isEligible = false;
-        blockedReason = "Awaiting administrative completion approval for service delivery.";
-      } else if (fulfillmentStatus !== "completed") {
-        isEligible = false;
-        blockedReason = `Service delivery fulfillment status is '${fulfillmentStatus}' (requires completed).`;
-      } else if (paymentStatus !== "paid") {
-        isEligible = false;
-        blockedReason = `Customer payment status is '${paymentStatus}' (requires paid).`;
-      } else if (remainingEligiblePaise <= 0) {
-        isEligible = false;
-        blockedReason = "Allocation is fully settled (no remaining eligible balance).";
-      }
-
-      // Metadata lookups: Vendor Name & Event Title
-      let vendorName: string | undefined;
-      let eventTitle: string | undefined;
-
-      if (vendorId) {
-        const vDoc = await db.collection("vendors").doc(vendorId).get();
-        if (vDoc.exists) {
-          vendorName = vDoc.data()?.vendorName || vDoc.data()?.name;
+        let bookingData: any = bookingByIdData;
+        if (contractedPaise === 0 && bookingData && typeof bookingData.amount === "number") {
+          contractedPaise = Math.round(bookingData.amount * 100);
         }
-      }
-      if (eventId) {
-        const eDoc = await db.collection("events").doc(eventId).get();
-        if (eDoc.exists) {
-          eventTitle = eDoc.data()?.title;
-        }
-      }
 
-      items.push({
-        allocationId,
-        eventId,
-        eventTitle,
-        vendorId,
-        vendorName,
-        bookingId: bookingId || bookingData?.bookingId,
-        serviceId: allocation.serviceId,
-        contractedAmountPaise: contractedPaise,
-        committedSettledPaise,
-        pendingApprovalPaise,
-        remainingEligiblePaise,
-        paymentId,
-        paymentStatus,
-        fulfillmentStatus,
-        settlementEligibility,
-        isEligible,
-        blockedReason,
-        completionApprovedAt: allocation.completionApprovedAt,
-        completionApprovedBy: allocation.completionApprovedBy,
-      });
-    }
+        // Fallback to query bookings for event + vendor if still 0
+        if (contractedPaise === 0) {
+          const bSnap = await db
+            .collection("bookings")
+            .where("eventId", "==", eventId)
+            .where("vendorId", "==", vendorId)
+            .get();
+          if (!bSnap.empty) {
+            const firstB = bSnap.docs[0].data();
+            bookingData = bookingData || firstB;
+            contractedPaise = bSnap.docs.reduce((sum, d) => {
+              const b = d.data();
+              return sum + (typeof b.amount === "number" ? Math.round(b.amount * 100) : 0);
+            }, 0);
+          }
+        }
+
+        // 2. Look up Payment (booking-level first, else cached paid event payment)
+        let paymentDoc: any =
+          bookingPaymentSnap && !bookingPaymentSnap.empty ? bookingPaymentSnap.docs[0] : null;
+        if (!paymentDoc) {
+          paymentDoc = await getEventPaidPayment(eventId);
+        }
+
+        const paymentId = paymentDoc?.id;
+        const paymentStatus = paymentDoc ? paymentDoc.data().status : (bookingData?.paymentStatus || "unpaid");
+
+        // 3. Existing Settlements on Allocation
+        let committedSettledPaise = 0;
+        let pendingApprovalPaise = 0;
+
+        settlementsSnap.docs.forEach((d) => {
+          const s = d.data() as SettlementModel;
+          if (["approved", "processing", "paid"].includes(s.status)) {
+            committedSettledPaise += s.grossAmountPaise;
+          } else if (s.status === "pending_approval") {
+            pendingApprovalPaise += s.grossAmountPaise;
+          }
+        });
+
+        const remainingEligiblePaise = Math.max(
+          0,
+          contractedPaise - (committedSettledPaise + pendingApprovalPaise)
+        );
+
+        const fulfillmentStatus =
+          bookingData?.fulfillmentStatus || (allocation.status === "confirmed" ? "confirmed" : "unassigned");
+        const settlementEligibility = allocation.settlementEligibility || "not_eligible";
+
+        // 4. Resolve Eligibility & Blocked Reason
+        let isEligible = true;
+        let blockedReason: string | null = null;
+
+        if (allocation.status !== "confirmed") {
+          isEligible = false;
+          blockedReason = `Allocation status is '${allocation.status}' (requires confirmed).`;
+        } else if (settlementEligibility !== "eligible") {
+          isEligible = false;
+          blockedReason = "Awaiting administrative completion approval for service delivery.";
+        } else if (fulfillmentStatus !== "completed") {
+          isEligible = false;
+          blockedReason = `Service delivery fulfillment status is '${fulfillmentStatus}' (requires completed).`;
+        } else if (paymentStatus !== "paid") {
+          isEligible = false;
+          blockedReason = `Customer payment status is '${paymentStatus}' (requires paid).`;
+        } else if (remainingEligiblePaise <= 0) {
+          isEligible = false;
+          blockedReason = "Allocation is fully settled (no remaining eligible balance).";
+        }
+
+        return {
+          allocationId,
+          eventId,
+          eventTitle,
+          vendorId,
+          vendorName,
+          bookingId: bookingId || bookingData?.bookingId,
+          serviceId: allocation.serviceId,
+          contractedAmountPaise: contractedPaise,
+          committedSettledPaise,
+          pendingApprovalPaise,
+          remainingEligiblePaise,
+          paymentId,
+          paymentStatus,
+          fulfillmentStatus,
+          settlementEligibility,
+          isEligible,
+          blockedReason,
+          completionApprovedAt: allocation.completionApprovedAt,
+          completionApprovedBy: allocation.completionApprovedBy,
+        };
+      })
+    );
 
     return items;
   }

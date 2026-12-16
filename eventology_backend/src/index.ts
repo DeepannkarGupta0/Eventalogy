@@ -21,6 +21,7 @@ import { vendorRfqRouter } from "./api/vendor_rfq_routes";
 import { liveOperationsRouter } from "./api/live_operations_routes";
 import { trainingRouter } from "./api/training_routes";
 import { instagramRouter } from "./api/instagram_routes";
+import { mcpRouter, mcpWellKnownRouter, connectorKeysRouter } from "./api/mcp_routes";
 import { createRateLimiter } from "./middleware/rateLimit";
 
 dotenv.config();
@@ -48,7 +49,15 @@ app.use((req, res, next) => {
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
   : process.env.NODE_ENV === "production"
-  ? ["https://eventalogy.io", "https://app.eventalogy.io", "https://eventalogy.in"]
+  ? [
+      "https://eventology-website.vercel.app",
+      "https://eventology-web.vercel.app",
+      "https://eventology.in",
+      "https://app.eventology.in",
+      "https://eventalogy.io",
+      "https://app.eventalogy.io",
+      "https://eventalogy.in",
+    ]
   : ["*"];
 
 const corsOptions: cors.CorsOptions = {
@@ -110,6 +119,9 @@ app.use("/api/rfq", vendorRfqRouter);
 app.use("/api/operations", liveOperationsRouter);
 app.use("/api/training", trainingRouter);
 app.use("/api/instagram", instagramRouter);
+app.use("/api/connectors", connectorKeysRouter);
+app.use("/mcp", mcpRouter);
+app.use("/.well-known", mcpWellKnownRouter);
 
 import { db } from './config/firebase';
 import { Timestamp } from 'firebase-admin/firestore';

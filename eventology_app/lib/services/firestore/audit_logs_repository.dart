@@ -24,8 +24,9 @@ class AuditLogsRepository {
     return AuditLogModel.fromFirestore(doc);
   }
 
-  static Stream<List<AuditLogModel>> stream() {
+  static Stream<List<AuditLogModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AuditLogModel.fromFirestore(d)).toList());
   }

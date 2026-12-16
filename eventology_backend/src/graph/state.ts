@@ -4,10 +4,28 @@ import type { TechnicalReviewRecord, TechnicalReviewStatus } from "../services/e
 
 // ─── Domain Types ──────────────────────────────────────────────────────────────
 
+export interface CustomSpaceSpec {
+  environment?: string;
+  lengthFt?: number | null;
+  widthFt?: number | null;
+  ceilingHeightFt?: number | null;
+  photoNames?: string[];
+  photoUrls?: string[];
+  notes?: string;
+}
+
 export interface EventRequirements {
   eventType?: string;
+  eventTitle?: string;
   guestCount?: number;
   location?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  area?: string;
+  fullLocation?: string;
+  spaceMode?: string;
+  customSpace?: CustomSpaceSpec;
   dateStr?: string;
   budgetStr?: string;
   preferences?: string[];

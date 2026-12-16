@@ -388,13 +388,16 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
     try {
       final db = FirestoreConfig.instance;
 
-      final evSnap = await db.collection(Collections.events).get();
-      _events = evSnap.docs
+      final snaps = await Future.wait([
+        db.collection(Collections.events).limit(100).get(),
+        db.collection(Collections.vendors).limit(100).get(),
+        db.collection(Collections.services).limit(100).get(),
+      ]);
+
+      _events = snaps[0].docs
           .map((d) => {'id': d.id, 'name': d.data()['title'] ?? d.id})
           .toList();
-
-      final venSnap = await db.collection(Collections.vendors).limit(100).get();
-      _vendors = venSnap.docs
+      _vendors = snaps[1].docs
           .map((d) => {'id': d.id, 'name': d.data()['businessName'] ?? d.id})
           .toList();
       if (widget.item?.vendorId != null &&
@@ -404,9 +407,7 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
           _vendors.add({'id': vDoc.id, 'name': vDoc.data()?['businessName'] ?? vDoc.id});
         }
       }
-
-      final srvSnap = await db.collection(Collections.services).get();
-      _services = srvSnap.docs
+      _services = snaps[2].docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
 

@@ -3,6 +3,7 @@ import { randomUUID as uuidv4 } from "crypto";
 import { Command } from "@langchain/langgraph";
 import { HumanMessage } from "@langchain/core/messages";
 import { eventologyAgentApp } from "../graph";
+import type { CustomSpaceSpec, EventRequirements } from "../graph/state";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { db } from "../config/firebase";
 import { EngineeringHoldService, ReviewerContext } from "../services/engineering_hold_service";
@@ -112,6 +113,8 @@ export function extractPublicState(state: any) {
     eventPlan: state.eventPlan,
     candidateVenueCount: (state.candidateVenues ?? []).length,
     candidateVendorCount: (state.candidateVendors ?? []).length,
+    candidateVenues: (state.candidateVenues ?? []).slice(0, 12),
+    candidateVendors: (state.candidateVendors ?? []).slice(0, 20),
     availableVenueCount: (state.availableVenueIds ?? []).length,
     availableVendorCount: (state.availableVendorIds ?? []).length,
     budgetBreakdown: state.budgetBreakdown,
@@ -188,21 +191,139 @@ export function extractPublicState(state: any) {
   };
 }
 
-// ─── POST /api/agent/chat ─────────────────────────────────────────────────────
-// Start a new workflow or continue an existing conversation.
-// Requires: Authorization: Bearer <Firebase ID Token>
-// Body: { message: string, conversationId?: string, eventId?: string }
+// ─── Shared Execution & Normalization Helpers ─────────────────────────────────
 
-agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
-  const { message, conversationId, eventId } = req.body;
-  const userId = (req as any).user.uid;
+function trimNonEmptyString(val: unknown): string | undefined {
+  if (typeof val !== "string") return undefined;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
 
-  if (!message || typeof message !== "string") {
-    res.status(400).json({ error: "message is required and must be a string" });
-    return;
+function toPositiveFiniteNumber(val: unknown): number | undefined {
+  if (typeof val === "number") {
+    return Number.isFinite(val) && val > 0 ? val : undefined;
   }
+  if (typeof val === "string") {
+    const cleaned = val.trim().replace(/,/g, "");
+    if (!cleaned) return undefined;
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  }
+  return undefined;
+}
 
-  // If eventId provided, verify that the event exists and is owned by the calling user
+function toTrimmedStringList(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of val) {
+    const trimmed = trimNonEmptyString(item);
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+function normalizeCustomSpace(raw: unknown): CustomSpaceSpec | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const cs = raw as Record<string, any>;
+  const normalized: CustomSpaceSpec = {
+    ...(trimNonEmptyString(cs.environment) ? { environment: trimNonEmptyString(cs.environment) } : {}),
+    ...(toPositiveFiniteNumber(cs.lengthFt) !== undefined ? { lengthFt: toPositiveFiniteNumber(cs.lengthFt) } : {}),
+    ...(toPositiveFiniteNumber(cs.widthFt) !== undefined ? { widthFt: toPositiveFiniteNumber(cs.widthFt) } : {}),
+    ...(toPositiveFiniteNumber(cs.ceilingHeightFt) !== undefined
+      ? { ceilingHeightFt: toPositiveFiniteNumber(cs.ceilingHeightFt) }
+      : {}),
+    ...(Array.isArray(cs.photoNames) ? { photoNames: toTrimmedStringList(cs.photoNames) } : {}),
+    ...(Array.isArray(cs.photoUrls) ? { photoUrls: toTrimmedStringList(cs.photoUrls) } : {}),
+    ...(trimNonEmptyString(cs.notes) ? { notes: trimNonEmptyString(cs.notes) } : {}),
+  };
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
+/**
+ * Normalizes initial requirements from the 5-step planner or API callers.
+ * Accepts arbitrary custom eventType values, cascading State -> City/Location fields,
+ * custom preferences/services, and customSpace metadata without restricting to catalog presets.
+ */
+export function normalizeInitialRequirements(raw?: Record<string, any>): EventRequirements {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+
+  const eventType = trimNonEmptyString(raw.eventType);
+  const eventTitle = trimNonEmptyString(raw.eventTitle);
+  const city = trimNonEmptyString(raw.city);
+  const state = trimNonEmptyString(raw.state);
+  const country = trimNonEmptyString(raw.country);
+  const area = trimNonEmptyString(raw.area);
+  const rawFullLocation = trimNonEmptyString(raw.fullLocation);
+  const location = trimNonEmptyString(raw.location) ?? city ?? rawFullLocation;
+
+  const locationParts: string[] = [];
+  for (const part of [area, location, state, country]) {
+    if (part && !locationParts.includes(part)) {
+      locationParts.push(part);
+    }
+  }
+  const fullLocation = rawFullLocation ?? (locationParts.length > 0 ? locationParts.join(", ") : undefined);
+
+  const guestCountRaw = toPositiveFiniteNumber(raw.guestCount);
+  const guestCount = guestCountRaw !== undefined ? Math.round(guestCountRaw) : undefined;
+  const dateStr = trimNonEmptyString(raw.dateStr);
+  const budgetStr = trimNonEmptyString(raw.budgetStr);
+  const spaceMode = trimNonEmptyString(raw.spaceMode);
+  const customSpace = normalizeCustomSpace(raw.customSpace);
+
+  const combinedPreferences = toTrimmedStringList([
+    ...(Array.isArray(raw.preferences) ? raw.preferences : []),
+    ...(Array.isArray(raw.services) ? raw.services : []),
+    ...(Array.isArray(raw.customServices) ? raw.customServices : []),
+  ]);
+  const constraints = toTrimmedStringList(raw.constraints);
+
+  const result: EventRequirements = {
+    ...raw,
+    ...(eventType ? { eventType } : {}),
+    ...(eventTitle ? { eventTitle } : {}),
+    ...(location ? { location } : {}),
+    ...(city ? { city } : {}),
+    ...(state ? { state } : {}),
+    ...(country ? { country } : {}),
+    ...(area ? { area } : {}),
+    ...(fullLocation ? { fullLocation } : {}),
+    ...(spaceMode ? { spaceMode } : {}),
+    ...(customSpace ? { customSpace } : {}),
+    ...(guestCount !== undefined ? { guestCount } : {}),
+    ...(dateStr ? { dateStr } : {}),
+    ...(budgetStr ? { budgetStr } : {}),
+    ...(combinedPreferences.length > 0 || Array.isArray(raw.preferences)
+      ? { preferences: combinedPreferences }
+      : {}),
+    ...(constraints.length > 0 || Array.isArray(raw.constraints) ? { constraints } : {}),
+  };
+
+  return result;
+}
+
+export interface PreparedChatExecution {
+  wfId: string;
+  config: ReturnType<typeof buildThreadConfig>;
+  initialState: Record<string, any>;
+}
+
+export async function prepareChatExecution(params: {
+  message: string;
+  conversationId?: string;
+  eventId?: string;
+  userId: string;
+  initialRequirements?: Record<string, any>;
+}): Promise<
+  | { ok: true; data: PreparedChatExecution; status?: never; error?: never }
+  | { ok: false; status: number; error: string; data?: never }
+> {
+  const { message, conversationId, eventId, userId, initialRequirements } = params;
+
   if (eventId && typeof eventId === "string") {
     try {
       const eventDoc = await db.collection("events").doc(eventId).get();
@@ -210,8 +331,7 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
         const eventData = eventDoc.data() || {};
         const ownerId = eventData.customerId || eventData.userId;
         if (ownerId && ownerId !== userId) {
-          res.status(403).json({ error: "Access denied. You do not own this event." });
-          return;
+          return { ok: false, status: 403, error: "Access denied. You do not own this event." };
         }
       }
     } catch (e) {
@@ -221,96 +341,270 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
 
   const isNew = !conversationId;
   const wfId = conversationId ?? uuidv4();
-  const workflowId = wfId;
   const config = buildThreadConfig(wfId);
 
-  try {
-    let initialState: Partial<any> | undefined;
+  if (isNew) {
+    const seededReqs = normalizeInitialRequirements(initialRequirements);
+    const hasCompleteSeededIntake = Boolean(
+      seededReqs.eventType &&
+        (seededReqs.location || seededReqs.fullLocation) &&
+        seededReqs.guestCount &&
+        seededReqs.dateStr
+    );
 
-    if (isNew) {
-      // Fresh workflow — build complete initial state
-      initialState = {
-        workflowId,
-        conversationId: wfId,
-        userId,
-        eventId: eventId ?? null,
-        currentAgent: "event_intake_agent",
-        currentStage: "intake",
-        userMessage: message,
-        conversationHistory: [new HumanMessage(message)],
-        eventRequirements: {},
-        missingInformation: [],
-        pendingQuestions: [],
-        intakeComplete: false,
-        eventPlan: null,
-        aiPlanId: null,
-        resolvedServiceIds: [],
-        resolvedPackageIds: [],
-        candidateVenues: [],
-        candidateVendors: [],
-        availabilityResults: [],
-        vendorAvailabilityResults: [],
-        availableVenueIds: [],
-        availableVendorIds: [],
-        budgetBreakdown: null,
-        budgetSufficient: false,
-        pricingResults: {},
-        recommendations: [],
-        selectedVenueId: null,
-        selectedVendorIds: [],
-        pendingApprovals: [],
-        approvalStatus: "none",
-        createdEnquiryIds: [],
-        createdBookingIds: [],
-        createdAllocationIds: [],
-        agentHistory: [],
-        completedTasks: [],
-        failedTasks: [],
-        retryCount: 0,
-        workflowStatus: "active",
-        lastError: null,
-        metadata: {},
-        artifacts: [],
-      };
-    } else {
-      // Continuation — verify workflow exists, caller owns it, and eventId matches
-      const existingState = await eventologyAgentApp.getState(config);
-      if (!existingState.values || !existingState.values.workflowId) {
-        res.status(404).json({ error: "Workflow not found. The conversationId may be invalid or expired." });
-        return;
-      }
-      if (existingState.values.userId !== userId) {
-        res.status(403).json({ error: "Access denied. You do not own this workflow." });
-        return;
-      }
-      if (eventId && existingState.values.eventId && existingState.values.eventId !== eventId) {
-        res.status(400).json({ error: "eventId does not match the eventId bound to this workflow." });
-        return;
-      }
-      initialState = {
-        userMessage: message,
-        conversationHistory: [new HumanMessage(message)],
-        currentAgent: "orchestrator_agent", // re-enter orchestrator
-      };
-    }
-
-    const result = await eventologyAgentApp.invoke(initialState, config);
-
-    // Bind conversationId to the canonical event in Firestore if eventId is provided
-    if (eventId && typeof eventId === "string") {
-      try {
-        await db.collection("events").doc(eventId).set(
-          {
-            conversationId: wfId,
-            workflowId: wfId,
-            updatedAt: new Date(),
+    return {
+      ok: true,
+      data: {
+        wfId,
+        config,
+        initialState: {
+          workflowId: wfId,
+          conversationId: wfId,
+          userId,
+          eventId: eventId ?? null,
+          currentAgent: hasCompleteSeededIntake ? "orchestrator_agent" : "event_intake_agent",
+          currentStage: hasCompleteSeededIntake ? "planning" : "intake",
+          userMessage: hasCompleteSeededIntake ? "" : message,
+          conversationHistory: [new HumanMessage(message)],
+          eventRequirements: seededReqs,
+          missingInformation: [],
+          pendingQuestions: [],
+          intakeComplete: hasCompleteSeededIntake,
+          eventPlan: null,
+          aiPlanId: null,
+          resolvedServiceIds: [],
+          resolvedPackageIds: [],
+          candidateVenues: [],
+          candidateVendors: [],
+          availabilityResults: [],
+          vendorAvailabilityResults: [],
+          availableVenueIds: [],
+          availableVendorIds: [],
+          budgetBreakdown: null,
+          budgetSufficient: false,
+          pricingResults: {},
+          recommendations: [],
+          selectedVenueId: null,
+          selectedVendorIds: [],
+          pendingApprovals: [],
+          approvalStatus: "none",
+          createdEnquiryIds: [],
+          createdBookingIds: [],
+          createdAllocationIds: [],
+          agentHistory: [],
+          completedTasks: hasCompleteSeededIntake ? ["event_intake_agent"] : [],
+          failedTasks: [],
+          retryCount: 0,
+          workflowStatus: "active",
+          lastError: null,
+          metadata: {
+            ...(hasCompleteSeededIntake ? { source: "5_step_planner" } : { source: "chat_stream" }),
+            ...(seededReqs.spaceMode ? { spaceMode: seededReqs.spaceMode } : {}),
+            ...(seededReqs.customSpace ? { customSpace: seededReqs.customSpace } : {}),
+            ...(seededReqs.state ? { state: seededReqs.state } : {}),
+            ...(seededReqs.fullLocation ? { fullLocation: seededReqs.fullLocation } : {}),
+            includeSpatialCadLayout: true,
+            exportDxf: true,
+            includeSpecialistArtifacts: true,
+            includeMultiDisciplinePhysics: true,
+            includeConceptVisual: true,
+            include3dScene: true,
           },
-          { merge: true }
-        );
-      } catch (bindErr) {
-        console.warn("[AgentRouter] Could not bind conversationId to event:", bindErr);
+          artifacts: [],
+        },
+      },
+    };
+  }
+
+  const existingState = await eventologyAgentApp.getState(config);
+  if (!existingState.values || !existingState.values.workflowId) {
+    return {
+      ok: false,
+      status: 404,
+      error: "Workflow not found. The conversationId may be invalid or expired.",
+    };
+  }
+  if (existingState.values.userId !== userId) {
+    return { ok: false, status: 403, error: "Access denied. You do not own this workflow." };
+  }
+  if (eventId && existingState.values.eventId && existingState.values.eventId !== eventId) {
+    return {
+      ok: false,
+      status: 400,
+      error: "eventId does not match the eventId bound to this workflow.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      wfId,
+      config,
+      initialState: {
+        userMessage: message,
+        conversationHistory: [new HumanMessage(message)],
+        currentAgent: "orchestrator_agent",
+      },
+    },
+  };
+}
+
+export async function bindConversationToEvent(eventId: unknown, wfId: string): Promise<void> {
+  if (!eventId || typeof eventId !== "string") return;
+  try {
+    await db.collection("events").doc(eventId).set(
+      {
+        conversationId: wfId,
+        workflowId: wfId,
+        updatedAt: new Date(),
+      },
+      { merge: true }
+    );
+  } catch (bindErr) {
+    console.warn("[AgentRouter] Could not bind conversationId to event:", bindErr);
+  }
+}
+
+function writeSseEvent(res: express.Response, eventName: string, payload: unknown): void {
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+}
+
+async function streamGraphExecution(params: {
+  input: any;
+  config: ReturnType<typeof buildThreadConfig>;
+  wfId: string;
+  eventId?: unknown;
+  res: express.Response;
+}): Promise<void> {
+  const { input, config, wfId, eventId, res } = params;
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  if (typeof (res as any).flushHeaders === "function") {
+    (res as any).flushHeaders();
+  }
+
+  let clientClosed = false;
+  res.on("close", () => {
+    clientClosed = true;
+  });
+
+  writeSseEvent(res, "started", { conversationId: wfId, workflowId: wfId });
+
+  try {
+    const stream = await eventologyAgentApp.stream(input, {
+      ...config,
+      streamMode: ["updates", "values"],
+      recursionLimit: 60,
+    });
+
+    for await (const chunk of stream as AsyncIterable<any>) {
+      if (clientClosed) break;
+      if (!Array.isArray(chunk) || chunk.length < 2) continue;
+
+      const [mode, payload] = chunk;
+      if (mode === "updates" && payload && typeof payload === "object") {
+        for (const [nodeName, delta] of Object.entries(payload)) {
+          if (nodeName === "__interrupt__") {
+            writeSseEvent(res, "interrupt", { conversationId: wfId, interrupts: delta });
+            continue;
+          }
+          const deltaObj = (delta && typeof delta === "object" ? delta : {}) as Record<string, any>;
+          writeSseEvent(res, "node_update", {
+            conversationId: wfId,
+            node: nodeName,
+            nextAgent: deltaObj.currentAgent ?? null,
+            currentStage: deltaObj.currentStage ?? null,
+            workflowStatus: deltaObj.workflowStatus ?? null,
+            completedTasks: Array.isArray(deltaObj.completedTasks) ? deltaObj.completedTasks : undefined,
+          });
+        }
+      } else if (mode === "values" && payload && typeof payload === "object") {
+        writeSseEvent(res, "state_update", {
+          conversationId: wfId,
+          state: extractPublicState(payload),
+        });
       }
     }
+
+    await bindConversationToEvent(eventId, wfId);
+    const finalSnapshot = await eventologyAgentApp.getState(config);
+    const interrupted = Boolean(
+      finalSnapshot.tasks?.some((t: any) => Array.isArray(t.interrupts) && t.interrupts.length > 0)
+    );
+
+    writeSseEvent(res, "complete", {
+      success: true,
+      conversationId: wfId,
+      interrupted,
+      state: finalSnapshot.values ? extractPublicState(finalSnapshot.values) : null,
+    });
+  } catch (err: any) {
+    await bindConversationToEvent(eventId, wfId);
+    if (err?.name === "GraphInterrupt" || err?.lc_error_code === "GRAPH_RECURSION_LIMIT") {
+      try {
+        const snapshot = await eventologyAgentApp.getState(config);
+        writeSseEvent(res, "complete", {
+          success: true,
+          conversationId: wfId,
+          interrupted: true,
+          state: snapshot.values ? extractPublicState(snapshot.values) : null,
+        });
+      } catch {
+        writeSseEvent(res, "complete", { success: true, conversationId: wfId, interrupted: true });
+      }
+    } else {
+      console.error("[AgentRouter] stream error:", err);
+      writeSseEvent(res, "error", {
+        success: false,
+        conversationId: wfId,
+        error: err?.message ?? "Internal agent stream error",
+      });
+    }
+  } finally {
+    if (!res.writableEnded) {
+      res.end();
+    }
+  }
+}
+
+// ─── POST /api/agent/chat ─────────────────────────────────────────────────────
+// Start a new workflow or continue an existing conversation.
+// Requires: Authorization: Bearer <Firebase ID Token>
+// Body: { message: string, conversationId?: string, eventId?: string, initialRequirements?: object }
+
+agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
+  const { message, conversationId, eventId, initialRequirements } = req.body;
+  const userId = (req as any).user.uid;
+
+  if (!message || typeof message !== "string") {
+    res.status(400).json({ error: "message is required and must be a string" });
+    return;
+  }
+
+  let wfId = conversationId ?? uuidv4();
+  let config = buildThreadConfig(wfId);
+
+  try {
+    const prepared = await prepareChatExecution({
+      message,
+      conversationId,
+      eventId,
+      userId,
+      initialRequirements,
+    });
+    if (!prepared.ok || !prepared.data) {
+      res.status(prepared.status ?? 400).json({ error: prepared.error ?? "Invalid request" });
+      return;
+    }
+
+    wfId = prepared.data.wfId;
+    config = prepared.data.config;
+    const result = await eventologyAgentApp.invoke(prepared.data.initialState, config);
+    await bindConversationToEvent(eventId, wfId);
 
     res.json({
       success: true,
@@ -318,21 +612,7 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
       state: extractPublicState(result),
     });
   } catch (err: any) {
-    // If interrupted and eventId present, ensure conversationId is still bound
-    if (eventId && typeof eventId === "string") {
-      try {
-        await db.collection("events").doc(eventId).set(
-          {
-            conversationId: wfId,
-            workflowId: wfId,
-            updatedAt: new Date(),
-          },
-          { merge: true }
-        );
-      } catch (bindErr) {
-        console.warn("[AgentRouter] Could not bind conversationId to event on interrupt:", bindErr);
-      }
-    }
+    await bindConversationToEvent(eventId, wfId);
 
     // LangGraph interrupt() surfaces as a specific type — surface correctly
     if (err?.name === "GraphInterrupt" || err?.lc_error_code === "GRAPH_RECURSION_LIMIT") {
@@ -352,6 +632,85 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
     }
     console.error("[AgentRouter] /chat error:", err);
     res.status(500).json({ error: err.message ?? "Internal agent error" });
+  }
+});
+
+// ─── POST /api/agent/chat/stream ──────────────────────────────────────────────
+// Server-Sent Events stream emitting live per-agent activation & state updates.
+
+agentRouter.post("/chat/stream", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
+  const { message, conversationId, eventId, initialRequirements } = req.body;
+  const userId = (req as any).user.uid;
+
+  if (!message || typeof message !== "string") {
+    res.status(400).json({ error: "message is required and must be a string" });
+    return;
+  }
+
+  try {
+    const prepared = await prepareChatExecution({
+      message,
+      conversationId,
+      eventId,
+      userId,
+      initialRequirements,
+    });
+    if (!prepared.ok || !prepared.data) {
+      res.status(prepared.status ?? 400).json({ error: prepared.error ?? "Invalid request" });
+      return;
+    }
+
+    await streamGraphExecution({
+      input: prepared.data.initialState,
+      config: prepared.data.config,
+      wfId: prepared.data.wfId,
+      eventId,
+      res,
+    });
+  } catch (err: any) {
+    console.error("[AgentRouter] /chat/stream setup error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: err?.message ?? "Failed to initialize agent stream" });
+    }
+  }
+});
+
+// ─── POST /api/agent/approve/stream ───────────────────────────────────────────
+// Resume interrupted workflow with live SSE streaming through booking & communication.
+
+agentRouter.post("/approve/stream", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
+  const { conversationId, approved, note } = req.body;
+  const userId = (req as any).user.uid;
+
+  if (!conversationId || typeof approved !== "boolean") {
+    res.status(400).json({ error: "conversationId and approved (boolean) are required" });
+    return;
+  }
+
+  const config = buildThreadConfig(conversationId);
+  try {
+    const existingState = await eventologyAgentApp.getState(config);
+    if (!existingState.values || !existingState.values.workflowId) {
+      res.status(404).json({ error: "Workflow not found. The conversationId may be invalid or expired." });
+      return;
+    }
+    if (existingState.values.userId !== userId) {
+      res.status(403).json({ error: "You do not have permission to approve this workflow." });
+      return;
+    }
+
+    await streamGraphExecution({
+      input: new Command({ resume: { approved, note: note ?? "" } }),
+      config,
+      wfId: conversationId,
+      eventId: existingState.values.eventId,
+      res,
+    });
+  } catch (err: any) {
+    console.error("[AgentRouter] /approve/stream error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: err?.message ?? "Approval stream failed" });
+    }
   }
 });
 

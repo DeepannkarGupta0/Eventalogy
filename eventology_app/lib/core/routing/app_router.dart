@@ -35,6 +35,7 @@ import '../../features/user/operations/screens/live_run_of_show_screen.dart';
 import '../../features/user/operations/screens/crew_station_screen.dart';
 import '../../features/vendor/rfq/vendor_rfq_inbox_view.dart';
 import '../../features/auth/splash_screen.dart';
+import '../../features/user/ai/screens/ai_workspace_screen.dart';
 
 class LoadingScreen extends StatelessWidget {
   const LoadingScreen({super.key});
@@ -72,6 +73,9 @@ final appRouter = GoRouter(
         state.matchedLocation == '/vendors' ||
         state.matchedLocation.startsWith('/vendors/') ||
         state.matchedLocation == '/vendors_tab' ||
+        state.matchedLocation == '/planner' ||
+        state.matchedLocation.startsWith('/planner/') ||
+        state.matchedLocation == '/ai-chat' ||
         state.matchedLocation == '/become-vendor';
 
     // Unauthenticated visitors: allow public browsing, protect private endpoints
@@ -122,8 +126,9 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(
       path: '/',
-      builder: (context, state) =>
-          kIsWeb ? const UserHomeView() : const SplashScreen(),
+      builder: (context, state) => kIsWeb
+          ? const UserHomeView(showFloatingChat: true)
+          : const SplashScreen(),
     ),
     GoRoute(
       path: '/loading',
@@ -198,6 +203,24 @@ final appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/ai-chat',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        final rawReqs = extra?['initialRequirements'];
+        return AiWorkspaceScreen(
+          initialMessage: extra?['initialMessage'] as String?,
+          conversationId: extra?['conversationId'] as String? ??
+              state.uri.queryParameters['conversationId'],
+          eventId: extra?['eventId'] as String? ??
+              state.uri.queryParameters['eventId'],
+          initialRequirements: rawReqs is Map
+              ? Map<String, dynamic>.from(rawReqs)
+              : null,
+          autoOpenChat: extra?['autoOpenChat'] == true,
+        );
+      },
+    ),
+    GoRoute(
       path: '/my-events',
       builder: (context, state) => const MyEventsScreen(),
     ),
@@ -259,6 +282,10 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/link-whatsapp',
+      builder: (context, state) => const WhatsAppLinkScreen(),
+    ),
+    GoRoute(
+      path: '/connectors',
       builder: (context, state) => const WhatsAppLinkScreen(),
     ),
     GoRoute(

@@ -190,15 +190,16 @@ class _EventFormDialogState extends State<_EventFormDialog> {
   Future<void> _fetchMasterData() async {
     try {
       final db = FirestoreConfig.instance;
-      
-      final etSnap = await db.collection(Collections.eventTypes).get();
-      _eventTypes = etSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
 
-      final locSnap = await db.collection(Collections.locations).limit(200).get();
-      _locations = locSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.data()['city'] ?? d.id}).toList();
+      final snaps = await Future.wait([
+        db.collection(Collections.eventTypes).limit(100).get(),
+        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.venues).limit(100).get(),
+      ]);
 
-      final venSnap = await db.collection(Collections.venues).limit(100).get();
-      _venues = venSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id}).toList();
+      _eventTypes = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      _locations = snaps[1].docs.map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.data()['city'] ?? d.id}).toList();
+      _venues = snaps[2].docs.map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id}).toList();
 
       if (widget.item != null) {
         if (_eventTypes.any((e) => e['id'] == widget.item!.eventTypeId)) {
