@@ -1,18 +1,9 @@
 {
   "mcpServers": {
     "eventology": {
-      "transport": "streamable-http",
       "url": "https://eventology-backend-kffn.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer evt_mcp_YOUR_KEY"
-      },
-      "fallbackStdio": {
-        "command": "npx",
-        "args": ["-y", "@eventology/mcp"],
-        "env": {
-          "EVENTOLOGY_API_URL": "https://eventology-backend-kffn.onrender.com",
-          "EVENTOLOGY_API_KEY": "evt_mcp_YOUR_KEY"
-        }
       }
     }
   }

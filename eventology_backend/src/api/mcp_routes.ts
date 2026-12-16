@@ -140,6 +140,13 @@ mcpRouter.post("/", authenticateMcpRequest, async (req: Request, res: Response) 
   const authContext: McpAuthContext = (req as any).mcpAuth;
   const sessionId = typeof req.headers["mcp-session-id"] === "string" ? req.headers["mcp-session-id"] : undefined;
 
+  // Normalize Accept header so clients sending only application/json or */* work cleanly
+  // with StreamableHTTPServerTransport (which requires application/json + text/event-stream).
+  const accept = typeof req.headers.accept === "string" ? req.headers.accept : "";
+  if (!accept || accept.includes("*/*") || (accept.includes("application/json") && !accept.includes("text/event-stream"))) {
+    req.headers.accept = "application/json, text/event-stream";
+  }
+
   try {
     // Case A: Existing stateful Streamable HTTP session
     if (sessionId) {
@@ -191,11 +198,6 @@ mcpRouter.post("/", authenticateMcpRequest, async (req: Request, res: Response) 
     }
 
     // Case C: Stateless single-shot JSON-RPC POST (e.g. direct tools/list or tools/call without session)
-    const accept = typeof req.headers.accept === "string" ? req.headers.accept : "";
-    if (!accept || accept.includes("*/*") || (accept.includes("application/json") && !accept.includes("text/event-stream"))) {
-      req.headers.accept = "application/json, text/event-stream";
-    }
-
     const statelessTransport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -224,6 +226,13 @@ mcpRouter.post("/", authenticateMcpRequest, async (req: Request, res: Response) 
 mcpRouter.get("/", authenticateMcpRequest, async (req: Request, res: Response) => {
   const authContext: McpAuthContext = (req as any).mcpAuth;
   const sessionId = typeof req.headers["mcp-session-id"] === "string" ? req.headers["mcp-session-id"] : undefined;
+
+  // Normalize Accept header so clients sending only application/json or */* work cleanly
+  // with StreamableHTTPServerTransport (which requires application/json + text/event-stream).
+  const accept = typeof req.headers.accept === "string" ? req.headers.accept : "";
+  if (!accept || accept.includes("*/*") || (accept.includes("application/json") && !accept.includes("text/event-stream"))) {
+    req.headers.accept = "application/json, text/event-stream";
+  }
 
   if (sessionId) {
     const entry = streamableSessions.get(sessionId);
@@ -264,6 +273,13 @@ mcpRouter.get("/", authenticateMcpRequest, async (req: Request, res: Response) =
 mcpRouter.delete("/", authenticateMcpRequest, async (req: Request, res: Response) => {
   const authContext: McpAuthContext = (req as any).mcpAuth;
   const sessionId = typeof req.headers["mcp-session-id"] === "string" ? req.headers["mcp-session-id"] : undefined;
+
+  // Normalize Accept header so clients sending only application/json or */* work cleanly
+  // with StreamableHTTPServerTransport (which requires application/json + text/event-stream).
+  const accept = typeof req.headers.accept === "string" ? req.headers.accept : "";
+  if (!accept || accept.includes("*/*") || (accept.includes("application/json") && !accept.includes("text/event-stream"))) {
+    req.headers.accept = "application/json, text/event-stream";
+  }
 
   if (!sessionId) {
     return res.status(400).json({
@@ -333,9 +349,14 @@ export const mcpWellKnownRouter = Router();
 
 mcpWellKnownRouter.get("/mcp.json", (req: Request, res: Response) => {
   const host = req.get("host");
-  const protocol = req.protocol || "https";
-  const origin = process.env.EVENTOLOGY_API_URL || (host ? `${protocol}://${host}` : "https://eventology-backend-kffn.onrender.com");
-  const studioUrl = process.env.EVENTOLOGY_APP_URL || "https://eventology-website.vercel.app/studio";
+  const forwardedProto = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const isLocalHost = Boolean(host && (host.startsWith("localhost") || host.startsWith("127.0.0.1")));
+  const protocol = forwardedProto || (host && !isLocalHost ? "https" : req.protocol) || "https";
+  const rawOrigin =
+    process.env.EVENTOLOGY_API_URL ||
+    (host ? `${protocol}://${host}` : "https://eventology-backend-kffn.onrender.com");
+  const origin = rawOrigin.replace(/\/+$/, "");
+  const studioUrl = (process.env.EVENTOLOGY_APP_URL || "https://eventology-website.vercel.app/studio").replace(/\/+$/, "");
 
   res.json({
     name: "Eventology MCP Server",

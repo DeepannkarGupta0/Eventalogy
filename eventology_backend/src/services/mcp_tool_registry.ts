@@ -97,6 +97,23 @@ function requireUser(context: McpAuthContext): string | null {
   return context.userId.trim();
 }
 
+function requireScope(
+  context: McpAuthContext,
+  allowedScopes: Array<"mcp:read" | "mcp:plan" | "mcp:write">
+): string | null {
+  const userId = requireUser(context);
+  if (!userId) {
+    return "Authentication required. Provide a valid Bearer evt_mcp_... API key or Firebase token.";
+  }
+  if (Array.isArray(context.scopes) && context.scopes.length > 0) {
+    const hasScope = allowedScopes.some((s) => context.scopes!.includes(s));
+    if (!hasScope) {
+      return `Forbidden: Connector key lacks required scope (${allowedScopes.join(" or ")}).`;
+    }
+  }
+  return null;
+}
+
 export const MCP_TOOL_CATALOG: McpToolMetadata[] = [
   { name: "list_event_types", category: "discovery", description: "List supported corporate and social event types.", requiresAuth: false },
   { name: "list_locations", category: "discovery", description: "List active cities/locations supported by Eventology.", requiresAuth: false },
@@ -613,12 +630,9 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
       annotations: { readOnlyHint: false },
     },
     async (args) => {
-      const userId = requireUser(context);
-      if (!userId) {
-        return textResult(
-          { error: "Authentication required. Connect with a valid Eventology API key (evt_mcp_...) or Firebase token." },
-          true
-        );
+      const authError = requireScope(context, ["mcp:plan", "mcp:write"]);
+      if (authError) {
+        return textResult({ error: authError }, true);
       }
       const raw = await generateConceptVisualTool.invoke({
         ...args,
@@ -644,13 +658,11 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
       annotations: { readOnlyHint: false },
     },
     async (args) => {
-      const userId = requireUser(context);
-      if (!userId) {
-        return textResult(
-          { error: "Authentication required. Provide a valid Bearer evt_mcp_... API key or Firebase token." },
-          true
-        );
+      const authError = requireScope(context, ["mcp:plan", "mcp:write"]);
+      if (authError) {
+        return textResult({ error: authError }, true);
       }
+      const userId = requireUser(context)!;
 
       const conversationId = args.conversationId || `mcp-${randomUUID()}`;
       const config = { configurable: { thread_id: conversationId } };
@@ -719,13 +731,11 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
       annotations: { readOnlyHint: false },
     },
     async (args) => {
-      const userId = requireUser(context);
-      if (!userId) {
-        return textResult(
-          { error: "Authentication required. Provide a valid Bearer evt_mcp_... API key or Firebase token." },
-          true
-        );
+      const authError = requireScope(context, ["mcp:write"]);
+      if (authError) {
+        return textResult({ error: authError }, true);
       }
+      const userId = requireUser(context)!;
 
       const parsedDate = new Date(args.eventDateStr);
       if (Number.isNaN(parsedDate.getTime())) {
@@ -795,13 +805,11 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
       annotations: { readOnlyHint: false },
     },
     async (args) => {
-      const userId = requireUser(context);
-      if (!userId) {
-        return textResult(
-          { error: "Authentication required. Provide a valid Bearer evt_mcp_... API key or Firebase token." },
-          true
-        );
+      const authError = requireScope(context, ["mcp:write"]);
+      if (authError) {
+        return textResult({ error: authError }, true);
       }
+      const userId = requireUser(context)!;
 
       const raw = await createEnquiryTool.invoke({
         eventId: args.eventId,
@@ -838,13 +846,11 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async (args) => {
-      const userId = requireUser(context);
-      if (!userId) {
-        return textResult(
-          { error: "Authentication required. Provide a valid Bearer evt_mcp_... API key or Firebase token." },
-          true
-        );
+      const authError = requireScope(context, ["mcp:write"]);
+      if (authError) {
+        return textResult({ error: authError }, true);
       }
+      const userId = requireUser(context)!;
 
       if (!args.venueId && !args.vendorId && !args.packageId) {
         return textResult({ error: "Provide at least one of venueId, vendorId, or packageId." }, true);
