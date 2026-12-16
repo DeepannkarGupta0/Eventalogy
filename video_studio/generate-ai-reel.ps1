@@ -110,9 +110,20 @@ try {
     if ($NoSubtitles) {
         $cliArgs += "--no-subtitle-enabled"
     } else {
-        $cliArgs += @("--subtitle-enabled", "--subtitle-position", "bottom")
+        # Locked to Eventology STYLE.md: clean #F9FAFB text, #141416 pill, #070709 hairline stroke, no bouncy spring
+        $cliArgs += @(
+            "--subtitle-enabled",
+            "--subtitle-position", "bottom",
+            "--subtitle-animation", "none",
+            "--text-fore-color", "#F9FAFB",
+            "--stroke-color", "#070709",
+            "--stroke-width", "1.5",
+            "--subtitle-background-enabled",
+            "--subtitle-background-color", "#141416",
+            "--rounded-subtitle-background"
+        )
         if ($WordByWord) {
-            $cliArgs += @("--subtitle-display-mode", "word_by_word", "--subtitle-animation", "pop_spring")
+            $cliArgs += @("--subtitle-display-mode", "word_by_word")
         }
     }
 

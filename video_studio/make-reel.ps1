@@ -10,6 +10,8 @@ param(
 
     [int]$MusicDb = -12,
 
+    [switch]$NoGrade,
+
     [switch]$KeepNormalized
 )
 
@@ -72,21 +74,23 @@ try {
         $h = [double]$wh[1]
         $landscape = ($w -gt $h)
 
+        $grade = if ($NoGrade) { '' } else { ',eq=saturation=0.90:contrast=1.03' }
         if ($landscape) {
             $vf = '[0:v]split=2[bg][fg];' +
                   '[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=40,setsar=1[bg2];' +
                   '[fg]scale=1080:1920:force_original_aspect_ratio=decrease,setsar=1[fg2];' +
-                  '[bg2][fg2]overlay=(W-w)/2:(H-h)/2,fps=30,format=yuv420p[v]'
+                  "[bg2][fg2]overlay=(W-w)/2:(H-h)/2${grade},fps=30,format=yuv420p[v]"
         } else {
-            $vf = 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p[v]'
+            $vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${grade},fps=30,format=yuv420p[v]"
         }
 
+        $dur = Get-Duration $c.FullName
+        $cutFadeOut = [math]::Round([math]::Max(0, $dur - 0.03), 3)
         if (Test-HasAudio $c.FullName) {
             $ffArgs = @('-hide_banner','-v','error','-y','-i',$c.FullName,
-                      '-filter_complex', ($vf + ';[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a]'),
+                      '-filter_complex', ($vf + ";[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,afade=t=in:st=0:d=0.03,afade=t=out:st=${cutFadeOut}:d=0.03[a]"),
                       '-map','[v]','-map','[a]')
         } else {
-            $dur = Get-Duration $c.FullName
             $ffArgs = @('-hide_banner','-v','error','-y','-i',$c.FullName,
                       '-f','lavfi','-t',"$dur",'-i','anullsrc=r=48000:cl=stereo',
                       '-filter_complex', $vf,
@@ -130,9 +134,10 @@ try {
         if (-not (Test-Path -LiteralPath $Music)) { throw "Music file not found: $Music" }
         Write-Host 'Mixing music bed with ducking...' -ForegroundColor Cyan
 
+        $bedLufs = $Lufs + $MusicDb
         $mixFc = "[0:a]loudnorm=I=${Lufs}:TP=-1.5:LRA=11,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,asplit=2[voice][side];" +
                  "[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo," +
-                 "loudnorm=I=-26:TP=-6:LRA=7[bed];" +
+                 "loudnorm=I=${bedLufs}:TP=-6:LRA=7[bed];" +
                  "[bed][side]sidechaincompress=threshold=0.05:ratio=2:attack=20:release=500[ducked];" +
                  "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]"
 

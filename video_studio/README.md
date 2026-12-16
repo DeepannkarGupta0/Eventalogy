@@ -10,8 +10,8 @@ That is the whole thing.
 ## The command
 
 ```powershell
-cd "D:\All Videos"
-powershell -ExecutionPolicy Bypass -File .\make-reel.ps1 -Folder "Stock Videos\07dec" -Name "07dec-chaos"
+cd "d:\Projects\Eventology\video_studio"
+powershell -ExecutionPolicy Bypass -File .\make-reel.ps1 -Folder "Stock Videos\my-shoot" -Name "event-reel"
 ```
 
 Output lands in `Exported Videos\reels\<Name>.mp4`, ready for Instagram Reels and YouTube Shorts.
