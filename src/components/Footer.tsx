@@ -48,6 +48,7 @@ export default function Footer() {
               <li><Link href="/resources/case-studies" className="hover:text-white">Case Studies</Link></li>
               <li><Link href="/resources/templates" className="hover:text-white">Event Templates</Link></li>
               <li><Link href="/escrow" className="hover:text-white">Escrow Info</Link></li>
+              <li><Link href="/releases" className="hover:text-white">Releases &amp; MCP</Link></li>
               <li><Link href="/app" className="hover:text-white">Download App</Link></li>
             </ul>
           </div>
@@ -82,6 +83,7 @@ export default function Footer() {
             <Link href="/terms" className="hover:text-slate-300">Terms</Link>
             <Link href="/privacy" className="hover:text-slate-300">Privacy</Link>
             <Link href="/escrow" className="hover:text-slate-300">Escrow</Link>
+            <Link href="/releases" className="hover:text-slate-300">Releases</Link>
             <a href="/llms.txt" className="hover:text-slate-300">llms.txt</a>
           </div>
         </div>

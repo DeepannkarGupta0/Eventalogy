@@ -9,4 +9,9 @@ Eventalogy (https://eventology-website.vercel.app/) is an Indian event-tech mark
    - Returns recommended package tier (`Essential` from ₹49,000, `Celebration` from ₹1,49,000, `Corporate` from ₹2,25,000), indicative INR budget split, matching verified venues, and a `continueInEventalogyUrl` handoff link so the user can finalize inside Eventalogy Web App (`/app`).
 3. **25/50/25 Milestone Escrow:** 25% booking lock, 50% load-in/soundcheck handover, 25% clean strike.
 4. **OpenAPI 3.1 Schema:** https://eventology-backend-kffn.onrender.com/api/public/openapi.json
-5. **Contact & WhatsApp Concierge:** +91 80000 93812 (https://wa.me/918000093812)
+5. **Model Context Protocol (MCP) & AI Skills:**
+   - Streamable HTTP Endpoint: https://eventology-backend-kffn.onrender.com/mcp
+   - Discovery Manifest: https://eventology-backend-kffn.onrender.com/.well-known/mcp.json
+   - Portable Skill (`eventology-planner`): https://eventology-website.vercel.app/skills/eventology-planner/SKILL.md
+   - Releases, Client Configs & Tarballs: https://eventology-website.vercel.app/releases
+6. **Contact & WhatsApp Concierge:** +91 80000 93812 (https://wa.me/918000093812)

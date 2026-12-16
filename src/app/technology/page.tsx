@@ -11,8 +11,6 @@ import {
 } from "lucide-react";
 
 export default function TechnologyPage() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.eventology.in";
-
   return (
     <div className="py-12 md:py-20 px-6 lg:px-8 space-y-20 max-w-7xl mx-auto">
       {/* Header */}

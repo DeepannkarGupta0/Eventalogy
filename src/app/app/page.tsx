@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Users,
   Download,
+  Terminal,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -63,6 +64,14 @@ export default function WebAppGatewayPage() {
                 <Download className="h-4 w-4 text-[#B8860B]" />
                 <span>Android APK (61.3 MB)</span>
               </a>
+
+              <Link
+                href="/releases"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
+              >
+                <Terminal className="h-4 w-4 text-[#B8860B]" />
+                <span>MCP, Skills &amp; Releases</span>
+              </Link>
 
               <button
                 onClick={() => setEmbedActive(!embedActive)}
@@ -268,8 +277,8 @@ export default function WebAppGatewayPage() {
           </div>
         </section>
 
-        {/* ── 4. Mobile Companion Strip ────────────────────────────────────── */}
-        <section className="pb-16 px-4 sm:px-6 lg:px-8">
+        {/* ── 4. Mobile Companion & Agentic Releases Strips ────────────────── */}
+        <section className="pb-16 px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="mx-auto max-w-6xl rounded-2xl border border-[#E8E2D5] bg-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#18181B]">
@@ -285,8 +294,26 @@ export default function WebAppGatewayPage() {
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] px-5 py-2.5 text-xs font-bold text-[#78350F] hover:bg-[#FEF0C7] transition-colors shrink-0"
             >
               <Smartphone className="h-4 w-4 text-[#B8860B]" />
-              <span>Download Android APK</span>
+              <span>Download Android APK (v1.1.0)</span>
             </a>
+          </div>
+
+          <div className="mx-auto max-w-6xl rounded-2xl border border-[#E8E2D5] bg-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-[#18181B]">
+                Connect Eventalogy to Antigravity, Claude, Gemini CLI, Cursor &amp; more
+              </p>
+              <p className="text-xs text-slate-600">
+                Download the @eventology/mcp stdio package, eventology-planner SKILL.md, and all 7 AI client config presets.
+              </p>
+            </div>
+            <Link
+              href="/releases"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors shrink-0"
+            >
+              <Terminal className="h-4 w-4 text-[#D4AF37]" />
+              <span>Explore Releases &amp; MCP</span>
+            </Link>
           </div>
         </section>
       </main>

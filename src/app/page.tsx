@@ -710,6 +710,13 @@ export default function HomePage() {
                 <span>Launch Web App Studio</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
+              <Link
+                href="/releases"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3.5 text-xs font-bold text-[#18181B] hover:border-[#D4AF37] transition-colors"
+              >
+                <span>MCP, Skills &amp; Releases</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#B8860B]" />
+              </Link>
               <span className="text-xs text-slate-500 font-medium">Free to explore in your browser</span>
             </div>
           </div>
@@ -722,7 +729,7 @@ export default function HomePage() {
                 <span className="text-xs font-semibold text-slate-600">
                   Layout &amp; Quote Preview
                 </span>
-                <span className="font-mono text-xs text-slate-400">app.eventology.in</span>
+                <span className="font-mono text-xs text-slate-400">eventology-website.vercel.app/studio</span>
               </div>
 
               {/* Graphic Mockup */}

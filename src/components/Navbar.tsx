@@ -29,6 +29,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { label: "Case Studies", href: "/resources/case-studies", desc: "Real events delivered across India" },
       { label: "Event Templates", href: "/resources/templates", desc: "Ready-to-use run-of-show & briefs" },
       { label: "Escrow Info", href: "/escrow", desc: "25/50/25 milestone payment protection" },
+      { label: "Releases & MCP", href: "/releases", desc: "MCP packages, AI skills, client configs & APK" },
       { label: "Download Our App", href: "/app", desc: "Web Studio & Android beta APK" },
     ],
   },
@@ -122,6 +123,12 @@ export default function Navbar() {
               )}
             </div>
           ))}
+          <Link
+            href="/releases"
+            className="rounded-lg px-3.5 py-2 hover:text-[#18181B] hover:bg-slate-100/80 transition-colors"
+          >
+            Releases
+          </Link>
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5">
@@ -203,6 +210,14 @@ export default function Navbar() {
               </div>
             );
           })}
+
+          <Link
+            href="/releases"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block rounded-lg px-3 py-2 text-sm font-bold text-[#18181B] hover:bg-slate-50"
+          >
+            Releases &amp; MCP
+          </Link>
 
           <div className="pt-3 flex gap-2 border-t border-slate-100">
             <Link

@@ -214,7 +214,7 @@ export default function ScrollStory3D() {
                     <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   </div>
                   <span className="text-[11px] font-mono text-slate-400">
-                    eventology.in/studio &bull; Stage {current.num}
+                    eventology-website.vercel.app/studio &bull; Stage {current.num}
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
                     {current.eyebrow}
