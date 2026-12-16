@@ -27,7 +27,7 @@ import {
   Phone,
   Mail,
   Search,
-  Sparkles,
+  FileText,
   Star,
   Laptop,
   Instagram,
@@ -71,7 +71,7 @@ export default function HomePage() {
       {/* ── FULL-PAGE CENTERED SCROLL BACKGROUND (0% TO 100% SCROLL) ── */}
       <EventJourneyBackground />
 
-      {/* ── DIRECT-TO-AI PLANNER MODAL ──────────────────────────────────────── */}
+      {/* ── EVENT BRIEF MODAL ─────────────────────────────────────────────── */}
       <PlanWithAiModal
         isOpen={callbackModalOpen}
         onClose={() => setCallbackModalOpen(false)}
@@ -184,20 +184,20 @@ export default function HomePage() {
       <section className="border-y border-[#E8E2D5] bg-white py-8 px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           <div className="space-y-1">
-            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-[#B8860B]">1,200+</p>
-            <p className="text-xs text-slate-600 font-medium">Curated Luxury Events</p>
+            <p className="font-outfit text-2xl sm:text-3xl font-extrabold text-[#B8860B]">25 / 50 / 25</p>
+            <p className="text-xs text-slate-600 font-medium">Milestone Escrow Protection</p>
           </div>
           <div className="space-y-1">
-            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-[#18181B]">450+</p>
-            <p className="text-xs text-slate-600 font-medium">Handpicked Palaces &amp; Arenas</p>
+            <p className="font-outfit text-2xl sm:text-3xl font-extrabold text-[#18181B]">KYC Verified</p>
+            <p className="text-xs text-slate-600 font-medium">Venues &amp; Production Crews</p>
           </div>
           <div className="space-y-1">
-            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-emerald-600">100%</p>
-            <p className="text-xs text-slate-600 font-medium">Milestone Escrow Security</p>
+            <p className="font-outfit text-2xl sm:text-3xl font-extrabold text-emerald-600">NBC 2016</p>
+            <p className="text-xs text-slate-600 font-medium">Space &amp; Fire Exit Checks</p>
           </div>
           <div className="space-y-1">
-            <p className="font-outfit text-3xl sm:text-4xl font-extrabold text-[#18181B]">4.95 / 5</p>
-            <p className="text-xs text-slate-600 font-medium">Verified Client Satisfaction</p>
+            <p className="font-outfit text-2xl sm:text-3xl font-extrabold text-[#18181B]">Itemized</p>
+            <p className="text-xs text-slate-600 font-medium">Transparent Vendor Quotes</p>
           </div>
         </div>
       </section>
@@ -606,7 +606,7 @@ export default function HomePage() {
               Share Your Vision &amp; Dates
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Tell us your target destination, guest count, and event style. Launch our web app for interactive layout planning or message our WhatsApp bot.
+              Tell us your target destination, guest count, and event style. Launch our web app for interactive layout planning or message our team on WhatsApp.
             </p>
             <div className="pt-2 text-xs text-[#B8860B] font-semibold flex items-center justify-center gap-1">
               <Check className="h-4 w-4 text-emerald-600" />
@@ -654,16 +654,14 @@ export default function HomePage() {
       <section className="py-16 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>The Eventalogy Digital Studio</span>
-            </div>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#B8860B]">
+              The Eventology Web Studio
+            </p>
             <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B] leading-tight">
               All Digital Drafting, Reverse Bidding &amp; Contracts Live in the Web App.
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
-              When you launch our web app, you unlock the complete operational command center. No app downloads
-              required — everything works smoothly in your desktop or mobile browser.
+              Open our web app to manage floor plans, vendor quotes, and contracts in one place. No downloads required — everything runs in your desktop or mobile browser.
             </p>
 
             <div className="space-y-4 pt-2">
@@ -681,12 +679,12 @@ export default function HomePage() {
 
               <div className="flex items-start gap-3">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF8E7] text-[#B8860B] shrink-0 mt-0.5 border border-[#FDE68A]">
-                  <Sparkles className="h-4 w-4" />
+                  <FileText className="h-4 w-4" />
                 </div>
                 <div>
                   <h4 className="font-bold text-[#18181B] text-sm">Direct Reverse Vendor Bidding</h4>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Verified sound, lighting, and catering contractors submit itemized proposals for your dates — saving you up to 25%.
+                    Verified sound, lighting, and catering contractors submit itemized proposals for your dates, helping you compare costs line by line.
                   </p>
                 </div>
               </div>
@@ -712,24 +710,19 @@ export default function HomePage() {
                 <span>Launch Web App Studio</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
-              <span className="text-xs text-slate-500 font-medium">100% Free to Explore &bull; Zero Installation</span>
+              <span className="text-xs text-slate-500 font-medium">Free to explore in your browser</span>
             </div>
           </div>
 
           {/* Right Visual Box */}
           <div className="lg:col-span-6">
             <div className="rounded-3xl border border-[#E8E2D5] bg-white p-5 shadow-xl space-y-4">
-              {/* Window Controls */}
+              {/* Studio Preview Header */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 px-2">
-                <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-red-400"></span>
-                  <span className="h-3 w-3 rounded-full bg-amber-400"></span>
-                  <span className="h-3 w-3 rounded-full bg-emerald-400"></span>
-                  <span className="ml-2 font-mono text-xs text-slate-500">app.eventology.in/studio</span>
-                </div>
-                <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-700 border border-emerald-200">
-                  STUDIO ACTIVE
+                <span className="text-xs font-semibold text-slate-600">
+                  Layout &amp; Quote Preview
                 </span>
+                <span className="font-mono text-xs text-slate-400">app.eventology.in</span>
               </div>
 
               {/* Graphic Mockup */}
@@ -860,10 +853,9 @@ export default function HomePage() {
       {/* ── 7. FULL PLANNING CONCIERGE BANNER ───────────────────────────────── */}
       <section className="py-16 px-6 lg:px-8 max-w-7xl mx-auto text-center">
         <div className="rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-r from-[#FFFBF2] via-[#FFFDF8] to-[#FFFBF2] p-10 sm:p-14 lg:p-16 space-y-6 shadow-[0_15px_50px_rgba(184,134,11,0.12)]">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF8E7] px-4 py-1.5 text-xs font-bold text-[#B8860B] border border-[#FDE68A]">
-            <Sparkles className="h-4 w-4" />
-            <span>FULL-SERVICE EVENT CONCIERGE</span>
-          </div>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#B8860B]">
+            Full-Service Event Concierge
+          </p>
 
           <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B] max-w-3xl mx-auto leading-tight">
             Want Our Team to Handle Everything from Start to Finish?

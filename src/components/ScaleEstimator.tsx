@@ -22,19 +22,11 @@ export default function ScaleEstimator() {
     <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#10131E] to-[#0A0D14] p-8 md:p-12 shadow-2xl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-8">
         <div>
-          <div className="flex items-center gap-2 mb-3">
-            <span className="rounded-md bg-[#FFD700]/15 px-2.5 py-1 text-xs font-bold tracking-wider text-[#FFD700] border border-[#FFD700]/30 font-mono">
-              REAL-TIME LOGISTICS & SAFETY ESTIMATOR
-            </span>
-            <span className="rounded-md bg-[#10B981]/15 px-2.5 py-1 text-xs font-bold tracking-wider text-[#10B981] border border-[#10B981]/30 font-mono">
-              NBC 2016 FORMULA
-            </span>
-          </div>
           <h2 className="font-syne text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-            Deterministic Scale & Fire Safety Proofs
+            Guest Capacity &amp; Space Calculator
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Slide guest attendance to calculate mathematical floor area, emergency exit door requirements, and power specs for Eventalogy International productions.
+            Slide your expected guest count to estimate venue floor space, fire exit width, and sound system requirements.
           </p>
         </div>
 
@@ -110,7 +102,7 @@ export default function ScaleEstimator() {
             {audioKW} kW RMS
           </div>
           <div className="text-xs text-slate-400 mt-0.5">
-            Linear array inverse-square coverage
+            Line-array PA coverage
           </div>
         </div>
 
@@ -124,7 +116,7 @@ export default function ScaleEstimator() {
             25% • 50% • 25%
           </div>
           <div className="text-xs text-slate-400 mt-0.5">
-            Contract • Soundcheck QR • Strike
+            Booking • Setup Check • Completion
           </div>
         </div>
       </div>

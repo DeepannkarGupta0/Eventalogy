@@ -48,7 +48,7 @@ function generateDemoReply(prompt: string, turnNumber: number, userName?: string
     }
     if (lower.includes("concert") || lower.includes("stage") || lower.includes("audio")) {
       return {
-        content: `${greeting}Here is your preliminary live-production breakdown. For high-SPL outdoor concerts, our engineering agents pair line-array audio with wind-load ballasted trussing and municipal curfew compliance.`,
+        content: `${greeting}Here is an initial production summary for an outdoor concert: we pair line-array audio with ballasted trussing, silent power backup, and local curfew compliance.`,
         highlights: [
           "Venue Match: Open Arena / Amphitheatre (250A+ 3-Phase Feed)",
           "Technical Rig: JBL VTX Line Array + Eurotruss FD34 + 250 kVA Silent DG",
@@ -57,7 +57,7 @@ function generateDemoReply(prompt: string, turnNumber: number, userName?: string
       };
     }
     return {
-      content: `${greeting}I've structured an initial corporate event plan for you. Our multi-agent planner has mapped venue capacity, AV stage production, catering, and budget allocation.`,
+      content: `${greeting}Here is an initial corporate event summary covering venue capacity, AV stage production, catering, and budget allocation.`,
       highlights: [
         "Venue Tier: Pillarless Ballroom / Convention Hall with integrated AV",
         "Budget Split: ~42% Venue & F&B • ~30% Stage/LED/AV • ~18% Ops & Power • ~10% Contingency",
@@ -70,7 +70,7 @@ function generateDemoReply(prompt: string, turnNumber: number, userName?: string
     content: `${greeting}Got it — I've updated your brief with "${prompt.slice(0, 80)}${prompt.length > 80 ? "..." : ""}". Your shortlist is ready: you can inspect matching Venues & Vendors in /browse or send this brief straight to our production desk on WhatsApp.`,
     highlights: [
       "Shortlist Prepared: 3 verified venues & 4 KYC-verified production vendors",
-      "Engineering Pre-Check: Power load, egress width & acoustics queued",
+      "Production Review: Power load, exit capacity & acoustics included",
       "Direct Concierge: Instant quote & date-hold available via WhatsApp (8000093812)",
     ],
   };
@@ -141,10 +141,10 @@ export default function DemoPlannerChat() {
               id: `a-${Date.now()}`,
               role: "assistant",
               content: data.reply,
-              highlights: data.counts
+              highlights: data.counts?.venues && data.counts?.vendors
                 ? [
-                    `${Number(data.counts.venues || 5600).toLocaleString("en-IN")} verified venues & ${Number(data.counts.vendors || 3248).toLocaleString("en-IN")} production vendors available`,
-                    "Continue inside the full Web App for floor plans, BOM & booking",
+                    `${Number(data.counts.venues).toLocaleString("en-IN")} verified venues & ${Number(data.counts.vendors).toLocaleString("en-IN")} production vendors available`,
+                    "Continue inside the Web Studio for floor plans, BOM & booking",
                   ]
                 : undefined,
             },
@@ -223,10 +223,10 @@ export default function DemoPlannerChat() {
           </div>
           <div>
             <p className="text-sm font-bold text-[#18181B] leading-tight">
-              Event Concierge
+              Event Brief Intake
             </p>
             <p className="text-[11px] text-slate-500">
-              Start your event brief &bull; Instant shortlist
+              Concierge Desk &bull; Instant brief summary
             </p>
           </div>
         </div>
@@ -238,7 +238,7 @@ export default function DemoPlannerChat() {
           </span>
         ) : (
           <span className="text-[11px] font-semibold text-slate-400">
-            Direct Desk
+            Concierge Desk
           </span>
         )}
       </div>
@@ -275,7 +275,7 @@ export default function DemoPlannerChat() {
         {isTyping && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500 shadow-sm">
-              Drafting your event plan &amp; shortlist...
+              Preparing your event brief summary...
             </div>
           </div>
         )}
@@ -338,13 +338,13 @@ export default function DemoPlannerChat() {
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold text-[#B8860B]">
                 <Lock className="h-3.5 w-3.5" />
-                <span>Sign In to Continue Planning</span>
+                <span>Save Your Event Brief</span>
               </div>
               <h3 className="text-xl font-extrabold text-[#18181B]">
-                Save your event brief &amp; unlock full AI planning
+                Save your brief &amp; receive venue quotes
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Enter your details once so we can save your shortlist, unlock unlimited AI planning messages, and share venue quotes with you.
+                Enter your contact details once so our concierge team can save your shortlist and share tailored venue quotes with you.
               </p>
             </div>
 

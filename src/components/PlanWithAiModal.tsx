@@ -47,7 +47,7 @@ export default function PlanWithAiModal({
     ? `Plan an event with ${selectedItemName}${selectedCity ? ` (${selectedCity})` : ""}${eventNotes ? ` — ${eventNotes}` : ""}`
     : eventNotes || "Plan my event with Eventalogy";
 
-  const handleContinueToAi = (e: React.FormEvent) => {
+  const handleContinueToStudio = (e: React.FormEvent) => {
     e.preventDefault();
     try {
       localStorage.setItem(
@@ -95,12 +95,12 @@ export default function PlanWithAiModal({
 
           <p className="text-xs text-slate-600 leading-relaxed">
             {isLoggedIn
-              ? "Your selection will be pre-loaded in the Eventalogy Planner. Once planned, your pre-quote is shared with you and our production desk."
-              : "Sign in once to open the direct planning chat with this selection pre-loaded and receive your itemized pre-quote."}
+              ? "Your selection will be pre-loaded in the Eventology Studio. Once submitted, your pre-quote is shared with you and our production desk."
+              : "Enter your details once to open the Eventology Studio with this selection pre-loaded and receive your itemized pre-quote."}
           </p>
         </div>
 
-        <form onSubmit={handleContinueToAi} className="space-y-3.5">
+        <form onSubmit={handleContinueToStudio} className="space-y-3.5">
           {!isLoggedIn && (
             <>
               <div>
@@ -156,7 +156,7 @@ export default function PlanWithAiModal({
             type="submit"
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#18181B] py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors"
           >
-            <span>{isLoggedIn ? "Open Planner with Selection" : "Sign In & Open Planner"}</span>
+            <span>{isLoggedIn ? "Open Studio with Selection" : "Continue to Event Studio"}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>

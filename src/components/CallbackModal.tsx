@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Phone, MessageCircle, Calendar, Users, MapPin, CheckCircle2, Sparkles } from "lucide-react";
+import { X, Phone, MessageCircle, Calendar, Users, MapPin, CheckCircle2 } from "lucide-react";
 
 interface CallbackModalProps {
   isOpen: boolean;
@@ -46,11 +46,7 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
         {!submitted ? (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8E7] px-3 py-1 text-xs font-bold text-[#B8860B] border border-[#FDE68A] uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Event Concierge</span>
-              </div>
-              <h3 className="text-2xl font-bold font-outfit text-[#18181B] mt-2">
+              <h3 className="text-2xl font-bold font-outfit text-[#18181B]">
                 Request a Callback
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">

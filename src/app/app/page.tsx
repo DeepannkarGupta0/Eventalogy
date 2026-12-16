@@ -17,7 +17,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 const APK_URL =
-  "https://github.com/DeepannkarGupta0/Eventalogy/raw/5816c8f/public/download/eventology-release.apk";
+  "https://github.com/DeepannkarGupta0/Eventalogy/releases/latest/download/eventology-release.apk";
 
 export default function WebAppGatewayPage() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "/studio/index.html";
@@ -61,7 +61,7 @@ export default function WebAppGatewayPage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
               >
                 <Download className="h-4 w-4 text-[#B8860B]" />
-                <span>Android APK (60.9 MB)</span>
+                <span>Android APK (61.3 MB)</span>
               </a>
 
               <button

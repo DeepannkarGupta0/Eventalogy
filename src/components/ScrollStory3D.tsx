@@ -37,7 +37,7 @@ const CHAPTERS: StoryChapter[] = [
   {
     num: "02",
     eyebrow: "THE VENUE MATCH",
-    title: "5,600+ venues pre-screened for power, capacity & curfews.",
+    title: "Venues pre-screened for power, capacity & sound curfews.",
     body: "No more discovering on event week that the hall lacks 3-phase power or shuts sound at 9:30 PM. Every shortlisted space carries verified technical specs.",
     accentRgb: "16, 185, 129",
     cardTitle: "Conrad Grand Ballroom • Verified",
@@ -54,15 +54,15 @@ const CHAPTERS: StoryChapter[] = [
   },
   {
     num: "03",
-    eyebrow: "THE ENGINEERING",
+    eyebrow: "THE LAYOUT & BOM",
     title: "2D floor plans & itemized BOMs before you spend a rupee.",
-    body: "Every layout is screened against NBC 2016 egress widths, balanced electrical loads, and acoustic coverage — paired with transparent vendor line items.",
+    body: "Every layout is screened against NBC 2016 exit widths, balanced electrical loads, and acoustic coverage, paired with transparent vendor line items.",
     accentRgb: "59, 130, 246",
     cardTitle: "2D Schematic & Equipment BOM",
-    cardSubtitle: "NBC 2016 Screened • 68.4 kW Load Balanced",
+    cardSubtitle: "NBC 2016 Screened • Balanced Power Plan",
     metrics: [
       { label: "Exit Width", value: "4.0m (Compliant)" },
-      { label: "FOH Target", value: "88.2 dBA" },
+      { label: "Audio Coverage", value: "Line-Array PA" },
     ],
     bullets: [
       "2.4m clear center aisle + 2x 2.0m emergency exits",

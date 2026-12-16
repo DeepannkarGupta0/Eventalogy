@@ -18,15 +18,14 @@ export default function TechnologyPage() {
       {/* Header */}
       <div className="max-w-3xl">
         <span className="rounded-md bg-[#FFD700]/15 px-3 py-1 text-xs font-bold tracking-widest text-[#FFD700] border border-[#FFD700]/30 uppercase">
-          Proprietary Engineering Architecture
+          Planning &amp; Safety Standards
         </span>
         <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight mt-4">
-          Deterministic Mathematical Solvers & Life-Safety Proofs
+          Layout Planning, Safety Checks &amp; Transparent Bidding
         </h1>
         <p className="mt-4 text-base sm:text-lg text-slate-400 leading-relaxed">
-          Eventalogy International eliminates conversational AI theater. In its place, our platform operates on rigorous
-          computational geometry, National Building Code (NBC 2016 Part 4) egress equations, and automated
-          cryptographic reverse auctions.
+          Eventology pairs practical 2D floor planning with National Building Code (NBC 2016 Part 4) space and exit
+          checks, itemized equipment lists, and structured vendor bidding.
         </p>
       </div>
 
@@ -38,11 +37,11 @@ export default function TechnologyPage() {
             <FileCode2 className="h-6 w-6" />
           </div>
           <h2 className="text-2xl font-bold text-white">
-            1. OpenCV Morphological Blueprint Vectorizer
+            1. Blueprint &amp; Site Plan Digitizer
           </h2>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Our computer vision pipeline ingests architectural scans, blueprint PDFs, and satellite site plans. Using
-            Canny edge detection and probabilistic Hough line transforms, it segments:
+            Our layout tools convert venue floor plans, PDFs, and site maps into scaled 2D diagrams so planners and
+            crews work from the same dimensions:
           </p>
           <ul className="space-y-2 text-sm text-slate-300">
             <li className="flex items-start gap-2">
@@ -66,11 +65,11 @@ export default function TechnologyPage() {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h2 className="text-2xl font-bold text-white">
-            2. NBC 2016 Part 4 Life-Safety Egress Inspector
+            2. NBC 2016 Part 4 Space &amp; Exit Checks
           </h2>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Every proposed stage layout and guest seating configuration is evaluated against the National Building Code
-            of India (NBC 2016 Part 4 - Fire & Life Safety):
+            Every proposed stage layout and guest seating configuration is checked against the National Building Code
+            of India (NBC 2016 Part 4 - Fire &amp; Life Safety):
           </p>
           <div className="rounded-2xl bg-black/40 p-4 border border-white/5 font-mono text-xs text-slate-300 space-y-2">
             <div>• Occupant Load = Net Usable Floor Area / 1.5 m² per person</div>
@@ -86,12 +85,11 @@ export default function TechnologyPage() {
             <Cpu className="h-6 w-6" />
           </div>
           <h2 className="text-2xl font-bold text-white">
-            3. SAT 2D Spatial Polygon Collision Detection
+            3. Stage &amp; Seating Clearance Checks
           </h2>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Separating Axis Theorem (SAT) spatial algorithms evaluate convex and concave polygon boundaries for all
-            production equipment. Prevents physical stage clearance clashes, FOH audio console sightline obstruction,
-            and guest thoroughfare bottlenecks.
+            Layout geometry checks physical boundaries for stages, trusses, seating, and audio consoles to prevent
+            clearance clashes, sightline obstructions, and guest walkway bottlenecks.
           </p>
         </div>
 
@@ -101,16 +99,16 @@ export default function TechnologyPage() {
             <Scale className="h-6 w-6" />
           </div>
           <h2 className="text-2xl font-bold text-white">
-            4. Multi-Factor Reverse Auction Scoring
+            4. Transparent Vendor Bid Scoring
           </h2>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Deterministic scoring ranking bids submitted by vetted technical contractors:
+            Bids submitted by vetted technical contractors are compared across four clear criteria:
           </p>
           <div className="rounded-2xl bg-black/40 p-4 border border-white/5 font-mono text-xs text-slate-300">
             Score = (0.40 × Price) + (0.30 × SpecMatch) + (0.20 × Rating) + (0.10 × Proximity)
           </div>
           <p className="text-xs text-slate-400 mt-2">
-            Calculated in integer Paise to eradicate floating point rounding errors across large multi-crore budgets.
+            All amounts are calculated in exact paise to avoid rounding discrepancies across budgets.
           </p>
         </div>
       </div>
@@ -121,14 +119,14 @@ export default function TechnologyPage() {
           Experience the Production Studio in Action
         </h2>
         <p className="text-sm text-slate-400 max-w-xl mx-auto">
-          Upload your venue blueprint scan or start an event specification to generate instant engineering proofs.
+          Upload your venue floor plan or start an event brief to preview your layout and itemized budget.
         </p>
         <div className="pt-2">
           <Link
             href="/app"
             className="inline-flex items-center gap-2 rounded-xl bg-[#FFD700] px-6 py-3.5 text-sm font-bold text-black hover:brightness-110 transition-all shadow-[0_0_25px_rgba(255,215,0,0.3)]"
           >
-            <span>Launch Web Studio CAD</span>
+            <span>Open Web Studio</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
