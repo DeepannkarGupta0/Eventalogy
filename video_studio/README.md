@@ -69,3 +69,31 @@ Keep tracks in `assets\music\`. Use the same one for a while so your reels feel 
 - One reel per session. Not four versions of it.
 - Editing past 20 minutes means you are hiding. Ship it.
 - Boring day? Post it anyway. Raw and honest beats polished and absent.
+
+---
+
+# Automated AI Video Studio (MoneyPrinterTurbo)
+
+`MoneyPrinterTurbo` is installed in `video_studio\MoneyPrinterTurbo` with an Eventology launcher at `generate-ai-reel.ps1`.
+
+## Quick Start
+
+1. **WebUI (visual studio on `http://localhost:8501`)**:
+   ```powershell
+   cd d:\Projects\Eventology\video_studio
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -WebUI
+   ```
+2. **REST API (`http://localhost:8080`)**:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Api
+   ```
+3. **1-Command AI Reel from CLI (local clips/photos + Edge TTS + word-by-word captions + BGM)**:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Source local -Materials "Stock Videos\07dec" -Script "Planning a wedding or corporate event? Discover verified venues and vendors across India on Eventology." -WordByWord
+   ```
+4. **Full AI Script + Stock/AI Video Generation**:
+   Add your LLM key (OpenAI / Gemini / Ollama) and stock/video key (Pexels / Pixabay / WaveSpeed / Seedance) to `MoneyPrinterTurbo\config.toml`, then run:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Subject "Top 5 Luxury Wedding Venues in Raipur" -WordByWord
+   ```
+
