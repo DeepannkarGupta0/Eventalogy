@@ -735,6 +735,46 @@ export class VendorRfqService {
               updatedAt: now,
             } as any);
         }
+
+        // Unify RFQ -> Booking & Allocation so accepted RFQs enter checkout, fulfillment & settlement
+        if (pkg?.vendorId) {
+          const bookingId = `bkg_rfq_${packageId}`;
+          const allocationId = `alc_rfq_${packageId}`;
+          let customerId = "planner";
+          if (pkg.workflowId) {
+            const wfDoc = await db.collection("agent_workflows").doc(pkg.workflowId).get();
+            if (wfDoc.exists && wfDoc.data()?.userId) {
+              customerId = wfDoc.data()!.userId;
+            }
+          }
+          const amountPaise = pkg.quotedAmountPaise || pkg.totalEstimatedCostPaise || 0;
+          await db.collection("bookings").doc(bookingId).set({
+            bookingId,
+            eventId: pkg.workflowId || "",
+            customerId,
+            vendorId: pkg.vendorId,
+            rfqPackageId: packageId,
+            amount: amountPaise / 100,
+            amountInPaise: amountPaise,
+            status: "confirmed",
+            paymentStatus: "unpaid",
+            fulfillmentStatus: "confirmed",
+            bookingDate: pkg.eventDate ? new Date(pkg.eventDate) : new Date(),
+            createdAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+
+          await db.collection("allocations").doc(allocationId).set({
+            allocationId,
+            bookingId,
+            eventId: pkg.workflowId || "",
+            vendorId: pkg.vendorId,
+            rfqPackageId: packageId,
+            status: "confirmed",
+            settlementEligibility: "pending_completion",
+            createdAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
       } catch (err: any) {
         console.warn(`[VendorRfqService] acceptQuotation Firestore skipped:`, err?.message);
       }

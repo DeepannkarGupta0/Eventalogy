@@ -1,0 +1,116 @@
+# Daily loop
+
+1. Film random things. Phone, handheld, daylight, no setup.
+2. Dump the clips into `Stock Videos\<date>\`
+3. Run one command.
+4. Upload.
+
+That is the whole thing.
+
+## The command
+
+```powershell
+cd "D:\All Videos"
+powershell -ExecutionPolicy Bypass -File .\make-reel.ps1 -Folder "Stock Videos\07dec" -Name "07dec-chaos"
+```
+
+Output lands in `Exported Videos\reels\<Name>.mp4`, ready for Instagram Reels and YouTube Shorts.
+
+With background music:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\make-reel.ps1 -Folder "Stock Videos\07dec" -Name "07dec-chaos" -Music "assets\music\calm-track.mp3"
+```
+
+First time running PowerShell scripts on your machine you may need to allow it once:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+## What it does for you
+
+- Any clip shape is fine. Vertical stays vertical, landscape gets a blurred background behind it, weird aspect ratios get centred. Nothing gets squashed or letterboxed with black bars.
+- Stitches every clip in filename order. Name them `01-`, `02-`, `03-` and you control the sequence.
+- Forces 1080x1920, 30fps, yuv420p, High profile, faststart. This is what both platforms want.
+- Normalises audio to -14 LUFS. Same loudness every upload, so nothing sounds quiet next to everyone else.
+- Re-normalises the final mix after the music bed is added, so adding music does not drop your loudness.
+- Fades out picture and sound at the end so it does not stop dead.
+- Clips with no audio get a silent track instead of breaking the render.
+
+## Settings
+
+| Flag | Default | Use |
+|---|---|---|
+| `-Folder` | required | folder of clips to stitch |
+| `-Name` | timestamp | output filename |
+| `-Music` | none | path to a music file; loops to cover the reel |
+| `-MusicDb` | -12 | bed level relative to voice (more negative = quieter) |
+| `-Lufs` | -14 | loudness target |
+| `-KeepNormalized` | off | keeps the per-clip intermediates |
+
+## Music
+
+The bed is normalised to -26 LUFS and ducked under your voice, so it sits underneath speech instead of fighting it. Any length file works — it loops.
+
+Keep tracks in `assets\music\`. Use the same one for a while so your reels feel like a series.
+
+**Licensing matters.** YouTube Content ID will mute a video over a claimed track, and Instagram will pull the audio. Only use music you actually have the right to use.
+
+## Notes
+
+- Clips are sorted by filename, not by date. Prefix with numbers.
+- Everything is re-encoded, so a 10-clip reel takes a few minutes. That is fine. Start it, walk away.
+- Already have music or a voiceover? Drop the audio file in and it still works, the loudness pass handles it.
+
+## Rules that actually matter
+
+- Record before you open anything else. 60 seconds minimum.
+- One reel per session. Not four versions of it.
+- Editing past 20 minutes means you are hiding. Ship it.
+- Boring day? Post it anyway. Raw and honest beats polished and absent.
+
+---
+
+# Automated AI Video Studio (MoneyPrinterTurbo)
+
+`MoneyPrinterTurbo` is installed in `video_studio\MoneyPrinterTurbo` with an Eventology launcher at `generate-ai-reel.ps1`.
+
+## Quick Start
+
+1. **WebUI (visual studio on `http://localhost:8501`)**:
+   ```powershell
+   cd d:\Projects\Eventology\video_studio
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -WebUI
+   ```
+2. **REST API (`http://localhost:8080`)**:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Api
+   ```
+3. **1-Command AI Reel from CLI (local clips/photos + Edge TTS + word-by-word captions + BGM)**:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Source local -Materials "Stock Videos\07dec" -Script "Planning a wedding or corporate event? Discover verified venues and vendors across India on Eventology." -WordByWord
+   ```
+4. **Full AI Script + Stock/AI Video Generation**:
+   Add your LLM key (OpenAI / Gemini / Ollama) and stock/video key (Pexels / Pixabay / WaveSpeed / Seedance) to `MoneyPrinterTurbo\config.toml`, then run:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\generate-ai-reel.ps1 -Subject "Top 5 Luxury Wedding Venues in Raipur" -WordByWord
+   ```
+
+---
+
+# Minimalist AI Video Stack (8 GB VRAM Ready)
+
+All tools below are installed locally in `video_studio\`:
+
+- **[STYLE.md](STYLE.md)** — Locked to Eventology's dark-luxury minimalist palette (`#070709`, `#141416`, `#F9FAFB`, `#9CA3AF`, `#FFD700`).
+- **`hyperframes`** (CLI installed globally + repo at `video_studio\hyperframes`) — HTML/CSS/GSAP → MP4 motion graphics & promo cards.
+- **`video-use`** (`video_studio\video-use\.venv`) — Conversational rough-cut, silence/filler removal, minimalist color grade, and captioning (`SKILL.md` + `helpers\`).
+- **`ComfyUI`** (`video_studio\ComfyUI\.venv` with CUDA PyTorch + `ComfyUI-GGUF` + `ComfyUI-VideoHelperSuite`) — Launch with:
+  ```powershell
+  cd d:\Projects\Eventology\video_studio\ComfyUI
+  .\.venv\Scripts\python.exe main.py --highvram
+  ```
+  Recommended 8 GB VRAM models: `flux1-schnell-q4_k_m.gguf` (images) + `wan2.1_t2v_1.3B_Q4_K_M.gguf` (480×832 B-roll).
+- **`AI-B-roll`** (`video_studio\AI-B-roll`) — Whisper + LLM + Pexels automated B-roll reference notebook.
+

@@ -23,8 +23,9 @@ class EventsRepository {
     return EventModel.fromFirestore(doc);
   }
 
-  static Stream<List<EventModel>> stream() {
+  static Stream<List<EventModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => EventModel.fromFirestore(d)).toList());
   }
@@ -50,7 +51,7 @@ class EventsRepository {
     });
   }
 
-  static Stream<List<EventModel>> streamUserEvents(String userId) {
+  static Stream<List<EventModel>> streamUserEvents(String userId, {int limit = 100}) {
     return _col
         .where(
           Filter.or(
@@ -58,6 +59,7 @@ class EventsRepository {
             Filter('customerId', isEqualTo: userId),
           ),
         )
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => EventModel.fromFirestore(d)).toList());
   }

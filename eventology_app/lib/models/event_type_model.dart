@@ -25,7 +25,7 @@ class EventTypeModel {
   });
 
   factory EventTypeModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? {};
     return EventTypeModel(
       eventTypeId: doc.id,
       name: data['name'] as String? ?? '',

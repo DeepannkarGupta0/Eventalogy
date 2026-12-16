@@ -53,6 +53,7 @@ class PaymentApiService {
   Future<Map<String, dynamic>> createOrder({
     String? bookingId,
     String? eventId,
+    String? milestoneTranche,
   }) async {
     final token = await _getToken();
     final url = Uri.parse('$_baseUrl/create-order');
@@ -60,6 +61,7 @@ class PaymentApiService {
     final payload = {
       'bookingId': ?bookingId,
       'eventId': ?eventId,
+      'milestoneTranche': ?milestoneTranche,
     };
 
     final response = await _client.post(
@@ -171,6 +173,26 @@ class PaymentApiService {
       return null;
     } else {
       final error = _parseErrorMessage(response, 'Failed to retrieve booking payment (HTTP ${response.statusCode})');
+      throw Exception(error);
+    }
+  }
+
+  /// Retrieve the latest payment record for an event with server-side ownership verification.
+  Future<Map<String, dynamic>?> fetchEventPayment(String eventId) async {
+    final token = await _getToken();
+    final url = Uri.parse('$_baseUrl/event/$eventId');
+
+    final response = await _client.get(
+      url,
+      headers: _buildHeaders(token),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else if (response.statusCode == 404) {
+      return null;
+    } else {
+      final error = _parseErrorMessage(response, 'Failed to retrieve event payment (HTTP ${response.statusCode})');
       throw Exception(error);
     }
   }

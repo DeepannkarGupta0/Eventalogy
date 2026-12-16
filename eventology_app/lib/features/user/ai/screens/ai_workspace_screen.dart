@@ -34,8 +34,6 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
   late final TabController _mobileTabCtrl;
   bool _initialized = false;
 
-  static const Color _emerald = Color(0xFF10B981);
-
   @override
   void initState() {
     super.initState();
@@ -53,11 +51,13 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     _initialized = true;
 
     if (widget.conversationId != null && widget.conversationId!.isNotEmpty) {
-      await agentSessionController.loadExistingConversation(widget.conversationId!);
+      await agentSessionController
+          .loadExistingConversation(widget.conversationId!);
       return;
     }
 
-    if (widget.initialMessage != null && widget.initialMessage!.trim().isNotEmpty) {
+    if (widget.initialMessage != null &&
+        widget.initialMessage!.trim().isNotEmpty) {
       if (widget.initialRequirements != null &&
           widget.initialRequirements!.isNotEmpty) {
         await agentSessionController.startFromFiveStepPlanner(
@@ -88,10 +88,13 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0E1119),
+        backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -100,19 +103,25 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             }
           },
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 18),
-            SizedBox(width: 8),
-            Expanded(
+            Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
               child: Text(
-                'AI EVENT PRODUCTION WORKSPACE',
+                'AI Production Workspace',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -121,31 +130,57 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
         actions: [
           TextButton.icon(
             onPressed: () => context.go('/planner'),
-            icon: const Icon(Icons.tune_rounded, size: 15, color: AppColors.primary),
+            icon: const Icon(
+              Icons.tune_rounded,
+              size: 15,
+              color: AppColors.textPrimary,
+            ),
             label: const Text(
               '5-Step Planner',
-              style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           IconButton(
             onPressed: () => agentSessionController.resetSession(),
             tooltip: 'New AI Thread',
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.textSecondary, size: 20),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.textSecondary,
+              size: 19,
+            ),
           ),
           const SizedBox(width: 8),
         ],
-        bottom: isDesktop
-            ? null
-            : TabBar(
-                controller: _mobileTabCtrl,
-                indicatorColor: AppColors.primary,
-                labelColor: AppColors.primary,
-                unselectedLabelColor: AppColors.textSecondary,
-                tabs: const [
-                  Tab(icon: Icon(Icons.analytics_outlined, size: 18), text: 'Plan & 14 Agents'),
-                  Tab(icon: Icon(Icons.chat_bubble_outline_rounded, size: 18), text: 'Live Chat UI'),
-                ],
-              ),
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(isDesktop ? 1 : 49),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Divider(height: 1, color: AppColors.glassBorder),
+              if (!isDesktop)
+                TabBar(
+                  controller: _mobileTabCtrl,
+                  indicatorColor: AppColors.primary,
+                  labelColor: AppColors.textPrimary,
+                  unselectedLabelColor: AppColors.textSecondary,
+                  tabs: const [
+                    Tab(
+                      icon: Icon(Icons.analytics_outlined, size: 17),
+                      text: 'Plan & Agents',
+                    ),
+                    Tab(
+                      icon: Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                      text: 'Live Chat',
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
       body: isDesktop
           ? Row(
@@ -173,23 +208,31 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
   Widget _buildChatSidebar() {
     return Container(
-      color: const Color(0xFF0A0C12),
+      color: AppColors.background,
       child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: const BoxDecoration(
-              color: Color(0xFF10131C),
+              color: AppColors.surface,
               border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
             ),
             child: const Row(
               children: [
-                Icon(Icons.forum_rounded, color: AppColors.primary, size: 17),
+                Icon(
+                  Icons.forum_outlined,
+                  color: AppColors.primary,
+                  size: 16,
+                ),
                 SizedBox(width: 8),
                 Text(
                   'AI Concierge Chat & Approvals',
-                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -213,7 +256,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AgentPipelineTracker(controller: agentSessionController),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               if (!isDesktop)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
@@ -221,13 +264,21 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => _mobileTabCtrl.animateTo(1),
-                      icon: const Icon(Icons.chat_rounded, size: 16, color: AppColors.primary),
+                      icon: const Icon(
+                        Icons.chat_outlined,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
                       label: const Text(
-                        'Open AI Chat Alongside Plan',
-                        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                        'Open AI Chat',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
+                        side: const BorderSide(color: AppColors.glassBorder),
+                        backgroundColor: AppColors.surface,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
@@ -253,11 +304,13 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                   _buildBudgetCard(snapshot.budgetBreakdown!),
                   const SizedBox(height: 16),
                 ],
-                if (snapshot.artifacts.isNotEmpty || snapshot.technicalReviews.isNotEmpty) ...[
+                if (snapshot.artifacts.isNotEmpty ||
+                    snapshot.technicalReviews.isNotEmpty) ...[
                   _buildEngineeringArtifactsCard(snapshot),
                   const SizedBox(height: 16),
                 ],
-                if (snapshot.createdBookingIds.isNotEmpty || snapshot.eventId != null)
+                if (snapshot.createdBookingIds.isNotEmpty ||
+                    snapshot.eventId != null)
                   _buildCreatedRecordsCard(snapshot),
               ],
             ],
@@ -273,31 +326,39 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         children: [
           Icon(
             agentSessionController.isStreaming
-                ? Icons.auto_awesome_motion_rounded
-                : Icons.architecture_rounded,
-            size: 36,
+                ? Icons.auto_awesome_motion_outlined
+                : Icons.architecture_outlined,
+            size: 32,
             color: AppColors.primary,
           ),
           const SizedBox(height: 12),
           Text(
             agentSessionController.isStreaming
                 ? 'Agents are collaborating sequentially and in parallel...'
-                : 'Complete the 5-Step Planner or send a message in the Chat UI.',
+                : 'Complete the 5-Step Planner or send a message in Chat.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 6),
           const Text(
             'As Orchestrator, Intake, Planning, Venue/Vendor/Service search, Availability, Budget, Engineering Physics, and Logistics complete, your production blueprint will populate here live.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.5),
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
+              height: 1.5,
+            ),
           ),
         ],
       ),
@@ -306,12 +367,14 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
   Widget _buildRequirementsCard(AgentStateSnapshot s) {
     final req = s.eventRequirements;
+    final locationLabel =
+        (req['fullLocation'] ?? req['location'] ?? 'Pending').toString();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
@@ -320,9 +383,9 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
           const Text(
             'CAPTURED EVENT SPECIFICATIONS',
             style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
               letterSpacing: 1.4,
             ),
           ),
@@ -331,11 +394,31 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             spacing: 8,
             runSpacing: 8,
             children: [
-              _specChip(Icons.celebration_rounded, 'Type', req['eventType']?.toString() ?? 'Pending'),
-              _specChip(Icons.location_on_outlined, 'City', req['location']?.toString() ?? 'Pending'),
-              _specChip(Icons.groups_rounded, 'Guests', req['guestCount']?.toString() ?? 'Pending'),
-              _specChip(Icons.calendar_today_rounded, 'Date', req['dateStr']?.toString() ?? 'Pending'),
-              _specChip(Icons.currency_rupee_rounded, 'Budget', req['budgetStr']?.toString() ?? 'Flexible'),
+              _specChip(
+                Icons.celebration_outlined,
+                'Type',
+                req['eventType']?.toString() ?? 'Pending',
+              ),
+              _specChip(
+                Icons.location_on_outlined,
+                'Location',
+                locationLabel,
+              ),
+              _specChip(
+                Icons.groups_outlined,
+                'Guests',
+                req['guestCount']?.toString() ?? 'Pending',
+              ),
+              _specChip(
+                Icons.calendar_today_outlined,
+                'Date',
+                req['dateStr']?.toString() ?? 'Pending',
+              ),
+              _specChip(
+                Icons.currency_rupee_rounded,
+                'Budget',
+                req['budgetStr']?.toString() ?? 'Flexible',
+              ),
             ],
           ),
         ],
@@ -348,21 +431,28 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppColors.primary),
+          Icon(icon, size: 13, color: AppColors.textSecondary),
           const SizedBox(width: 6),
           Text(
             '$label: ',
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
           ),
           Text(
             value,
-            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -372,15 +462,17 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
   Widget _buildEventPlanCard(Map<String, dynamic> plan) {
     final title = plan['title']?.toString() ?? 'Custom Production Plan';
     final summary = plan['summary']?.toString() ?? '';
-    final services = (plan['requiredServices'] as List?)?.map((e) => e.toString()).toList() ?? [];
+    final services =
+        (plan['requiredServices'] as List?)?.map((e) => e.toString()).toList() ??
+            [];
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,21 +481,29 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             'GENERATED PRODUCTION PLAN',
             style: TextStyle(
               color: AppColors.primary,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
               letterSpacing: 1.4,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             title,
-            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           if (summary.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               summary,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.5),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.5,
+              ),
             ),
           ],
           if (services.isNotEmpty) ...[
@@ -414,15 +514,22 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               children: services
                   .map(
                     (srv) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
+                        color: AppColors.surfaceLighter,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                        border: Border.all(color: AppColors.glassBorder),
                       ),
                       child: Text(
                         srv,
-                        style: const TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   )
@@ -440,7 +547,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
@@ -452,54 +559,93 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               const Text(
                 'SPECIALIST SEARCH & AVAILABILITY',
                 style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  color: AppColors.textSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.4,
                 ),
               ),
               Text(
-                '${s.availableVenueCount}/${s.candidateVenueCount} Venues · ${s.availableVendorCount}/${s.candidateVendorCount} Vendors Available',
-                style: const TextStyle(color: _emerald, fontSize: 11, fontWeight: FontWeight.bold),
+                '${s.availableVenueCount}/${s.candidateVenueCount} Venues · ${s.availableVendorCount}/${s.candidateVendorCount} Vendors',
+                style: const TextStyle(
+                  color: AppColors.success,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
           if (s.candidateVenues.isNotEmpty) ...[
             const SizedBox(height: 12),
-            const Text('Shortlisted Venues', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              'Shortlisted Venues',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 6),
             ...s.candidateVenues.take(4).map(
                   (v) => ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.castle_rounded, color: AppColors.primary, size: 18),
+                    leading: const Icon(
+                      Icons.apartment_outlined,
+                      color: AppColors.primary,
+                      size: 17,
+                    ),
                     title: Text(
                       (v['name'] ?? v['venueName'] ?? 'Venue').toString(),
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
                     ),
                     subtitle: Text(
                       'Capacity: ${v['capacity'] ?? 'N/A'} · ${v['location'] ?? v['city'] ?? ''}',
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
                 ),
           ],
           if (s.candidateVendors.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text('Shortlisted Vendors', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              'Shortlisted Vendors',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 6),
             ...s.candidateVendors.take(5).map(
                   (v) => ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.engineering_rounded, color: AppColors.accentBlue, size: 18),
+                    leading: const Icon(
+                      Icons.groups_outlined,
+                      color: AppColors.textSecondary,
+                      size: 17,
+                    ),
                     title: Text(
                       (v['businessName'] ?? v['name'] ?? 'Vendor').toString(),
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
                     ),
                     subtitle: Text(
-                      (v['category'] ?? v['serviceName'] ?? 'Production Vendor').toString(),
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      (v['category'] ?? v['serviceName'] ?? 'Production Vendor')
+                          .toString(),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
                 ),
@@ -515,7 +661,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
@@ -527,15 +673,19 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               const Text(
                 'ITEMIZED BUDGET & BOM',
                 style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  color: AppColors.textSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.4,
                 ),
               ),
               Text(
                 '₹${budget.totalEstimatedCost.toStringAsFixed(0)}',
-                style: const TextStyle(color: _emerald, fontSize: 17, fontWeight: FontWeight.w900),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -546,7 +696,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
                 color: AppColors.surfaceLighter,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 children: [
@@ -554,14 +704,31 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.item, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                        Text(item.category, style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5)),
+                        Text(
+                          item.item,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          item.category,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   Text(
                     '₹${item.cost.toStringAsFixed(0)}',
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -578,7 +745,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
@@ -588,17 +755,21 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'ENGINEERING PHYSICS & LOGISTICS OUTPUTS',
+                'ENGINEERING PHYSICS & LOGISTICS',
                 style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  color: AppColors.textSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.4,
                 ),
               ),
               Text(
                 '${s.artifacts.length} Artifacts',
-                style: const TextStyle(color: AppColors.accentPurple, fontSize: 11, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -607,30 +778,47 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                 (a) => ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.description_outlined, color: AppColors.primary, size: 18),
+                  leading: const Icon(
+                    Icons.description_outlined,
+                    color: AppColors.primary,
+                    size: 17,
+                  ),
                   title: Text(
                     (a['title'] ?? 'Production Artifact').toString(),
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   subtitle: Text(
                     '${a['type'] ?? 'doc'} · ${a['status'] ?? 'draft'}',
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ),
           if (s.workflowId.isNotEmpty) ...[
             const SizedBox(height: 8),
-            ElevatedButton.icon(
+            OutlinedButton.icon(
               onPressed: () => context.push(
                 '/procurement/${s.workflowId}',
-                extra: {'eventName': s.eventPlan?['title']?.toString() ?? 'Event Procurement'},
+                extra: {
+                  'eventName':
+                      s.eventPlan?['title']?.toString() ?? 'Event Procurement',
+                },
               ),
-              icon: const Icon(Icons.gavel_rounded, size: 16),
-              label: const Text('Open Vendor RFQ Procurement', style: TextStyle(fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
+              icon: const Icon(Icons.gavel_outlined, size: 15),
+              label: const Text(
+                'Open Vendor RFQ Procurement',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              style: OutlinedButton.styleFrom(
                 backgroundColor: AppColors.surfaceLighter,
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.glassBorder),
               ),
             ),
           ],
@@ -644,34 +832,50 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _emerald.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _emerald.withValues(alpha: 0.4)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: _emerald, size: 18),
+              Icon(
+                Icons.check_circle_outline_rounded,
+                color: AppColors.success,
+                size: 17,
+              ),
               SizedBox(width: 8),
               Text(
                 'EVENT & BOOKINGS COMMITTED',
-                style: TextStyle(color: _emerald, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2),
+                style: TextStyle(
+                  color: AppColors.success,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             'Bookings Created: ${s.createdBookingIds.length} · Enquiries: ${s.createdEnquiryIds.length}',
-            style: const TextStyle(color: Colors.white, fontSize: 12.5),
+            style: const TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
           ),
           if (s.eventId != null && s.eventId!.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => context.push('/my-events/${s.eventId}'),
-              style: ElevatedButton.styleFrom(backgroundColor: _emerald, foregroundColor: Colors.black),
-              child: const Text('Open Event Production Studio', style: TextStyle(fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+                elevation: 0,
+              ),
+              child: const Text(
+                'Open Event Production Studio',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ],

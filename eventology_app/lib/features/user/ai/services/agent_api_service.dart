@@ -198,7 +198,10 @@ class AgentApiService {
 /// Shared session state connecting the 5-step Planner, /ai-chat workspace,
 /// and the persistent floating AI chat dock on the home screen.
 class AgentSessionController extends ChangeNotifier {
-  final AgentApiService _api = AgentApiService();
+  final AgentApiService _api;
+
+  AgentSessionController({AgentApiService? api})
+      : _api = api ?? AgentApiService();
 
   String? _conversationId;
   String? _eventId;
@@ -222,7 +225,8 @@ class AgentSessionController extends ChangeNotifier {
     if (_localMessages.isNotEmpty &&
         _localMessages.last.role == 'user' &&
         (serverMsgs.isEmpty ||
-            serverMsgs.last.content.trim() != _localMessages.last.content.trim())) {
+            serverMsgs.last.content.trim() !=
+                _localMessages.last.content.trim())) {
       return List.unmodifiable([...serverMsgs, _localMessages.last]);
     }
     return serverMsgs;

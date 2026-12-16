@@ -24,8 +24,9 @@ class BookingsRepository {
     return BookingModel.fromFirestore(doc);
   }
 
-  static Stream<List<BookingModel>> stream() {
+  static Stream<List<BookingModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => BookingModel.fromFirestore(d)).toList());
   }
@@ -37,27 +38,30 @@ class BookingsRepository {
     await _col.doc(item.bookingId).update(updates);
   }
 
-  static Stream<List<BookingModel>> streamVendorBookings(String vendorId) {
+  static Stream<List<BookingModel>> streamVendorBookings(String vendorId, {int limit = 100}) {
     return _col
         .where('vendorId', isEqualTo: vendorId)
         .orderBy('createdAt', descending: true)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => BookingModel.fromFirestore(d)).toList());
   }
 
-  static Stream<List<BookingModel>> streamEventBookings(String eventId) {
+  static Stream<List<BookingModel>> streamEventBookings(String eventId, {int limit = 100}) {
     return _col
         .where('eventId', isEqualTo: eventId)
         .orderBy('createdAt', descending: true)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => BookingModel.fromFirestore(d)).toList());
   }
 
-  static Stream<List<BookingModel>> streamCustomerBookings(String customerId) {
+  static Stream<List<BookingModel>> streamCustomerBookings(String customerId, {int limit = 100}) {
     if (customerId.isEmpty) return Stream.value([]);
     return _col
         .where('customerId', isEqualTo: customerId)
         .orderBy('createdAt', descending: true)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => BookingModel.fromFirestore(d)).toList());
   }

@@ -10,14 +10,36 @@ import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/events_repository.dart';
 
 class CreateEventSheet extends StatefulWidget {
-  const CreateEventSheet({super.key});
+  final String? initialEventType;
+  final String? initialCity;
+  final DateTime? initialDate;
+  final int? initialGuestCount;
 
-  static Future<String?> show(BuildContext context) {
+  const CreateEventSheet({
+    super.key,
+    this.initialEventType,
+    this.initialCity,
+    this.initialDate,
+    this.initialGuestCount,
+  });
+
+  static Future<String?> show(
+    BuildContext context, {
+    String? initialEventType,
+    String? initialCity,
+    DateTime? initialDate,
+    int? initialGuestCount,
+  }) {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => const CreateEventSheet(),
+      builder: (ctx) => CreateEventSheet(
+        initialEventType: initialEventType,
+        initialCity: initialCity,
+        initialDate: initialDate,
+        initialGuestCount: initialGuestCount,
+      ),
     );
   }
 
@@ -27,40 +49,71 @@ class CreateEventSheet extends StatefulWidget {
 
 class _CreateEventSheetState extends State<CreateEventSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController(text: 'Royal Heritage Celebration');
-  final _guestsController = TextEditingController(text: '350');
+  late final TextEditingController _titleController;
+  late final TextEditingController _guestsController;
   final _budgetController = TextEditingController(text: '1500000');
-  
-  String _selectedEventType = 'Wedding';
-  String _selectedCity = 'Raipur';
-  DateTime _selectedDate = DateTime.now().add(const Duration(days: 30));
+
+  late String _selectedEventType;
+  late String _selectedCity;
+  late DateTime _selectedDate;
   bool _isSubmitting = false;
 
   final Map<String, bool> _selectedServices = {
     'Venue & Banquet': true,
     'Stage & Pro Audio': true,
     'Intelligent Lighting': true,
-    'Mandap & Floral Decor': true,
-    'Royal Catering': true,
-    'Photography & Film': true,
+    'Floral & Staging Decor': true,
+    'Corporate Catering': true,
+    'Photography & Film': false,
   };
 
-  final List<String> _eventTypes = [
-    'Wedding',
+  final List<String> _eventTypes = const [
     'Corporate Summit',
+    'Executive Offsite',
+    'Product Launch',
+    'Conference',
     'Reception Gala',
-    'Birthday Celebration',
+    'Wedding',
     'Concert & Festival',
     'Exhibition & Trade Fair',
   ];
 
-  final List<String> _cities = [
+  final List<String> _cities = const [
     'Raipur',
     'Mumbai',
     'Delhi-NCR',
     'Bengaluru',
     'Jaipur',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedEventType = (widget.initialEventType != null &&
+            _eventTypes.contains(widget.initialEventType))
+        ? widget.initialEventType!
+        : 'Corporate Summit';
+    _selectedCity =
+        (widget.initialCity != null && _cities.contains(widget.initialCity))
+            ? widget.initialCity!
+            : 'Raipur';
+    _selectedDate =
+        widget.initialDate ?? DateTime.now().add(const Duration(days: 30));
+    _guestsController = TextEditingController(
+      text: '${widget.initialGuestCount ?? 250}',
+    );
+    _titleController = TextEditingController(
+      text: '$_selectedCity $_selectedEventType',
+    );
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _guestsController.dispose();
+    _budgetController.dispose();
+    super.dispose();
+  }
 
   Future<void> _selectDate() async {
     final picked = await showDatePicker(
@@ -75,7 +128,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
               primary: AppColors.primary,
               onPrimary: Colors.black,
               surface: AppColors.surface,
-              onSurface: Colors.white,
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -95,10 +148,14 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
 
     try {
       final user = authStateNotifier.user ?? FirebaseAuth.instance.currentUser;
-      final userId = user?.uid ?? 'guest-client-${DateTime.now().millisecondsSinceEpoch}';
-      final guestCount = int.tryParse(_guestsController.text.trim()) ?? 300;
-      final budget = double.tryParse(_budgetController.text.trim().replaceAll(',', '')) ?? 1000000.0;
-      final eventId = 'ev-studio-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+      final userId =
+          user?.uid ?? 'guest-client-${DateTime.now().millisecondsSinceEpoch}';
+      final guestCount = int.tryParse(_guestsController.text.trim()) ?? 250;
+      final budget =
+          double.tryParse(_budgetController.text.trim().replaceAll(',', '')) ??
+              1500000.0;
+      final eventId =
+          'ev-studio-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
 
       final newEvent = EventModel(
         eventId: eventId,
@@ -115,7 +172,10 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
           'eventType': _selectedEventType,
           'targetBudget': budget,
           'guestCount': guestCount,
-          'requiredServices': _selectedServices.entries.where((e) => e.value).map((e) => e.key).toList(),
+          'requiredServices': _selectedServices.entries
+              .where((e) => e.value)
+              .map((e) => e.key)
+              .toList(),
           'createdAt': DateTime.now().toIso8601String(),
         },
         createdAt: Timestamp.now(),
@@ -136,7 +196,10 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error creating event: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('Error creating event: $e'),
+            backgroundColor: AppColors.error,
+          ),
         );
       }
     } finally {
@@ -148,310 +211,418 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('EEE, d MMM yyyy');
 
-    return Container(
-      padding: EdgeInsets.only(
-        top: 24,
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 28,
-      ),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0F121A),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(
-          top: BorderSide(color: AppColors.glassBorder, width: 1.5),
-        ),
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: Container(
+          padding: EdgeInsets.only(
+            top: 20,
+            left: 24,
+            right: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            border: Border(
+              top: BorderSide(color: AppColors.glassBorder, width: 1),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.glassBorder,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                    child: const Icon(Icons.architecture_rounded, color: AppColors.primary, size: 22),
                   ),
-                  const SizedBox(width: 12),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 18),
+                  const Text(
+                    'New Event Brief',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Set initial production specifications and target budget.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'Event Name',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _titleController,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                    ),
+                    decoration: _inputDecoration(),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Please enter an event name'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  Row(
                     children: [
-                      Text(
-                        'NEW EVENT STUDIO',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.5,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Event Type',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            _dropdownBox<String>(
+                              value: _selectedEventType,
+                              items: _eventTypes,
+                              onChanged: (val) =>
+                                  setState(() => _selectedEventType = val),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        'Set Production Specifications',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'City',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            _dropdownBox<String>(
+                              value: _selectedCity,
+                              items: _cities,
+                              onChanged: (val) =>
+                                  setState(() => _selectedCity = val),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              // Event Title
-              const Text('Event Name', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              TextFormField(
-                controller: _titleController,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.glassBorder)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.glassBorder)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter an event name' : null,
-              ),
-              const SizedBox(height: 16),
-              // Event Type & City Row
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Event Type', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.glassBorder),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedEventType,
-                              dropdownColor: AppColors.surfaceLighter,
-                              isExpanded: true,
-                              icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary, size: 18),
-                              style: const TextStyle(color: Colors.white, fontSize: 13),
-                              items: _eventTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-                              onChanged: (val) => setState(() => _selectedEventType = val!),
-                            ),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'Target Date',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Location / City', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.glassBorder),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedCity,
-                              dropdownColor: AppColors.surfaceLighter,
-                              isExpanded: true,
-                              icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary, size: 18),
-                              style: const TextStyle(color: Colors.white, fontSize: 13),
-                              items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                              onChanged: (val) => setState(() => _selectedCity = val!),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Target Date Picker
-              const Text('Target Event Date', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              InkWell(
-                onTap: _selectDate,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.glassBorder),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: _selectDate,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLighter,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.glassBorder),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Icon(Icons.calendar_today_rounded, color: AppColors.primary, size: 16),
-                          const SizedBox(width: 10),
-                          Text(dateFormat.format(_selectedDate), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_outlined,
+                                color: AppColors.textSecondary,
+                                size: 15,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                dateFormat.format(_selectedDate),
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Text(
+                            'Change',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ],
                       ),
-                      const Text('Change', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Expected Guests',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _guestsController,
+                              keyboardType: TextInputType.number,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 14,
+                              ),
+                              decoration: _inputDecoration(hintText: '250'),
+                              validator: (v) =>
+                                  (int.tryParse(v ?? '') == null ||
+                                          int.parse(v!) <= 0)
+                                      ? 'Enter guests'
+                                      : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Budget Target (₹)',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _budgetController,
+                              keyboardType: TextInputType.number,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 14,
+                              ),
+                              decoration: _inputDecoration(hintText: '1500000'),
+                              validator: (v) => (double.tryParse(
+                                        (v ?? '').replaceAll(',', ''),
+                                      ) ==
+                                      null)
+                                  ? 'Enter budget'
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Guest Count & Budget Row
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Expected Guests', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _guestsController,
-                          keyboardType: TextInputType.number,
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: AppColors.surface,
-                            hintText: 'e.g. 350',
-                            prefixIcon: const Icon(Icons.people_outline, color: AppColors.textSecondary, size: 18),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.glassBorder)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.glassBorder)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                          ),
-                          validator: (v) => (int.tryParse(v ?? '') == null || int.parse(v!) <= 0) ? 'Enter guests' : null,
-                        ),
-                      ],
+                  const SizedBox(height: 18),
+
+                  const Text(
+                    'Production Scope',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Budget Target (₹)', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _budgetController,
-                          keyboardType: TextInputType.number,
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: AppColors.surface,
-                            hintText: 'e.g. 1500000',
-                            prefixIcon: const Icon(Icons.currency_rupee, color: AppColors.primary, size: 16),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.glassBorder)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.glassBorder)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _selectedServices.keys.map((service) {
+                      final isSelected = _selectedServices[service] == true;
+                      return FilterChip(
+                        label: Text(
+                          service,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.black
+                                : AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                           ),
-                          validator: (v) => (double.tryParse((v ?? '').replaceAll(',', '')) == null) ? 'Enter budget' : null,
                         ),
-                      ],
-                    ),
+                        selected: isSelected,
+                        onSelected: (val) =>
+                            setState(() => _selectedServices[service] = val),
+                        backgroundColor: AppColors.surfaceLighter,
+                        selectedColor: AppColors.primary,
+                        checkmarkColor: Colors.black,
+                        showCheckmark: false,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.glassBorder,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: AppColors.glassBorder),
+                            foregroundColor: AppColors.textSecondary,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text('Cancel'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: _isSubmitting ? null : _handleCreate,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.black,
+                                  ),
+                                )
+                              : const Text(
+                                  'Open Event Workspace',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              // Production Service Requirements
-              const Text('Required Production Services', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _selectedServices.keys.map((service) {
-                  final isSelected = _selectedServices[service] == true;
-                  return FilterChip(
-                    label: Text(
-                      service,
-                      style: TextStyle(
-                        color: isSelected ? Colors.black : Colors.white70,
-                        fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      ),
-                    ),
-                    selected: isSelected,
-                    onSelected: (val) => setState(() => _selectedServices[service] = val),
-                    backgroundColor: AppColors.surface,
-                    selectedColor: AppColors.primary,
-                    checkmarkColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.glassBorder),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 26),
-              // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    flex: 1,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.glassBorder),
-                        foregroundColor: Colors.white70,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: const Text('Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton.icon(
-                      onPressed: _isSubmitting ? null : _handleCreate,
-                      icon: _isSubmitting
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                          : const Icon(Icons.rocket_launch_rounded, size: 18),
-                      label: Text(
-                        _isSubmitting ? 'Creating...' : 'Open Event Studio',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({String? hintText}) {
+    return InputDecoration(
+      filled: true,
+      fillColor: AppColors.surfaceLighter,
+      hintText: hintText,
+      hintStyle: const TextStyle(color: AppColors.textSecondary),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.glassBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.glassBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    );
+  }
+
+  Widget _dropdownBox<T>({
+    required T value,
+    required List<T> items,
+    required ValueChanged<T> onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLighter,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          dropdownColor: AppColors.surfaceLighter,
+          isExpanded: true,
+          icon: const Icon(
+            Icons.keyboard_arrow_down,
+            color: AppColors.textSecondary,
+            size: 18,
+          ),
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 13.5,
+          ),
+          items: items
+              .map((item) => DropdownMenuItem<T>(
+                    value: item,
+                    child: Text('$item', overflow: TextOverflow.ellipsis),
+                  ))
+              .toList(),
+          onChanged: (val) {
+            if (val != null) onChanged(val);
+          },
         ),
       ),
     );

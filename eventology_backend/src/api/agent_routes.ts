@@ -3,6 +3,7 @@ import { randomUUID as uuidv4 } from "crypto";
 import { Command } from "@langchain/langgraph";
 import { HumanMessage } from "@langchain/core/messages";
 import { eventologyAgentApp } from "../graph";
+import type { CustomSpaceSpec, EventRequirements } from "../graph/state";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { db } from "../config/firebase";
 import { EngineeringHoldService, ReviewerContext } from "../services/engineering_hold_service";
@@ -190,15 +191,128 @@ export function extractPublicState(state: any) {
   };
 }
 
-// ─── Shared Execution Helpers ─────────────────────────────────────────────────
+// ─── Shared Execution & Normalization Helpers ─────────────────────────────────
 
-interface PreparedChatExecution {
+function trimNonEmptyString(val: unknown): string | undefined {
+  if (typeof val !== "string") return undefined;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function toPositiveFiniteNumber(val: unknown): number | undefined {
+  if (typeof val === "number") {
+    return Number.isFinite(val) && val > 0 ? val : undefined;
+  }
+  if (typeof val === "string") {
+    const cleaned = val.trim().replace(/,/g, "");
+    if (!cleaned) return undefined;
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function toTrimmedStringList(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of val) {
+    const trimmed = trimNonEmptyString(item);
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+function normalizeCustomSpace(raw: unknown): CustomSpaceSpec | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const cs = raw as Record<string, any>;
+  const normalized: CustomSpaceSpec = {
+    ...(trimNonEmptyString(cs.environment) ? { environment: trimNonEmptyString(cs.environment) } : {}),
+    ...(toPositiveFiniteNumber(cs.lengthFt) !== undefined ? { lengthFt: toPositiveFiniteNumber(cs.lengthFt) } : {}),
+    ...(toPositiveFiniteNumber(cs.widthFt) !== undefined ? { widthFt: toPositiveFiniteNumber(cs.widthFt) } : {}),
+    ...(toPositiveFiniteNumber(cs.ceilingHeightFt) !== undefined
+      ? { ceilingHeightFt: toPositiveFiniteNumber(cs.ceilingHeightFt) }
+      : {}),
+    ...(Array.isArray(cs.photoNames) ? { photoNames: toTrimmedStringList(cs.photoNames) } : {}),
+    ...(Array.isArray(cs.photoUrls) ? { photoUrls: toTrimmedStringList(cs.photoUrls) } : {}),
+    ...(trimNonEmptyString(cs.notes) ? { notes: trimNonEmptyString(cs.notes) } : {}),
+  };
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
+/**
+ * Normalizes initial requirements from the 5-step planner or API callers.
+ * Accepts arbitrary custom eventType values, cascading State -> City/Location fields,
+ * custom preferences/services, and customSpace metadata without restricting to catalog presets.
+ */
+export function normalizeInitialRequirements(raw?: Record<string, any>): EventRequirements {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+
+  const eventType = trimNonEmptyString(raw.eventType);
+  const eventTitle = trimNonEmptyString(raw.eventTitle);
+  const city = trimNonEmptyString(raw.city);
+  const state = trimNonEmptyString(raw.state);
+  const country = trimNonEmptyString(raw.country);
+  const area = trimNonEmptyString(raw.area);
+  const rawFullLocation = trimNonEmptyString(raw.fullLocation);
+  const location = trimNonEmptyString(raw.location) ?? city ?? rawFullLocation;
+
+  const locationParts: string[] = [];
+  for (const part of [area, location, state, country]) {
+    if (part && !locationParts.includes(part)) {
+      locationParts.push(part);
+    }
+  }
+  const fullLocation = rawFullLocation ?? (locationParts.length > 0 ? locationParts.join(", ") : undefined);
+
+  const guestCountRaw = toPositiveFiniteNumber(raw.guestCount);
+  const guestCount = guestCountRaw !== undefined ? Math.round(guestCountRaw) : undefined;
+  const dateStr = trimNonEmptyString(raw.dateStr);
+  const budgetStr = trimNonEmptyString(raw.budgetStr);
+  const spaceMode = trimNonEmptyString(raw.spaceMode);
+  const customSpace = normalizeCustomSpace(raw.customSpace);
+
+  const combinedPreferences = toTrimmedStringList([
+    ...(Array.isArray(raw.preferences) ? raw.preferences : []),
+    ...(Array.isArray(raw.services) ? raw.services : []),
+    ...(Array.isArray(raw.customServices) ? raw.customServices : []),
+  ]);
+  const constraints = toTrimmedStringList(raw.constraints);
+
+  const result: EventRequirements = {
+    ...raw,
+    ...(eventType ? { eventType } : {}),
+    ...(eventTitle ? { eventTitle } : {}),
+    ...(location ? { location } : {}),
+    ...(city ? { city } : {}),
+    ...(state ? { state } : {}),
+    ...(country ? { country } : {}),
+    ...(area ? { area } : {}),
+    ...(fullLocation ? { fullLocation } : {}),
+    ...(spaceMode ? { spaceMode } : {}),
+    ...(customSpace ? { customSpace } : {}),
+    ...(guestCount !== undefined ? { guestCount } : {}),
+    ...(dateStr ? { dateStr } : {}),
+    ...(budgetStr ? { budgetStr } : {}),
+    ...(combinedPreferences.length > 0 || Array.isArray(raw.preferences)
+      ? { preferences: combinedPreferences }
+      : {}),
+    ...(constraints.length > 0 || Array.isArray(raw.constraints) ? { constraints } : {}),
+  };
+
+  return result;
+}
+
+export interface PreparedChatExecution {
   wfId: string;
   config: ReturnType<typeof buildThreadConfig>;
   initialState: Record<string, any>;
 }
 
-async function prepareChatExecution(params: {
+export async function prepareChatExecution(params: {
   message: string;
   conversationId?: string;
   eventId?: string;
@@ -230,15 +344,12 @@ async function prepareChatExecution(params: {
   const config = buildThreadConfig(wfId);
 
   if (isNew) {
-    const seededReqs =
-      initialRequirements && typeof initialRequirements === "object"
-        ? initialRequirements
-        : {};
+    const seededReqs = normalizeInitialRequirements(initialRequirements);
     const hasCompleteSeededIntake = Boolean(
       seededReqs.eventType &&
-      seededReqs.location &&
-      seededReqs.guestCount &&
-      seededReqs.dateStr
+        (seededReqs.location || seededReqs.fullLocation) &&
+        seededReqs.guestCount &&
+        seededReqs.dateStr
     );
 
     return {
@@ -288,6 +399,10 @@ async function prepareChatExecution(params: {
           lastError: null,
           metadata: {
             ...(hasCompleteSeededIntake ? { source: "5_step_planner" } : { source: "chat_stream" }),
+            ...(seededReqs.spaceMode ? { spaceMode: seededReqs.spaceMode } : {}),
+            ...(seededReqs.customSpace ? { customSpace: seededReqs.customSpace } : {}),
+            ...(seededReqs.state ? { state: seededReqs.state } : {}),
+            ...(seededReqs.fullLocation ? { fullLocation: seededReqs.fullLocation } : {}),
             includeSpatialCadLayout: true,
             exportDxf: true,
             includeSpecialistArtifacts: true,
@@ -334,7 +449,7 @@ async function prepareChatExecution(params: {
   };
 }
 
-async function bindConversationToEvent(eventId: unknown, wfId: string): Promise<void> {
+export async function bindConversationToEvent(eventId: unknown, wfId: string): Promise<void> {
   if (!eventId || typeof eventId !== "string") return;
   try {
     await db.collection("events").doc(eventId).set(

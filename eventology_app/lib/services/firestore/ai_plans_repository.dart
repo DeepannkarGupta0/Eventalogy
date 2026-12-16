@@ -24,8 +24,9 @@ class AiPlansRepository {
     return AiPlanModel.fromFirestore(doc);
   }
 
-  static Stream<List<AiPlanModel>> stream() {
+  static Stream<List<AiPlanModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AiPlanModel.fromFirestore(d)).toList());
   }

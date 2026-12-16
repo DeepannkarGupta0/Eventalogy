@@ -22,25 +22,15 @@ node_modules/
 .dart_tool/
 build/
 dist/
-/storage/
-eventology_backend/storage/
+storage/
 *.pdf
 .next/
-.vercel/
 
-# Secrets & credentials (defense-in-depth at repo root)
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-serviceAccountKey.json
-service-account*.json
-serviceAccount*.json
-firebase-service-account*.json
-credential*.json
-*-adminsdk-*.json
-
-# Agent/Tool artifacts
-.system_generated/
-brain/
+# Video Studio external toolchains & models (cloned/installed locally)
+video_studio/ComfyUI/
+video_studio/hyperframes/
+video_studio/video-use/
+video_studio/AI-B-roll/
+video_studio/MoneyPrinterTurbo/.venv/
+video_studio/MoneyPrinterTurbo/config.toml
+video_studio/MoneyPrinterTurbo/storage/

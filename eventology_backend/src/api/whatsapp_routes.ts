@@ -37,6 +37,8 @@ import {
   sendApprovalPrompt,
   sendErrorMessage,
 } from "../services/whatsapp_messaging_service";
+import { UserChannelIdentityService } from "../services/user_channel_identity_service";
+import { ChannelConversationService } from "../services/channel_conversation_service";
 
 const router = Router();
 
@@ -201,7 +203,51 @@ async function processMessageValue(value: any): Promise<void> {
 
     if (!text) continue;
 
-    // 4. Resolve/create identity
+    // 3b. Support single-use omnichannel LNK-WH-... token submitted directly over WhatsApp
+    const omniTokenMatch = text.match(/\b(LNK-WH-[A-Z0-9-]+)\b/i);
+    if (omniTokenMatch) {
+      try {
+        await UserChannelIdentityService.consumeLinkingToken(
+          omniTokenMatch[1].toUpperCase(),
+          "whatsapp",
+          waId
+        );
+        await sendWhatsAppText(
+          waId,
+          `✅ WhatsApp connected to Eventology! Send your event brief anytime, or open Studio: ${ChannelConversationService.getStudioUrl()}`
+        );
+      } catch (err: any) {
+        await sendWhatsAppText(waId, `⚠️ ${err?.message || "Invalid or expired linking token."}`);
+      }
+      continue;
+    }
+
+    // 4. Unified UserChannelIdentityService check (preferred omnichannel identity)
+    const unifiedIdentity = await UserChannelIdentityService.getIdentity("whatsapp", waId).catch(() => null);
+    if (unifiedIdentity?.status === "blocked") {
+      console.log(`[WhatsApp] Blocked unified identity: ${waId}`);
+      continue;
+    }
+    if (unifiedIdentity?.status === "linked" && unifiedIdentity.userId) {
+      try {
+        const dispatchResult = await ChannelConversationService.dispatchMessage("whatsapp", waId, text);
+        if (dispatchResult.hasPendingApproval && dispatchResult.eventId) {
+          await sendApprovalPrompt(
+            waId,
+            dispatchResult.responseText,
+            0
+          );
+        } else {
+          await sendWhatsAppText(waId, dispatchResult.responseText);
+        }
+      } catch (err) {
+        console.error(`[WhatsApp] Omnichannel dispatch error for ${waId}:`, err);
+        await sendErrorMessage(waId);
+      }
+      continue;
+    }
+
+    // 4b. Legacy whatsapp_identities fallback & linking prompt
     const identity = await resolveOrCreateIdentity(waId);
 
     // 5. Blocked users — silent ignore
@@ -210,7 +256,7 @@ async function processMessageValue(value: any): Promise<void> {
       continue;
     }
 
-    // 6. Unlinked users — send linking instructions
+    // 6. Unlinked users — send clean linking instructions
     if (identity.status === "unlinked" || !identity.userId) {
       const token = await issueLinkingToken(waId);
       await sendLinkingPrompt(waId, token);
@@ -240,7 +286,7 @@ async function processMessageValue(value: any): Promise<void> {
       continue;
     }
 
-    // 9. Invoke LangGraph agent
+    // 9. Invoke LangGraph agent (legacy path) with Studio handoff link
     try {
       const result = await invokeAgentForWhatsApp(
         identity.userId,
@@ -249,7 +295,7 @@ async function processMessageValue(value: any): Promise<void> {
         identity.conversationId
       );
 
-      // 10. Send response
+      // 10. Send concise response with Studio handoff
       if (result.hasPendingApproval && result.approvalSummary) {
         await sendApprovalPrompt(
           waId,
@@ -257,7 +303,11 @@ async function processMessageValue(value: any): Promise<void> {
           result.approvalTotalCost ?? 0
         );
       } else {
-        await sendWhatsAppText(waId, result.responseText);
+        const studioUrl = ChannelConversationService.getStudioUrl();
+        const reply = result.responseText.includes(studioUrl)
+          ? result.responseText
+          : `${result.responseText}\n\nOpen in Eventology Studio: ${studioUrl}`;
+        await sendWhatsAppText(waId, reply);
       }
     } catch (err) {
       console.error(`[WhatsApp] Agent invocation error for ${waId}:`, err);

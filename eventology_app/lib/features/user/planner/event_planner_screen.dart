@@ -5,160 +5,175 @@ import '../../../services/firestore/package_repository.dart';
 import '../../../models/event_type_model.dart';
 import '../../../models/package_model.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/responsive_web_container.dart';
 
 class EventPlannerScreen extends StatelessWidget {
   final String eventTypeId;
-  
+
   const EventPlannerScreen({super.key, required this.eventTypeId});
 
   @override
   Widget build(BuildContext context) {
-    
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
         title: const Text(
-          'PACKAGES',
+          'Production Packages',
           style: TextStyle(
-            fontSize: 12,
-            color: AppColors.primary,
-            letterSpacing: 2.0,
-            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: AppColors.background.withOpacity(0.9),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.glassBorder),
+        ),
       ),
-      body: Stack(
-        children: [
-          Positioned(
-            top: 200,
-            left: -50,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accentBlue.withOpacity(0.04),
+      body: FutureBuilder<EventTypeModel?>(
+        future: CatalogRepository.getEventType(eventTypeId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          }
+          final eventType = snapshot.data;
+          if (eventType == null) {
+            return const Center(
+              child: Text(
+                'Event type not found',
+                style: TextStyle(color: AppColors.textPrimary),
               ),
-            ),
-          ),
-          FutureBuilder<EventTypeModel?>(
-            future: CatalogRepository.getEventType(eventTypeId),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+            );
+          }
+          return StreamBuilder<List<PackageModel>>(
+            stream: PackageRepository.streamActivePackages(),
+            builder: (context, packageSnapshot) {
+              if (packageSnapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                );
               }
-              final eventType = snapshot.data;
-              if (eventType == null) {
-                return const Center(child: Text('Event type not found', style: TextStyle(color: Colors.white)));
+              final packages = packageSnapshot.data ?? [];
+              if (packages.isEmpty) {
+                return const Center(
+                  child: Text(
+                    'No packages available yet',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                );
               }
-              return StreamBuilder<List<PackageModel>>(
-                stream: PackageRepository.streamActivePackages(),
-                builder: (context, packageSnapshot) {
-                  if (packageSnapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final packages = packageSnapshot.data ?? [];
-                  if (packages.isEmpty) {
-                    return const Center(child: Text('No packages available yet', style: TextStyle(color: AppColors.textSecondary)));
-                  }
-                  return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 120, 16, 120),
-                    itemCount: packages.length,
-                    itemBuilder: (context, index) {
-                      final package = packages[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 24),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.glassBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.05),
-                      blurRadius: 20,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                child: ResponsiveWebContainer(
+                  maxWidth: 1080,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              package.name,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text('Featured', style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
                       Text(
-                        package.description ?? 'No description provided.',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                        eventType.name,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.3,
+                        ),
                       ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Request Quote',
-                            style: TextStyle(color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.bold),
+                      const SizedBox(height: 20),
+                      ...packages.map(
+                        (package) => Container(
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.glassBorder),
                           ),
-                          GestureDetector(
-                            onTap: () {
-                              context.push('/ai-chat', extra: {
-                                'initialMessage':
-                                    'I am interested in customizing and booking the "${package.name}" package for ${eventType.name}. Please show me what is included, estimated breakdown, and available venues.',
-                                'autoOpenWorkspace': true,
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [AppColors.primary, AppColors.primaryLight],
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withOpacity(0.3),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Icon(Icons.tune_rounded, color: Colors.black, size: 16),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Customize',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                                  Expanded(
+                                    child: Text(
+                                      package.name,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceLighter,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: AppColors.glassBorder,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Curated',
+                                      style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
+                              const SizedBox(height: 10),
+                              Text(
+                                package.description ??
+                                    'No description provided.',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13.5,
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      context.push(
+                                        '/ai-chat',
+                                        extra: {
+                                          'initialMessage':
+                                              'I am interested in customizing and booking the "${package.name}" package for ${eventType.name}. Please show me what is included, estimated breakdown, and available venues.',
+                                          'autoOpenWorkspace': true,
+                                        },
+                                      );
+                                    },
+                                    icon: const Icon(Icons.tune_rounded, size: 15),
+                                    label: const Text('Customize'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primary,
+                                      foregroundColor: Colors.black,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -167,10 +182,6 @@ class EventPlannerScreen extends StatelessWidget {
             },
           );
         },
-      );
-    },
-  ),
-],
       ),
     );
   }

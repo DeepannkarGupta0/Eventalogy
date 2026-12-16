@@ -1,4 +1,4 @@
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { verifyFirebaseToken } from "../middleware/auth";
 import {
   UserChannelIdentityService,
@@ -7,6 +7,23 @@ import {
 import { ChannelConversationService } from "../services/channel_conversation_service";
 
 export const omnichannelRouter = Router();
+
+/**
+ * Allows trusted internal webhook bridges (with OMNICHANNEL_INTERNAL_SECRET)
+ * or authenticated Firebase users; rejects unauthenticated callers.
+ */
+async function verifyInternalOrFirebaseAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const internalSecret = process.env.OMNICHANNEL_INTERNAL_SECRET;
+  const providedSecret = req.headers["x-internal-secret"];
+  if (internalSecret && typeof providedSecret === "string" && providedSecret === internalSecret) {
+    return next();
+  }
+  return verifyFirebaseToken(req, res, next);
+}
 
 /**
  * POST /api/omnichannel/generate-link-token
@@ -49,6 +66,7 @@ omnichannelRouter.post(
  */
 omnichannelRouter.post(
   "/link-account",
+  verifyInternalOrFirebaseAuth,
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { token, channel, externalId, metadata } = req.body;
@@ -142,6 +160,7 @@ omnichannelRouter.post(
  */
 omnichannelRouter.post(
   "/message",
+  verifyInternalOrFirebaseAuth,
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { channel, externalId, message, eventId } = req.body;

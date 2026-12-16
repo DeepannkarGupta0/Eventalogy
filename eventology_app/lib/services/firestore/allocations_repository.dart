@@ -24,8 +24,9 @@ class AllocationsRepository {
     return AllocationModel.fromFirestore(doc);
   }
 
-  static Stream<List<AllocationModel>> stream() {
+  static Stream<List<AllocationModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AllocationModel.fromFirestore(d)).toList());
   }
@@ -37,18 +38,20 @@ class AllocationsRepository {
     await _col.doc(item.allocationId).update(updates);
   }
 
-  static Stream<List<AllocationModel>> streamVendorAllocations(String vendorId) {
+  static Stream<List<AllocationModel>> streamVendorAllocations(String vendorId, {int limit = 100}) {
     return _col
         .where('vendorId', isEqualTo: vendorId)
         .orderBy('startTime', descending: false)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AllocationModel.fromFirestore(d)).toList());
   }
 
-  static Stream<List<AllocationModel>> streamEventAllocations(String eventId) {
+  static Stream<List<AllocationModel>> streamEventAllocations(String eventId, {int limit = 100}) {
     return _col
         .where('eventId', isEqualTo: eventId)
         .orderBy('startTime', descending: false)
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AllocationModel.fromFirestore(d)).toList());
   }

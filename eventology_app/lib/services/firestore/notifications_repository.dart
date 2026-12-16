@@ -24,8 +24,9 @@ class NotificationsRepository {
     return NotificationModel.fromFirestore(doc);
   }
 
-  static Stream<List<NotificationModel>> stream() {
+  static Stream<List<NotificationModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => NotificationModel.fromFirestore(d)).toList());
   }

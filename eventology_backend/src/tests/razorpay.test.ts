@@ -8,6 +8,7 @@ describe("RazorpayService", () => {
   beforeAll(() => {
     process.env.RAZORPAY_KEY_SECRET = TEST_SECRET;
     process.env.RAZORPAY_WEBHOOK_SECRET = TEST_WEBHOOK_SECRET;
+    razorpayService.setWebhookSecret(TEST_WEBHOOK_SECRET);
   });
 
   test("should verify payment signature correctly", async () => {

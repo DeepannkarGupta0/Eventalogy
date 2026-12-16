@@ -66,8 +66,15 @@ const ReassessmentSchema = z.object({
   reasoning: z.string().describe("Explanation of why a change is or is not required."),
   updatedRequirements: z.object({
     eventType: z.string().optional(),
+    eventTitle: z.string().optional(),
     guestCount: z.number().optional(),
     location: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    country: z.string().optional(),
+    area: z.string().optional(),
+    fullLocation: z.string().optional(),
+    spaceMode: z.string().optional(),
     dateStr: z.string().optional(),
     budgetStr: z.string().optional(),
     preferences: z.array(z.string()).optional(),
@@ -207,8 +214,11 @@ Rules:
              stateUpdates.conversationHistory.push(new AIMessage("I'm sorry, but your bookings have already been finalized. We currently do not support modifying confirmed bookings through this chat interface."));
              await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_blocked", "warning", { reason: "unsupported_booking_modification" });
           } else {
-             // Valid modification
-             stateUpdates.eventRequirements = finalExtraction.updatedRequirements;
+             // Valid modification — preserve seeded metadata such as customSpace and location hierarchy
+             stateUpdates.eventRequirements = {
+               ...(state.eventRequirements ?? {}),
+               ...(finalExtraction.updatedRequirements ?? {}),
+             };
              
              // Invalidate state based on invalidatedStages
              const invalidated = finalExtraction.invalidatedStages || [];

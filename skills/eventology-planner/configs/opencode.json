@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "eventology": {
+      "type": "remote",
+      "url": "https://eventology-backend-kffn.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer evt_mcp_YOUR_KEY"
+      },
+      "enabled": true
+    }
+  }
+}

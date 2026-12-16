@@ -24,8 +24,9 @@ class PaymentsRepository {
     return PaymentModel.fromFirestore(doc);
   }
 
-  static Stream<List<PaymentModel>> stream() {
+  static Stream<List<PaymentModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => PaymentModel.fromFirestore(d)).toList());
   }

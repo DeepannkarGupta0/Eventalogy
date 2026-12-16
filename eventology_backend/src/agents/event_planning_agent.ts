@@ -12,7 +12,7 @@ import type { StateType, EventPlan, ProductionArtifact } from "../graph/state";
 const PlanSchema = z.object({
   title: z.string(),
   summary: z.string(),
-  requiredServices: z.array(z.string()).describe("Service category names that exist in the Eventalogy system"),
+  requiredServices: z.array(z.string()).describe("Service category names from Eventalogy and any user-requested custom services"),
   venueCharacteristics: z.array(z.string()),
   estimatedInitialBudget: z.number(),
   dependencies: z.array(z.string()),
@@ -26,26 +26,39 @@ export async function eventPlanningAgentNode(state: StateType): Promise<Partial<
   const tools = [getAllCategoriesTool, getEventTypesTool, getPackagesTool];
   const llm = getLLMProvider({ temperature: 0.2 }).bindTools(tools);
 
+  const req = state.eventRequirements ?? {};
+  const customSpace = req.customSpace ?? (state.metadata as any)?.customSpace;
+  const locationDisplay =
+    req.fullLocation ||
+    [req.area, req.location ?? req.city, req.state, req.country].filter(Boolean).join(", ") ||
+    "Pan-India";
+  const customPreferences = Array.isArray(req.preferences)
+    ? req.preferences.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+    : [];
+
   const systemPrompt = `You are the Eventalogy Event Planning Agent.
 
 You receive structured event requirements and must create a comprehensive event plan.
 
 Your responsibilities:
 1. Use tools to fetch available service categories from the Eventalogy system
-2. Check what event type packages are available
+2. Check what event type packages are available (note: if the user's eventType is custom and has no preset package, design a tailored bespoke plan for it anyway)
 3. Reason carefully about which services are actually needed for this specific event
-4. Do NOT produce a generic checklist - adapt to the specific event type, scale, and budget
-5. Your requiredServices must only use categories that actually exist in the Eventalogy system
-
-CRITICAL: When you have finished gathering information and reasoning, you MUST call the "submit_event_plan_results" tool to output the final plan. You MUST NOT respond with plain text.
+4. Do NOT produce a generic checklist - adapt to the specific event type, scale, location (${locationDisplay}), and budget
+5. Map to Eventalogy catalog categories where applicable AND honor any custom services/preferences requested by the user (e.g. custom production elements, specialty vendors)
+6. If customSpace metadata or spaceMode="custom" is provided, tailor venueCharacteristics and spatial/rigging notes to those exact room/site dimensions and environment instead of assuming a hotel ballroom
 
 Think about:
-- Scale: A 50-person birthday party needs different services than a 500-person wedding
-- Budget constraints: factor into the estimated breakdown
-- Cultural context: Indian events have specific requirements (e.g., mehendi, mandap for weddings)
+- Scale: A 50-person birthday party needs different services than a 500-person wedding or 1000-person hackathon
+- Budget constraints: factor into the estimated breakdown (if budget is "Flexible / Request Quote", propose a realistic benchmark estimate)
+- Cultural & regional context: account for Indian regional context (${locationDisplay}) and event customs
 
 Current event requirements:
-${JSON.stringify(state.eventRequirements, null, 2)}`;
+${JSON.stringify(req, null, 2)}${
+    customSpace
+      ? `\n\nCustom Space Metadata:\n${JSON.stringify(customSpace, null, 2)}`
+      : ""
+  }`;
 
   const messages: any[] = [
     new SystemMessage(systemPrompt),
@@ -97,13 +110,27 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
     }
 
     if (!finalPlan) {
+      const customVenueCharacteristics: string[] = [];
+      if (customSpace && typeof customSpace === "object") {
+        const dims = [
+          customSpace.lengthFt ? `${customSpace.lengthFt}ft L` : null,
+          customSpace.widthFt ? `${customSpace.widthFt}ft W` : null,
+          customSpace.ceilingHeightFt ? `${customSpace.ceilingHeightFt}ft H` : null,
+        ]
+          .filter(Boolean)
+          .join(" x ");
+        customVenueCharacteristics.push(
+          `Custom ${customSpace.environment || "Event"} Space${dims ? ` (${dims})` : ""}`
+        );
+      }
+
       finalPlan = {
-        title: "Default Event Plan",
-        summary: fallbackText || "Basic plan generated due to missing structured output.",
-        requiredServices: [],
-        venueCharacteristics: ["Standard Venue"],
+        title: req.eventTitle || (req.eventType ? `${req.eventType} Production Plan` : "Default Event Plan"),
+        summary: fallbackText || `Tailored production plan for ${req.eventType || "event"} in ${locationDisplay}.`,
+        requiredServices: customPreferences,
+        venueCharacteristics: customVenueCharacteristics.length > 0 ? customVenueCharacteristics : ["Standard Venue"],
         estimatedInitialBudget: 0,
-        dependencies: []
+        dependencies: [],
       };
     }
 
@@ -121,6 +148,30 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
     await updateAgentTaskStatus(taskId, "completed", plan);
     await logAgentAction(state.workflowId, "event_planning_agent", "complete", "success", { planId, title: plan.title, servicesCount: plan.requiredServices.length, durationMs: Date.now() - startTime });
 
+    const customSpaceLines: string[] = [];
+    if (req.spaceMode) {
+      customSpaceLines.push(`- **Space Mode:** ${req.spaceMode}`);
+    }
+    if (customSpace && typeof customSpace === "object") {
+      const dims = [
+        customSpace.lengthFt ? `${customSpace.lengthFt} ft (L)` : null,
+        customSpace.widthFt ? `${customSpace.widthFt} ft (W)` : null,
+        customSpace.ceilingHeightFt ? `${customSpace.ceilingHeightFt} ft (H)` : null,
+      ]
+        .filter(Boolean)
+        .join(" × ");
+      customSpaceLines.push(
+        `- **Custom Space:** ${customSpace.environment || "Custom Venue"}${dims ? ` — ${dims}` : ""}`
+      );
+      if (customSpace.notes) {
+        customSpaceLines.push(`- **Custom Space Notes:** ${customSpace.notes}`);
+      }
+      const photoCount = (customSpace.photoNames?.length ?? 0) + (customSpace.photoUrls?.length ?? 0);
+      if (photoCount > 0) {
+        customSpaceLines.push(`- **Space Reference Photos:** ${photoCount} attached`);
+      }
+    }
+
     const briefArtifact: ProductionArtifact = {
       artifactId: `brief-${state.workflowId}-v1`,
       type: "event_brief",
@@ -136,15 +187,26 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
         plan.summary || "No executive summary provided.",
         "",
         "## Event Specifications",
-        `- **Event Type:** ${state.eventRequirements?.eventType ?? "Unspecified"}`,
-        `- **Estimated Guests:** ${state.eventRequirements?.guestCount ?? "To be confirmed"}`,
-        `- **Preferred City / Region:** ${state.eventRequirements?.location ?? "Pan-India"}`,
+        ...(req.eventTitle ? [`- **Event Title:** ${req.eventTitle}`] : []),
+        `- **Event Type:** ${req.eventType ?? "Unspecified"}`,
+        ...(req.dateStr ? [`- **Target Date:** ${req.dateStr}`] : []),
+        `- **Estimated Guests:** ${req.guestCount ?? "To be confirmed"}`,
+        `- **Preferred City / Region:** ${locationDisplay}`,
+        ...(req.budgetStr ? [`- **Target Budget:** ${req.budgetStr}`] : []),
         `- **Estimated Initial Budget:** INR ${(plan.estimatedInitialBudget ?? 0).toLocaleString("en-IN")}`,
+        ...customSpaceLines,
         "",
         "## Required Services & Modules",
         ...(plan.requiredServices && plan.requiredServices.length > 0
           ? plan.requiredServices.map((s: string) => `- ${s}`)
           : ["- Standard event planning & management"]),
+        ...(customPreferences.length > 0
+          ? [
+              "",
+              "## Requested Services & Preferences",
+              ...customPreferences.map((p: string) => `- ${p}`),
+            ]
+          : []),
         "",
         "## Venue Specifications",
         ...(plan.venueCharacteristics && plan.venueCharacteristics.length > 0
@@ -169,6 +231,10 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
         eventId: state.eventId ?? undefined,
         estimatedInitialBudget: plan.estimatedInitialBudget,
         servicesCount: plan.requiredServices?.length ?? 0,
+        ...(req.state ? { state: req.state } : {}),
+        ...(req.city || req.location ? { city: req.city ?? req.location } : {}),
+        ...(req.fullLocation ? { fullLocation: req.fullLocation } : {}),
+        ...(customSpace ? { customSpace } : {}),
       },
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

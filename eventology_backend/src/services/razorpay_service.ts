@@ -1,6 +1,6 @@
 import Razorpay from "razorpay";
 import crypto from "crypto";
-import { Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "../config/firebase";
 
 export interface PaymentModel {
@@ -46,17 +46,22 @@ export interface PaymentProcessResult {
 export class RazorpayService {
   private razorpay: any;
   private webhookSecret: string;
+  private keyId: string | null = null;
   private isTestDouble: boolean = false;
 
   constructor(clientOverride?: any) {
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (process.env.NODE_ENV === "production" && !process.env.RAZORPAY_WEBHOOK_SECRET) {
+      throw new Error("[FATAL] RAZORPAY_WEBHOOK_SECRET is required in production.");
+    }
     this.webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "TEST_WEBHOOK_SECRET";
 
     if (clientOverride) {
       this.razorpay = clientOverride;
       this.isTestDouble = true;
     } else if (keyId && keySecret && keyId !== "TEST_KEY_ID") {
+      this.keyId = keyId;
       this.razorpay = new Razorpay({
         key_id: keyId,
         key_secret: keySecret,
@@ -99,6 +104,10 @@ export class RazorpayService {
     return this.isTestDouble;
   }
 
+  public getPublicKeyId(): string | null {
+    return this.keyId;
+  }
+
   /**
    * Create or return an existing Razorpay Order and store the payment record in Firestore.
    * Idempotent: if a pending order already exists for this booking/event with the same amount,
@@ -108,7 +117,7 @@ export class RazorpayService {
     userId: string,
     amountInPaise: number,
     purpose: string,
-    metadata: { eventId?: string; bookingId?: string; allocationId?: string }
+    metadata: { eventId?: string; bookingId?: string; allocationId?: string; milestoneTranche?: string }
   ): Promise<CreateOrderResult> {
     if (amountInPaise < 100) {
       throw new Error("Payable amount must be at least ₹1.00 (100 paise).");
@@ -122,20 +131,31 @@ export class RazorpayService {
       query = query.where("eventId", "==", metadata.eventId);
     }
 
-    const existingSnap = await query.get();
+    const existingSnap = await query.limit(50).get();
     if (!existingSnap.empty) {
-      // If already paid, reject
-      const paidDoc = existingSnap.docs.find(d => (d.data() as PaymentModel).status === "paid");
+      // If milestoneTranche is specified, scope paid check to that tranche (enables 25/50/25 milestones)
+      const paidDoc = existingSnap.docs.find((d) => {
+        const data = d.data() as PaymentModel & { milestoneTranche?: string };
+        if (data.status !== "paid") return false;
+        const tranche = data.milestoneTranche ?? data.metadata?.milestoneTranche;
+        if (metadata.milestoneTranche) {
+          return tranche === metadata.milestoneTranche;
+        }
+        return true;
+      });
       if (paidDoc) {
         throw new Error("Payment has already been completed for this entity.");
       }
 
-      // Check for active pending payment with matching amount and order ID
+      // Check for active pending payment with matching amount, tranche, and order ID
       const expectedAmountINR = amountInPaise / 100;
       const pendingDoc = existingSnap.docs.find(d => {
-        const data = d.data() as PaymentModel;
+        const data = d.data() as PaymentModel & { milestoneTranche?: string };
+        const tranche = data.milestoneTranche ?? data.metadata?.milestoneTranche;
+        const trancheMatches = !metadata.milestoneTranche || tranche === metadata.milestoneTranche;
         return (data.status === "pending") &&
           !!data.razorpayOrderId &&
+          trancheMatches &&
           Math.abs(data.amount - expectedAmountINR) < 0.01;
       });
 
@@ -211,8 +231,8 @@ export class RazorpayService {
     razorpayPaymentId: string,
     razorpaySignature: string
   ): Promise<boolean> {
-    const secret = process.env.RAZORPAY_KEY_SECRET || "TEST_KEY_SECRET";
-    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+    const secret = process.env.RAZORPAY_KEY_SECRET || (process.env.NODE_ENV === "production" ? "" : "TEST_KEY_SECRET");
+    if (!secret || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
       return false;
     }
 
@@ -314,6 +334,18 @@ export class RazorpayService {
 
       const now = Timestamp.now();
 
+      // Firestore transactions require all reads before any writes.
+      const bookingRef = payment.bookingId ? db.collection("bookings").doc(payment.bookingId) : null;
+      const bookingDoc = bookingRef ? await transaction.get(bookingRef) : null;
+
+      let linkedEventId = payment.eventId;
+      if (bookingDoc?.exists && bookingDoc.data()?.eventId && !linkedEventId) {
+        linkedEventId = bookingDoc.data()!.eventId;
+      }
+
+      const eventRef = linkedEventId ? db.collection("events").doc(linkedEventId) : null;
+      const eventDoc = eventRef ? await transaction.get(eventRef) : null;
+
       const updatedMetadata = {
         ...(payment.metadata || {}),
         source,
@@ -322,6 +354,10 @@ export class RazorpayService {
         ...(providerPayload?.wallet ? { wallet: providerPayload.wallet } : {}),
         ...(providerPayload?.method ? { method: providerPayload.method } : {}),
       };
+
+      const milestoneTranche = (payment.metadata?.milestoneTranche as string | undefined) || undefined;
+      const isPartialMilestone = milestoneTranche === "deposit_25" || milestoneTranche === "pre_event_50";
+      const nextPaymentStatus = isPartialMilestone ? "partial" : "paid";
 
       // 1. Update Payment Record
       transaction.update(paymentDocRef, {
@@ -335,34 +371,28 @@ export class RazorpayService {
         metadata: updatedMetadata,
       });
 
-      let linkedEventId = payment.eventId;
-
       // 2. Synchronize Booking
-      if (payment.bookingId) {
-        const bookingRef = db.collection("bookings").doc(payment.bookingId);
-        const bookingDoc = await transaction.get(bookingRef);
-        if (bookingDoc.exists) {
-          transaction.update(bookingRef, {
-            paymentStatus: "paid",
-            updatedAt: now,
-          });
-          const bookingData = bookingDoc.data();
-          if (bookingData?.eventId && !linkedEventId) {
-            linkedEventId = bookingData.eventId;
-          }
+      if (bookingRef && bookingDoc?.exists) {
+        const bookingUpdate: Record<string, any> = {
+          paymentStatus: nextPaymentStatus,
+          updatedAt: now,
+        };
+        if (milestoneTranche) {
+          bookingUpdate.paidMilestones = FieldValue.arrayUnion(milestoneTranche);
         }
+        transaction.update(bookingRef, bookingUpdate);
       }
 
       // 3. Synchronize Canonical Event
-      if (linkedEventId) {
-        const eventRef = db.collection("events").doc(linkedEventId);
-        const eventDoc = await transaction.get(eventRef);
-        if (eventDoc.exists) {
-          transaction.update(eventRef, {
-            paymentStatus: "paid",
-            updatedAt: now,
-          });
+      if (eventRef && eventDoc?.exists) {
+        const eventUpdate: Record<string, any> = {
+          paymentStatus: nextPaymentStatus,
+          updatedAt: now,
+        };
+        if (milestoneTranche) {
+          eventUpdate.paidMilestones = FieldValue.arrayUnion(milestoneTranche);
         }
+        transaction.update(eventRef, eventUpdate);
       }
 
       return { success: true, paymentId: payment.paymentId, status: "paid", alreadyTerminal: false };
@@ -409,6 +439,18 @@ export class RazorpayService {
 
       const now = Timestamp.now();
 
+      // Firestore transactions require all reads before any writes.
+      const bookingRef = payment.bookingId ? db.collection("bookings").doc(payment.bookingId) : null;
+      const bookingDoc = bookingRef ? await transaction.get(bookingRef) : null;
+
+      let linkedEventId = payment.eventId;
+      if (bookingDoc?.exists && bookingDoc.data()?.eventId && !linkedEventId) {
+        linkedEventId = bookingDoc.data()!.eventId;
+      }
+
+      const eventRef = linkedEventId ? db.collection("events").doc(linkedEventId) : null;
+      const eventDoc = eventRef ? await transaction.get(eventRef) : null;
+
       const updatedMetadata = {
         ...(payment.metadata || {}),
         failureSource: source,
@@ -423,40 +465,89 @@ export class RazorpayService {
         metadata: updatedMetadata,
       });
 
-      let linkedEventId = payment.eventId;
-
-      if (payment.bookingId) {
-        const bookingRef = db.collection("bookings").doc(payment.bookingId);
-        const bookingDoc = await transaction.get(bookingRef);
-        if (bookingDoc.exists) {
-          const bookingData = bookingDoc.data();
-          if (bookingData?.paymentStatus !== "paid") {
-            transaction.update(bookingRef, {
-              paymentStatus: "failed",
-              updatedAt: now,
-            });
-          }
-          if (bookingData?.eventId && !linkedEventId) {
-            linkedEventId = bookingData.eventId;
-          }
-        }
+      if (bookingRef && bookingDoc?.exists && bookingDoc.data()?.paymentStatus !== "paid") {
+        transaction.update(bookingRef, {
+          paymentStatus: "failed",
+          updatedAt: now,
+        });
       }
 
-      if (linkedEventId) {
-        const eventRef = db.collection("events").doc(linkedEventId);
-        const eventDoc = await transaction.get(eventRef);
-        if (eventDoc.exists) {
-          const eventData = eventDoc.data();
-          if (eventData?.paymentStatus !== "paid") {
-            transaction.update(eventRef, {
-              paymentStatus: "failed",
-              updatedAt: now,
-            });
-          }
-        }
+      if (eventRef && eventDoc?.exists && eventDoc.data()?.paymentStatus !== "paid") {
+        transaction.update(eventRef, {
+          paymentStatus: "failed",
+          updatedAt: now,
+        });
       }
 
       return { success: true, paymentId: payment.paymentId, status: "failed", alreadyTerminal: false };
+    });
+  }
+
+  /**
+   * Handle payment refund event (e.g. from webhook refund.processed / payment.refunded).
+   */
+  async handlePaymentRefund(
+    razorpayPaymentId: string,
+    refundId?: string,
+    providerPayload?: any
+  ): Promise<PaymentProcessResult> {
+    const paymentsSnapshot = await db
+      .collection("payments")
+      .where("razorpayPaymentId", "==", razorpayPaymentId)
+      .limit(1)
+      .get();
+
+    if (paymentsSnapshot.empty) {
+      return { success: false, error: `No payment found matching razorpayPaymentId ${razorpayPaymentId}` };
+    }
+
+    const paymentDocRef = paymentsSnapshot.docs[0].ref;
+
+    return await db.runTransaction(async (transaction) => {
+      const paymentDoc = await transaction.get(paymentDocRef);
+      if (!paymentDoc.exists) {
+        return { success: false, error: "Payment document does not exist." };
+      }
+
+      const payment = paymentDoc.data() as PaymentModel;
+      if (payment.status === "refunded") {
+        return { success: true, paymentId: payment.paymentId, status: "refunded", alreadyTerminal: true };
+      }
+
+      const now = Timestamp.now();
+
+      // Firestore transactions require all reads before any writes.
+      const bookingRef = payment.bookingId ? db.collection("bookings").doc(payment.bookingId) : null;
+      const bookingDoc = bookingRef ? await transaction.get(bookingRef) : null;
+
+      let linkedEventId = payment.eventId;
+      if (bookingDoc?.exists && bookingDoc.data()?.eventId && !linkedEventId) {
+        linkedEventId = bookingDoc.data()!.eventId;
+      }
+
+      const eventRef = linkedEventId ? db.collection("events").doc(linkedEventId) : null;
+      const eventDoc = eventRef ? await transaction.get(eventRef) : null;
+
+      transaction.update(paymentDocRef, {
+        status: "refunded",
+        updatedAt: now,
+        metadata: {
+          ...(payment.metadata || {}),
+          refundId: refundId || null,
+          refundedAt: now,
+          ...(providerPayload?.amount ? { refundAmountPaise: providerPayload.amount } : {}),
+        },
+      });
+
+      if (bookingRef && bookingDoc?.exists) {
+        transaction.update(bookingRef, { paymentStatus: "refunded", updatedAt: now });
+      }
+
+      if (eventRef && eventDoc?.exists) {
+        transaction.update(eventRef, { paymentStatus: "refunded", updatedAt: now });
+      }
+
+      return { success: true, paymentId: payment.paymentId, status: "refunded", alreadyTerminal: false };
     });
   }
 }

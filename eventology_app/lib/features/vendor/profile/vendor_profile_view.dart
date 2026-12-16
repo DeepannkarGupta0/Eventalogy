@@ -1,10 +1,130 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../models/vendor_model.dart';
+import '../../../services/firestore/bookings_repository.dart';
+import '../../../services/firestore/vendor_repository.dart';
 import '../vendor_session.dart';
 
 class VendorProfileView extends StatelessWidget {
   const VendorProfileView({super.key});
+
+  Future<void> _showEditProfileDialog(BuildContext context, VendorModel vendor) async {
+    final nameCtrl = TextEditingController(text: vendor.businessName);
+    final descCtrl = TextEditingController(text: vendor.description);
+    final priceCtrl = TextEditingController(
+      text: vendor.basePrice != null ? vendor.basePrice!.toStringAsFixed(0) : '',
+    );
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Edit Business Profile', style: TextStyle(color: Colors.white)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Business Name',
+                  labelStyle: TextStyle(color: Colors.white70),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: descCtrl,
+                maxLines: 3,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  labelStyle: TextStyle(color: Colors.white70),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: priceCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Base Price (INR)',
+                  labelStyle: TextStyle(color: Colors.white70),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+
+    if (saved == true && context.mounted) {
+      try {
+        final parsedPrice = double.tryParse(priceCtrl.text.trim());
+        await VendorRepository.updateVendor(vendor.copyWith(
+          businessName: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : vendor.businessName,
+          description: descCtrl.text.trim(),
+          baseDayRatePaise: parsedPrice != null ? (parsedPrice * 100).round() : vendor.baseDayRatePaise,
+        ));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Profile updated!'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+        }
+      }
+    }
+  }
+
+  Future<void> _showAddPhotoDialog(BuildContext context, VendorModel vendor) async {
+    final urlCtrl = TextEditingController();
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Add Portfolio Photo URL', style: TextStyle(color: Colors.white)),
+        content: TextField(
+          controller: urlCtrl,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            hintText: 'https://...',
+            hintStyle: TextStyle(color: Colors.white38),
+            labelText: 'Image URL',
+            labelStyle: TextStyle(color: Colors.white70),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
+        ],
+      ),
+    );
+
+    final url = urlCtrl.text.trim();
+    if (added == true && url.startsWith('http') && context.mounted) {
+      try {
+        final updated = [...vendor.mediaGallery, url];
+        await VendorRepository.updateVendor(vendor.copyWith(portfolioImages: updated));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Portfolio photo added!'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+        }
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +172,8 @@ class VendorProfileView extends StatelessWidget {
                   right: 16,
                   child: IconButton(
                     icon: const Icon(Icons.edit, color: Colors.white),
-                    onPressed: () {},
+                    tooltip: 'Edit Profile',
+                    onPressed: () => _showEditProfileDialog(context, vendor),
                   ),
                 ),
               ],
@@ -95,19 +216,25 @@ class VendorProfileView extends StatelessWidget {
                         children: [
                           Column(
                             children: [
-                              const Text(
-                                '120+',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
+                              StreamBuilder(
+                                stream: BookingsRepository.streamVendorBookings(vendor.id),
+                                builder: (context, snap) {
+                                  final count = snap.data?.length ?? 0;
+                                  return Text(
+                                    '$count',
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  );
+                                },
                               ),
                               Text(
-                                'EVENTS',
+                                'BOOKINGS',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.white.withOpacity(0.6),
+                                  color: Colors.white.withValues(alpha: 0.6),
                                   letterSpacing: 1.2,
                                 ),
                               ),
@@ -280,16 +407,9 @@ class VendorProfileView extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Cloud Storage image picker launching soon!'),
-                            backgroundColor: AppColors.primary,
-                          ),
-                        );
-                      },
+                      onPressed: () => _showAddPhotoDialog(context, vendor),
                       icon: const Icon(Icons.add_photo_alternate, color: Colors.black),
-                      label: const Text('Upload Portfolio Photos', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                      label: const Text('Add Portfolio Photo', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(vertical: 16),

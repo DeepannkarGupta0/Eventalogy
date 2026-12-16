@@ -22,6 +22,8 @@ import { liveOperationsRouter } from "./api/live_operations_routes";
 import { trainingRouter } from "./api/training_routes";
 import { instagramRouter } from "./api/instagram_routes";
 import { publicRouter } from "./api/public_routes";
+import { mcpRouter, mcpWellKnownRouter, connectorKeysRouter } from "./api/mcp_routes";
+import { createRateLimiter } from "./middleware/rateLimit";
 
 dotenv.config();
 
@@ -36,6 +38,8 @@ app.use((req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("X-XSS-Protection", "1; mode=block");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'");
   if (process.env.NODE_ENV === "production") {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
   }
@@ -47,10 +51,14 @@ const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
   : process.env.NODE_ENV === "production"
   ? [
+      "https://eventology-website.vercel.app",
+      "https://eventologyweb.vercel.app",
+      "https://eventology-web.vercel.app",
+      "https://eventology.in",
+      "https://app.eventology.in",
       "https://eventalogy.io",
       "https://app.eventalogy.io",
       "https://eventalogy.in",
-      "https://eventology-website.vercel.app",
     ]
   : ["*"];
 
@@ -86,10 +94,21 @@ app.use(
 );
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  message: "Too many authentication attempts. Please try again in 15 minutes.",
+});
+const apiLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 300,
+});
+
+app.use("/api/", apiLimiter);
+app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/agent", agentRouter);
 app.use("/api/admin", adminRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
-app.use("/api/auth", authRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/settlements", settlementRoutes);
 app.use("/api/quotations", quotationRoutes);
@@ -103,6 +122,9 @@ app.use("/api/operations", liveOperationsRouter);
 app.use("/api/training", trainingRouter);
 app.use("/api/instagram", instagramRouter);
 app.use("/api/public", publicRouter);
+app.use("/api/connectors", connectorKeysRouter);
+app.use("/mcp", mcpRouter);
+app.use("/.well-known", mcpWellKnownRouter);
 
 import { db } from './config/firebase';
 import { Timestamp } from 'firebase-admin/firestore';

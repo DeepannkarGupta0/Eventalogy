@@ -153,9 +153,11 @@ class AgentBudgetLineItem {
 
   factory AgentBudgetLineItem.fromMap(Map<String, dynamic> map) {
     return AgentBudgetLineItem(
-      item: (map['itemName'] ?? map['name'] ?? map['item'] ?? 'Line Item').toString(),
+      item: (map['itemName'] ?? map['name'] ?? map['item'] ?? 'Line Item')
+          .toString(),
       category: (map['category'] ?? 'General').toString(),
-      cost: (map['estimatedCost'] ?? map['totalCost'] ?? map['cost'] ?? 0) as num,
+      cost: (map['estimatedCost'] ?? map['totalCost'] ?? map['cost'] ?? 0)
+          as num,
       unit: map['unit']?.toString(),
       quantity: map['quantity'] is num ? (map['quantity'] as num).toInt() : null,
     );
@@ -180,13 +182,17 @@ class AgentBudgetBreakdown {
     final items = rawItems is List
         ? rawItems
             .whereType<Map>()
-            .map((e) => AgentBudgetLineItem.fromMap(Map<String, dynamic>.from(e)))
+            .map(
+              (e) => AgentBudgetLineItem.fromMap(Map<String, dynamic>.from(e)),
+            )
             .toList()
         : <AgentBudgetLineItem>[];
 
     return AgentBudgetBreakdown(
-      totalEstimatedCost: (map['totalEstimatedCost'] ?? map['total'] ?? 0) as num,
-      contingencyAmount: map['contingency'] is num ? map['contingency'] as num : null,
+      totalEstimatedCost:
+          (map['totalEstimatedCost'] ?? map['total'] ?? 0) as num,
+      contingencyAmount:
+          map['contingency'] is num ? map['contingency'] as num : null,
       currency: map['currency']?.toString() ?? 'INR',
       lineItems: items,
     );
@@ -213,11 +219,13 @@ class AgentApprovalSummary {
   factory AgentApprovalSummary.fromMap(Map<String, dynamic> map) {
     return AgentApprovalSummary(
       approvalId: map['approvalId']?.toString() ?? '',
-      summary: map['summary']?.toString() ?? 'Review finalized production plan and BOM.',
+      summary: map['summary']?.toString() ??
+          'Review finalized production plan and BOM.',
       totalEstimatedCost: (map['totalEstimatedCost'] ?? 0) as num,
       status: map['status']?.toString() ?? 'pending',
       venue: map['venue']?.toString(),
-      vendorCount: map['vendorCount'] is num ? (map['vendorCount'] as num).toInt() : 0,
+      vendorCount:
+          map['vendorCount'] is num ? (map['vendorCount'] as num).toInt() : 0,
     );
   }
 }
@@ -286,10 +294,10 @@ class AgentStateSnapshot {
   });
 
   factory AgentStateSnapshot.fromMap(Map<String, dynamic> map) {
-    List<String> _toStrList(dynamic v) =>
+    List<String> toStrList(dynamic v) =>
         v is List ? v.map((e) => e.toString()).toList() : const [];
 
-    List<Map<String, dynamic>> _toMapList(dynamic v) => v is List
+    List<Map<String, dynamic>> toMapList(dynamic v) => v is List
         ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
         : const [];
 
@@ -304,8 +312,8 @@ class AgentStateSnapshot {
       eventRequirements: map['eventRequirements'] is Map
           ? Map<String, dynamic>.from(map['eventRequirements'])
           : const {},
-      pendingQuestions: _toStrList(map['pendingQuestions']),
-      missingInformation: _toStrList(map['missingInformation']),
+      pendingQuestions: toStrList(map['pendingQuestions']),
+      missingInformation: toStrList(map['missingInformation']),
       eventPlan: map['eventPlan'] is Map
           ? Map<String, dynamic>.from(map['eventPlan'])
           : null,
@@ -313,26 +321,26 @@ class AgentStateSnapshot {
       candidateVendorCount: (map['candidateVendorCount'] as num?)?.toInt() ?? 0,
       availableVenueCount: (map['availableVenueCount'] as num?)?.toInt() ?? 0,
       availableVendorCount: (map['availableVendorCount'] as num?)?.toInt() ?? 0,
-      candidateVenues: _toMapList(map['candidateVenues']),
-      candidateVendors: _toMapList(map['candidateVendors']),
+      candidateVenues: toMapList(map['candidateVenues']),
+      candidateVendors: toMapList(map['candidateVendors']),
       budgetBreakdown: map['budgetBreakdown'] is Map
           ? AgentBudgetBreakdown.fromMap(
               Map<String, dynamic>.from(map['budgetBreakdown']),
             )
           : null,
       approvalStatus: map['approvalStatus']?.toString() ?? 'none',
-      pendingApprovals: _toMapList(map['pendingApprovals'])
+      pendingApprovals: toMapList(map['pendingApprovals'])
           .map(AgentApprovalSummary.fromMap)
           .toList(),
-      createdBookingIds: _toStrList(map['createdBookingIds']),
-      createdEnquiryIds: _toStrList(map['createdEnquiryIds']),
-      completedTasks: _toStrList(map['completedTasks']),
+      createdBookingIds: toStrList(map['createdBookingIds']),
+      createdEnquiryIds: toStrList(map['createdEnquiryIds']),
+      completedTasks: toStrList(map['completedTasks']),
       lastError: map['lastError']?.toString(),
-      artifacts: _toMapList(map['artifacts']),
-      technicalReviews: _toMapList(map['technicalReviews']),
+      artifacts: toMapList(map['artifacts']),
+      technicalReviews: toMapList(map['technicalReviews']),
       technicalReviewStatus: map['technicalReviewStatus']?.toString() ?? 'none',
       hasActiveTechnicalHolds: map['hasActiveTechnicalHolds'] == true,
-      messages: _toMapList(map['messages'])
+      messages: toMapList(map['messages'])
           .map(AgentChatMessage.fromMap)
           .where((m) => m.content.trim().isNotEmpty)
           .toList(),
@@ -341,7 +349,8 @@ class AgentStateSnapshot {
 }
 
 class AgentStreamEvent {
-  final String eventType; // 'started' | 'node_update' | 'state_update' | 'interrupt' | 'complete' | 'error'
+  final String
+      eventType; // 'started' | 'node_update' | 'state_update' | 'interrupt' | 'complete' | 'error'
   final String? conversationId;
   final String? node;
   final String? nextAgent;
