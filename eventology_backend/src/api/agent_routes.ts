@@ -8,6 +8,8 @@ import { db } from "../config/firebase";
 import { EngineeringHoldService, ReviewerContext } from "../services/engineering_hold_service";
 import { EngineeringReviewerService } from "../services/engineering_reviewer_service";
 
+import type { CustomSpaceSpec } from "../graph/state";
+
 export const agentRouter = express.Router();
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -198,6 +200,123 @@ interface PreparedChatExecution {
   initialState: Record<string, any>;
 }
 
+function normalizeCustomSpaceSetting(raw: unknown): CustomSpaceSpec["setting"] {
+  const normalized = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  if (normalized === "outdoor") return "outdoor";
+  if (normalized === "semi_covered" || normalized === "semicovered") return "semi_covered";
+  return "indoor";
+}
+
+function parsePositiveFiniteNumber(val: unknown): number | undefined {
+  if (typeof val === "number" && Number.isFinite(val) && val > 0) return val;
+  if (typeof val === "string" && val.trim().length > 0) {
+    const parsed = Number(val.trim());
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return undefined;
+}
+
+function buildSeededRequirements(
+  initialRequirements: Record<string, any> | undefined,
+  message: string
+): Record<string, any> {
+  const seededReqs =
+    initialRequirements && typeof initialRequirements === "object"
+      ? { ...initialRequirements }
+      : {};
+
+  const trimmedMessage = typeof message === "string" ? message.trim() : "";
+  const rawCustom =
+    seededReqs.customSpace && typeof seededReqs.customSpace === "object"
+      ? (seededReqs.customSpace as Record<string, any>)
+      : undefined;
+
+  const inferredCustomMode =
+    seededReqs.spaceMode === "custom" ||
+    Boolean(rawCustom) ||
+    /Space Mode:\s*Custom/i.test(trimmedMessage);
+
+  if (seededReqs.spaceMode === "eventalogy_venue" || seededReqs.spaceMode === "custom") {
+    // Preserve explicit spaceMode
+  } else if (inferredCustomMode) {
+    seededReqs.spaceMode = "custom";
+  }
+
+  const msgLengthMatch = trimmedMessage.match(/\bLength\s+(\d+(?:\.\d+)?)\s*ft\b/i);
+  const msgWidthMatch = trimmedMessage.match(/\bWidth\s+(\d+(?:\.\d+)?)\s*ft\b/i);
+  const msgHeightMatch = trimmedMessage.match(/\b(?:Roof|Ceiling)\s*Height\s+(\d+(?:\.\d+)?)\s*ft\b/i);
+  const msgCustomSettingMatch = trimmedMessage.match(/Custom\s*\/\s*Own\s*Space\s*\(([^,)]+)/i);
+  const msgCustomNotesMatch = trimmedMessage.match(/Custom Space Notes:\s*([^\n]+)/i);
+  const msgVisionNotesMatch = trimmedMessage.match(/Additional Vision\s*&\s*Notes:\s*([^\n]+)/i);
+
+  if (rawCustom || seededReqs.spaceMode === "custom") {
+    const customSpace: CustomSpaceSpec = {
+      setting: normalizeCustomSpaceSetting(
+        rawCustom?.setting ?? rawCustom?.environment ?? msgCustomSettingMatch?.[1]
+      ),
+    };
+
+    const lengthFt =
+      parsePositiveFiniteNumber(rawCustom?.lengthFt) ??
+      parsePositiveFiniteNumber(msgLengthMatch?.[1]);
+    const widthFt =
+      parsePositiveFiniteNumber(rawCustom?.widthFt) ??
+      parsePositiveFiniteNumber(msgWidthMatch?.[1]);
+    const ceilingHeightFt =
+      parsePositiveFiniteNumber(rawCustom?.ceilingHeightFt) ??
+      parsePositiveFiniteNumber(msgHeightMatch?.[1]);
+
+    if (lengthFt !== undefined) customSpace.lengthFt = lengthFt;
+    if (widthFt !== undefined) customSpace.widthFt = widthFt;
+    if (ceilingHeightFt !== undefined) customSpace.ceilingHeightFt = ceilingHeightFt;
+
+    if (Array.isArray(rawCustom?.photoNames)) {
+      customSpace.photoNames = rawCustom.photoNames.map(String).filter(Boolean);
+    }
+    if (Array.isArray(rawCustom?.photoUrls)) {
+      customSpace.photoUrls = rawCustom.photoUrls.map(String).filter(Boolean);
+    }
+
+    const customNotes =
+      (typeof rawCustom?.notes === "string" && rawCustom.notes.trim()) ||
+      msgCustomNotesMatch?.[1]?.trim() ||
+      (typeof seededReqs.notes === "string" && seededReqs.notes.trim()) ||
+      "";
+    if (customNotes) {
+      customSpace.notes = customNotes;
+    }
+
+    seededReqs.customSpace = customSpace;
+  }
+
+  // Preserve message / vision notes in preferences without dropping existing entries
+  const existingPrefs = Array.isArray(seededReqs.preferences)
+    ? seededReqs.preferences.map(String).filter(Boolean)
+    : [];
+  const noteCandidates = [
+    typeof seededReqs.notes === "string" ? seededReqs.notes.trim() : "",
+    msgVisionNotesMatch?.[1]?.trim() ?? "",
+    msgCustomNotesMatch?.[1]?.trim() ?? "",
+    !msgVisionNotesMatch && !msgCustomNotesMatch && trimmedMessage && Object.keys(seededReqs).length > 0
+      ? trimmedMessage
+      : "",
+  ].filter(Boolean);
+
+  for (const note of noteCandidates) {
+    if (!existingPrefs.includes(note)) {
+      existingPrefs.push(note);
+    }
+  }
+  if (existingPrefs.length > 0) {
+    seededReqs.preferences = existingPrefs;
+  }
+
+  return seededReqs;
+}
+
 async function prepareChatExecution(params: {
   message: string;
   conversationId?: string;
@@ -230,10 +349,7 @@ async function prepareChatExecution(params: {
   const config = buildThreadConfig(wfId);
 
   if (isNew) {
-    const seededReqs =
-      initialRequirements && typeof initialRequirements === "object"
-        ? initialRequirements
-        : {};
+    const seededReqs = buildSeededRequirements(initialRequirements, message);
     const hasCompleteSeededIntake = Boolean(
       seededReqs.eventType &&
       seededReqs.location &&
@@ -253,7 +369,7 @@ async function prepareChatExecution(params: {
           eventId: eventId ?? null,
           currentAgent: hasCompleteSeededIntake ? "orchestrator_agent" : "event_intake_agent",
           currentStage: hasCompleteSeededIntake ? "planning" : "intake",
-          userMessage: hasCompleteSeededIntake ? "" : message,
+          userMessage: message,
           conversationHistory: [new HumanMessage(message)],
           eventRequirements: seededReqs,
           missingInformation: [],
@@ -332,6 +448,23 @@ async function prepareChatExecution(params: {
       },
     },
   };
+}
+
+async function syncArtifactsToEvent(eventId: unknown, stateValues: any): Promise<void> {
+  if (!eventId || typeof eventId !== "string" || !stateValues || typeof stateValues !== "object") return;
+  try {
+    const publicState = extractPublicState(stateValues);
+    await db.collection("events").doc(eventId).set(
+      {
+        artifacts: publicState.artifacts,
+        approvalStatus: publicState.approvalStatus,
+        updatedAt: new Date(),
+      },
+      { merge: true }
+    );
+  } catch (syncErr) {
+    console.warn("[AgentRouter] Could not sync artifacts to event document:", syncErr);
+  }
 }
 
 async function bindConversationToEvent(eventId: unknown, wfId: string): Promise<void> {
@@ -417,6 +550,9 @@ async function streamGraphExecution(params: {
 
     await bindConversationToEvent(eventId, wfId);
     const finalSnapshot = await eventologyAgentApp.getState(config);
+    if (finalSnapshot.values) {
+      await syncArtifactsToEvent(finalSnapshot.values.eventId ?? eventId, finalSnapshot.values);
+    }
     const interrupted = Boolean(
       finalSnapshot.tasks?.some((t: any) => Array.isArray(t.interrupts) && t.interrupts.length > 0)
     );
@@ -432,6 +568,9 @@ async function streamGraphExecution(params: {
     if (err?.name === "GraphInterrupt" || err?.lc_error_code === "GRAPH_RECURSION_LIMIT") {
       try {
         const snapshot = await eventologyAgentApp.getState(config);
+        if (snapshot.values) {
+          await syncArtifactsToEvent(snapshot.values.eventId ?? eventId, snapshot.values);
+        }
         writeSseEvent(res, "complete", {
           success: true,
           conversationId: wfId,
@@ -632,6 +771,8 @@ agentRouter.post("/approve", verifyFirebaseToken, async (req: express.Request, r
       new Command({ resume: { approved, note: note ?? "" } }),
       config
     );
+
+    await syncArtifactsToEvent(result?.eventId ?? existingState.values.eventId, result);
 
     res.json({
       success: true,

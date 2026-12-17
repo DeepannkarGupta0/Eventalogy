@@ -147,7 +147,7 @@ class WebFooter extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'The deterministic event engineering and production marketplace. Built on mathematical spatial solvers, NBC 2016 life safety proofs, and institutional 25/50/25 milestone escrow.',
+          'Book verified venues, production crews, and event services with transparent pricing, floorplan safety checks, and 25/50/25 milestone escrow.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 13,

@@ -6,6 +6,16 @@ import { executeTool } from "../utils/tool_executor";
 import { getEventTypesTool, getLocationsTool } from "../tools/services";
 import type { StateType } from "../graph/state";
 
+const CustomSpaceSchema = z.object({
+  setting: z.enum(["indoor", "outdoor", "semi_covered"]),
+  lengthFt: z.number().positive().optional(),
+  widthFt: z.number().positive().optional(),
+  ceilingHeightFt: z.number().positive().optional(),
+  photoNames: z.array(z.string()).optional(),
+  photoUrls: z.array(z.string()).optional(),
+  notes: z.string().optional(),
+});
+
 const IntakeOutputSchema = z.object({
   extractedRequirements: z.object({
     eventType: z.string().optional(),
@@ -15,6 +25,8 @@ const IntakeOutputSchema = z.object({
     budgetStr: z.string().optional(),
     preferences: z.array(z.string()).optional(),
     constraints: z.array(z.string()).optional(),
+    spaceMode: z.enum(["eventalogy_venue", "custom"]).optional(),
+    customSpace: CustomSpaceSchema.optional(),
   }),
   missingInformation: z.array(z.string()),
   nextQuestion: z.string().optional(),
@@ -22,12 +34,69 @@ const IntakeOutputSchema = z.object({
   confidence: z.number().min(0).max(1),
 });
 
+function extractCustomSpaceHeuristics(
+  text: string,
+  existing?: any
+): { spaceMode?: "eventalogy_venue" | "custom"; customSpace?: any } {
+  const result: { spaceMode?: "eventalogy_venue" | "custom"; customSpace?: any } = {
+    spaceMode: existing?.spaceMode,
+    customSpace: existing?.customSpace ? { ...existing.customSpace } : undefined,
+  };
+
+  const lower = text.toLowerCase();
+  const hasCustomSignal =
+    /\b(own\s+(?:room|space|hall|lawn|garden|terrace|backyard|home|house|farmhouse|office|property)|private\s+(?:room|space|hall|lawn|garden|property|residence)|custom\s+space|my\s+(?:room|hall|lawn|terrace|garden|backyard|office))\b/i.test(
+      text
+    );
+
+  // Dimension patterns like "60x40 ft", "60 ft by 40 ft", "length 60 ft width 40 ft"
+  const dimMatch = text.match(
+    /(\d+(?:\.\d+)?)\s*(?:ft|feet|')\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|')?(?:\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|')?)?/i
+  );
+  const lengthMatch = text.match(/length\s*(?:is|of|:)?\s*(\d+(?:\.\d+)?)\s*(?:ft|feet)/i);
+  const widthMatch = text.match(/width\s*(?:is|of|:)?\s*(\d+(?:\.\d+)?)\s*(?:ft|feet)/i);
+  const ceilingMatch = text.match(
+    /(?:ceiling(?:\s*height)?|height)\s*(?:is|of|:)?\s*(\d+(?:\.\d+)?)\s*(?:ft|feet)/i
+  );
+
+  let setting: "indoor" | "outdoor" | "semi_covered" | undefined = result.customSpace?.setting;
+  if (!setting) {
+    if (/\bsemi[-\s]?covered\b|\btent\b|\bpandal\b|\bcanopy\b|\bcourtyard\b/i.test(lower)) {
+      setting = "semi_covered";
+    } else if (/\boutdoor\b|\bopen[-\s]?air\b|\blawn\b|\bgarden\b|\brooftop\b|\bterrace\b/i.test(lower)) {
+      setting = "outdoor";
+    } else if (/\bindoor\b|\bballroom\b|\bhall\b|\broom\b|\bconference\s+room\b/i.test(lower)) {
+      setting = "indoor";
+    }
+  }
+
+  if (hasCustomSignal || dimMatch || lengthMatch || widthMatch || ceilingMatch || result.spaceMode === "custom") {
+    const cs: any = { ...(result.customSpace || {}) };
+    if (!cs.setting) cs.setting = setting || "indoor";
+    if (!cs.lengthFt && dimMatch?.[1]) cs.lengthFt = parseFloat(dimMatch[1]);
+    if (!cs.widthFt && dimMatch?.[2]) cs.widthFt = parseFloat(dimMatch[2]);
+    if (!cs.ceilingHeightFt && dimMatch?.[3]) cs.ceilingHeightFt = parseFloat(dimMatch[3]);
+    if (!cs.lengthFt && lengthMatch?.[1]) cs.lengthFt = parseFloat(lengthMatch[1]);
+    if (!cs.widthFt && widthMatch?.[1]) cs.widthFt = parseFloat(widthMatch[1]);
+    if (!cs.ceilingHeightFt && ceilingMatch?.[1]) cs.ceilingHeightFt = parseFloat(ceilingMatch[1]);
+
+    if (hasCustomSignal || dimMatch || lengthMatch || widthMatch || ceilingMatch) {
+      result.spaceMode = "custom";
+    }
+    if (cs.setting || cs.lengthFt || cs.widthFt || cs.ceilingHeightFt || cs.notes) {
+      result.customSpace = cs;
+    }
+  }
+
+  return result;
+}
+
 export async function eventIntakeAgentNode(state: StateType): Promise<Partial<StateType>> {
   const startTime = Date.now();
   await logAgentAction(state.workflowId, "event_intake_agent", "start", "running");
 
   const tools = [getEventTypesTool, getLocationsTool];
-  const llm = getLLMProvider({ temperature: 0.1 });
+  const llm = getLLMProvider({ role: "chat", temperature: 0.1 });
 
   const systemPrompt = `You are the Eventalogy Event Architect, a highly empathetic, warm, and human-like luxury event concierge.
 
@@ -46,6 +115,9 @@ Information we eventually need to gather (but do it naturally over a few turns):
 - Date / Date Range (when is the event)
 - Budget (approximate budget, you can gently ask "Do you have a comfortable investment range in mind for this celebration?")
 - Vision/Vibe (what do they want it to feel like)
+- Space Mode & Custom Room/Space Details (ONLY if the user already has their own venue/room/lawn/private property):
+  * Set spaceMode = "custom" (otherwise "eventalogy_venue" if they want us to source a venue).
+  * Extract customSpace: setting ("indoor" | "outdoor" | "semi_covered"), lengthFt, widthFt, ceilingHeightFt, and notes (access, power, pillars, constraints).
 
 Rules:
 1. Speak with warmth, excitement, and a human touch. Use conversational fillers naturally (e.g., "That sounds absolutely beautiful!", "I love that vision.")
@@ -164,6 +236,10 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
         if (locMatch) extractedFallback.location = locMatch[1];
       }
 
+      const csHeuristic = extractCustomSpaceHeuristics(combinedText, extractedFallback);
+      if (csHeuristic.spaceMode) extractedFallback.spaceMode = csHeuristic.spaceMode;
+      if (csHeuristic.customSpace) extractedFallback.customSpace = csHeuristic.customSpace;
+
       finalExtraction = {
         extractedRequirements: extractedFallback,
         missingInformation: ["Unknown (fallback)"],
@@ -179,6 +255,29 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
       .join(' ') + ' ' + (state.userMessage || '');
     if (!finalExtraction.extractedRequirements) {
       finalExtraction.extractedRequirements = {};
+    }
+    const existingReq = state.eventRequirements || {};
+    if (!finalExtraction.extractedRequirements.spaceMode && existingReq.spaceMode) {
+      finalExtraction.extractedRequirements.spaceMode = existingReq.spaceMode;
+    }
+    if (!finalExtraction.extractedRequirements.customSpace && existingReq.customSpace) {
+      finalExtraction.extractedRequirements.customSpace = existingReq.customSpace;
+    }
+    if (finalExtraction.extractedRequirements.customSpace && existingReq.customSpace) {
+      finalExtraction.extractedRequirements.customSpace = {
+        ...existingReq.customSpace,
+        ...finalExtraction.extractedRequirements.customSpace,
+      };
+    }
+    const csRaw = extractCustomSpaceHeuristics(rawInput, finalExtraction.extractedRequirements);
+    if (!finalExtraction.extractedRequirements.spaceMode && csRaw.spaceMode) {
+      finalExtraction.extractedRequirements.spaceMode = csRaw.spaceMode;
+    }
+    if (csRaw.customSpace) {
+      finalExtraction.extractedRequirements.customSpace = {
+        ...(csRaw.customSpace || {}),
+        ...(finalExtraction.extractedRequirements.customSpace || {}),
+      };
     }
     if (!finalExtraction.extractedRequirements.eventType) {
       const typeMatch = rawInput.match(/\b(birthday(?:\s+party)?|wedding|anniversary|corporate|conference|reception)\b/i);

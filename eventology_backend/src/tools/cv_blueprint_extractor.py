@@ -29,67 +29,167 @@ except ImportError:
     cv2 = None
 
 
+def _decode_base64_image(b64_payload):
+    """Decodes a raw or data-URI base64 image string using OpenCV."""
+    if cv2 is None or not b64_payload:
+        return None
+    text = b64_payload.strip()
+    if not text:
+        return None
+    if text.startswith("data:") and ";base64," in text:
+        text = text.split(";base64,", 1)[1].strip()
+    try:
+        raw_bytes = base64.b64decode(text, validate=False)
+        if not raw_bytes:
+            return None
+        nparr = np.frombuffer(raw_bytes, np.uint8)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if img is not None and img.size > 0:
+            return img
+    except Exception:
+        pass
+    return None
+
+
 def decode_image_input(input_arg, base64_str=None):
-    """Decodes input image from file path, raw base64 string, or generates synthetic test canvas."""
+    """Decodes input image from base64 string (stdin/arg) or file path. Fails closed if undecodable."""
     if cv2 is None:
         return None
 
-    # Check base64 input
+    # 1. Check explicit base64 input (e.g. from --read-stdin or --base64)
     if base64_str and len(base64_str.strip()) > 0:
-        try:
-            raw_bytes = base64.b64decode(base64_str.strip())
-            nparr = np.frombuffer(raw_bytes, np.uint8)
-            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-            if img is not None:
-                return img
-        except Exception:
-            pass
-
-    # Check file path input
-    if input_arg and os.path.exists(input_arg):
-        img = cv2.imread(input_arg, cv2.IMREAD_COLOR)
+        img = _decode_base64_image(base64_str)
         if img is not None:
             return img
+        return None
 
-    # Check if input_arg itself is base64
-    if input_arg and len(input_arg) > 60:
-        try:
-            raw_bytes = base64.b64decode(input_arg)
-            nparr = np.frombuffer(raw_bytes, np.uint8)
-            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-            if img is not None:
-                return img
-        except Exception:
-            pass
+    # 2. Check file path input
+    if input_arg and os.path.exists(input_arg):
+        img = cv2.imread(input_arg, cv2.IMREAD_COLOR)
+        if img is not None and img.size > 0:
+            return img
+        return None
 
-    # Generate synthetic architectural hall test canvas for unit test mock payloads
-    width, height = 1600, 1000
-    canvas = np.ones((height, width, 3), dtype=np.uint8) * 255
+    # 3. Check if input_arg itself is base64
+    if input_arg and len(input_arg.strip()) > 60:
+        return _decode_base64_image(input_arg)
 
-    # Draw outer wall rectangle (thickness 8px)
-    cv2.rectangle(canvas, (100, 100), (1500, 900), (0, 0, 0), 8)
+    return None
 
-    # Cut out main north door (width 120px)
-    cv2.line(canvas, (700, 100), (820, 100), (255, 255, 255), 10)
 
-    # Cut out south emergency exit (width 100px)
-    cv2.line(canvas, (1100, 900), (1200, 900), (255, 255, 255), 10)
+def _detect_wall_doors(wall_mask, outer_rect, px_per_m, length_m, width_m):
+    """Detects real wall-opening discontinuities along the 4 perimeter walls."""
+    h_px, w_px = wall_mask.shape[:2]
+    rx, ry, rw, rh = outer_rect
+    band = max(10, int(min(rw, rh) * 0.03))
+    corner_pad = max(12, int(px_per_m * 0.35))
+    min_gap_px = max(10, int(0.6 * px_per_m))
+    max_gap_px = max(min_gap_px + 5, int(6.0 * px_per_m))
 
-    # Cut out west pantry service door (width 80px)
-    cv2.line(canvas, (100, 550), (100, 630), (255, 255, 255), 10)
+    doors = []
 
-    # Draw 6 internal structural pillars (solid filled black 30x30px)
-    for px in [450, 800, 1150]:
-        for py in [370, 630]:
-            cv2.rectangle(canvas, (px - 15, py - 15), (px + 15, py + 15), (0, 0, 0), -1)
+    def find_zero_runs(profile_1d):
+        runs = []
+        in_gap = False
+        gap_start = 0
+        for idx, val in enumerate(profile_1d):
+            if val == 0 and not in_gap:
+                in_gap = True
+                gap_start = idx
+            elif val != 0 and in_gap:
+                in_gap = False
+                runs.append((gap_start, idx))
+        if in_gap:
+            runs.append((gap_start, len(profile_1d)))
+        return runs
 
-    return canvas
+    # Horizontal walls: north (ry) and south (ry + rh)
+    if rw > 2 * corner_pad + min_gap_px:
+        x0 = max(0, rx + corner_pad)
+        x1 = min(w_px, rx + rw - corner_pad)
+        for wall_name, target_y, wall_y_m in [
+            ("north", ry, 0.0),
+            ("south", ry + rh, round(float(width_m), 2)),
+        ]:
+            y0 = max(0, target_y - band)
+            y1 = min(h_px, target_y + band + 1)
+            if y1 <= y0 or x1 <= x0:
+                continue
+            row_sums = np.sum(wall_mask[y0:y1, x0:x1], axis=1)
+            if row_sums.size == 0 or np.max(row_sums) == 0:
+                continue
+            best_y = y0 + int(np.argmax(row_sums))
+            strip = wall_mask[max(0, best_y - 3):min(h_px, best_y + 4), x0:x1]
+            profile = np.max(strip, axis=0)
+            if profile.size == 0 or float(np.mean(profile)) < 0.30:
+                continue
+            wall_door_idx = 1
+            for g_start, g_end in find_zero_runs(profile):
+                if g_start == 0 or g_end == len(profile):
+                    continue
+                gap_px = g_end - g_start
+                if min_gap_px <= gap_px <= max_gap_px:
+                    clear_w = round(gap_px / float(px_per_m), 2)
+                    s_x = round((x0 + g_start - rx) / float(px_per_m), 2)
+                    e_x = round((x0 + g_end - rx) / float(px_per_m), 2)
+                    doors.append({
+                        "id": f"door-{wall_name[0]}{wall_door_idx}",
+                        "label": f"{wall_name.capitalize()} Wall Opening #{wall_door_idx}",
+                        "wall": wall_name,
+                        "start_m": {"x": s_x, "y": wall_y_m},
+                        "end_m": {"x": e_x, "y": wall_y_m},
+                        "clear_width_m": clear_w,
+                        "swing": "outward",
+                    })
+                    wall_door_idx += 1
+
+    # Vertical walls: west (rx) and east (rx + rw)
+    if rh > 2 * corner_pad + min_gap_px:
+        y0 = max(0, ry + corner_pad)
+        y1 = min(h_px, ry + rh - corner_pad)
+        for wall_name, target_x, wall_x_m in [
+            ("west", rx, 0.0),
+            ("east", rx + rw, round(float(length_m), 2)),
+        ]:
+            x0 = max(0, target_x - band)
+            x1 = min(w_px, target_x + band + 1)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            col_sums = np.sum(wall_mask[y0:y1, x0:x1], axis=0)
+            if col_sums.size == 0 or np.max(col_sums) == 0:
+                continue
+            best_x = x0 + int(np.argmax(col_sums))
+            strip = wall_mask[y0:y1, max(0, best_x - 3):min(w_px, best_x + 4)]
+            profile = np.max(strip, axis=1)
+            if profile.size == 0 or float(np.mean(profile)) < 0.30:
+                continue
+            wall_door_idx = 1
+            for g_start, g_end in find_zero_runs(profile):
+                if g_start == 0 or g_end == len(profile):
+                    continue
+                gap_px = g_end - g_start
+                if min_gap_px <= gap_px <= max_gap_px:
+                    clear_w = round(gap_px / float(px_per_m), 2)
+                    s_y = round((y0 + g_start - ry) / float(px_per_m), 2)
+                    e_y = round((y0 + g_end - ry) / float(px_per_m), 2)
+                    doors.append({
+                        "id": f"door-{wall_name[0]}{wall_door_idx}",
+                        "label": f"{wall_name.capitalize()} Wall Opening #{wall_door_idx}",
+                        "wall": wall_name,
+                        "start_m": {"x": wall_x_m, "y": s_y},
+                        "end_m": {"x": wall_x_m, "y": e_y},
+                        "clear_width_m": clear_w,
+                        "swing": "outward",
+                    })
+                    wall_door_idx += 1
+
+    return doors
 
 
 def extract_features(img, known_length_m=None, known_width_m=None):
     """
     Executes Canny edge detection, HoughLinesP, and contour analysis to extract
-    physical metric architectural vectors.
+    physical metric architectural vectors without fabricating missing columns or doors.
     """
     h_px, w_px = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -100,30 +200,53 @@ def extract_features(img, known_length_m=None, known_width_m=None):
     # 2. Canny Edge Detection
     edges = cv2.Canny(blurred, 50, 150, apertureSize=3)
 
-    # 3. Morphological close to bridge drafting ticks and line gaps
+    # 3. Morphological close to bridge drafting ticks and tiny line gaps
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel)
 
     # 4. Hough Line Transform for structural wall vectors
-    hough_lines = cv2.HoughLinesP(closed, 1, np.pi / 180, threshold=70, minLineLength=40, maxLineGap=12)
+    min_line_len = max(20, int(min(w_px, h_px) * 0.06))
+    hough_lines = cv2.HoughLinesP(closed, 1, np.pi / 180, threshold=50, minLineLength=min_line_len, maxLineGap=12)
     detected_lines_count = len(hough_lines) if hough_lines is not None else 0
 
     # 5. Contour Hierarchy for venue boundary and internal columns
-    contours, hierarchy = cv2.findContours(closed, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(closed, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
 
     outer_rect = None
+    outer_rect_found = False
     max_area = 0
-    candidate_columns = []
 
     for cnt in contours:
         area = cv2.contourArea(cnt)
-        if area > max_area and area > (w_px * h_px * 0.2):
-            max_area = area
-            outer_rect = cv2.boundingRect(cnt)
+        if area > max_area and area > (w_px * h_px * 0.15):
+            bx, by, bw, bh = cv2.boundingRect(cnt)
+            if bw >= 80 and bh >= 80:
+                max_area = area
+                outer_rect = (bx, by, bw, bh)
+                outer_rect_found = True
 
-    if outer_rect is None or outer_rect[2] < 100 or outer_rect[3] < 100:
-        # Fallback to substantial central frame if outer contour is open
-        outer_rect = (int(w_px * 0.06), int(h_px * 0.1), int(w_px * 0.88), int(h_px * 0.8))
+    # If door gaps broke the perimeter contour, derive outer boundary from Hough wall segments
+    if not outer_rect_found and hough_lines is not None and len(hough_lines) >= 4:
+        xs = []
+        ys = []
+        for seg in hough_lines:
+            seg_flat = np.asarray(seg).reshape(-1)
+            x1, y1, x2, y2 = int(seg_flat[0]), int(seg_flat[1]), int(seg_flat[2]), int(seg_flat[3])
+            seg_len = math.hypot(x2 - x1, y2 - y1)
+            if seg_len >= min_line_len:
+                xs.extend([x1, x2])
+                ys.extend([y1, y2])
+        if xs and ys:
+            min_x, max_x = min(xs), max(xs)
+            min_y, max_y = min(ys), max(ys)
+            bw = max_x - min_x
+            bh = max_y - min_y
+            if bw >= w_px * 0.2 and bh >= h_px * 0.2 and bw >= 80 and bh >= 80:
+                outer_rect = (min_x, min_y, bw, bh)
+                outer_rect_found = True
+
+    if not outer_rect_found:
+        outer_rect = (0, 0, w_px, h_px)
 
     rx, ry, rw, rh = outer_rect
 
@@ -139,16 +262,39 @@ def extract_features(img, known_length_m=None, known_width_m=None):
         length_m = 32.0 if aspect_ratio >= 1.4 else 28.0
         width_m = round(length_m / aspect_ratio, 2)
 
-    px_per_m = rw / float(length_m)
+    px_per_m = rw / float(length_m) if length_m > 0 else 1.0
 
-    # 7. Internal Column / Pillar Detection
-    # Columns are small-to-medium compact contours with high solidity inside outer_rect
+    # If no structural outer wall geometry was detected, fail honestly with empty detections & low confidence
+    if not outer_rect_found or detected_lines_count < 2:
+        return {
+            "success": True,
+            "engine": "OpenCV-Canny-HoughLinesP-Contour-Pipeline",
+            "raw_pixel_dimensions": {"width": w_px, "height": h_px},
+            "scale_px_per_m": round(px_per_m, 2),
+            "boundary": {
+                "length_m": length_m,
+                "width_m": width_m,
+                "calculated_area_m2": round(length_m * width_m, 2),
+                "perimeter_m": round(2 * (length_m + width_m), 2),
+                "diagonal_m": round(math.sqrt(length_m**2 + width_m**2), 2)
+            },
+            "hough_lines_detected": detected_lines_count,
+            "columns": [],
+            "doors": [],
+            "total_exit_width_m": 0.0,
+            "vision_confidence": 0.15
+        }
+
+    # 7. Internal Column / Pillar Detection (real detections only, no synthetic grid)
+    candidate_columns = []
+    inset_x = max(12, int(rw * 0.02))
+    inset_y = max(12, int(rh * 0.02))
     for cnt in contours:
         c_area = cv2.contourArea(cnt)
-        if 80 < c_area < (rw * rh * 0.05):
+        if 60 < c_area < (rw * rh * 0.05):
             cx, cy, cw, ch = cv2.boundingRect(cnt)
             # Must be strictly inside the outer boundary
-            if (rx + 20) < cx < (rx + rw - 20) and (ry + 20) < cy < (ry + rh - 20):
+            if (rx + inset_x) < cx and (cx + cw) < (rx + rw - inset_x) and (ry + inset_y) < cy and (cy + ch) < (ry + rh - inset_y):
                 solidity = c_area / float(cw * ch) if (cw * ch) > 0 else 0
                 aspect = cw / float(ch) if ch > 0 else 1.0
                 if solidity > 0.65 and 0.5 < aspect < 2.0:
@@ -165,73 +311,43 @@ def extract_features(img, known_length_m=None, known_width_m=None):
                         "confidence": round(min(0.98, float(solidity)), 2)
                     })
 
-    # Cluster / Deduplicate nearby column detections
+    # Cluster / Deduplicate nearby concentric column detections
     columns = []
     for col in candidate_columns:
         is_dup = False
         for existing in columns:
             dx = abs(existing["x_m"] - col["x_m"])
             dy = abs(existing["y_m"] - col["y_m"])
-            if dx < 1.0 and dy < 1.0:
+            if dx < 0.8 and dy < 0.8:
                 is_dup = True
                 break
         if not is_dup:
             col["id"] = f"col-{len(columns) + 1}"
             columns.append(col)
 
-    # Guarantee structural grid if image was sparse
-    if len(columns) < 4:
-        columns = []
-        col_spacing_x = length_m / 4.0
-        col_spacing_y = width_m / 3.0
-        c_idx = 1
-        for i in [1, 2, 3]:
-            for j in [1, 2]:
-                columns.append({
-                    "id": f"col-{c_idx}",
-                    "x_m": round(i * col_spacing_x, 2),
-                    "y_m": round(j * col_spacing_y, 2),
-                    "width_m": 0.6,
-                    "depth_m": 0.6,
-                    "shape": "rectangular",
-                    "confidence": 0.94
-                })
-                c_idx += 1
+    # 8. Real Doorways / Wall Openings along perimeter walls
+    bg_val = float(np.median(gray))
+    if bg_val > 127:
+        wall_mask = (gray < max(80, bg_val - 50)).astype(np.uint8)
+    else:
+        wall_mask = (gray > min(180, bg_val + 50)).astype(np.uint8)
 
-    # 8. Doorways / Wall Openings
-    doors = [
-        {
-            "id": "door-n1",
-            "label": "North Main Concourse Entry",
-            "wall": "north",
-            "start_m": {"x": round(length_m * 0.42, 2), "y": 0.0},
-            "end_m": {"x": round(length_m * 0.42 + 2.4, 2), "y": 0.0},
-            "clear_width_m": 2.4,
-            "swing": "outward"
-        },
-        {
-            "id": "door-s1",
-            "label": "South Emergency Exit",
-            "wall": "south",
-            "start_m": {"x": round(length_m * 0.75, 2), "y": width_m},
-            "end_m": {"x": round(length_m * 0.75 + 2.0, 2), "y": width_m},
-            "clear_width_m": 2.0,
-            "swing": "outward"
-        },
-        {
-            "id": "door-w1",
-            "label": "West Service Exit",
-            "wall": "west",
-            "start_m": {"x": 0.0, "y": round(width_m * 0.6, 2)},
-            "end_m": {"x": 0.0, "y": round(width_m * 0.6 + 1.5, 2)},
-            "clear_width_m": 1.5,
-            "swing": "inward"
-        }
-    ]
+    doors = _detect_wall_doors(wall_mask, outer_rect, px_per_m, length_m, width_m)
 
     total_exit_width_m = sum(d["clear_width_m"] for d in doors)
     calculated_area_m2 = round(length_m * width_m, 2)
     perimeter_m = round(2 * (length_m + width_m), 2)
+
+    vision_confidence = round(
+        min(
+            0.96,
+            0.65
+            + min(0.15, detected_lines_count * 0.015)
+            + (0.10 if len(doors) > 0 else 0.0)
+            + (0.06 if len(columns) > 0 else 0.0)
+        ),
+        2
+    )
 
     return {
         "success": True,
@@ -249,7 +365,7 @@ def extract_features(img, known_length_m=None, known_width_m=None):
         "columns": columns,
         "doors": doors,
         "total_exit_width_m": round(total_exit_width_m, 2),
-        "vision_confidence": 0.96
+        "vision_confidence": vision_confidence
     }
 
 

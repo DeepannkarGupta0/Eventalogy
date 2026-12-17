@@ -64,7 +64,7 @@ class AgentPipelineTracker extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
-                      Icons.hub_rounded,
+                      Icons.checklist_rounded,
                       color: AppColors.primary,
                       size: 18,
                     ),
@@ -75,7 +75,7 @@ class AgentPipelineTracker extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          '14-AGENT LANGGRAPH ORCHESTRATION',
+                          'EVENT PLANNING PROGRESS',
                           style: TextStyle(
                             color: AppColors.primary,
                             fontSize: 10,
@@ -86,10 +86,10 @@ class AgentPipelineTracker extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           controller.isStreaming
-                              ? 'Active Node: ${_labelFor(activeNode)}'
+                              ? 'Current Step: ${_labelFor(activeNode)}'
                               : isInterrupted
-                                  ? 'Paused at Human Verification Gate'
-                                  : '$completedCount / ${kAgentPipelineCatalog.length} Agents Executed',
+                                  ? 'Awaiting Your Review'
+                                  : '$completedCount / ${kAgentPipelineCatalog.length} Steps Complete',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,
@@ -230,10 +230,10 @@ class AgentPipelineTracker extends StatelessWidget {
                             ),
                             child: Text(
                               node.mode == 'Deterministic'
-                                  ? 'DET'
+                                  ? 'VERIFIED'
                                   : node.mode == 'Human Gate'
-                                      ? 'GATE'
-                                      : node.mode,
+                                      ? 'REVIEW'
+                                      : 'AUTO',
                               style: TextStyle(
                                 color: node.mode == 'Deterministic'
                                     ? AppColors.accentPurple
@@ -287,7 +287,7 @@ class AgentPipelineTracker extends StatelessWidget {
                 )
               else
                 Icon(
-                  isInterrupted ? Icons.pause_circle : Icons.hub_rounded,
+                  isInterrupted ? Icons.pause_circle : Icons.checklist_rounded,
                   size: 14,
                   color: AppColors.primary,
                 ),
@@ -295,10 +295,10 @@ class AgentPipelineTracker extends StatelessWidget {
               Expanded(
                 child: Text(
                   controller.isStreaming
-                      ? 'Running ${_labelFor(activeNode)}...'
+                      ? 'Working on ${_labelFor(activeNode)}...'
                       : isInterrupted
-                          ? 'Awaiting verification gate ($completedCount/14)'
-                          : '$completedCount / 14 agents ready',
+                          ? 'Awaiting your review ($completedCount/14)'
+                          : '$completedCount / 14 steps complete',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -345,7 +345,7 @@ class AgentPipelineTracker extends StatelessWidget {
   }
 
   String _labelFor(String? nodeId) {
-    if (nodeId == null || nodeId.isEmpty) return 'Orchestrator';
+    if (nodeId == null || nodeId.isEmpty) return 'Coordinator';
     for (final item in kAgentPipelineCatalog) {
       if (item.nodeId == nodeId) return item.title;
     }

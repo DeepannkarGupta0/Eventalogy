@@ -205,6 +205,19 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
 
   const markdownContent = markdownSections.join("\n");
 
+  const customSpace = state.eventRequirements?.spaceMode === "custom" ? state.eventRequirements.customSpace : undefined;
+  const customSpaceNote = customSpace
+    ? `Client custom ${customSpace.setting} space${customSpace.notes ? `: ${customSpace.notes}` : ""}`
+    : null;
+
+  const assumptions = [
+    customSpaceNote
+      ? `Site access & load-in based on ${customSpaceNote}.`
+      : `Venue dock allows minimum ${dockSpec.bayCount} truck bays simultaneously with 4.2m height clearance.`,
+    `Freight elevator is rated for >= ${elevatorSpec.capacityKg} kg payload.`,
+    `Curfew strictly enforced at ${curfewTime} IST in compliance with municipal noise regulations.`,
+  ];
+
   // 6. Build Deliverable Artifact
   const artifactId = `schedule-ros-${state.workflowId}-v1`;
   const scheduleArtifact: ProductionArtifact = {
@@ -218,11 +231,7 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
     content: markdownContent,
     status: allConflicts.length === 0 ? "verified" : "requires_review",
     requiresReview: allConflicts.length > 0,
-    assumptions: [
-      `Venue dock allows minimum ${dockSpec.bayCount} truck bays simultaneously with 4.2m height clearance.`,
-      `Freight elevator is rated for >= ${elevatorSpec.capacityKg} kg payload.`,
-      `Curfew strictly enforced at ${curfewTime} IST in compliance with municipal noise regulations.`,
-    ],
+    assumptions,
     sources: [
       {
         title: "Deterministic Critical Path Method (CPM) Scheduler",
@@ -271,7 +280,7 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
       {
         agent: "logistics_agent",
         stage: state.currentStage,
-        status: allConflicts.length === 0 ? "success" : "skipped",
+        status: "success",
         startedAt: new Date(startTime).toISOString(),
         durationMs: Date.now() - startTime,
         notes: `CPM length: ${cpmSchedule.totalDurationMinutes}m | Cues: ${runOfShow.totalCues} | Conflicts: ${allConflicts.length}`,

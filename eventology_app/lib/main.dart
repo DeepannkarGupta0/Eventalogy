@@ -39,7 +39,7 @@ class EventologyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Eventology | Deterministic Event Production & Marketplace Platform',
+      title: 'Eventology | Event Venues, Vendors & Planning',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: appRouter,

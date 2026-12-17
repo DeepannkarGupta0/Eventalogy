@@ -24,7 +24,10 @@ export async function eventPlanningAgentNode(state: StateType): Promise<Partial<
   const taskId = await createAgentTask(state.workflowId, "event_planning_agent", "running", { requirements: state.eventRequirements }, false);
 
   const tools = [getAllCategoriesTool, getEventTypesTool, getPackagesTool];
-  const llm = getLLMProvider({ temperature: 0.2 }).bindTools(tools);
+  const llm = getLLMProvider({ role: "planning", temperature: 0.2 });
+  const customSpaceInfo = state.eventRequirements?.spaceMode === "custom" && state.eventRequirements?.customSpace
+    ? `\nCUSTOM SPACE PROVIDED BY CLIENT:\n${JSON.stringify(state.eventRequirements.customSpace, null, 2)}\nAdapt venueCharacteristics and service needs (e.g., outdoor tenting/weatherproofing, power/lighting/draping) to this space.`
+    : "";
 
   const systemPrompt = `You are the Eventalogy Event Planning Agent.
 
@@ -42,7 +45,7 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
 Think about:
 - Scale: A 50-person birthday party needs different services than a 500-person wedding
 - Budget constraints: factor into the estimated breakdown
-- Cultural context: Indian events have specific requirements (e.g., mehendi, mandap for weddings)
+- Cultural context: Indian events have specific requirements (e.g., mehendi, mandap for weddings)${customSpaceInfo}
 
 Current event requirements:
 ${JSON.stringify(state.eventRequirements, null, 2)}`;
@@ -57,14 +60,13 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
     let finalPlan: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.2 }).bindTools([
-      ...tools,
-      {
-        name: "submit_event_plan_results",
-        description: "MUST be called to finalize your response. Call this when you have finished planning the event.",
-        schema: PlanSchema,
-      }
-    ]);
+    const submitToolDef = {
+      name: "submit_event_plan_results",
+      description: "MUST be called to finalize your response. Call this when you have finished planning the event.",
+      schema: PlanSchema,
+    };
+
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < 4) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -74,7 +76,22 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_event_plan_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_event_plan_results");
+          if (submitCall) {
+            finalPlan = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -97,13 +114,17 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
     }
 
     if (!finalPlan) {
-      finalPlan = {
-        title: "Default Event Plan",
-        summary: fallbackText || "Basic plan generated due to missing structured output.",
-        requiredServices: [],
-        venueCharacteristics: ["Standard Venue"],
-        estimatedInitialBudget: 0,
-        dependencies: []
+      const errMsg = fallbackText
+        ? `Event planning agent failed to invoke submit_event_plan_results (text returned: ${fallbackText.slice(0, 120)})`
+        : "Event planning agent failed to output structured event plan.";
+      await updateAgentTaskStatus(taskId, "error", undefined, errMsg);
+      await logAgentAction(state.workflowId, "event_planning_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["event_planning_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "event_planning_agent", stage: "planning", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
 
@@ -120,6 +141,17 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
 
     await updateAgentTaskStatus(taskId, "completed", plan);
     await logAgentAction(state.workflowId, "event_planning_agent", "complete", "success", { planId, title: plan.title, servicesCount: plan.requiredServices.length, durationMs: Date.now() - startTime });
+
+    const customSpace = state.eventRequirements?.customSpace;
+    const customSpaceSpecLines = state.eventRequirements?.spaceMode === "custom" && customSpace
+      ? [
+          `- **Space Mode:** Client Custom Space (${customSpace.setting})`,
+          ...(customSpace.lengthFt && customSpace.widthFt
+            ? [`- **Custom Room Dimensions:** ${customSpace.lengthFt} ft × ${customSpace.widthFt} ft${customSpace.ceilingHeightFt ? ` × ${customSpace.ceilingHeightFt} ft ceiling` : ""}`]
+            : []),
+          ...(customSpace.notes ? [`- **Custom Space Notes:** ${customSpace.notes}`] : []),
+        ]
+      : [];
 
     const briefArtifact: ProductionArtifact = {
       artifactId: `brief-${state.workflowId}-v1`,
@@ -140,6 +172,7 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
         `- **Estimated Guests:** ${state.eventRequirements?.guestCount ?? "To be confirmed"}`,
         `- **Preferred City / Region:** ${state.eventRequirements?.location ?? "Pan-India"}`,
         `- **Estimated Initial Budget:** INR ${(plan.estimatedInitialBudget ?? 0).toLocaleString("en-IN")}`,
+        ...customSpaceSpecLines,
         "",
         "## Required Services & Modules",
         ...(plan.requiredServices && plan.requiredServices.length > 0

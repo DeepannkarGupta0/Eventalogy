@@ -274,7 +274,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  '5-STEP AI PRODUCTION PLANNER',
+                  '5-STEP EVENT PLANNER',
                   style: TextStyle(
                     color: AppColors.primary,
                     fontSize: 11,
@@ -284,7 +284,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Answer 5 Quick Questions → Activate All 14 Agents',
+                  'Answer 5 Quick Questions to Build Your Event Plan',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: isDesktop ? 26 : 20,
@@ -294,7 +294,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Once submitted, our Orchestrator runs Planning, Parallel Venue/Vendor/Service search, Availability, Budget, NBC Physics, and Logistics sequentially — and opens results alongside live Chat.',
+                  'Once submitted, Eventology shortlists matching venues, vendors, availability, budget estimates, safety checks, and logistics in your planning workspace.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,

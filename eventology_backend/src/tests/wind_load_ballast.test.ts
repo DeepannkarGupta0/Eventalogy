@@ -9,6 +9,7 @@
  */
 
 import { WindLoadBallastService, WindAuditInput } from "../services/physics/wind_load_ballast_service";
+import { PhysicsValidationError, STANDARD_GRAVITY_M_S2 } from "../services/physics/types";
 
 describe("Milestone 69: IS 875 Wind-Load & Ballast Rigidity Safety Simulator", () => {
   it("evaluates structural wind safety and calculates required ballast counterweight", () => {
@@ -62,5 +63,57 @@ describe("Milestone 69: IS 875 Wind-Load & Ballast Rigidity Safety Simulator", (
     const canopyResult = report.results.find((r) => r.structureId === "canopy-01")!;
     expect(canopyResult).toBeDefined();
     expect(canopyResult.actualSafetyFactor).toBeGreaterThan(1.0);
+
+    // Verify restoring moment uses STANDARD_GRAVITY_M_S2 (9.80665)
+    const expectedCanopyRestoring = Math.round((850 + 600) * STANDARD_GRAVITY_M_S2 * (6.0 / 2) * 10) / 10;
+    expect(canopyResult.restoringMomentNm).toBe(expectedCanopyRestoring);
+  });
+
+  it("fails closed with PhysicsValidationError on non-positive geometry or negative wind/weight", () => {
+    const baseStructure = {
+      id: "s-1",
+      name: "Test Totem",
+      structureType: "truss_totem_vertical" as const,
+      totalHeightM: 5.0,
+      baseWidthM: 1.5,
+      baseDepthM: 1.5,
+      effectiveExposedAreaM2: 3.0,
+      structureSelfWeightKg: 100,
+    };
+
+    expect(() =>
+      WindLoadBallastService.evaluateWindSafety({
+        forecastWindSpeedKmph: 40,
+        structures: [{ ...baseStructure, baseWidthM: 0 }],
+      })
+    ).toThrow(PhysicsValidationError);
+
+    expect(() =>
+      WindLoadBallastService.evaluateWindSafety({
+        forecastWindSpeedKmph: 40,
+        structures: [{ ...baseStructure, baseDepthM: -1 }],
+      })
+    ).toThrow(PhysicsValidationError);
+
+    expect(() =>
+      WindLoadBallastService.evaluateWindSafety({
+        forecastWindSpeedKmph: 40,
+        structures: [{ ...baseStructure, totalHeightM: 0 }],
+      })
+    ).toThrow(PhysicsValidationError);
+
+    expect(() =>
+      WindLoadBallastService.evaluateWindSafety({
+        forecastWindSpeedKmph: -15,
+        structures: [baseStructure],
+      })
+    ).toThrow(PhysicsValidationError);
+
+    expect(() =>
+      WindLoadBallastService.evaluateWindSafety({
+        forecastWindSpeedKmph: 40,
+        structures: [{ ...baseStructure, structureSelfWeightKg: -50 }],
+      })
+    ).toThrow(PhysicsValidationError);
   });
 });

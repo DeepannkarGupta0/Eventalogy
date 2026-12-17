@@ -4,6 +4,16 @@ import type { TechnicalReviewRecord, TechnicalReviewStatus } from "../services/e
 
 // ─── Domain Types ──────────────────────────────────────────────────────────────
 
+export interface CustomSpaceSpec {
+  setting: "indoor" | "outdoor" | "semi_covered";
+  lengthFt?: number;
+  widthFt?: number;
+  ceilingHeightFt?: number;
+  photoNames?: string[];
+  photoUrls?: string[];
+  notes?: string;
+}
+
 export interface EventRequirements {
   eventType?: string;
   guestCount?: number;
@@ -12,6 +22,8 @@ export interface EventRequirements {
   budgetStr?: string;
   preferences?: string[];
   constraints?: string[];
+  spaceMode?: "eventalogy_venue" | "custom";
+  customSpace?: CustomSpaceSpec;
 }
 
 export interface EventPlan {
@@ -323,6 +335,26 @@ export interface StateChangeLogEntry {
   invalidatedStages?: string[];
 }
 
+/**
+ * Sentinel value at index 0 of a task-list update to replace (instead of union)
+ * `completedTasks` or `failedTasks` during stage invalidation or retry clearing.
+ */
+export const RESET_LIST_SENTINEL = "__RESET__";
+
+/**
+ * Pure reducer for string task-tracking arrays (`completedTasks`, `failedTasks`).
+ * When `update[0] === RESET_LIST_SENTINEL`, replaces the array with deduplicated `update.slice(1)`.
+ * Otherwise unions `curr` and `update`.
+ */
+export function taskListReducer(curr: string[] = [], update: string[] = []): string[] {
+  const currentList = Array.isArray(curr) ? curr : [];
+  const updateList = Array.isArray(update) ? update : [];
+  if (updateList.length > 0 && updateList[0] === RESET_LIST_SENTINEL) {
+    return [...new Set(updateList.slice(1))];
+  }
+  return [...new Set([...currentList, ...updateList])];
+}
+
 // ─── Graph State ──────────────────────────────────────────────────────────────
 
 export const GraphState = Annotation.Root({
@@ -425,11 +457,11 @@ export const GraphState = Annotation.Root({
     default: () => [],
   }),
   completedTasks: Annotation<string[]>({
-    reducer: (curr, update) => [...new Set([...curr, ...update])],
+    reducer: taskListReducer,
     default: () => [],
   }),
   failedTasks: Annotation<string[]>({
-    reducer: (curr, update) => [...new Set([...curr, ...update])],
+    reducer: taskListReducer,
     default: () => [],
   }),
   retryCount: Annotation<number>(),

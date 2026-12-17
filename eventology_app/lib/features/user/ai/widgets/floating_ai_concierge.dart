@@ -122,14 +122,14 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
               )
             else
-              const Icon(Icons.auto_awesome_rounded, color: Colors.black, size: 18),
+              const Icon(Icons.chat_bubble_outline_rounded, color: Colors.black, size: 18),
             const SizedBox(width: 8),
             Text(
               isStreaming
-                  ? 'Agents Running...'
+                  ? 'Building Plan...'
                   : hasSession
-                      ? 'Resume AI Plan'
-                      : 'AI Event Chat',
+                      ? 'Resume Event Plan'
+                      : 'Event Assistant',
               style: const TextStyle(
                 color: Colors.black,
                 fontSize: 13,
@@ -157,7 +157,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
               color: AppColors.primary.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.hub_rounded, color: AppColors.primary, size: 16),
+            child: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.primary, size: 16),
           ),
           const SizedBox(width: 8),
           const Expanded(
@@ -165,11 +165,11 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Live AI Event Concierge',
+                  'Event Planning Assistant',
                   style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  '14-Agent LangGraph Workspace',
+                  'Production & Venue Workspace',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 10),
                 ),
               ],

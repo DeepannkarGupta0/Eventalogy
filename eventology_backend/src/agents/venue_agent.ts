@@ -26,11 +26,55 @@ export async function venueAgentNode(state: StateType): Promise<Partial<StateTyp
   const startTime = Date.now();
   await logAgentAction(state.workflowId, "venue_agent", "start", "running");
 
-  const tools = [searchVenuesTool, getVenueDetailsTool];
-  const llm = getLLMProvider({ temperature: 0.1 }).bindTools(tools);
-
   const req = state.eventRequirements;
   const plan = state.eventPlan;
+
+  // Custom space mode: client is providing their own venue/room/property; skip catalog search
+  if (req?.spaceMode === "custom") {
+    const cs = req.customSpace;
+    const settingLabel = cs?.setting ? `${cs.setting} space` : "custom space";
+    const dimsLabel =
+      cs?.lengthFt && cs?.widthFt
+        ? `${cs.lengthFt}ft × ${cs.widthFt}ft${cs.ceilingHeightFt ? ` × ${cs.ceilingHeightFt}ft ceiling` : ""}`
+        : "dimensions provided by client";
+    const customSummary = `Client-provided ${settingLabel} (${dimsLabel}). Skipped Eventalogy catalog venue search.`;
+
+    const customCandidate: CandidateVenue = {
+      venueId: "custom-client-space",
+      name: `Client Custom Space (${cs?.setting ?? "custom"})`,
+      city: req.location ?? "Client Location",
+      capacity: req.guestCount ?? 100,
+      venueType: cs?.setting ?? "custom",
+      basePrice: 0,
+      amenities: cs?.notes ? [cs.notes] : ["Client-supplied private/custom space"],
+      score: 10,
+    };
+
+    await logAgentAction(state.workflowId, "venue_agent", "complete", "success", {
+      customSpace: true,
+      candidateCount: 1,
+      durationMs: Date.now() - startTime,
+    });
+
+    return {
+      candidateVenues: [customCandidate],
+      selectedVenueId: "custom-client-space",
+      agentHistory: [
+        {
+          agent: "venue_agent",
+          stage: "specialist_search",
+          status: "success",
+          startedAt: new Date(startTime).toISOString(),
+          durationMs: Date.now() - startTime,
+          notes: customSummary,
+        },
+      ],
+      completedTasks: ["venue_agent"],
+    };
+  }
+
+  const tools = [searchVenuesTool, getVenueDetailsTool];
+  const llm = getLLMProvider({ role: "fast", temperature: 0.1 });
 
   const systemPrompt = `You are the Eventalogy Venue Agent.
 
@@ -64,14 +108,13 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.1 }).bindTools([
-      ...tools,
-      {
-        name: "submit_venue_results",
-        description: "MUST be called to finalize your response. Call this when you have found suitable venues and are ready to submit the shortlist.",
-        schema: VenueOutputSchema,
-      }
-    ]);
+    const submitToolDef = {
+      name: "submit_venue_results",
+      description: "MUST be called to finalize your response. Call this when you have found suitable venues and are ready to submit the shortlist.",
+      schema: VenueOutputSchema,
+    };
+
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < 6) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -81,7 +124,22 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_venue_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_venue_results");
+          if (submitCall) {
+            finalExtraction = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -103,12 +161,17 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
       iterations++;
     }
 
-    // Graceful fallback if the LLM refuses to use the tool
     if (!finalExtraction) {
-      finalExtraction = {
-        candidates: [],
-        searchSummary: fallbackText || "Agent failed to output structured venue results.",
-        noResultsReason: "Failed to format results correctly."
+      const errMsg = fallbackText
+        ? `Venue agent failed to invoke submit_venue_results (text returned: ${fallbackText.slice(0, 120)})`
+        : "Venue agent failed to output structured venue results.";
+      await logAgentAction(state.workflowId, "venue_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["venue_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "venue_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
 

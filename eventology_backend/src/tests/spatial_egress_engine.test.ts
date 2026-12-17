@@ -151,4 +151,54 @@ describe("Milestone 72: Standalone NBC 2016 Spatial Egress & Life Safety Proof E
     expect(report.travelDistanceMetrics.travelDistanceCompliant).toBe(true);
     expect(report.remotenessMetrics.requiredSeparationM).toBeCloseTo(report.remotenessMetrics.diagonalM / 3, 1);
   });
+
+  it("fails closed as NON_COMPLIANT when occupants <= 0 or hall dimensions/area <= 0", () => {
+    const zeroArea = SpatialEgressEngine.evaluateEgress({
+      venueName: "Zero Area Hall",
+      hallLengthM: 0,
+      hallWidthM: 20,
+      occupancyType: "assembly_dining",
+      doors: [
+        { id: "d1", label: "Exit", wall: "north", clearWidthM: 2.0, swingDirection: "outward" },
+      ],
+    });
+    expect(zeroArea.overallCompliance).toBe("REJECTED_DEFICIENT");
+    expect(zeroArea.stampedProof.verdict).toBe("NON_COMPLIANT");
+    expect(zeroArea.defects.some((d) => d.code === "NBC-4-INVALID-INPUT")).toBe(true);
+
+    const zeroOccupants = SpatialEgressEngine.evaluateEgress({
+      venueName: "Zero Occupants Hall",
+      hallLengthM: 20,
+      hallWidthM: 20,
+      occupancyType: "assembly_dining",
+      customOccupantLoad: 0,
+      doors: [
+        { id: "d1", label: "Exit", wall: "north", clearWidthM: 2.0, swingDirection: "outward" },
+      ],
+    });
+    expect(zeroOccupants.overallCompliance).toBe("REJECTED_DEFICIENT");
+    expect(zeroOccupants.stampedProof.verdict).toBe("NON_COMPLIANT");
+    expect(zeroOccupants.defects.some((d) => d.code === "NBC-4-INVALID-INPUT")).toBe(true);
+  });
+
+  it("exposes NBC 2016 Table 4 constants (6.5mm/person level vs 10.0mm/person stair)", () => {
+    expect(SpatialEgressEngine.NBC_2016_LEVEL_EXIT_MM_PER_PERSON).toBe(6.5);
+    expect(SpatialEgressEngine.NBC_2016_STAIR_EXIT_MM_PER_PERSON).toBe(10.0);
+
+    const levelReport = SpatialEgressEngine.evaluateEgress({
+      venueName: "Ground Level Concourse",
+      hallLengthM: 30,
+      hallWidthM: 20,
+      occupancyType: "assembly_dining", // 400 occupants
+      egressPathType: "level",
+      doors: [
+        { id: "d1", label: "North", wall: "north", clearWidthM: 2.0, swingDirection: "outward" },
+        { id: "d2", label: "South", wall: "south", clearWidthM: 2.0, swingDirection: "outward" },
+      ],
+    });
+
+    expect(levelReport.exitMetrics.requiredLevelWidthM).toBe(2.6); // 400 * 6.5mm
+    expect(levelReport.exitMetrics.requiredStairWidthM).toBe(4.0); // 400 * 10.0mm
+    expect(levelReport.exitMetrics.requiredTotalWidthM).toBe(2.6);
+  });
 });

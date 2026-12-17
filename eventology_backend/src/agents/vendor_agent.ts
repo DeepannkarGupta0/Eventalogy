@@ -27,7 +27,7 @@ export async function vendorAgentNode(state: StateType): Promise<Partial<StateTy
   await logAgentAction(state.workflowId, "vendor_agent", "start", "running");
 
   const tools = [searchVendorsByServiceTool, getVendorDetailsTool];
-  const llm = getLLMProvider({ temperature: 0.1 }).bindTools(tools);
+  const llm = getLLMProvider({ role: "fast", temperature: 0.1 });
 
   const req = state.eventRequirements;
   const requiredServices = state.eventPlan?.requiredServices ?? [];
@@ -40,7 +40,7 @@ Required services: ${requiredServices.join(", ")}
 Event location: ${req.location ?? "unspecified"}
 Event type: ${req.eventType ?? "unspecified"}
 Guest count: ${req.guestCount ?? "unknown"}
-Budget: ${req.budgetStr ?? "not specified"}
+Budget: ${req.budgetStr ?? "not specified"}${req.spaceMode === "custom" && req.customSpace ? `\nCustom Space Setting: ${req.customSpace.setting} (${req.customSpace.lengthFt ?? "?"}ft x ${req.customSpace.widthFt ?? "?"}ft)` : ""}
 
 Instructions:
 1. For EACH required service, use search_vendors_by_service to find vendors
@@ -61,14 +61,13 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.1 }).bindTools([
-      ...tools,
-      {
-        name: "submit_vendor_results",
-        description: "MUST be called to finalize your response. Call this when you have found suitable vendors and are ready to submit the shortlist.",
-        schema: VendorOutputSchema,
-      }
-    ]);
+    const submitToolDef = {
+      name: "submit_vendor_results",
+      description: "MUST be called to finalize your response. Call this when you have found suitable vendors and are ready to submit the shortlist.",
+      schema: VendorOutputSchema,
+    };
+
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < 10) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -78,7 +77,22 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_vendor_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_vendor_results");
+          if (submitCall) {
+            finalExtraction = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -101,11 +115,16 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     if (!finalExtraction) {
-      finalExtraction = {
-        candidates: [],
-        coveredServices: [],
-        uncoveredServices: requiredServices,
-        searchSummary: fallbackText || "Agent failed to output structured vendor results.",
+      const errMsg = fallbackText
+        ? `Vendor agent failed to invoke submit_vendor_results (text returned: ${fallbackText.slice(0, 120)})`
+        : "Vendor agent failed to output structured vendor results.";
+      await logAgentAction(state.workflowId, "vendor_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["vendor_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "vendor_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
 

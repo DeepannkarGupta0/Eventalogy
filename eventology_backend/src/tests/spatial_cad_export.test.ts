@@ -11,6 +11,7 @@ import {
   SpatialSvgSerializer,
   SpatialDxfSerializer,
   SpatialLayoutService,
+  Spatial3DGenerator,
   SPATIAL_CAD_PRELIMINARY_DISCLAIMER,
   SpatialLayoutModel,
 } from "../services/spatial";
@@ -316,6 +317,37 @@ describe("STEP-ENG-CAD-01: Preliminary Spatial Layout & CAD Exporter", () => {
       expect(dxf).toContain("2\nA-FIRE-EGRE-CANDIDATE");
       expect(dxf).toContain("SECTION\n2\nENTITIES");
       expect(dxf).toContain("0\nEOF");
+    });
+
+    it("serializes 3D scene LINE entities with proper end coordinate group codes (11, 21, 31)", () => {
+      const elevation = Spatial3DGenerator.defaultElevation(20, 30);
+      const scene = Spatial3DGenerator.generate(
+        "v-3d-1",
+        "Apex Grand Hall 3D",
+        "wf-cad-3d",
+        20,
+        30,
+        8.0,
+        elevation
+      );
+
+      const dxf3d = SpatialDxfSerializer.serialize3D(scene);
+      const tokens = dxf3d.split("\n");
+
+      // Parse every LINE entity and verify group codes 10,20,30,11,21,31 appear exactly once in order
+      let lineCount = 0;
+      for (let i = 0; i < tokens.length - 1; i += 2) {
+        if (tokens[i] === "0" && tokens[i + 1] === "LINE") {
+          lineCount++;
+          const entityCodes: string[] = [];
+          for (let j = i + 2; j < tokens.length - 1; j += 2) {
+            if (tokens[j] === "0") break;
+            entityCodes.push(tokens[j]);
+          }
+          expect(entityCodes).toEqual(["8", "10", "20", "30", "11", "21", "31"]);
+        }
+      }
+      expect(lineCount).toBeGreaterThan(4);
     });
   });
 

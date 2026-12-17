@@ -70,7 +70,7 @@ class _UserShellScreenState extends State<UserShellScreen> {
                       _buildNavItem(0, Icons.explore_rounded, 'Explore'),
                       _buildNavItem(1, Icons.storefront_rounded, 'Catalog'),
                       _buildFab(context),
-                      _buildNavItem(2, Icons.auto_awesome_rounded, 'AI Planner'),
+                      _buildNavItem(2, Icons.event_note_outlined, 'Planner'),
                       _buildNavItem(3, Icons.person_rounded, 'Profile'),
                     ],
                   ),

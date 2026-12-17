@@ -124,13 +124,13 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
             ),
             const SizedBox(height: 14),
             const Text(
-              'Sign In to Launch AI Agents',
+              'Sign In to Plan Your Event',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
-              'Our 14-agent planner requires an authenticated session so plans, budgets, and bookings sync securely to your account.',
+              'Our event planner requires an authenticated session so plans, budgets, and bookings sync securely to your account.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.5),
             ),
@@ -174,7 +174,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'EVENTOLOGY CONCIERGE',
+                  'EVENT PLANNING ASSISTANT',
                   style: TextStyle(
                     color: AppColors.primary,
                     fontSize: 10,
@@ -184,7 +184,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
                 ),
                 SizedBox(height: 6),
                 Text(
-                  'Describe your event or modify any plan detail here. Once requirements are ready, all downstream search, engineering physics, logistics, and booking agents execute automatically.',
+                  'Describe your event or adjust any detail here. Once your requirements are ready, we will match venues, vendors, budgets, safety checks, and logistics automatically.',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.5),
                 ),
               ],
@@ -212,7 +212,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.auto_awesome, color: AppColors.primary, size: 15),
+                      const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.primary, size: 15),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(

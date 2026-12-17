@@ -317,7 +317,7 @@ class _UserHomeViewState extends State<UserHomeView> {
                 border: Border.all(color: const Color(0x33FFD700)),
               ),
               child: const Text(
-                'FLAGSHIP ENTERPRISE EVENT PLATFORM',
+                'EVENTOLOGY PRODUCTION STUDIO',
                 style: TextStyle(
                   color: Color(0xFFFFD700),
                   fontSize: 11,
@@ -354,7 +354,7 @@ class _UserHomeViewState extends State<UserHomeView> {
         ),
         const SizedBox(height: 20),
         const Text(
-          'The Deterministic Event Production\n& Engineering Platform',
+          'Eventology Production Studio\n& Venue Marketplace',
           style: TextStyle(
             color: Colors.white,
             fontSize: 44,
@@ -365,7 +365,7 @@ class _UserHomeViewState extends State<UserHomeView> {
         ),
         const SizedBox(height: 14),
           const Text(
-            'Institutional event architecture for high-stakes corporate galas, stadium concerts, and luxury weddings.\nEngineered with mathematical spatial solvers, NBC 2016 life safety proofs, and 25/50/25 milestone escrow.',
+            'Plan corporate galas, live concerts, and luxury weddings in one place.\nBook verified venues, production crews, floorplan safety checks, and 25/50/25 milestone escrow.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 16,
@@ -379,9 +379,9 @@ class _UserHomeViewState extends State<UserHomeView> {
             children: [
               ElevatedButton.icon(
                 onPressed: () => context.go('/planner'),
-                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                icon: const Icon(Icons.event_note_outlined, size: 18),
                 label: const Text(
-                  'Start 5-Step AI Planner',
+                  'Start 5-Step Event Planner',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -393,9 +393,9 @@ class _UserHomeViewState extends State<UserHomeView> {
               ),
               OutlinedButton.icon(
                 onPressed: () => context.push('/ai-chat', extra: {'autoOpenChat': true}),
-                icon: const Icon(Icons.hub_rounded, size: 18, color: AppColors.primary),
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: AppColors.primary),
                 label: const Text(
-                  'Open 14-Agent Workspace',
+                  'Open Planning Workspace',
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -416,7 +416,7 @@ class _UserHomeViewState extends State<UserHomeView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Core Engineering Primitives',
+          'How Eventology Works',
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
@@ -425,7 +425,7 @@ class _UserHomeViewState extends State<UserHomeView> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Zero conversational AI theater or speculative guesswork. Built strictly on proven mathematical and spatial algorithms.',
+          'From floorplan checks and life-safety compliance to transparent vendor quotes and milestone escrow.',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 20),

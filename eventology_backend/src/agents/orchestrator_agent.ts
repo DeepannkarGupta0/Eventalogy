@@ -2,7 +2,7 @@ import { z } from "zod";
 import { SystemMessage, HumanMessage, AIMessage } from "@langchain/core/messages";
 import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
-import type { StateType, WorkflowStage, StateChangeLogEntry, ProductionArtifact } from "../graph/state";
+import { RESET_LIST_SENTINEL, type StateType, type WorkflowStage, type StateChangeLogEntry, type ProductionArtifact } from "../graph/state";
 import type { TechnicalReviewRecord } from "../services/engineering_hold_service";
 
 /**
@@ -59,6 +59,16 @@ function markTechnicalReviewsStale(
   });
 }
 
+const CustomSpaceSchema = z.object({
+  setting: z.enum(["indoor", "outdoor", "semi_covered"]),
+  lengthFt: z.number().optional(),
+  widthFt: z.number().optional(),
+  ceilingHeightFt: z.number().optional(),
+  photoNames: z.array(z.string()).optional(),
+  photoUrls: z.array(z.string()).optional(),
+  notes: z.string().optional(),
+});
+
 // ─── Reassessment Decision Schema ─────────────────────────────────────────────
 // The LLM evaluates a new user message against existing requirements.
 const ReassessmentSchema = z.object({
@@ -72,6 +82,8 @@ const ReassessmentSchema = z.object({
     budgetStr: z.string().optional(),
     preferences: z.array(z.string()).optional(),
     constraints: z.array(z.string()).optional(),
+    spaceMode: z.enum(["eventalogy_venue", "custom"]).optional(),
+    customSpace: CustomSpaceSchema.optional(),
   }).describe("The complete, updated event requirements. Must include previous requirements merged with the new changes."),
   invalidatedStages: z.array(z.enum([
     "intake",
@@ -149,7 +161,13 @@ export async function orchestratorAgentNode(state: StateType): Promise<Partial<S
   // If there's a new user message, resume active status (it was already appended to history by the router)
   if (state.userMessage) {
     // --- CONVERSATIONAL REASSESSMENT ---
-    if (state.intakeComplete) {
+    const isInitialSeededTurn =
+      state.metadata?.source === "5_step_planner" &&
+      !state.eventPlan &&
+      (state.conversationHistory?.length ?? 0) <= 1 &&
+      (state.completedTasks ?? []).every((t) => t === "event_intake_agent");
+
+    if (state.intakeComplete && !isInitialSeededTurn) {
       await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_start", "running");
       const llm = getLLMProvider({ temperature: 0.1 });
       const modelWithTools = llm.bindTools([{
@@ -170,8 +188,8 @@ Bookings Created: ${(state.createdBookingIds ?? []).length > 0 ? "YES - MODIFICA
 
 Rules:
 1. If the user is just answering a question, clarifying a minor detail that doesn't invalidate downstream work, or chatting normally, set requiresChange=false.
-2. If the user changes major requirements (e.g., location, guest count, budget, event type) or adds constraints that invalidate previous planning, set requiresChange=true.
-3. If requiresChange=true, output the fully merged updatedRequirements.
+2. If the user changes major requirements (e.g., location, guest count, budget, event type, spaceMode, customSpace dimensions/setting) or adds constraints that invalidate previous planning, set requiresChange=true.
+3. If requiresChange=true, output the fully merged updatedRequirements, preserving existing spaceMode and customSpace fields unless the user explicitly changed them.
 4. If requiresChange=true, identify which stages are invalidated. (e.g. changing guest count invalidates 'planning', 'specialist_search', 'availability', 'budget', 'approval').
 5. CRITICAL: If Bookings Created is YES, and the user is trying to change requirements, set isUnsupportedModification=true. We do not support modifying finalized bookings through chat.
 6. You MUST call "submit_reassessment_results" to output your decision.`;
@@ -204,11 +222,24 @@ Rules:
         if (finalExtraction && finalExtraction.requiresChange) {
           if (finalExtraction.isUnsupportedModification && (state.createdBookingIds ?? []).length > 0) {
              // Unsupported modification
-             stateUpdates.conversationHistory.push(new AIMessage("I'm sorry, but your bookings have already been finalized. We currently do not support modifying confirmed bookings through this chat interface."));
+             stateUpdates.conversationHistory = [
+               ...(stateUpdates.conversationHistory ?? []),
+               new AIMessage("I'm sorry, but your bookings have already been finalized. We currently do not support modifying confirmed bookings through this chat interface."),
+             ];
              await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_blocked", "warning", { reason: "unsupported_booking_modification" });
           } else {
-             // Valid modification
-             stateUpdates.eventRequirements = finalExtraction.updatedRequirements;
+             // Valid modification — preserve existing spaceMode/customSpace unless explicitly overridden
+             const mergedReqs = {
+               ...(state.eventRequirements ?? {}),
+               ...(finalExtraction.updatedRequirements ?? {}),
+             };
+             if (finalExtraction.updatedRequirements?.customSpace && state.eventRequirements?.customSpace) {
+               mergedReqs.customSpace = {
+                 ...state.eventRequirements.customSpace,
+                 ...finalExtraction.updatedRequirements.customSpace,
+               };
+             }
+             stateUpdates.eventRequirements = mergedReqs;
              
              // Invalidate state based on invalidatedStages
              const invalidated = finalExtraction.invalidatedStages || [];
@@ -278,14 +309,16 @@ Rules:
                stateUpdates.technicalReviewStatus = "none";
              }
              
-             stateUpdates.completedTasks = completedTasks;
+             stateUpdates.completedTasks = [RESET_LIST_SENTINEL, ...completedTasks];
+             stateUpdates.failedTasks = [RESET_LIST_SENTINEL];
              
              // Overwrite local state references so downstream deterministic logic uses the updated values immediately
              state.intakeComplete = stateUpdates.intakeComplete ?? state.intakeComplete;
              state.eventPlan = stateUpdates.eventPlan !== undefined ? stateUpdates.eventPlan : state.eventPlan;
              state.budgetBreakdown = stateUpdates.budgetBreakdown !== undefined ? stateUpdates.budgetBreakdown : state.budgetBreakdown;
              state.approvalStatus = stateUpdates.approvalStatus ?? state.approvalStatus;
-             state.completedTasks = stateUpdates.completedTasks ?? state.completedTasks;
+             state.completedTasks = completedTasks;
+             state.failedTasks = [];
              
              await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_applied", "success", { 
                invalidated, 
@@ -318,10 +351,15 @@ Rules:
     return { ...stateUpdates, currentAgent: "__end__", workflowStatus: "completed" };
   }
 
-  // If a task failed, we just retry it
+  // If a task failed, retry the first failed task and clear it from failedTasks via reset sentinel
   if ((state.failedTasks ?? []).length > 0) {
     const failedTask = state.failedTasks![0];
-    return { ...stateUpdates, currentAgent: failedTask };
+    const remainingFailed = state.failedTasks!.slice(1);
+    return {
+      ...stateUpdates,
+      failedTasks: [RESET_LIST_SENTINEL, ...remainingFailed],
+      currentAgent: failedTask,
+    };
   }
 
   const completed = state.completedTasks ?? [];
@@ -379,7 +417,7 @@ Rules:
     activeCompletedTasks = completed.filter(
       (t) => t !== "engineering_verification_agent" && t !== "technical_review_agent" && t !== "logistics_agent"
     );
-    stateUpdates.completedTasks = activeCompletedTasks;
+    stateUpdates.completedTasks = [RESET_LIST_SENTINEL, ...activeCompletedTasks];
     stateUpdates.technicalReviewStatus = "none";
 
     // Mark downstream artifacts stale
@@ -408,6 +446,11 @@ Rules:
     currentReviews.some((r) => r.status === "rejected");
   const currentApprovalStatus = stateUpdates.approvalStatus ?? state.approvalStatus;
 
+  const specialistAgents = ["venue_agent", "vendor_agent", "service_agent"] as const;
+  const missingSpecialists = specialistAgents.filter((a) => !completed.includes(a));
+  const specialistsDoneOrExhausted =
+    missingSpecialists.length === 0 || (state.retryCount ?? 0) >= 3;
+
   if (completed.includes("communication_agent") || (state.workflowStatus as any) === "completed") {
     next = "__end__";
     nextStage = "completed";
@@ -430,10 +473,16 @@ Rules:
   } else if (!state.eventPlan) {
     next = "event_planning_agent";
     nextStage = "planning";
-  } else if (!completed.includes("venue_agent") && !completed.includes("vendor_agent") && !completed.includes("service_agent")) {
-    next = "specialist_search";
+  } else if (!specialistsDoneOrExhausted) {
+    if (missingSpecialists.length === 1) {
+      // Dispatch only the single missing specialist instead of re-running completed ones
+      next = missingSpecialists[0];
+    } else {
+      // 2+ missing specialists: fan out via specialist_search (orchestratorRoute filters out completed)
+      next = "specialist_search";
+    }
     nextStage = "specialist_search";
-  } else if (completed.includes("venue_agent") && completed.includes("vendor_agent") && completed.includes("service_agent") && !completed.includes("availability_agent")) {
+  } else if (specialistsDoneOrExhausted && !completed.includes("availability_agent")) {
     next = "availability_agent";
     nextStage = "availability";
   } else if (completed.includes("availability_agent") && !state.budgetBreakdown) {

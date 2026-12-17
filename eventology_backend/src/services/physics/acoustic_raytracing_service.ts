@@ -12,6 +12,8 @@
  *     Checks perimeter property boundary against Indian municipal curfew limits (75 dBA daytime, 45 dBA night).
  */
 
+import { PhysicsValidationError, assertFinitePositive } from "./types";
+
 export interface SpeakerSource {
   id: string;
   name: string;
@@ -63,14 +65,43 @@ export interface AcousticSimulationResult {
 
 export class AcousticRaytracingService {
   /**
+   * Wraps an angle difference (degrees) into the canonical [-180, 180] interval.
+   */
+  public static wrapAngleDeg180(angleDeg: number): number {
+    const wrapped = ((((angleDeg + 180) % 360) + 360) % 360) - 180;
+    return wrapped === -180 && angleDeg > 0 ? 180 : wrapped;
+  }
+
+  /**
    * Runs the deterministic acoustic raytracing simulation across the spatial boundary.
    */
   public static simulateSoundfield(input: AcousticSimulationInput): AcousticSimulationResult {
-    const lengthM = Math.max(5.0, input.roomLengthM);
-    const widthM = Math.max(5.0, input.roomWidthM);
+    assertFinitePositive(input.roomLengthM, "roomLengthM", false);
+    assertFinitePositive(input.roomWidthM, "roomWidthM", false);
+    if (input.ceilingHeightM !== undefined) {
+      assertFinitePositive(input.ceilingHeightM, "ceilingHeightM", false);
+    }
+    if (input.gridResolutionM !== undefined) {
+      assertFinitePositive(input.gridResolutionM, "gridResolutionM", false);
+    }
+
+    const lengthM = input.roomLengthM;
+    const widthM = input.roomWidthM;
     const gridRes = Math.max(0.5, Math.min(2.0, input.gridResolutionM ?? 1.0));
     const curfewLimit = input.curfewThresholdDba ?? 75.0;
     const ambientFloor = input.ambientNoiseFloorDb ?? 45.0;
+    if (!Number.isFinite(curfewLimit)) {
+      throw new PhysicsValidationError(`curfewThresholdDba must be a finite number. Received: ${curfewLimit}`, {
+        field: "curfewThresholdDba",
+        receivedValue: curfewLimit,
+      });
+    }
+    if (!Number.isFinite(ambientFloor)) {
+      throw new PhysicsValidationError(`ambientNoiseFloorDb must be a finite number. Received: ${ambientFloor}`, {
+        field: "ambientNoiseFloorDb",
+        receivedValue: ambientFloor,
+      });
+    }
 
     // Absorption coefficient lookup
     let alpha = 0.05; // default reflective concrete/marble
@@ -125,10 +156,23 @@ export class AcousticRaytracingService {
     // Target measurement coordinates
     const fohX = lengthM / 2;
     const fohY = widthM * 0.75;
+    const frontRowTargetY = widthM >= 6.0 ? 5.0 : Math.min(5.0, widthM * 0.25);
+    const backRowTargetY = widthM >= 4.0 ? widthM - 2.0 : widthM * 0.85;
     let fohSpl = ambientFloor;
 
     const xSteps = Math.ceil(lengthM / gridRes);
     const ySteps = Math.ceil(widthM / gridRes);
+
+    for (const spk of speakers) {
+      assertFinitePositive(spk.horizontalDispersionDeg, `speakers[${spk.id}].horizontalDispersionDeg`, false);
+      if (!Number.isFinite(spk.xM) || !Number.isFinite(spk.yM) || !Number.isFinite(spk.heightM) ||
+          !Number.isFinite(spk.aimAngleDeg) || !Number.isFinite(spk.ratedSplAt1M)) {
+        throw new PhysicsValidationError(`Speaker '${spk.id}' contains non-finite acoustic parameters.`, {
+          field: `speakers[${spk.id}]`,
+          receivedValue: spk,
+        });
+      }
+    }
 
     for (let ix = 0; ix <= xSteps; ix++) {
       const x = Math.min(lengthM, Math.round(ix * gridRes * 10) / 10);
@@ -150,10 +194,10 @@ export class AcousticRaytracingService {
           // Atmospheric absorption (0.005 dB per meter at 20C, 50% RH)
           pointSpl -= dist3D * 0.005;
 
-          // Polar off-axis directivity attenuation
+          // Polar off-axis directivity attenuation with modular [-180, 180] angle wrapping
           const angleToPointRad = Math.atan2(dx, dy);
           const angleToPointDeg = (angleToPointRad * 180) / Math.PI;
-          const offAxisAngle = Math.abs(angleToPointDeg - spk.aimAngleDeg);
+          const offAxisAngle = Math.abs(this.wrapAngleDeg180(angleToPointDeg - spk.aimAngleDeg));
 
           if (offAxisAngle > spk.horizontalDispersionDeg / 2) {
             const excessAngle = offAxisAngle - spk.horizontalDispersionDeg / 2;
@@ -177,18 +221,18 @@ export class AcousticRaytracingService {
           perimeterPeak = combinedSpl;
         }
 
-        // Front row (y ≈ 5m)
-        if (Math.abs(y - 5.0) < gridRes && combinedSpl > frontRowPeak) {
+        // Front row (y ≈ 5m for standard rooms)
+        if (Math.abs(y - frontRowTargetY) <= gridRes && combinedSpl > frontRowPeak) {
           frontRowPeak = combinedSpl;
         }
 
-        // Back row (y ≈ widthM - 2m)
-        if (Math.abs(y - (widthM - 2.0)) < gridRes && combinedSpl < backRowMin) {
+        // Back row (y ≈ widthM - 2m for standard rooms)
+        if (Math.abs(y - backRowTargetY) <= gridRes && combinedSpl < backRowMin) {
           backRowMin = combinedSpl;
         }
 
         // Measure FOH position
-        if (Math.abs(x - fohX) < gridRes && Math.abs(y - fohY) < gridRes) {
+        if (Math.abs(x - fohX) <= gridRes && Math.abs(y - fohY) <= gridRes) {
           fohSpl = combinedSpl;
         }
       }

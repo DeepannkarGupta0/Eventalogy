@@ -10,6 +10,7 @@
  */
 
 import { AcousticRaytracingService, AcousticSimulationInput } from "../services/physics/acoustic_raytracing_service";
+import { PhysicsValidationError } from "../services/physics/types";
 
 describe("Milestone 68: Acoustic Ray-Tracing & Perimeter SPL Heatmap Simulator", () => {
   it("simulates venue soundfield, calculates grid SPL isobars, and detects noise curfew compliance", () => {
@@ -55,5 +56,77 @@ describe("Milestone 68: Acoustic Ray-Tracing & Perimeter SPL Heatmap Simulator",
       expect(result.acousticStatus).toBe("curfew_breach_warning");
       expect(result.recommendedFohMasterLimiterDba).toBeLessThanOrEqual(result.fohEstimatedSplDba);
     }
+  });
+
+  it("rejects non-positive room dimensions instead of silently clamping to 5.0m", () => {
+    expect(() =>
+      AcousticRaytracingService.simulateSoundfield({
+        roomLengthM: 0,
+        roomWidthM: 20,
+      })
+    ).toThrow(PhysicsValidationError);
+
+    expect(() =>
+      AcousticRaytracingService.simulateSoundfield({
+        roomLengthM: 20,
+        roomWidthM: -5,
+      })
+    ).toThrow(PhysicsValidationError);
+
+    // Valid small positive room (< 5m) preserves exact dimensions without clamping up to 5.0m
+    const smallRoom = AcousticRaytracingService.simulateSoundfield({
+      roomLengthM: 4.0,
+      roomWidthM: 4.0,
+    });
+    expect(smallRoom.roomLengthM).toBe(4.0);
+    expect(smallRoom.roomWidthM).toBe(4.0);
+  });
+
+  it("wraps off-axis dispersion angles canonically within [-180, 180] degrees", () => {
+    expect(AcousticRaytracingService.wrapAngleDeg180(350)).toBe(-10);
+    expect(AcousticRaytracingService.wrapAngleDeg180(-350)).toBe(10);
+    expect(AcousticRaytracingService.wrapAngleDeg180(175 - (-175))).toBe(-10);
+
+    // Two speakers aimed nearly straight North (175 vs -175) should produce symmetric SPL along y=2
+    const symResult = AcousticRaytracingService.simulateSoundfield({
+      roomLengthM: 20,
+      roomWidthM: 20,
+      gridResolutionM: 1,
+      speakers: [
+        {
+          id: "spk-pos",
+          name: "Aim +175",
+          xM: 10,
+          yM: 10,
+          heightM: 2.0,
+          aimAngleDeg: 175,
+          ratedSplAt1M: 100,
+          horizontalDispersionDeg: 60,
+          type: "main_pa",
+        },
+      ],
+    });
+    const mirrorResult = AcousticRaytracingService.simulateSoundfield({
+      roomLengthM: 20,
+      roomWidthM: 20,
+      gridResolutionM: 1,
+      speakers: [
+        {
+          id: "spk-neg",
+          name: "Aim -175",
+          xM: 10,
+          yM: 10,
+          heightM: 2.0,
+          aimAngleDeg: -175,
+          ratedSplAt1M: 100,
+          horizontalDispersionDeg: 60,
+          type: "main_pa",
+        },
+      ],
+    });
+
+    const pLeft = symResult.grid.find((g) => g.x === 9 && g.y === 2)!;
+    const pRightMirror = mirrorResult.grid.find((g) => g.x === 11 && g.y === 2)!;
+    expect(pLeft.splDba).toBeCloseTo(pRightMirror.splDba, 1);
   });
 });

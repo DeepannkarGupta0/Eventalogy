@@ -29,6 +29,67 @@ export class ArtifactStorageService {
   private static readonly memoryCache = new Map<string, StoredArtifactBuffer>();
   private static readonly localStorageDir = path.join(__dirname, "../../../storage/artifacts");
 
+  private static readonly EXT_TO_MIME: Record<string, string> = {
+    ".pdf": "application/pdf",
+    ".dxf": "application/dxf",
+    ".drawio": "application/xml",
+    ".xml": "application/xml",
+    ".json": "application/json",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".md": "text/markdown",
+    ".csv": "text/csv",
+    ".txt": "text/plain",
+  };
+
+  private static readonly MIME_TO_EXT: Record<string, string> = {
+    "application/pdf": ".pdf",
+    "application/dxf": ".dxf",
+    "image/vnd.dxf": ".dxf",
+    "application/x-dxf": ".dxf",
+    "application/vnd.jgraph.mxfile": ".drawio",
+    "application/xml": ".xml",
+    "text/xml": ".xml",
+    "application/json": ".json",
+    "image/png": ".png",
+    "image/svg+xml": ".svg",
+    "text/markdown": ".md",
+    "text/csv": ".csv",
+    "text/plain": ".txt",
+  };
+
+  private static readonly SUPPORTED_EXTENSIONS = Object.keys(ArtifactStorageService.EXT_TO_MIME);
+
+  private static resolveFileFormat(
+    artifactId: string,
+    fileName?: string,
+    mimeType?: string
+  ): { ext: string; mimeType: string; fileName: string; diskFileName: string } {
+    const normalizedMime = mimeType ? mimeType.split(";")[0].trim().toLowerCase() : "";
+    const fileExt = fileName ? path.extname(fileName.trim()).toLowerCase() : "";
+    const idExt = path.extname(artifactId).toLowerCase();
+
+    let ext = ".pdf";
+    if (fileExt && this.EXT_TO_MIME[fileExt]) {
+      ext = fileExt;
+    } else if (idExt && this.EXT_TO_MIME[idExt]) {
+      ext = idExt;
+    } else if (normalizedMime && this.MIME_TO_EXT[normalizedMime]) {
+      ext = this.MIME_TO_EXT[normalizedMime];
+    }
+
+    const resolvedMime = normalizedMime || this.EXT_TO_MIME[ext] || "application/octet-stream";
+    const diskFileName = artifactId.toLowerCase().endsWith(ext) ? artifactId : `${artifactId}${ext}`;
+    const safeFileName = fileName ? path.basename(fileName.trim()) : diskFileName;
+
+    return {
+      ext,
+      mimeType: resolvedMime,
+      fileName: safeFileName || diskFileName,
+      diskFileName,
+    };
+  }
+
   /**
    * Initializes local storage directory for offline development and test caching.
    */
@@ -57,7 +118,8 @@ export class ArtifactStorageService {
   }
 
   /**
-   * Uploads and persists an artifact PDF/file to Firebase Cloud Storage with local fallback.
+   * Uploads and persists an artifact file (.pdf, .dxf, .drawio, .xml, .json, .png, .svg, etc.)
+   * to Firebase Cloud Storage with local fallback.
    * Generates a secure signed download URL or authenticated local download route.
    */
   public static async uploadArtifact(params: {
@@ -70,8 +132,11 @@ export class ArtifactStorageService {
     const cleanArtifactId = this.sanitizeArtifactId(params.artifactId);
     const { workflowId, buffer } = params;
     const artifactId = cleanArtifactId;
-    const mimeType = params.mimeType || "application/pdf";
-    const fileName = params.fileName || `${artifactId}.pdf`;
+    const { ext, mimeType, fileName, diskFileName } = this.resolveFileFormat(
+      artifactId,
+      params.fileName,
+      params.mimeType
+    );
     const byteSize = buffer.length;
     const sha256Hash = createHash("sha256").update(buffer).digest("hex");
     const uploadedAt = new Date().toISOString();
@@ -86,13 +151,30 @@ export class ArtifactStorageService {
 
     // Always persist to local storage directory as dual-layer backup
     this.ensureLocalStorageDir();
-    const localFilePath = path.resolve(this.localStorageDir, `${artifactId}.pdf`);
-    if (!localFilePath.startsWith(path.resolve(this.localStorageDir))) {
+    const resolvedStorageDir = path.resolve(this.localStorageDir);
+    const localFilePath = path.resolve(resolvedStorageDir, diskFileName);
+    if (!localFilePath.startsWith(resolvedStorageDir + path.sep)) {
       throw new Error("Security Error: Target path escapes local storage boundary.");
     }
+
+    // Remove any stale files for the same artifactId stored under a different extension
+    for (const candidateExt of this.SUPPORTED_EXTENSIONS) {
+      if (candidateExt !== ext) {
+        const stalePath = path.resolve(resolvedStorageDir, `${artifactId}${candidateExt}`);
+        if (stalePath.startsWith(resolvedStorageDir + path.sep) && fs.existsSync(stalePath)) {
+          try {
+            fs.unlinkSync(stalePath);
+          } catch {
+            // Ignore cleanup failure
+          }
+        }
+      }
+    }
+
     fs.writeFileSync(localFilePath, buffer);
 
-    const cloudStoragePath = `artifacts/${workflowId}/${artifactId}.pdf`;
+    const safeWorkflowId = workflowId.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
+    const cloudStoragePath = `artifacts/${safeWorkflowId}/${diskFileName}`;
     let downloadUrl = `/api/artifacts/download/${artifactId}`;
     let isCloudStorage = false;
 
@@ -108,6 +190,7 @@ export class ArtifactStorageService {
           metadata: {
             artifactId,
             workflowId,
+            fileName,
             sha256Hash,
             uploadedAt,
           },
@@ -154,22 +237,39 @@ export class ArtifactStorageService {
       return this.memoryCache.get(cleanId)!;
     }
 
-    // 2. Check local disk
-    const localFilePath = path.resolve(this.localStorageDir, `${cleanId}.pdf`);
-    if (!localFilePath.startsWith(path.resolve(this.localStorageDir))) {
-      throw new Error("Security Error: Target path escapes local storage boundary.");
+    // 2. Check local disk across supported artifact extensions
+    const resolvedStorageDir = path.resolve(this.localStorageDir);
+    const idExt = path.extname(cleanId).toLowerCase();
+    const candidateFiles: Array<{ fileName: string; ext: string }> = [];
+
+    if (idExt && this.EXT_TO_MIME[idExt]) {
+      candidateFiles.push({ fileName: cleanId, ext: idExt });
     }
-    if (fs.existsSync(localFilePath)) {
-      const buffer = fs.readFileSync(localFilePath);
-      const sha256Hash = createHash("sha256").update(buffer).digest("hex");
-      const record: StoredArtifactBuffer = {
-        buffer,
-        mimeType: "application/pdf",
-        fileName: `${cleanId}.pdf`,
-        sha256Hash,
-      };
-      this.memoryCache.set(cleanId, record);
-      return record;
+    for (const ext of this.SUPPORTED_EXTENSIONS) {
+      const candidateName = cleanId.toLowerCase().endsWith(ext) ? cleanId : `${cleanId}${ext}`;
+      if (!candidateFiles.some((c) => c.fileName === candidateName)) {
+        candidateFiles.push({ fileName: candidateName, ext });
+      }
+    }
+
+    for (const candidate of candidateFiles) {
+      const localFilePath = path.resolve(resolvedStorageDir, candidate.fileName);
+      if (!localFilePath.startsWith(resolvedStorageDir + path.sep)) {
+        throw new Error("Security Error: Target path escapes local storage boundary.");
+      }
+      if (fs.existsSync(localFilePath)) {
+        const buffer = fs.readFileSync(localFilePath);
+        const sha256Hash = createHash("sha256").update(buffer).digest("hex");
+        const mimeType = this.EXT_TO_MIME[candidate.ext] || "application/octet-stream";
+        const record: StoredArtifactBuffer = {
+          buffer,
+          mimeType,
+          fileName: candidate.fileName,
+          sha256Hash,
+        };
+        this.memoryCache.set(cleanId, record);
+        return record;
+      }
     }
 
     return null;

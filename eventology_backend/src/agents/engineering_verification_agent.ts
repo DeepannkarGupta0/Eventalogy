@@ -52,7 +52,9 @@ import {
   IngestedVenueTechnicalData,
   WorkflowVenueAuthorizationContext,
 } from "../services/venue_technical_service";
-import { SpatialLayoutService, AccessibilityService } from "../services/spatial";
+import { SpatialLayoutService, SpatialLayoutGenerator, SpatialConstraintSolver, AccessibilityService } from "../services/spatial";
+import type { StageFootprintSpec, SeatingBlockSpec } from "../services/spatial/spatial_layout_types";
+import type { Box2D, ColumnObstacle } from "../services/spatial/spatial_constraint_solver";
 import { Spatial3DGenerator } from "../services/spatial/spatial_3d_generator";
 import { EngineeringHoldService } from "../services/engineering_hold_service";
 
@@ -125,6 +127,97 @@ export interface VenueRiggingSpec {
   };
 }
 
+const FEET_TO_METERS = 0.3048;
+
+function buildCustomSpaceSpatialSpec(state: StateType): VenueSpatialEgressSpec | undefined {
+  const req = state.eventRequirements;
+  if (req?.spaceMode !== "custom" || !req.customSpace) return undefined;
+  const cs = req.customSpace;
+  const lengthM =
+    typeof cs.lengthFt === "number" && Number.isFinite(cs.lengthFt) && cs.lengthFt > 0
+      ? Number((cs.lengthFt * FEET_TO_METERS).toFixed(2))
+      : undefined;
+  const widthM =
+    typeof cs.widthFt === "number" && Number.isFinite(cs.widthFt) && cs.widthFt > 0
+      ? Number((cs.widthFt * FEET_TO_METERS).toFixed(2))
+      : undefined;
+  const ceilingHeightM =
+    typeof cs.ceilingHeightFt === "number" && Number.isFinite(cs.ceilingHeightFt) && cs.ceilingHeightFt > 0
+      ? Number((cs.ceilingHeightFt * FEET_TO_METERS).toFixed(2))
+      : undefined;
+  const areaM2 =
+    lengthM && widthM ? Number((lengthM * widthM).toFixed(2)) : undefined;
+
+  return {
+    source: "Client-Declared Custom Space Dimensions",
+    measurementBasis: "declared_unverified",
+    lengthM,
+    widthM,
+    ceilingHeightM,
+    areaM2,
+    isTemporaryStructure: cs.setting === "outdoor" || cs.setting === "semi_covered",
+    hasTheatricalStage: true,
+    notes: cs.notes,
+  };
+}
+
+function deriveSeatingAndStageSpecs(
+  state: StateType,
+  spatialSpec?: VenueSpatialEgressSpec
+): {
+  seatingArrangement: SeatingArrangement;
+  seatingSpec: SeatingBlockSpec;
+  stageSpec?: StageFootprintSpec;
+} {
+  const eventType = String(state.eventRequirements?.eventType ?? "").toLowerCase();
+  const guestCount =
+    typeof state.eventRequirements?.guestCount === "number" && state.eventRequirements.guestCount > 0
+      ? state.eventRequirements.guestCount
+      : 100;
+
+  let seatingArrangement: SeatingArrangement = "conference_tables";
+  if ((state.metadata as any)?.seatingArrangement) {
+    seatingArrangement = (state.metadata as any).seatingArrangement as SeatingArrangement;
+  } else if (/wedding|reception|banquet|gala|dinner|sangeet|mehendi|anniversary/i.test(eventType)) {
+    seatingArrangement = "dining_banquet";
+  } else if (/cocktail|mixer|networking|party|concert|festival/i.test(eventType)) {
+    seatingArrangement = "standing_reception";
+  } else if (/keynote|theatre|theater|auditorium|seminar|townhall/i.test(eventType)) {
+    seatingArrangement = "theatre_chairs_only";
+  } else if (/conference|summit|workshop|corporate|meeting/i.test(eventType)) {
+    seatingArrangement = "conference_tables";
+  }
+
+  const seatingSpec: SeatingBlockSpec = {
+    arrangement: seatingArrangement,
+    declaredOccupantCount: guestCount,
+    tableCount:
+      seatingArrangement === "dining_banquet" || seatingArrangement === "conference_tables"
+        ? Math.max(1, Math.ceil(guestCount / 8))
+        : undefined,
+    centerAisleWidthM: 1.8,
+    perimeterAisleWidthM: 1.5,
+  };
+
+  let stageSpec: StageFootprintSpec | undefined;
+  if (spatialSpec?.lengthM && spatialSpec?.widthM && spatialSpec.lengthM > 0 && spatialSpec.widthM > 0) {
+    const isWedding = /wedding|mandap|sangeet|reception/i.test(eventType);
+    const maxStageW = Math.max(2, Number((spatialSpec.lengthM * 0.45).toFixed(2)));
+    const maxStageD = Math.max(2, Number((spatialSpec.widthM * 0.22).toFixed(2)));
+    const stageWidthM = Math.min(isWedding ? 10 : 12, maxStageW);
+    const stageDepthM = Math.min(isWedding ? 5 : 6, maxStageD);
+    stageSpec = {
+      widthM: stageWidthM,
+      depthM: stageDepthM,
+      heightM: isWedding ? 0.9 : 1.0,
+      position: "north",
+      clearanceBufferM: 1.5,
+    };
+  }
+
+  return { seatingArrangement, seatingSpec, stageSpec };
+}
+
 // ─── Verification Node Implementation ─────────────────────────────────────────
 
 export async function engineeringVerificationAgentNode(state: StateType): Promise<Partial<StateType>> {
@@ -150,7 +243,8 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
       lineItems = state.budgetBreakdown?.lineItems ?? [];
     }
 
-    // 2. Ingest venue technical specifications from the selected venue profile
+    // 2. Ingest venue technical specifications from the selected venue profile (or client customSpace)
+    const isCustomSpace = state.eventRequirements?.spaceMode === "custom";
     const venueAuthContext: WorkflowVenueAuthorizationContext = {
       workflowId: state.workflowId,
       userId: state.userId,
@@ -158,12 +252,31 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
       allowExplicitVenue: Boolean(state.metadata?.allowExplicitVenue),
     };
 
-    const ingestedVenue: IngestedVenueTechnicalData =
-      await VenueTechnicalIngestionService.ingestVenueTechnicalSpecifications(
-        state.selectedVenueId,
-        venueAuthContext,
-        state.metadata?.venueDocOverride
-      );
+    const ingestedVenue: IngestedVenueTechnicalData = isCustomSpace
+      ? {
+          venueId: "custom-client-space",
+          venueName: `Client Custom Space (${state.eventRequirements?.customSpace?.setting ?? "custom"})`,
+          retrievedAt: new Date().toISOString(),
+          sourceDocPath: "",
+          status: "partial",
+          provenance: {
+            classification: "venue_provided",
+            isIndependentlyVerified: false,
+            isSyntheticFixture: false,
+            verificationNotes: "Client-supplied custom space dimensions; requires on-site technical verification.",
+            lastUpdated: new Date().toISOString(),
+          },
+          spatialEgress: buildCustomSpaceSpatialSpec(state),
+          validationErrors: [],
+          validationWarnings: [
+            "Using client-provided custom space specifications; electrical supply and structural rigging limits must be field-verified.",
+          ],
+        }
+      : await VenueTechnicalIngestionService.ingestVenueTechnicalSpecifications(
+          state.selectedVenueId,
+          venueAuthContext,
+          state.metadata?.venueDocOverride
+        );
 
     // Resolved venue specifications (prioritizing canonical ingested profile with metadata override fallbacks)
     const venueElec: VenueElectricalSpec | undefined =
@@ -171,7 +284,9 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
     const venueRigging: VenueRiggingSpec | undefined =
       ingestedVenue.rigging ?? state.metadata?.venueRiggingSpecification;
     const venueSpatial: VenueSpatialEgressSpec | undefined =
-      ingestedVenue.spatialEgress ?? (state.metadata as any)?.venueSpatialEgressSpecification;
+      ingestedVenue.spatialEgress ??
+      (state.metadata as any)?.venueSpatialEgressSpecification ??
+      buildCustomSpaceSpatialSpec(state);
 
     const venueValidationErrors: string[] = [...ingestedVenue.validationErrors];
 
@@ -893,9 +1008,7 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
       explicitOccupancyClass = (venueSpatial as any).occupancyClassification;
     }
 
-    const seatingArrangement: SeatingArrangement =
-      ((state.metadata as any)?.seatingArrangement as SeatingArrangement) ??
-      "conference_tables";
+    const { seatingArrangement, seatingSpec, stageSpec } = deriveSeatingAndStageSpecs(state, venueSpatial);
 
     const lifeSafetyResult: LifeSafetyScreeningResult = LifeSafetyPhysicsService.screenEgressAndLifeSafety({
       workflowId: state.workflowId,
@@ -1178,12 +1291,95 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           workflowId: state.workflowId,
           spatialSpec: venueSpatial,
           lifeSafetyResult,
+          stageSpec,
+          seatingSpec,
           declaredOccupantCount,
         },
         {
           existingArtifacts: state.artifacts,
         }
       );
+
+      // Run SpatialConstraintSolver on generated 2D layout when geometry is valid
+      if (venueSpatial?.lengthM && venueSpatial?.widthM && spatialArtifact.metadata?.layoutStatus !== "insufficient_geometry") {
+        try {
+          const layoutModel = SpatialLayoutGenerator.generateLayout({
+            venueId: ingestedVenue.venueId || "",
+            venueName: ingestedVenue.venueName,
+            workflowId: state.workflowId,
+            spatialSpec: venueSpatial,
+            lifeSafetyResult,
+            stageSpec,
+            seatingSpec,
+            declaredOccupantCount,
+          });
+          const solverElements: Box2D[] = [];
+          if (layoutModel.stage) {
+            solverElements.push({
+              id: "stage-main",
+              label: layoutModel.stage.label,
+              x: layoutModel.stage.boundary.x,
+              y: layoutModel.stage.boundary.y,
+              width: layoutModel.stage.boundary.width,
+              height: layoutModel.stage.boundary.height,
+              type: "stage",
+              heightM: layoutModel.stage.heightM ?? 1.0,
+            });
+          }
+          if (layoutModel.seatingBlock) {
+            layoutModel.seatingBlock.unitFootprints.forEach((u, idx) => {
+              solverElements.push({
+                id: `seat-${idx + 1}`,
+                label: u.label || `Seating ${idx + 1}`,
+                x: u.x,
+                y: u.y,
+                width: u.width,
+                height: u.height,
+                type: seatingArrangement === "dining_banquet" || seatingArrangement === "conference_tables" ? "table" : "chair_row",
+                heightM: 0.9,
+              });
+            });
+          }
+          for (const eq of layoutModel.equipmentZones) {
+            solverElements.push({
+              id: eq.id,
+              label: eq.name,
+              x: eq.boundary.x,
+              y: eq.boundary.y,
+              width: eq.boundary.width,
+              height: eq.boundary.height,
+              type: eq.type === "foh_console" ? "foh" : "decor",
+              heightM: 1.2,
+            });
+          }
+          const columns: ColumnObstacle[] = Array.isArray((venueSpatial as any)?.columns)
+            ? (venueSpatial as any).columns
+            : [];
+          const constraintSolution = SpatialConstraintSolver.solveLayoutConstraints(
+            solverElements,
+            columns,
+            layoutModel.boundary.lengthM,
+            layoutModel.boundary.widthM
+          );
+          spatialArtifact.metadata = {
+            ...(spatialArtifact.metadata ?? {}),
+            constraintValidation: {
+              isValid: constraintSolution.isValid,
+              totalElementsChecked: constraintSolution.totalElementsChecked,
+              collisionsCount: constraintSolution.collisionsDetected.length,
+              columnViolationsCount: constraintSolution.columnBufferViolations.length,
+              perimeterViolationsCount: constraintSolution.perimeterViolations.length,
+            },
+          };
+          if (!constraintSolution.isValid) {
+            spatialArtifact.status = "requires_review";
+            spatialArtifact.requiresReview = true;
+          }
+        } catch (solverErr: any) {
+          console.warn("[EngineeringVerificationAgent] SpatialConstraintSolver validation skipped:", solverErr?.message);
+        }
+      }
+
       emittedArtifacts.push(spatialArtifact);
 
       if ((state.metadata as any)?.exportDxf === true) {
@@ -1195,6 +1391,8 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
               workflowId: state.workflowId,
               spatialSpec: venueSpatial,
               lifeSafetyResult,
+              stageSpec,
+              seatingSpec,
               declaredOccupantCount,
             },
             {
@@ -1324,18 +1522,21 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
     // ─── Multi-Discipline Physics, Acoustic Raytracing & Wind Audit ──────────
     if (meta.includeMultiDisciplinePhysics === true) {
       try {
-        const roomW = (venueSpatial as any)?.roomWidthM ?? 25;
-        const roomL = (venueSpatial as any)?.roomLengthM ?? 40;
-        const ceilingH = (venueSpatial as any)?.ceilingHeightM ?? 6;
+        const roomW = venueSpatial?.widthM ?? (venueSpatial as any)?.roomWidthM ?? 25;
+        const roomL = venueSpatial?.lengthM ?? (venueSpatial as any)?.roomLengthM ?? 40;
+        const ceilingH = venueSpatial?.ceilingHeightM ?? 6;
         const isExhibition = String(state.eventRequirements?.eventType ?? "").toLowerCase().includes("exhibition");
+        const isIndoorCustomSpace =
+          state.eventRequirements?.spaceMode === "custom" &&
+          state.eventRequirements?.customSpace?.setting === "indoor";
 
         const multiAudit = MultiDisciplinePhysicsService.runComprehensiveAudit({
           eventId: state.eventId || state.workflowId,
           venueName: ingestedVenue.venueName || "Preliminary Event Venue",
           stageInput: {
-            stageWidthM: Math.min(12, Math.max(6, Math.round(roomW * 0.4))),
-            stageDepthM: 5,
-            stageHeightM: 1.0,
+            stageWidthM: stageSpec?.widthM ?? Math.min(12, Math.max(6, Math.round(roomW * 0.4))),
+            stageDepthM: stageSpec?.depthM ?? 5,
+            stageHeightM: stageSpec?.heightM ?? 1.0,
             totalAppliedPayloadKg: 1800,
           },
           acousticInput: {
@@ -1368,29 +1569,35 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           gridResolutionM: 4,
         });
 
-        const windAudit = WindLoadBallastService.evaluateWindSafety({
-          forecastWindSpeedKmph: 35,
-          structures: [
-            {
-              id: "totem-1",
-              name: "Main Stage Truss Totem / LED Support",
-              structureType: "truss_totem_vertical",
-              totalHeightM: Math.min(5, ceilingH - 0.5),
-              baseWidthM: 1.2,
-              baseDepthM: 1.2,
-              effectiveExposedAreaM2: 3.6,
-              structureSelfWeightKg: 140,
-              appliedTopPayloadMassKg: 120,
-              currentBallastKg: 350,
-            },
-          ],
-        });
+        const windAudit = isIndoorCustomSpace
+          ? {
+              overallSafe: true,
+              skippedReason: "Skipped outdoor wind-load check for indoor custom space setting.",
+              structures: [],
+            }
+          : WindLoadBallastService.evaluateWindSafety({
+              forecastWindSpeedKmph: 35,
+              structures: [
+                {
+                  id: "totem-1",
+                  name: "Main Stage Truss Totem / LED Support",
+                  structureType: "truss_totem_vertical",
+                  totalHeightM: Math.min(5, Math.max(1.5, ceilingH - 0.5)),
+                  baseWidthM: 1.2,
+                  baseDepthM: 1.2,
+                  effectiveExposedAreaM2: 3.6,
+                  structureSelfWeightKg: 140,
+                  appliedTopPayloadMassKg: 120,
+                  currentBallastKg: 350,
+                },
+              ],
+            });
 
         emittedArtifacts.push({
           artifactId: `multi-physics-${state.workflowId}-v1`,
           type: "generic_document",
           title: "Multi-Discipline Physics, Acoustic & Wind Audit",
-          summary: `Safety Score: ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
+          summary: `Safety Score: ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
           version: 1,
           format: "json",
           mimeType: "application/json",
@@ -1409,11 +1616,12 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
     // ─── 3D Spatial Stage & Venue Model ──────────────────────────────────────
     if (meta.include3dScene === true) {
       try {
-        const roomW = (venueSpatial as any)?.roomWidthM ?? 25;
-        const roomL = (venueSpatial as any)?.roomLengthM ?? 40;
-        const ceilingH = (venueSpatial as any)?.ceilingHeightM ?? 6;
-        const stageW = Math.min(12, Math.max(6, Math.round(roomW * 0.4)));
-        const stageD = 5;
+        const roomL = venueSpatial?.lengthM ?? (venueSpatial as any)?.roomLengthM ?? 40;
+        const roomW = venueSpatial?.widthM ?? (venueSpatial as any)?.roomWidthM ?? 25;
+        const ceilingH = venueSpatial?.ceilingHeightM ?? 6;
+        const stageW = stageSpec?.widthM ?? Math.min(12, Math.max(6, Math.round(roomW * 0.4)));
+        const stageD = stageSpec?.depthM ?? 5;
+        const stageH = stageSpec?.heightM ?? 1.0;
 
         const scene3d = Spatial3DGenerator.generate(
           ingestedVenue.venueId || "preliminary-venue",
@@ -1423,15 +1631,16 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           roomL,
           ceilingH,
           {
-            stageRiserHeightM: 1.0,
+            stageRiserHeightM: stageH,
             stageWidthM: stageW,
             stageDepthM: stageD,
             stagePositionX: (roomW - stageW) / 2,
             stagePositionY: 2.0,
             hasAccessRamp: true,
-            trussTrimHeightM: Math.max(3.5, ceilingH - 1.0),
+            trussTrimHeightM: Math.min(Math.max(3.2, ceilingH - 0.8), 7.5),
             trussWidthM: stageW,
             trussDepthM: stageD,
+            ceilingClearHeightM: ceilingH,
           }
         );
 
@@ -1603,20 +1812,31 @@ export async function generateSpatialCadArtifactsForWorkflow(
   state: StateType,
   options?: { exportDxf?: boolean; scale?: number }
 ): Promise<ProductionArtifact[]> {
+  const isCustomSpace = state.eventRequirements?.spaceMode === "custom";
   const selectedVenueId = state.selectedVenueId;
-  const ingestedVenue = await VenueTechnicalIngestionService.ingestVenueTechnicalSpecifications(
-    selectedVenueId,
-    { workflowId: state.workflowId, candidateVenues: state.candidateVenues }
-  );
+  const ingestedVenue = isCustomSpace
+    ? {
+        venueId: "custom-client-space",
+        venueName: `Client Custom Space (${state.eventRequirements?.customSpace?.setting ?? "custom"})`,
+        spatialEgress: buildCustomSpaceSpatialSpec(state),
+      }
+    : await VenueTechnicalIngestionService.ingestVenueTechnicalSpecifications(
+        selectedVenueId,
+        { workflowId: state.workflowId, candidateVenues: state.candidateVenues }
+      );
 
   const venueSpatial =
-    ingestedVenue.spatialEgress ?? (state.metadata as any)?.venueSpatialEgressSpecification;
+    ingestedVenue.spatialEgress ??
+    (state.metadata as any)?.venueSpatialEgressSpecification ??
+    buildCustomSpaceSpatialSpec(state);
   const declaredOccupantCount = state.eventRequirements?.guestCount ?? 0;
+  const { seatingArrangement, seatingSpec, stageSpec } = deriveSeatingAndStageSpecs(state, venueSpatial);
 
   const lifeSafetyResult = LifeSafetyPhysicsService.screenEgressAndLifeSafety({
     workflowId: state.workflowId,
     eventType: state.eventRequirements?.eventType ?? "Event",
     declaredOccupantCount: declaredOccupantCount > 0 ? declaredOccupantCount : 1,
+    seatingArrangement,
     venueSpec: venueSpatial,
   });
 
@@ -1628,6 +1848,8 @@ export async function generateSpatialCadArtifactsForWorkflow(
       workflowId: state.workflowId,
       spatialSpec: venueSpatial,
       lifeSafetyResult,
+      stageSpec,
+      seatingSpec,
       declaredOccupantCount,
       scale: options?.scale,
     },
@@ -1645,6 +1867,8 @@ export async function generateSpatialCadArtifactsForWorkflow(
         workflowId: state.workflowId,
         spatialSpec: venueSpatial,
         lifeSafetyResult,
+        stageSpec,
+        seatingSpec,
         declaredOccupantCount,
       },
       {
