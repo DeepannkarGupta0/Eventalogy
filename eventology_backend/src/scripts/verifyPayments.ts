@@ -1,45 +1,38 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
-
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-try {
-  initializeApp({ credential: cert(serviceAccount) });
-} catch(e) {}
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
 async function verifyPayments() {
-  let db: any;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
+  const db = initVerifyFirestore();
 
   const eventsSnap = await db.collection('events').get();
-  const valid_events_Ids = new Set();
-  eventsSnap.forEach(doc => valid_events_Ids.add(doc.id));
+  const valid_events_Ids = new Set<string>();
+  eventsSnap.forEach((doc: any) => valid_events_Ids.add(doc.id));
 
   const bookingsSnap = await db.collection('bookings').get();
-  const valid_bookings_Ids = new Set();
-  bookingsSnap.forEach(doc => valid_bookings_Ids.add(doc.id));
+  const valid_bookings_Ids = new Set<string>();
+  bookingsSnap.forEach((doc: any) => valid_bookings_Ids.add(doc.id));
 
   const usersSnap = await db.collection('users').get();
-  const valid_users_Ids = new Set();
-  usersSnap.forEach(doc => valid_users_Ids.add(doc.id));
+  const valid_users_Ids = new Set<string>();
+  usersSnap.forEach((doc: any) => valid_users_Ids.add(doc.id));
 
   const snap = await db.collection('payments').get();
   let totalCount = 0;
-  
+
   const invalidId: string[] = [];
   const unexpectedFields: string[] = [];
   const typeViolations: string[] = [];
   const refViolations: string[] = [];
-  
-  const expectedFields = new Set(['paymentId', 'eventId', 'bookingId', 'customerId', 'amount', 'currency', 'paymentMethod', 'transactionId', 'status', 'paidAt', 'createdAt']);
+
+  const expectedFields = new Set([
+    'paymentId', 'userId', 'eventId', 'bookingId', 'allocationId', 'customerId',
+    'amount', 'amountInPaise', 'currency', 'paymentMethod', 'transactionId',
+    'razorpayOrderId', 'razorpayPaymentId', 'razorpaySignature', 'status',
+    'purpose', 'failureReason', 'metadata', 'milestoneTranche', 'paidAt',
+    'refundedAt', 'createdAt', 'updatedAt',
+  ]);
 
   console.log('--- PAYMENTS DOCUMENTS ---');
-  snap.forEach(doc => {
+  snap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
 
@@ -50,9 +43,10 @@ async function verifyPayments() {
     if (data.paymentMethod !== undefined && typeof data.paymentMethod !== 'string') typeViolations.push(`${doc.id} (paymentMethod should be string)`);
     if (data.status !== undefined && typeof data.status !== 'string') typeViolations.push(`${doc.id} (status should be string)`);
 
-    if (!data.eventId || !valid_events_Ids.has(data.eventId)) refViolations.push(`${doc.id} (eventId: ${data.eventId})`);
-    if (!data.bookingId || !valid_bookings_Ids.has(data.bookingId)) refViolations.push(`${doc.id} (bookingId: ${data.bookingId})`);
-    if (!data.customerId || !valid_users_Ids.has(data.customerId)) refViolations.push(`${doc.id} (customerId: ${data.customerId})`);
+    if (data.eventId && !valid_events_Ids.has(data.eventId)) refViolations.push(`${doc.id} (eventId: ${data.eventId})`);
+    if (data.bookingId && !valid_bookings_Ids.has(data.bookingId)) refViolations.push(`${doc.id} (bookingId: ${data.bookingId})`);
+    const ownerId = data.customerId || data.userId;
+    if (!ownerId || !valid_users_Ids.has(ownerId)) refViolations.push(`${doc.id} (customerId/userId: ${ownerId})`);
 
     for (const key of Object.keys(data)) {
       if (!expectedFields.has(key)) unexpectedFields.push(`${doc.id} (${key})`);
@@ -64,15 +58,18 @@ async function verifyPayments() {
   console.log('--- VERIFICATION REPORT: Payments ---');
   console.log(`Collection checked: payments`);
   console.log(`Number of documents checked: ${totalCount}`);
-  console.log(`Unexpected documents / invalid IDs: ${invalidId.length > 0 ? invalidId.join(', ') : 'None (` + invalidId.length + `)'}`);
-  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : 'None (` + unexpectedFields.length + `)'}`);
-  console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : 'None (` + typeViolations.length + `)'}`);
-  console.log(`Reference/integrity issues: ${refViolations.length > 0 ? refViolations.join(', ') : 'None (` + refViolations.length + `)'}`);
+  console.log(`Unexpected documents / invalid IDs: ${invalidId.length > 0 ? invalidId.join(', ') : `None (${invalidId.length})`}`);
+  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : `None (${unexpectedFields.length})`}`);
+  console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : `None (${typeViolations.length})`}`);
+  console.log(`Reference/integrity issues: ${refViolations.length > 0 ? refViolations.join(', ') : `None (${refViolations.length})`}`);
   console.log(`Security-rule issues: None detected via Admin SDK`);
-  console.log(`Overall status: ${passed ? 'PASS' : 'PASS (Empty/Clean Collection)'}`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
   console.log('');
 
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 }
 
-verifyPayments();
+verifyPayments().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

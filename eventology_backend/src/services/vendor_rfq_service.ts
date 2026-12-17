@@ -1,5 +1,5 @@
-import { FieldValue } from "firebase-admin/firestore";
-import { db, hasFirestoreCredentials } from "../config/firebase";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
 import { createHash } from "crypto";
 import { ProcurementNotificationService } from "./procurement_notification_service";
 
@@ -135,6 +135,17 @@ export class VendorRfqService {
   // In-memory fallback stores for offline/test environments
   private static offlinePackages = new Map<string, RfqPackage>();
   private static offlineBatches = new Map<string, RfqBatch>();
+
+  private static shouldUseFirestore(): boolean {
+    if (!hasFirestoreCredentials || !db || typeof (db as any).collection !== "function") {
+      return false;
+    }
+    const isRealFirestore = (db as any).constructor?.name === "Firestore";
+    if (process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore) {
+      return false;
+    }
+    return true;
+  }
 
   /**
    * Resets offline in-memory caches (useful in test lifecycle).
@@ -278,12 +289,20 @@ export class VendorRfqService {
     pkg: RfqPackage,
     vendors: VendorProfile[]
   ): VendorProfile[] {
+    const pkgCategoryLower = String(pkg.category || "").toLowerCase();
     return vendors
-      .filter(
-        (v) =>
-          v.equipmentCategories.includes(pkg.category as EquipmentCategory) &&
-          v.verified !== false
-      )
+      .filter((v) => {
+        if (!v || v.verified === false) return false;
+        const rawCats = Array.isArray(v.equipmentCategories)
+          ? v.equipmentCategories
+          : Array.isArray((v as any).categoryIds)
+          ? (v as any).categoryIds
+          : [];
+        return rawCats.some((cat: unknown) => {
+          const c = String(cat || "").toLowerCase();
+          return c === pkgCategoryLower || (pkgCategoryLower.length > 0 && c.includes(pkgCategoryLower));
+        });
+      })
       .sort((a, b) => (b.rating || 0) - (a.rating || 0))
       .slice(0, 3); // Top 3 candidates per package
   }
@@ -369,7 +388,7 @@ export class VendorRfqService {
       this.offlinePackages.set(pkg.packageId, pkg);
     }
 
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         await db
           .collection(this.RFQ_BATCH_COLLECTION)
@@ -420,7 +439,7 @@ export class VendorRfqService {
    * Retrieves an RFQ batch by ID from Firestore or offline store.
    */
   static async getRfqBatch(rfqBatchId: string): Promise<RfqBatch | null> {
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         const snap = await db
           .collection(this.RFQ_BATCH_COLLECTION)
@@ -438,7 +457,7 @@ export class VendorRfqService {
    * Retrieves all RFQ packages associated with a workflow.
    */
   static async getPackagesByWorkflow(workflowId: string): Promise<RfqPackage[]> {
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         const snap = await db
           .collection(this.RFQ_COLLECTION)
@@ -461,7 +480,7 @@ export class VendorRfqService {
    * Enforces vendor-scoped access.
    */
   static async getPackagesForVendor(vendorId: string): Promise<RfqPackage[]> {
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         const snap = await db
           .collection(this.RFQ_COLLECTION)
@@ -486,7 +505,7 @@ export class VendorRfqService {
    * Retrieves a single RFQ package by ID.
    */
   static async getRfqPackage(packageId: string): Promise<RfqPackage | null> {
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         const snap = await db
           .collection(this.RFQ_COLLECTION)
@@ -528,7 +547,7 @@ export class VendorRfqService {
       updatedAt: now,
     };
 
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         await db
           .collection(this.RFQ_COLLECTION)
@@ -633,7 +652,7 @@ export class VendorRfqService {
       ...(deliveryCommitment !== undefined && { deliveryCommitment }),
     };
 
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         await db
           .collection(this.RFQ_COLLECTION)
@@ -717,7 +736,7 @@ export class VendorRfqService {
       updatedAt: now,
     };
 
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         await db
           .collection(this.RFQ_COLLECTION)
@@ -741,25 +760,33 @@ export class VendorRfqService {
           const bookingId = `bkg_rfq_${packageId}`;
           const allocationId = `alc_rfq_${packageId}`;
           let customerId = "planner";
+          let resolvedEventId = pkg.workflowId || "";
           if (pkg.workflowId) {
             const wfDoc = await db.collection("agent_workflows").doc(pkg.workflowId).get();
-            if (wfDoc.exists && wfDoc.data()?.userId) {
-              customerId = wfDoc.data()!.userId;
+            if (wfDoc.exists) {
+              const wfData = wfDoc.data() || {};
+              if (wfData.userId) customerId = wfData.userId;
+              if (wfData.eventId) resolvedEventId = wfData.eventId;
             }
           }
+          const resolvedServiceId = pkg.category || "equipment_rfq";
+          const startDate = pkg.eventDate ? new Date(pkg.eventDate) : new Date(pkg.deliveryDeadlineIso || now);
+          const validStart = Number.isNaN(startDate.getTime()) ? new Date() : startDate;
+          const endDate = new Date(validStart.getTime() + 4 * 60 * 60 * 1000);
           const amountPaise = pkg.quotedAmountPaise || pkg.totalEstimatedCostPaise || 0;
           await db.collection("bookings").doc(bookingId).set({
             bookingId,
-            eventId: pkg.workflowId || "",
+            eventId: resolvedEventId,
             customerId,
             vendorId: pkg.vendorId,
+            serviceId: resolvedServiceId,
             rfqPackageId: packageId,
             amount: amountPaise / 100,
             amountInPaise: amountPaise,
             status: "confirmed",
             paymentStatus: "unpaid",
             fulfillmentStatus: "confirmed",
-            bookingDate: pkg.eventDate ? new Date(pkg.eventDate) : new Date(),
+            bookingDate: Timestamp.fromDate(validStart),
             createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           }, { merge: true });
@@ -767,11 +794,15 @@ export class VendorRfqService {
           await db.collection("allocations").doc(allocationId).set({
             allocationId,
             bookingId,
-            eventId: pkg.workflowId || "",
+            eventId: resolvedEventId,
             vendorId: pkg.vendorId,
+            serviceId: resolvedServiceId,
+            assignedBy: customerId,
             rfqPackageId: packageId,
             status: "confirmed",
             settlementEligibility: "pending_completion",
+            startTime: Timestamp.fromDate(validStart),
+            endTime: Timestamp.fromDate(endDate),
             createdAt: FieldValue.serverTimestamp(),
           }, { merge: true });
         }
@@ -845,7 +876,7 @@ export class VendorRfqService {
       updatedAt: now,
     };
 
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         await db
           .collection(this.RFQ_COLLECTION)

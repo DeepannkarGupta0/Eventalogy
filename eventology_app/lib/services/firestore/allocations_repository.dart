@@ -7,7 +7,7 @@ class AllocationsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('allocations');
+      _db.collection(Collections.allocations);
 
   static Future<String> create(AllocationModel item) async {
     final ref = _col.doc() ;
@@ -39,6 +39,7 @@ class AllocationsRepository {
   }
 
   static Stream<List<AllocationModel>> streamVendorAllocations(String vendorId, {int limit = 100}) {
+    if (vendorId.trim().isEmpty) return Stream.value([]);
     return _col
         .where('vendorId', isEqualTo: vendorId)
         .orderBy('startTime', descending: false)
@@ -48,6 +49,7 @@ class AllocationsRepository {
   }
 
   static Stream<List<AllocationModel>> streamEventAllocations(String eventId, {int limit = 100}) {
+    if (eventId.trim().isEmpty) return Stream.value([]);
     return _col
         .where('eventId', isEqualTo: eventId)
         .orderBy('startTime', descending: false)

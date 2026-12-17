@@ -148,8 +148,18 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
 
     try {
       final user = authStateNotifier.user ?? FirebaseAuth.instance.currentUser;
-      final userId =
-          user?.uid ?? 'guest-client-${DateTime.now().millisecondsSinceEpoch}';
+      if (user == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please sign in to create and save an event brief.'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
+      final userId = user.uid;
       final guestCount = int.tryParse(_guestsController.text.trim()) ?? 250;
       final budget =
           double.tryParse(_budgetController.text.trim().replaceAll(',', '')) ??
@@ -181,13 +191,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
         createdAt: Timestamp.now(),
       );
 
-      String createdId = eventId;
-      try {
-        createdId = await EventsRepository.create(newEvent);
-      } catch (_) {
-        // Fallback for offline / emulator sandbox
-        createdId = eventId;
-      }
+      final createdId = await EventsRepository.create(newEvent);
 
       if (mounted) {
         Navigator.of(context).pop(createdId);

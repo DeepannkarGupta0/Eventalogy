@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/reviews_model.dart';
 import '../../services/firestore/reviews_repository.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../core/firebase/firestore_config.dart';
-import '../../core/database/collections.dart';
 import 'package:intl/intl.dart';
 
 class AdminReviewsTab extends StatefulWidget {

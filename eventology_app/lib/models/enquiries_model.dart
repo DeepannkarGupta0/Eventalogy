@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class EnquiryModel {
   final String enquiryId;
@@ -28,19 +29,19 @@ class EnquiryModel {
   });
 
   factory EnquiryModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return EnquiryModel(
-      enquiryId: data['enquiryId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      customerId: data['customerId'] as String? ?? '',
-      vendorId: data['vendorId'] as String? ?? '',
-      serviceId: data['serviceId'] as String? ?? '',
-      message: data['message'] as String? ?? '',
-      requirements: data['requirements'] != null ? Map<String, dynamic>.from(data['requirements'] as Map) : null,
-      requestedDate: data['requestedDate'] as Timestamp? ?? Timestamp.now(),
-      status: data['status'] as String? ?? '',
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      enquiryId: data['enquiryId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      customerId: data['customerId']?.toString() ?? '',
+      vendorId: data['vendorId']?.toString() ?? '',
+      serviceId: data['serviceId']?.toString() ?? '',
+      message: data['message']?.toString() ?? '',
+      requirements: FirestoreParsers.parseMap(data['requirements']),
+      requestedDate: FirestoreParsers.parseTimestampOrNow(data['requestedDate']),
+      status: data['status']?.toString() ?? '',
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

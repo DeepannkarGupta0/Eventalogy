@@ -7,7 +7,7 @@ class ReviewsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('reviews');
+      _db.collection(Collections.reviews);
 
   static Future<String> create(ReviewModel item) async {
     final ref = _col.doc() ;

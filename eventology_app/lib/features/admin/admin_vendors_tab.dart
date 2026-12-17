@@ -302,7 +302,7 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
       final snaps = await Future.wait([
         db.collection(Collections.categories).limit(100).get(),
         db.collection(Collections.services).limit(100).get(),
-        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.locations).limit(1000).get(),
       ]);
 
       _allCategories = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();

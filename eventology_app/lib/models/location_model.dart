@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: locations/{locationId}
 /// Database: user-data
@@ -27,14 +28,14 @@ class LocationModel {
   });
 
   factory LocationModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return LocationModel(
       locationId: doc.id,
-      country: data['country'] as String? ?? '',
-      state: data['state'] as String? ?? '',
-      city: data['city'] as String? ?? '',
-      area: data['area'] as String? ?? '',
-      pincode: data['pincode'] as String? ?? '',
+      country: data['country']?.toString() ?? '',
+      state: data['state']?.toString() ?? '',
+      city: data['city']?.toString() ?? '',
+      area: data['area']?.toString() ?? '',
+      pincode: data['pincode']?.toString() ?? '',
       latitude: (data['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (data['longitude'] as num?)?.toDouble() ?? 0.0,
     );

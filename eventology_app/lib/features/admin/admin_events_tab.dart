@@ -193,7 +193,7 @@ class _EventFormDialogState extends State<_EventFormDialog> {
 
       final snaps = await Future.wait([
         db.collection(Collections.eventTypes).limit(100).get(),
-        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.locations).limit(1000).get(),
         db.collection(Collections.venues).limit(100).get(),
       ]);
 

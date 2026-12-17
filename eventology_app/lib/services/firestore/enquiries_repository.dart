@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/database/collections.dart';
 import '../../core/firebase/firestore_config.dart';
 import '../../models/enquiries_model.dart';
 
@@ -6,7 +7,7 @@ class EnquiriesRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('enquiries');
+      _db.collection(Collections.enquiries);
 
   static Future<String> create(EnquiryModel item) async {
     final ref = _col.doc() ;

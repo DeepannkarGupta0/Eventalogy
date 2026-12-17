@@ -1,4 +1,15 @@
-import { db, hasFirestoreCredentials } from "../config/firebase";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
+
+function shouldUseFirestore(): boolean {
+  if (!hasFirestoreCredentials || !db || typeof (db as any).collection !== "function") {
+    return false;
+  }
+  const isRealFirestore = (db as any).constructor?.name === "Firestore";
+  if (process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore) {
+    return false;
+  }
+  return true;
+}
 import { FieldValue } from "firebase-admin/firestore";
 import {
   TechnicalReviewCategory,
@@ -180,7 +191,7 @@ export class EngineeringReviewerService {
     inMemoryReviewers.set(targetUid, profile);
 
     // 5. Persist to Firestore engineering_reviewers collection
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         const reviewerRef = db.collection("engineering_reviewers").doc(targetUid);
         await reviewerRef.set({
@@ -194,7 +205,7 @@ export class EngineeringReviewerService {
     }
 
     // 6. Record Server-Side Audit Log (omitting sensitive license details)
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         await db.collection("audit_logs").add({
           action: "provision_engineering_reviewer",
@@ -255,7 +266,7 @@ export class EngineeringReviewerService {
     inMemoryReviewers.set(targetUid, profile);
 
     // 2. Update Firestore
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         const reviewerRef = db.collection("engineering_reviewers").doc(targetUid);
         await reviewerRef.update({
@@ -291,7 +302,7 @@ export class EngineeringReviewerService {
     }
 
     // 4. Record Server-Side Audit Log
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         await db.collection("audit_logs").add({
           action: "revoke_engineering_reviewer",
@@ -324,7 +335,7 @@ export class EngineeringReviewerService {
       return inMemoryReviewers.get(uid)!;
     }
 
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         const snap = await db.collection("engineering_reviewers").doc(uid).get();
         if (snap.exists) {
@@ -348,7 +359,7 @@ export class EngineeringReviewerService {
   ): Promise<EngineeringReviewerProfile[]> {
     const list: EngineeringReviewerProfile[] = [];
 
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         let q: any = db.collection("engineering_reviewers");
         if (statusFilter) {

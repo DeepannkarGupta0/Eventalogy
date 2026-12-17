@@ -106,7 +106,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
 
   Widget _buildAllVendorsStream() {
     return StreamBuilder<List<VendorModel>>(
-      stream: CatalogRepository.streamFeaturedVendors(limit: 50),
+      stream: CatalogRepository.streamFeaturedVendors(limit: _limit),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
@@ -248,7 +248,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
     final categoryLabel = vendor.categoryIds.isNotEmpty
         ? vendor.categoryIds.first.replaceAll('_', ' ').toUpperCase()
         : 'PRODUCTION';
-    final rateLabel = vendor.baseDayRatePaise != null
+      final rateLabel = vendor.baseDayRatePaise != null
         ? 'From ₹${NumberFormat('#,##,###', 'en_IN').format(vendor.baseDayRatePaise! / 100)} / day'
         : 'Line-item quote';
 

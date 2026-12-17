@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class AiPlanModel {
   final String planId;
@@ -24,17 +25,18 @@ class AiPlanModel {
   });
 
   factory AiPlanModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
+    final rawRecs = data['recommendations'];
     return AiPlanModel(
-      planId: data['planId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      userId: data['userId'] as String? ?? '',
-      eventRequirements: Map<String, dynamic>.from(data['eventRequirements'] as Map? ?? {}),
-      recommendations: List.from(data['recommendations'] as List? ?? []),
-      estimatedBudget: (data['estimatedBudget'] as num?)?.toDouble() ?? 0.0,
-      status: data['status'] as String? ?? '',
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      planId: data['planId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      userId: data['userId']?.toString() ?? '',
+      eventRequirements: FirestoreParsers.parseMapOrEmpty(data['eventRequirements']),
+      recommendations: rawRecs is List ? List.from(rawRecs) : <dynamic>[],
+      estimatedBudget: FirestoreParsers.parseDouble(data['estimatedBudget']),
+      status: data['status']?.toString() ?? '',
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

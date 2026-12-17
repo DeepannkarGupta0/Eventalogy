@@ -290,6 +290,7 @@ export const createNotificationTool = tool(
         type,
         title,
         message,
+        read: false,
         isRead: false,
         metadata: metadata ?? {},
         createdAt: FieldValue.serverTimestamp(),

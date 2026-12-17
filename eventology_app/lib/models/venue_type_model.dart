@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: venueTypes/{venueTypeId}
 /// Database: user-data
@@ -18,11 +19,11 @@ class VenueTypeModel {
   });
 
   factory VenueTypeModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return VenueTypeModel(
       venueTypeId: doc.id,
-      name: data['name'] as String? ?? '',
-      description: data['description'] as String?,
+      name: data['name']?.toString() ?? '',
+      description: data['description']?.toString(),
       active: data['active'] as bool? ?? true,
     );
   }

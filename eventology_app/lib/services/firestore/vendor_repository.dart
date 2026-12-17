@@ -78,6 +78,26 @@ class VendorRepository {
     await ref.update(updatedVendor.toFirestore());
   }
 
+  /// Updates only vendor-editable profile fields so Firestore rules'
+  /// `notModifying(['verified', 'rating', 'status', 'userId', 'payoutStatus'])`
+  /// guard is respected even when those protected fields are unchanged or missing.
+  static Future<void> updateVendorProfileFields({
+    required String vendorId,
+    String? businessName,
+    String? description,
+    int? baseDayRatePaise,
+    List<String>? portfolioImages,
+  }) async {
+    final updates = <String, dynamic>{
+      'updatedAt': FieldValue.serverTimestamp(),
+      if (businessName != null) 'businessName': businessName,
+      if (description != null) 'description': description,
+      if (baseDayRatePaise != null) 'baseDayRatePaise': baseDayRatePaise,
+      if (portfolioImages != null) 'portfolioImages': portfolioImages,
+    };
+    await _col.doc(vendorId).update(updates);
+  }
+
   static Future<void> deleteVendor(String vendorId) async {
     await _col.doc(vendorId).delete();
   }

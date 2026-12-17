@@ -74,7 +74,7 @@ class LocationRepository {
     await _col.doc(locationId).delete();
   }
 
-  static Stream<List<LocationModel>> streamLocations({int limit = 200}) {
+  static Stream<List<LocationModel>> streamLocations({int limit = 1000}) {
     return _col.limit(limit).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) => LocationModel.fromFirestore(doc)).toList();
     });

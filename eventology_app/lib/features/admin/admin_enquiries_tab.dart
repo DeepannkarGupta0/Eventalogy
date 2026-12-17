@@ -146,7 +146,7 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'ENQ-${item.enquiryId.substring(0, 5).toUpperCase()}',
+                'ENQ-${item.enquiryId.length >= 5 ? item.enquiryId.substring(0, 5).toUpperCase() : item.enquiryId.toUpperCase()}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,

@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/firebase/firestore_config.dart';
-import '../../core/database/collections.dart';
 import '../../models/agent_tasks_model.dart';
 
 class AgentTasksRepository {

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class AgentTaskModel {
   final String taskId;
@@ -28,19 +29,19 @@ class AgentTaskModel {
   });
 
   factory AgentTaskModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return AgentTaskModel(
-      taskId: data['taskId'] as String? ?? doc.id,
-      agentType: data['agentType'] as String? ?? '',
-      eventId: data['eventId'] as String? ?? '',
-      taskType: data['taskType'] as String? ?? '',
-      input: Map<String, dynamic>.from(data['input'] as Map? ?? {}),
-      output: data['output'] != null ? Map<String, dynamic>.from(data['output'] as Map) : null,
-      status: data['status'] as String? ?? '',
+      taskId: data['taskId']?.toString() ?? doc.id,
+      agentType: data['agentType']?.toString() ?? '',
+      eventId: data['eventId']?.toString() ?? '',
+      taskType: data['taskType']?.toString() ?? '',
+      input: FirestoreParsers.parseMapOrEmpty(data['input']),
+      output: FirestoreParsers.parseMap(data['output']),
+      status: data['status']?.toString() ?? '',
       requiresApproval: data['requiresApproval'] as bool? ?? false,
-      approvedBy: data['approvedBy'] as String?,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      completedAt: data['completedAt'] as Timestamp?,
+      approvedBy: data['approvedBy']?.toString(),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      completedAt: FirestoreParsers.parseTimestamp(data['completedAt']),
     );
   }
 

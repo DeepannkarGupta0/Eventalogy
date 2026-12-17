@@ -33,7 +33,7 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.role == 'user';
       allow update: if isAdmin()
-        || (isOwner(userId) && notModifying(['role', 'uid']));
+        || (isOwner(userId) && notModifying(['role', 'uid', 'vendorId']));
       allow delete: if isAdmin();
     }
 
@@ -211,9 +211,10 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (isAuthenticated() && resource.data.userId == request.auth.uid);
       allow create: if isAdmin();
-      allow update: if isAuthenticated()
-        && resource.data.userId == request.auth.uid
-        && notModifying(['userId', 'type', 'title', 'message', 'createdAt']);
+      allow update: if isAdmin()
+        || (isAuthenticated()
+            && resource.data.userId == request.auth.uid
+            && notModifying(['userId', 'type', 'title', 'message', 'createdAt']));
       allow delete: if isAdmin();
     }
 
@@ -285,8 +286,10 @@ service cloud.firestore {
     match /ai_plans/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
     match /ai_recommendations/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /cancellation_requests/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /channel_conversations/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
     match /channel_identities/{docId} { allow read, write: if false; }
     match /channel_link_tokens/{docId} { allow read, write: if false; }
+    match /connector_keys/{docId} { allow read, write: if false; }
     match /engineering_reviewers/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /financial_settlements/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /production_knowledge_units/{docId} { allow read: if isAdmin(); allow write: if false; }

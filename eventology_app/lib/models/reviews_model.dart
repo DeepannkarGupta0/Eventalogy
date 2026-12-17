@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class ReviewModel {
   final String reviewId;
@@ -22,16 +23,16 @@ class ReviewModel {
   });
 
   factory ReviewModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return ReviewModel(
-      reviewId: data['reviewId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      customerId: data['customerId'] as String? ?? '',
-      vendorId: data['vendorId'] as String? ?? '',
-      venueId: data['venueId'] as String?,
-      rating: data['rating'] as int? ?? 0,
-      comment: data['comment'] as String? ?? '',
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      reviewId: data['reviewId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      customerId: data['customerId']?.toString() ?? '',
+      vendorId: data['vendorId']?.toString() ?? '',
+      venueId: data['venueId']?.toString(),
+      rating: (data['rating'] as num?)?.toInt() ?? 0,
+      comment: data['comment']?.toString() ?? '',
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 

@@ -1029,7 +1029,7 @@ class _UserHomeViewState extends State<UserHomeView> {
     return input
         .split(' ')
         .where((s) => s.isNotEmpty)
-        .map((s) => '${s[0].toUpperCase()}${s.substring(1)}')
+        .map((s) => '${s[0].toUpperCase()}${s.length > 1 ? s.substring(1) : ''}')
         .join(' ');
   }
 }

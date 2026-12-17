@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: categories/{categoryId}
 /// Database: user-data
@@ -20,14 +21,14 @@ class CategoryModel {
   });
 
   factory CategoryModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return CategoryModel(
       categoryId: doc.id,
-      name: data['name'] as String? ?? '',
-      description: data['description'] as String?,
-      type: data['type'] as String? ?? 'service',
+      name: data['name']?.toString() ?? '',
+      description: data['description']?.toString(),
+      type: data['type']?.toString() ?? 'service',
       active: data['active'] as bool? ?? true,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 

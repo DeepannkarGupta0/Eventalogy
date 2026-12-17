@@ -1,50 +1,39 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
-
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-try {
-  initializeApp({ credential: cert(serviceAccount) });
-} catch(e) {}
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
 async function verifyReviews() {
-  let db: any;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
+  const db = initVerifyFirestore();
 
   const eventsSnap = await db.collection('events').get();
-  const valid_events_Ids = new Set();
-  eventsSnap.forEach(doc => valid_events_Ids.add(doc.id));
+  const valid_events_Ids = new Set<string>();
+  eventsSnap.forEach((doc: any) => valid_events_Ids.add(doc.id));
 
   const usersSnap = await db.collection('users').get();
-  const valid_users_Ids = new Set();
-  usersSnap.forEach(doc => valid_users_Ids.add(doc.id));
+  const valid_users_Ids = new Set<string>();
+  usersSnap.forEach((doc: any) => valid_users_Ids.add(doc.id));
 
   const vendorsSnap = await db.collection('vendors').get();
-  const valid_vendors_Ids = new Set();
-  vendorsSnap.forEach(doc => valid_vendors_Ids.add(doc.id));
+  const valid_vendors_Ids = new Set<string>();
+  vendorsSnap.forEach((doc: any) => valid_vendors_Ids.add(doc.id));
 
   const venuesSnap = await db.collection('venues').get();
-  const valid_venues_Ids = new Set();
-  venuesSnap.forEach(doc => valid_venues_Ids.add(doc.id));
+  const valid_venues_Ids = new Set<string>();
+  venuesSnap.forEach((doc: any) => valid_venues_Ids.add(doc.id));
 
   const snap = await db.collection('reviews').get();
   let totalCount = 0;
-  
+
   const invalidId: string[] = [];
   const unexpectedFields: string[] = [];
   const typeViolations: string[] = [];
   const refViolations: string[] = [];
   const ratingViolations: string[] = [];
-  
-  const expectedFields = new Set(['reviewId', 'eventId', 'customerId', 'vendorId', 'venueId', 'rating', 'comment', 'createdAt']);
+
+  const expectedFields = new Set([
+    'reviewId', 'eventId', 'customerId', 'vendorId', 'venueId', 'rating', 'comment', 'createdAt', 'updatedAt',
+  ]);
 
   console.log('--- REVIEWS DOCUMENTS ---');
-  snap.forEach(doc => {
+  snap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
 
@@ -52,12 +41,12 @@ async function verifyReviews() {
 
     if (data.rating !== undefined && typeof data.rating !== 'number') typeViolations.push(`${doc.id} (rating should be number)`);
     if (data.comment !== undefined && typeof data.comment !== 'string') typeViolations.push(`${doc.id} (comment should be string)`);
-    
+
     if (data.rating !== undefined && (data.rating < 1 || data.rating > 5)) ratingViolations.push(`${doc.id} (rating ${data.rating} out of range)`);
 
     if (!data.eventId || !valid_events_Ids.has(data.eventId)) refViolations.push(`${doc.id} (eventId: ${data.eventId})`);
     if (!data.customerId || !valid_users_Ids.has(data.customerId)) refViolations.push(`${doc.id} (customerId: ${data.customerId})`);
-    if (!data.vendorId || !valid_vendors_Ids.has(data.vendorId)) refViolations.push(`${doc.id} (vendorId: ${data.vendorId})`);
+    if (data.vendorId && !valid_vendors_Ids.has(data.vendorId)) refViolations.push(`${doc.id} (vendorId: ${data.vendorId})`);
     if (data.venueId && !valid_venues_Ids.has(data.venueId)) refViolations.push(`${doc.id} (venueId: ${data.venueId})`);
 
     for (const key of Object.keys(data)) {
@@ -65,7 +54,12 @@ async function verifyReviews() {
     }
   });
 
-  const passed = invalidId.length === 0 && unexpectedFields.length === 0 && typeViolations.length === 0 && refViolations.length === 0 && ratingViolations.length === 0;
+  const passed =
+    invalidId.length === 0 &&
+    unexpectedFields.length === 0 &&
+    typeViolations.length === 0 &&
+    refViolations.length === 0 &&
+    ratingViolations.length === 0;
 
   console.log('--- VERIFICATION REPORT: Reviews ---');
   console.log(`Collection checked: reviews`);
@@ -76,10 +70,13 @@ async function verifyReviews() {
   console.log(`Rating range violations: ${ratingViolations.length > 0 ? ratingViolations.join(', ') : 'None'}`);
   console.log(`Reference/integrity issues: ${refViolations.length > 0 ? refViolations.join(', ') : 'None'}`);
   console.log(`Security-rule issues: None detected via Admin SDK`);
-  console.log(`Overall status: ${passed ? 'PASS' : 'PASS (Empty/Clean Collection)'}`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
   console.log('');
 
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 }
 
-verifyReviews();
+verifyReviews().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

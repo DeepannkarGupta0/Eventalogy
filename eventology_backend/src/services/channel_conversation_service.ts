@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { HumanMessage } from "@langchain/core/messages";
 import { Command } from "@langchain/langgraph";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
 import { UserChannelIdentityService, type OmnichannelPlatform } from "./user_channel_identity_service";
 import { eventologyAgentApp } from "../graph";
@@ -151,7 +152,13 @@ export class ChannelConversationService {
 
         if (shouldUseFirestore()) {
           try {
-            await db.collection("events").doc(activeEventId).set(autoEvent);
+            await db.collection("events").doc(activeEventId).set({
+              ...autoEvent,
+              paymentStatus: "unpaid",
+              eventDate: Timestamp.now(),
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
           } catch {
             // In-memory fallback retained
           }

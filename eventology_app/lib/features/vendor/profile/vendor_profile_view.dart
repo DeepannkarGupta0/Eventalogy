@@ -66,11 +66,12 @@ class VendorProfileView extends StatelessWidget {
     if (saved == true && context.mounted) {
       try {
         final parsedPrice = double.tryParse(priceCtrl.text.trim());
-        await VendorRepository.updateVendor(vendor.copyWith(
+        await VendorRepository.updateVendorProfileFields(
+          vendorId: vendor.vendorId,
           businessName: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : vendor.businessName,
           description: descCtrl.text.trim(),
           baseDayRatePaise: parsedPrice != null ? (parsedPrice * 100).round() : vendor.baseDayRatePaise,
-        ));
+        );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Profile updated!'), backgroundColor: Colors.green),
@@ -112,7 +113,10 @@ class VendorProfileView extends StatelessWidget {
     if (added == true && url.startsWith('http') && context.mounted) {
       try {
         final updated = [...vendor.mediaGallery, url];
-        await VendorRepository.updateVendor(vendor.copyWith(portfolioImages: updated));
+        await VendorRepository.updateVendorProfileFields(
+          vendorId: vendor.vendorId,
+          portfolioImages: updated,
+        );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Portfolio photo added!'), backgroundColor: Colors.green),

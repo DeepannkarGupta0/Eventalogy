@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/ai_plans_model.dart';
 import '../../services/firestore/ai_plans_repository.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
 
@@ -107,17 +106,6 @@ class _AdminAiPlansTabState extends State<AdminAiPlansTab> {
                 const SizedBox(height: 8),
                 const Text('Recommendations:', style: TextStyle(fontWeight: FontWeight.bold)),
                 _buildJsonBox(item.recommendations),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton.icon(
-                      icon: const Icon(Icons.delete, color: Colors.redAccent),
-                      label: const Text('Delete', style: TextStyle(color: Colors.redAccent)),
-                      onPressed: () => _confirmDelete(item.planId),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -133,27 +121,6 @@ class _AdminAiPlansTabState extends State<AdminAiPlansTab> {
       child: Text(
         const JsonEncoder.withIndent('  ').convert(data),
         style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-      ),
-    );
-  }
-
-  void _confirmDelete(String id) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete AI Plan'),
-        content: const Text('Are you sure you want to delete this AI plan?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () {
-              AiPlansRepository.delete(id);
-              Navigator.pop(context);
-            },
-            child: const Text('Delete'),
-          ),
-        ],
       ),
     );
   }

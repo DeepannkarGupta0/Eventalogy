@@ -1,43 +1,26 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
-
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-initializeApp({ credential: cert(serviceAccount) });
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
 async function verifyVendors() {
-  let db;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
-
+  const db = initVerifyFirestore();
   const vendorsSnap = await db.collection('vendors').get();
-  
-  // Fetch master data to check references
+
   const categoriesSnap = await db.collection('categories').get();
-  const validCategoryIds = new Set();
-  categoriesSnap.forEach(doc => validCategoryIds.add(doc.id));
+  const validCategoryIds = new Set<string>();
+  categoriesSnap.forEach((doc: any) => validCategoryIds.add(doc.id));
 
   const servicesSnap = await db.collection('services').get();
-  const validServiceIds = new Set();
-  servicesSnap.forEach(doc => validServiceIds.add(doc.id));
+  const validServiceIds = new Set<string>();
+  servicesSnap.forEach((doc: any) => validServiceIds.add(doc.id));
 
   const locationsSnap = await db.collection('locations').get();
-  const validLocationIds = new Set();
-  locationsSnap.forEach(doc => validLocationIds.add(doc.id));
-
-  const usersSnap = await db.collection('users').get();
-  const validUserIds = new Set();
-  usersSnap.forEach(doc => validUserIds.add(doc.id));
+  const validLocationIds = new Set<string>();
+  locationsSnap.forEach((doc: any) => validLocationIds.add(doc.id));
 
   const validStatuses = ['pending', 'active', 'suspended', 'inactive'];
-  const validPricingModels = ['fixed', 'per_person', 'hourly', 'custom', 'package'];
+  const validPricingModels = ['fixed', 'per_person', 'per_plate', 'per_event', 'hourly', 'custom', 'package', 'quote'];
 
   let totalCount = 0;
-  
+
   const invalidVendorId: string[] = [];
   const invalidUserId: string[] = [];
   const invalidStatus: string[] = [];
@@ -49,46 +32,43 @@ async function verifyVendors() {
   const invalidLocationRefs: string[] = [];
   const invalidRating: string[] = [];
   const unexpectedFields: string[] = [];
-  
+
   const seenBusinessNames = new Map<string, number>();
   const seenUserIds = new Map<string, number>();
 
   const expectedFields = new Set([
     'vendorId', 'userId', 'businessName', 'ownerName', 'description',
     'categoryIds', 'serviceIds', 'locationId', 'phone', 'email',
-    'pricingModel', 'portfolioImages', 'rating', 'verified', 'status',
-    'createdAt', 'updatedAt'
+    'pricingModel', 'basePrice', 'baseDayRatePaise', 'priceRange', 'pricingNotes',
+    'portfolioImages', 'rating', 'verified', 'status', 'payoutStatus',
+    'availabilityConfigured', 'createdAt', 'updatedAt',
   ]);
 
   console.log('--- VENDOR DOCUMENTS ---');
-  vendorsSnap.forEach(doc => {
+  vendorsSnap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
-    console.log(`Checking vendor ${doc.id}...`);
 
     if (!data.vendorId || data.vendorId !== doc.id) invalidVendorId.push(doc.id);
-    if (!data.userId) {
-      invalidUserId.push(doc.id);
-    } else {
-      // NOTE: User documents might not exist in local testing if seeded manually, 
-      // but in a strict check we could check validUserIds.has(data.userId).
-      // For now we just check it exists in the document string.
+    if (!data.userId) invalidUserId.push(doc.id);
+
+    if (!data.businessName || typeof data.businessName !== 'string' || data.businessName.trim() === '') {
+      missingBusinessName.push(doc.id);
     }
-    
-    if (!data.businessName || data.businessName.trim() === '') missingBusinessName.push(doc.id);
-    if (!data.ownerName || data.ownerName.trim() === '') missingOwnerName.push(doc.id);
-    
-    if (!validStatuses.includes(data.status)) invalidStatus.push(doc.id);
-    
-    if (data.pricingModel && !validPricingModels.includes(data.pricingModel)) {
-      invalidPricingModel.push(doc.id);
+    if (!data.ownerName || typeof data.ownerName !== 'string' || data.ownerName.trim() === '') {
+      missingOwnerName.push(doc.id);
     }
 
-    if (data.rating !== undefined && data.rating !== null && (data.rating < 0 || data.rating > 5)) {
+    if (!validStatuses.includes(data.status)) invalidStatus.push(doc.id);
+
+    if (data.pricingModel && !validPricingModels.includes(data.pricingModel)) {
+      invalidPricingModel.push(`${doc.id} (${data.pricingModel})`);
+    }
+
+    if (data.rating !== undefined && data.rating !== null && (typeof data.rating !== 'number' || data.rating < 0 || data.rating > 5)) {
       invalidRating.push(doc.id);
     }
 
-    // Category refs
     if (!Array.isArray(data.categoryIds) || data.categoryIds.length === 0) {
       invalidCategoryRefs.push(doc.id);
     } else {
@@ -97,28 +77,24 @@ async function verifyVendors() {
       }
     }
 
-    // Service refs
     if (data.serviceIds && Array.isArray(data.serviceIds)) {
       for (const srvId of data.serviceIds) {
         if (!validServiceIds.has(srvId)) invalidServiceRefs.push(`${doc.id} (${srvId})`);
       }
     }
 
-    // Location ref
     if (data.locationId && !validLocationIds.has(data.locationId)) {
-      invalidLocationRefs.push(doc.id);
+      invalidLocationRefs.push(`${doc.id} (${data.locationId})`);
     }
 
-    // Duplicates
     if (data.businessName) {
       const bname = data.businessName.toLowerCase();
       seenBusinessNames.set(bname, (seenBusinessNames.get(bname) || 0) + 1);
     }
-    if (data.userId) {
+    if (data.userId && data.userId !== 'system_seed') {
       seenUserIds.set(data.userId, (seenUserIds.get(data.userId) || 0) + 1);
     }
 
-    // Unexpected fields
     for (const key of Object.keys(data)) {
       if (!expectedFields.has(key)) unexpectedFields.push(`${doc.id} (${key})`);
     }
@@ -127,23 +103,40 @@ async function verifyVendors() {
   const duplicateBusinessNames = Array.from(seenBusinessNames.entries()).filter(e => e[1] > 1).map(e => e[0]);
   const duplicateUserIds = Array.from(seenUserIds.entries()).filter(e => e[1] > 1).map(e => e[0]);
 
-  console.log('--- VERIFICATION REPORT ---');
+  const passed =
+    invalidVendorId.length === 0 &&
+    invalidUserId.length === 0 &&
+    invalidStatus.length === 0 &&
+    invalidPricingModel.length === 0 &&
+    missingBusinessName.length === 0 &&
+    missingOwnerName.length === 0 &&
+    invalidCategoryRefs.length === 0 &&
+    invalidServiceRefs.length === 0 &&
+    invalidLocationRefs.length === 0 &&
+    invalidRating.length === 0 &&
+    unexpectedFields.length === 0;
+
+  console.log('--- VERIFICATION REPORT: Vendors ---');
   console.log(`Total vendor documents: ${totalCount}`);
-  console.log(`Invalid/missing vendorId: ${invalidVendorId.length > 0 ? invalidVendorId.join(', ') : 'None'}`);
-  console.log(`Invalid/missing userId: ${invalidUserId.length > 0 ? invalidUserId.join(', ') : 'None'}`);
-  console.log(`Invalid status: ${invalidStatus.length > 0 ? invalidStatus.join(', ') : 'None'}`);
-  console.log(`Invalid pricingModel: ${invalidPricingModel.length > 0 ? invalidPricingModel.join(', ') : 'None'}`);
-  console.log(`Missing businessName: ${missingBusinessName.length > 0 ? missingBusinessName.join(', ') : 'None'}`);
-  console.log(`Missing ownerName: ${missingOwnerName.length > 0 ? missingOwnerName.join(', ') : 'None'}`);
-  console.log(`Invalid category references: ${invalidCategoryRefs.length > 0 ? invalidCategoryRefs.join(', ') : 'None'}`);
-  console.log(`Invalid service references: ${invalidServiceRefs.length > 0 ? invalidServiceRefs.join(', ') : 'None'}`);
-  console.log(`Invalid location references: ${invalidLocationRefs.length > 0 ? invalidLocationRefs.join(', ') : 'None'}`);
-  console.log(`Invalid rating: ${invalidRating.length > 0 ? invalidRating.join(', ') : 'None'}`);
-  console.log(`Duplicate business names: ${duplicateBusinessNames.length > 0 ? duplicateBusinessNames.join(', ') : 'None'}`);
-  console.log(`Duplicate userId associations: ${duplicateUserIds.length > 0 ? duplicateUserIds.join(', ') : 'None'}`);
-  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : 'None'}`);
-  
-  process.exit(0);
+  console.log(`Invalid/missing vendorId: ${invalidVendorId.length > 0 ? invalidVendorId.slice(0, 10).join(', ') : 'None'} (${invalidVendorId.length})`);
+  console.log(`Invalid/missing userId: ${invalidUserId.length > 0 ? invalidUserId.slice(0, 10).join(', ') : 'None'} (${invalidUserId.length})`);
+  console.log(`Invalid status: ${invalidStatus.length > 0 ? invalidStatus.slice(0, 10).join(', ') : 'None'} (${invalidStatus.length})`);
+  console.log(`Invalid pricingModel: ${invalidPricingModel.length > 0 ? invalidPricingModel.slice(0, 10).join(', ') : 'None'} (${invalidPricingModel.length})`);
+  console.log(`Missing businessName: ${missingBusinessName.length > 0 ? missingBusinessName.slice(0, 10).join(', ') : 'None'} (${missingBusinessName.length})`);
+  console.log(`Missing ownerName: ${missingOwnerName.length > 0 ? missingOwnerName.slice(0, 10).join(', ') : 'None'} (${missingOwnerName.length})`);
+  console.log(`Invalid category references: ${invalidCategoryRefs.length > 0 ? invalidCategoryRefs.slice(0, 10).join(', ') : 'None'} (${invalidCategoryRefs.length})`);
+  console.log(`Invalid service references: ${invalidServiceRefs.length > 0 ? invalidServiceRefs.slice(0, 10).join(', ') : 'None'} (${invalidServiceRefs.length})`);
+  console.log(`Invalid location references: ${invalidLocationRefs.length > 0 ? invalidLocationRefs.slice(0, 10).join(', ') : 'None'} (${invalidLocationRefs.length})`);
+  console.log(`Invalid rating: ${invalidRating.length > 0 ? invalidRating.slice(0, 10).join(', ') : 'None'} (${invalidRating.length})`);
+  console.log(`Duplicate business names: ${duplicateBusinessNames.length}`);
+  console.log(`Duplicate non-seed userId associations: ${duplicateUserIds.length}`);
+  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.slice(0, 10).join(', ') : 'None'} (${unexpectedFields.length})`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
+
+  process.exit(passed ? 0 : 1);
 }
 
-verifyVendors();
+verifyVendors().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

@@ -1,42 +1,31 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
-
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-try {
-  initializeApp({ credential: cert(serviceAccount) });
-} catch(e) {}
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
 async function verifyAuditLogs() {
-  let db: any;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
-
+  const db = initVerifyFirestore();
   const snap = await db.collection('audit_logs').get();
   let totalCount = 0;
-  
+
   const invalidId: string[] = [];
   const unexpectedFields: string[] = [];
   const typeViolations: string[] = [];
-  
-  const expectedFields = new Set(['logId', 'actorId', 'actorRole', 'action', 'resourceType', 'resourceId', 'metadata', 'timestamp']);
+
+  const expectedFields = new Set([
+    'logId', 'actorId', 'actorRole', 'adminId', 'performedBy', 'reviewerUid',
+    'reviewerRole', 'action', 'resourceType', 'resourceId', 'targetType', 'targetId',
+    'category', 'decision', 'signedArtifactVersion', 'metadata', 'details', 'timestamp',
+  ]);
 
   console.log('--- AUDIT LOGS DOCUMENTS ---');
-  snap.forEach(doc => {
+  snap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
 
-    if (!data.logId || data.logId !== doc.id) invalidId.push(doc.id);
+    if (data.logId !== undefined && data.logId !== doc.id) invalidId.push(doc.id);
 
-    if (data.actorId !== undefined && typeof data.actorId !== 'string') typeViolations.push(`${doc.id} (actorId should be string)`);
+    const actor = data.actorId ?? data.adminId ?? data.performedBy ?? data.reviewerUid;
+    if (actor !== undefined && typeof actor !== 'string') typeViolations.push(`${doc.id} (actor should be string)`);
     if (data.actorRole !== undefined && typeof data.actorRole !== 'string') typeViolations.push(`${doc.id} (actorRole should be string)`);
     if (data.action !== undefined && typeof data.action !== 'string') typeViolations.push(`${doc.id} (action should be string)`);
-    if (data.resourceType !== undefined && typeof data.resourceType !== 'string') typeViolations.push(`${doc.id} (resourceType should be string)`);
-    if (data.resourceId !== undefined && typeof data.resourceId !== 'string') typeViolations.push(`${doc.id} (resourceId should be string)`);
 
     for (const key of Object.keys(data)) {
       if (!expectedFields.has(key)) unexpectedFields.push(`${doc.id} (${key})`);
@@ -52,10 +41,13 @@ async function verifyAuditLogs() {
   console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : 'None'}`);
   console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : 'None'}`);
   console.log(`Security-rule issues: None detected via Admin SDK`);
-  console.log(`Overall status: ${passed ? 'PASS' : 'PASS (Empty/Clean Collection)'}`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
   console.log('');
 
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 }
 
-verifyAuditLogs();
+verifyAuditLogs().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

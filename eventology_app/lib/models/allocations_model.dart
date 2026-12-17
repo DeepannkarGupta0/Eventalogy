@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class AllocationModel {
   final String allocationId;
@@ -27,28 +28,19 @@ class AllocationModel {
 
   String get id => allocationId;
 
-  static Timestamp? _parseTimestamp(dynamic value) {
-    if (value is Timestamp) return value;
-    if (value is String) {
-      final dt = DateTime.tryParse(value);
-      if (dt != null) return Timestamp.fromDate(dt);
-    }
-    return null;
-  }
-
   factory AllocationModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return AllocationModel(
-      allocationId: data['allocationId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      vendorId: data['vendorId'] as String?,
-      venueId: data['venueId'] as String?,
-      serviceId: data['serviceId'] as String?,
-      assignedBy: data['assignedBy'] as String? ?? '',
-      status: data['status'] as String? ?? '',
-      startTime: _parseTimestamp(data['startTime']) ?? Timestamp.now(),
-      endTime: _parseTimestamp(data['endTime']) ?? Timestamp.now(),
-      createdAt: _parseTimestamp(data['createdAt']) ?? Timestamp.now(),
+      allocationId: data['allocationId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      vendorId: data['vendorId']?.toString(),
+      venueId: data['venueId']?.toString(),
+      serviceId: data['serviceId']?.toString(),
+      assignedBy: data['assignedBy']?.toString() ?? '',
+      status: data['status']?.toString() ?? '',
+      startTime: FirestoreParsers.parseTimestampOrNow(data['startTime']),
+      endTime: FirestoreParsers.parseTimestampOrNow(data['endTime']),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class VendorModel {
   final String vendorId;
@@ -108,60 +109,54 @@ class VendorModel {
   });
 
   factory VendorModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return VendorModel(
-      vendorId: data['vendorId'] as String? ?? doc.id,
-      userId: data['userId'] as String? ?? '',
-      businessName: data['businessName'] as String? ?? '',
-      ownerName: data['ownerName'] as String? ?? '',
-      description: data['description'] as String?,
-      categoryIds: List<String>.from(data['categoryIds'] ?? []),
-      serviceIds: data['serviceIds'] != null ? List<String>.from(data['serviceIds']) : null,
-      locationId: data['locationId'] as String?,
-      phone: data['phone'] as String?,
-      email: data['email'] as String?,
-      pricingModel: data['pricingModel'] as String?,
-      portfolioImages: data['portfolioImages'] != null ? List<String>.from(data['portfolioImages']) : null,
+      vendorId: data['vendorId']?.toString() ?? doc.id,
+      userId: data['userId']?.toString() ?? '',
+      businessName: data['businessName']?.toString() ?? '',
+      ownerName: data['ownerName']?.toString() ?? '',
+      description: data['description']?.toString(),
+      categoryIds: FirestoreParsers.parseStringList(data['categoryIds']),
+      serviceIds: FirestoreParsers.parseNullableStringList(data['serviceIds']),
+      locationId: data['locationId']?.toString(),
+      phone: data['phone']?.toString(),
+      email: data['email']?.toString(),
+      pricingModel: data['pricingModel']?.toString(),
+      portfolioImages: FirestoreParsers.parseNullableStringList(data['portfolioImages']),
       rating: (data['rating'] as num?)?.toDouble(),
       verified: data['verified'] as bool? ?? false,
-      status: data['status'] as String? ?? 'pending',
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
-      gstNumber: (data['gstNumber'] ?? data['gstin']) as String?,
-      legalEntityName: data['legalEntityName'] as String?,
-      tradeName: data['tradeName'] as String?,
-      entityType: data['entityType'] as String?,
-      panNumber: data['panNumber'] as String?,
-      registeredAddress: data['registeredAddress'] != null
-          ? Map<String, dynamic>.from(data['registeredAddress'] as Map)
-          : null,
-      signatoryName: data['signatoryName'] as String?,
-      signatoryGovtIdUrl: data['signatoryGovtIdUrl'] as String?,
-      opsEmergencyPhone: data['opsEmergencyPhone'] as String?,
-      gstinCertificateUrl: data['gstinCertificateUrl'] as String?,
-      bankAccountHolder: data['bankAccountHolder'] as String?,
-      bankName: data['bankName'] as String?,
-      accountNumber: data['accountNumber'] as String?,
-      ifscCode: data['ifscCode'] as String?,
-      accountType: data['accountType'] as String?,
-      cancelledChequeUrl: data['cancelledChequeUrl'] as String?,
-      payoutStatus: data['payoutStatus'] as String? ?? 'pending_verification',
-      equipmentManifest: data['equipmentManifest'] != null
-          ? Map<String, dynamic>.from(data['equipmentManifest'] as Map)
-          : null,
+      status: data['status']?.toString() ?? 'pending',
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
+      gstNumber: (data['gstNumber'] ?? data['gstin'])?.toString(),
+      legalEntityName: data['legalEntityName']?.toString(),
+      tradeName: data['tradeName']?.toString(),
+      entityType: data['entityType']?.toString(),
+      panNumber: data['panNumber']?.toString(),
+      registeredAddress: FirestoreParsers.parseMap(data['registeredAddress']),
+      signatoryName: data['signatoryName']?.toString(),
+      signatoryGovtIdUrl: data['signatoryGovtIdUrl']?.toString(),
+      opsEmergencyPhone: data['opsEmergencyPhone']?.toString(),
+      gstinCertificateUrl: data['gstinCertificateUrl']?.toString(),
+      bankAccountHolder: data['bankAccountHolder']?.toString(),
+      bankName: data['bankName']?.toString(),
+      accountNumber: data['accountNumber']?.toString(),
+      ifscCode: data['ifscCode']?.toString(),
+      accountType: data['accountType']?.toString(),
+      cancelledChequeUrl: data['cancelledChequeUrl']?.toString(),
+      payoutStatus: data['payoutStatus']?.toString() ?? 'pending_verification',
+      equipmentManifest: FirestoreParsers.parseMap(data['equipmentManifest']),
       maxPowerDrawKva: (data['maxPowerDrawKva'] as num?)?.toDouble(),
       coreCrewHeadcount: (data['coreCrewHeadcount'] as num?)?.toInt(),
-      transportFleet: data['transportFleet'] != null
-          ? List<String>.from(data['transportFleet'])
-          : null,
+      transportFleet: FirestoreParsers.parseNullableStringList(data['transportFleet']),
       setupLeadTimeHours: (data['setupLeadTimeHours'] as num?)?.toDouble(),
       strikeTimeHours: (data['strikeTimeHours'] as num?)?.toDouble(),
-      spareEquipmentPolicy: data['spareEquipmentPolicy'] as String?,
+      spareEquipmentPolicy: data['spareEquipmentPolicy']?.toString(),
       baseDayRatePaise: (data['baseDayRatePaise'] as num?)?.toInt(),
       escrowTermsAccepted: data['escrowTermsAccepted'] as bool? ?? false,
-      insurancePolicyNumber: data['insurancePolicyNumber'] as String?,
+      insurancePolicyNumber: data['insurancePolicyNumber']?.toString(),
       insuranceCoveragePaise: (data['insuranceCoveragePaise'] as num?)?.toInt(),
-      cancellationPolicy: data['cancellationPolicy'] as String? ?? 'standard',
+      cancellationPolicy: data['cancellationPolicy']?.toString() ?? 'standard',
     );
   }
 

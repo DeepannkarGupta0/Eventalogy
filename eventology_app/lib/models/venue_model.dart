@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: venues/{venueId}
 /// Database: user-data
@@ -40,24 +41,24 @@ class VenueModel {
   });
 
   factory VenueModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return VenueModel(
-      venueId: data['venueId'] as String? ?? doc.id,
-      name: data['name'] as String? ?? '',
-      description: data['description'] as String?,
-      venueTypeId: data['venueTypeId'] as String? ?? '',
-      locationId: data['locationId'] as String? ?? '',
+      venueId: data['venueId']?.toString() ?? doc.id,
+      name: data['name']?.toString() ?? '',
+      description: data['description']?.toString(),
+      venueTypeId: data['venueTypeId']?.toString() ?? '',
+      locationId: data['locationId']?.toString() ?? '',
       capacity: (data['capacity'] as num?)?.toInt() ?? 0,
       priceFrom: (data['priceFrom'] as num?)?.toDouble(),
       priceTo: (data['priceTo'] as num?)?.toDouble(),
-      amenities: List<String>.from(data['amenities'] as List? ?? []),
-      images: List<String>.from(data['images'] as List? ?? []),
-      contactName: data['contactName'] as String?,
-      contactPhone: data['contactPhone'] as String?,
-      status: data['status'] as String? ?? 'pending',
+      amenities: FirestoreParsers.parseStringList(data['amenities']),
+      images: FirestoreParsers.parseStringList(data['images']),
+      contactName: data['contactName']?.toString(),
+      contactPhone: data['contactPhone']?.toString(),
+      status: data['status']?.toString() ?? 'pending',
       verified: data['verified'] as bool? ?? false,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

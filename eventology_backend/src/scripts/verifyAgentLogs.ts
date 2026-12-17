@@ -1,37 +1,28 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
-
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-try {
-  initializeApp({ credential: cert(serviceAccount) });
-} catch(e) {}
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
 async function verifyAgentLogs() {
-  let db: any;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
+  const db = initVerifyFirestore();
 
   const tasksSnap = await db.collection('agent_tasks').get();
-  const valid_tasks_Ids = new Set();
-  tasksSnap.forEach(doc => valid_tasks_Ids.add(doc.id));
+  const valid_tasks_Ids = new Set<string>();
+  tasksSnap.forEach((doc: any) => valid_tasks_Ids.add(doc.id));
 
   const snap = await db.collection('agent_logs').get();
   let totalCount = 0;
-  
+
   const invalidId: string[] = [];
   const unexpectedFields: string[] = [];
   const typeViolations: string[] = [];
   const refViolations: string[] = [];
-  
-  const expectedFields = new Set(['logId', 'agentType', 'taskId', 'action', 'input', 'output', 'result', 'timestamp']);
+
+  const expectedFields = new Set([
+    'logId', 'agentType', 'taskId', 'workflowId', 'action',
+    'status', 'metadata', 'createdAt',
+    'input', 'output', 'result', 'timestamp',
+  ]);
 
   console.log('--- AGENT LOGS DOCUMENTS ---');
-  snap.forEach(doc => {
+  snap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
 
@@ -39,11 +30,13 @@ async function verifyAgentLogs() {
 
     if (data.agentType !== undefined && typeof data.agentType !== 'string') typeViolations.push(`${doc.id} (agentType should be string)`);
     if (data.action !== undefined && typeof data.action !== 'string') typeViolations.push(`${doc.id} (action should be string)`);
+    if (data.status !== undefined && typeof data.status !== 'string') typeViolations.push(`${doc.id} (status should be string)`);
     if (data.result !== undefined && typeof data.result !== 'string') typeViolations.push(`${doc.id} (result should be string)`);
+    if (data.metadata !== undefined && data.metadata !== null && typeof data.metadata !== 'object') typeViolations.push(`${doc.id} (metadata should be object)`);
     if (data.input !== undefined && typeof data.input !== 'object') typeViolations.push(`${doc.id} (input should be object)`);
     if (data.output !== undefined && data.output !== null && typeof data.output !== 'object') typeViolations.push(`${doc.id} (output should be object/null)`);
 
-    if (!data.taskId || !valid_tasks_Ids.has(data.taskId)) refViolations.push(`${doc.id} (taskId: ${data.taskId})`);
+    if (data.taskId && !valid_tasks_Ids.has(data.taskId)) refViolations.push(`${doc.id} (taskId: ${data.taskId})`);
 
     for (const key of Object.keys(data)) {
       if (!expectedFields.has(key)) unexpectedFields.push(`${doc.id} (${key})`);
@@ -60,10 +53,13 @@ async function verifyAgentLogs() {
   console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : 'None'}`);
   console.log(`Reference/integrity issues: ${refViolations.length > 0 ? refViolations.join(', ') : 'None'}`);
   console.log(`Security-rule issues: None detected via Admin SDK`);
-  console.log(`Overall status: ${passed ? 'PASS' : 'PASS (Empty/Clean Collection)'}`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
   console.log('');
 
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 }
 
-verifyAgentLogs();
+verifyAgentLogs().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

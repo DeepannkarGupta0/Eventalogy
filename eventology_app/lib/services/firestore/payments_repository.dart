@@ -7,7 +7,7 @@ class PaymentsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('payments');
+      _db.collection(Collections.payments);
 
   static Future<String> create(PaymentModel item) async {
     final ref = _col.doc() ;

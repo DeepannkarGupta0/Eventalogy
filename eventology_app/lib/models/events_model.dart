@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class EventModel {
   final String eventId;
@@ -37,37 +38,26 @@ class EventModel {
     this.updatedAt,
   });
 
-  static Timestamp? _parseTimestamp(dynamic value) {
-    if (value is Timestamp) return value;
-    if (value is String) {
-      final dt = DateTime.tryParse(value);
-      if (dt != null) return Timestamp.fromDate(dt);
-    }
-    return null;
-  }
-
   factory EventModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    final reqs = data['requirements'] != null && data['requirements'] is Map
-        ? Map<String, dynamic>.from(data['requirements'] as Map)
-        : null;
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
+    final reqs = FirestoreParsers.parseMap(data['requirements']);
     return EventModel(
-      eventId: data['eventId'] as String? ?? doc.id,
-      customerId: (data['customerId'] as String?) ?? (data['userId'] as String?) ?? '',
-      eventTypeId: data['eventTypeId'] as String? ?? '',
-      title: data['title'] as String? ?? '',
-      eventDate: _parseTimestamp(data['eventDate']) ?? Timestamp.now(),
+      eventId: data['eventId']?.toString() ?? doc.id,
+      customerId: data['customerId']?.toString() ?? data['userId']?.toString() ?? '',
+      eventTypeId: data['eventTypeId']?.toString() ?? '',
+      title: data['title']?.toString() ?? '',
+      eventDate: FirestoreParsers.parseTimestampOrNow(data['eventDate']),
       guestCount: (data['guestCount'] as num?)?.toInt(),
       budget: (data['budget'] as num?)?.toDouble(),
-      locationId: data['locationId'] as String?,
-      venueId: data['venueId'] as String?,
+      locationId: data['locationId']?.toString(),
+      venueId: data['venueId']?.toString(),
       requirements: reqs,
-      status: data['status'] as String? ?? '',
-      paymentStatus: data['paymentStatus'] as String?,
-      conversationId: data['conversationId'] as String? ?? (reqs?['conversationId'] as String?),
-      workflowId: data['workflowId'] as String? ?? (reqs?['workflowId'] as String?),
-      createdAt: _parseTimestamp(data['createdAt']) ?? Timestamp.now(),
-      updatedAt: _parseTimestamp(data['updatedAt']),
+      status: data['status']?.toString() ?? '',
+      paymentStatus: data['paymentStatus']?.toString(),
+      conversationId: data['conversationId']?.toString() ?? reqs?['conversationId']?.toString(),
+      workflowId: data['workflowId']?.toString() ?? reqs?['workflowId']?.toString(),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

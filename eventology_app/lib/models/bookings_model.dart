@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class BookingModel {
   final String bookingId;
@@ -53,50 +54,42 @@ class BookingModel {
     this.updatedAt,
   });
 
-  static Timestamp? _parseTimestamp(dynamic value) {
-    if (value is Timestamp) return value;
-    if (value is String) {
-      final dt = DateTime.tryParse(value);
-      if (dt != null) return Timestamp.fromDate(dt);
-    }
-    return null;
-  }
-
   factory BookingModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
+    final rawMilestones = data['fulfillmentMilestones'];
+    final milestones = rawMilestones is List
+        ? rawMilestones
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList()
+        : <Map<String, dynamic>>[];
+
     return BookingModel(
-      bookingId: data['bookingId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      customerId: data['customerId'] as String? ?? '',
-      vendorId: data['vendorId'] as String? ?? '',
-      serviceId: data['serviceId'] as String? ?? '',
-      venueId: data['venueId'] as String?,
-      packageId: data['packageId'] as String?,
+      bookingId: data['bookingId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      customerId: data['customerId']?.toString() ?? '',
+      vendorId: data['vendorId']?.toString() ?? '',
+      serviceId: data['serviceId']?.toString() ?? '',
+      venueId: data['venueId']?.toString(),
+      packageId: data['packageId']?.toString(),
       amount: (data['amount'] as num?)?.toDouble() ?? 0.0,
       amountInPaise: (data['amountInPaise'] as num?)?.toInt(),
-      currency: data['currency'] as String? ?? 'INR',
-      status: data['status'] as String? ?? '',
-      paymentStatus: data['paymentStatus'] as String? ?? '',
-      quotationId: data['quotationId'] as String?,
-      enquiryId: data['enquiryId'] as String?,
-      allocationId: data['allocationId'] as String?,
-      cancellationStatus: data['cancellationStatus'] as String?,
-      cancellationRequestId: data['cancellationRequestId'] as String?,
-      fulfillmentStatus: data['fulfillmentStatus'] as String? ??
+      currency: data['currency']?.toString() ?? 'INR',
+      status: data['status']?.toString() ?? '',
+      paymentStatus: data['paymentStatus']?.toString() ?? '',
+      quotationId: data['quotationId']?.toString(),
+      enquiryId: data['enquiryId']?.toString(),
+      allocationId: data['allocationId']?.toString(),
+      cancellationStatus: data['cancellationStatus']?.toString(),
+      cancellationRequestId: data['cancellationRequestId']?.toString(),
+      fulfillmentStatus: data['fulfillmentStatus']?.toString() ??
           (data['status'] == 'confirmed' ? 'confirmed' : 'unassigned'),
-      fulfillmentMilestones: (data['fulfillmentMilestones'] as List<dynamic>?)
-              ?.map((m) => Map<String, dynamic>.from(m as Map))
-              .toList() ??
-          [],
-      completionEvidence: data['completionEvidence'] != null
-          ? Map<String, dynamic>.from(data['completionEvidence'] as Map)
-          : null,
-      completionReview: data['completionReview'] != null
-          ? Map<String, dynamic>.from(data['completionReview'] as Map)
-          : null,
-      bookingDate: _parseTimestamp(data['bookingDate']) ?? Timestamp.now(),
-      createdAt: _parseTimestamp(data['createdAt']) ?? Timestamp.now(),
-      updatedAt: _parseTimestamp(data['updatedAt']),
+      fulfillmentMilestones: milestones,
+      completionEvidence: FirestoreParsers.parseMap(data['completionEvidence']),
+      completionReview: FirestoreParsers.parseMap(data['completionReview']),
+      bookingDate: FirestoreParsers.parseTimestampOrNow(data['bookingDate']),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

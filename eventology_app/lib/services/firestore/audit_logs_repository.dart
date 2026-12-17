@@ -7,7 +7,7 @@ class AuditLogsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('audit_logs');
+      _db.collection(Collections.auditLogs);
 
   static Future<String> create(AuditLogModel item) async {
     final ref = _col.doc() ;

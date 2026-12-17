@@ -446,7 +446,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               ),
               if (quote != null)
                 Text(
-                  'Quote #${quote.quotationId.substring(0, 8).toUpperCase()}',
+                  'Quote #${quote.quotationId.length > 8 ? quote.quotationId.substring(0, 8).toUpperCase() : quote.quotationId.toUpperCase()}',
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
                 ),
             ],

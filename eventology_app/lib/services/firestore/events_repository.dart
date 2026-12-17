@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/database/collections.dart';
 import '../../core/firebase/firestore_config.dart';
 import '../../models/events_model.dart';
 
@@ -6,7 +7,7 @@ class EventsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('events');
+      _db.collection(Collections.events);
 
   static Future<String> create(EventModel item) async {
     final ref = _col.doc() ;
@@ -52,6 +53,7 @@ class EventsRepository {
   }
 
   static Stream<List<EventModel>> streamUserEvents(String userId, {int limit = 100}) {
+    if (userId.trim().isEmpty) return Stream.value([]);
     return _col
         .where(
           Filter.or(

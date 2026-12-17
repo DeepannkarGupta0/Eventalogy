@@ -124,7 +124,7 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
 
       final snaps = await Future.wait([
         db.collection(Collections.categories).limit(100).get(),
-        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.locations).limit(1000).get(),
       ]);
 
       _allCategories = snaps[0].docs

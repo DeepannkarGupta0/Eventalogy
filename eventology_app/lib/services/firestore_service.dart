@@ -12,14 +12,35 @@ class FirestoreService {
     });
   }
 
-  // Stream Packages
+  // Stream Packages (live packages docs link via serviceIds; filter client-side when categoryId is provided)
   static Stream<List<Map<String, dynamic>>> getPackages(String categoryId) {
+    if (categoryId.trim().isEmpty) {
+      return _db
+          .collection(Collections.packages)
+          .where('active', isEqualTo: true)
+          .snapshots()
+          .map((snapshot) =>
+              snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList());
+    }
     return _db
         .collection(Collections.packages)
-        .where('categoryId', isEqualTo: categoryId)
+        .where('active', isEqualTo: true)
         .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+        .asyncMap((snapshot) async {
+      final servicesSnap = await _db
+          .collection(Collections.services)
+          .where('categoryId', isEqualTo: categoryId)
+          .get();
+      final catServiceIds = servicesSnap.docs.map((d) => d.id).toSet();
+      return snapshot.docs
+          .where((doc) {
+            final data = doc.data();
+            if (data['categoryId'] == categoryId) return true;
+            final svcIds = (data['serviceIds'] as List?)?.map((e) => e.toString()) ?? const <String>[];
+            return svcIds.any(catServiceIds.contains);
+          })
+          .map((doc) => {'id': doc.id, ...doc.data()})
+          .toList();
     });
   }
 

@@ -4,7 +4,8 @@
  * vendor quotation submissions, escrow awards, and BOM invalidation alerts.
  */
 
-import { db, hasFirestoreCredentials } from "../config/firebase";
+import { FieldValue } from "firebase-admin/firestore";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
 
 export type ProcurementEventType =
   | "rfq_batch_dispatched"
@@ -48,6 +49,17 @@ export interface DispatchedNotificationRecord {
 export class ProcurementNotificationService {
   private static inMemoryLog: DispatchedNotificationRecord[] = [];
 
+  private static shouldUseFirestore(): boolean {
+    if (!hasFirestoreCredentials || !db || typeof (db as any).collection !== "function") {
+      return false;
+    }
+    const isRealFirestore = (db as any).constructor?.name === "Firestore";
+    if (process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore) {
+      return false;
+    }
+    return true;
+  }
+
   /**
    * Dispatches and logs a procurement notification across appropriate channels.
    */
@@ -78,12 +90,16 @@ export class ProcurementNotificationService {
     this.inMemoryLog.push(record);
 
     // 2. Persist to Firestore notifications collection if credentials exist
-    if (hasFirestoreCredentials) {
+    if (this.shouldUseFirestore()) {
       try {
         await db.collection("notifications").doc(notificationId).set({
           ...record,
+          userId: payload.recipientId,
+          type: payload.eventType,
+          message: payload.body,
+          ...(payload.eventId ? { eventId: payload.eventId } : {}),
           read: false,
-          createdAt: nowIso,
+          createdAt: FieldValue.serverTimestamp(),
         });
       } catch {
         // Non-blocking catch

@@ -114,7 +114,7 @@ class _SignupScreenState extends State<SignupScreen> {
         name: name,
       );
 
-      if (_isVendor && user != null) {
+      if (_isVendor && user.user != null) {
         // Create vendor profile
         final vendor = VendorModel(
           vendorId: '', // auto-generated

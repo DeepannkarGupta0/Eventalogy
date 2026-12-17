@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/ai_recommendations_model.dart';
 import '../../services/firestore/ai_recommendations_repository.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
 class AdminAiRecommendationsTab extends StatefulWidget {
@@ -110,39 +109,8 @@ class _AdminAiRecommendationsTabState extends State<AdminAiRecommendationsTab> {
                 Text(item.reason),
                 const SizedBox(height: 16),
                 Text('Generated: ${DateFormat.yMd().add_Hm().format(item.createdAt.toDate())}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton.icon(
-                      icon: const Icon(Icons.delete, color: Colors.redAccent),
-                      label: const Text('Delete', style: TextStyle(color: Colors.redAccent)),
-                      onPressed: () => _confirmDelete(item.recommendationId),
-                    ),
-                  ],
-                ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _confirmDelete(String id) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Recommendation'),
-        content: const Text('Are you sure you want to delete this AI recommendation?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () {
-              AiRecommendationsRepository.delete(id);
-              Navigator.pop(context);
-            },
-            child: const Text('Delete'),
           ),
         ],
       ),

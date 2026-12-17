@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class SettingModel {
   final String settingId;
@@ -12,11 +13,11 @@ class SettingModel {
   });
 
   factory SettingModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return SettingModel(
-      settingId: data['settingId'] as String? ?? doc.id,
-      value: Map<String, dynamic>.from(data['value'] as Map? ?? {}),
-      updatedAt: data['updatedAt'] as Timestamp? ?? Timestamp.now(),
+      settingId: data['settingId']?.toString() ?? doc.id,
+      value: FirestoreParsers.parseMapOrEmpty(data['value']),
+      updatedAt: FirestoreParsers.parseTimestampOrNow(data['updatedAt']),
     );
   }
 

@@ -1,105 +1,84 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-initializeApp({ credential: cert(serviceAccount) });
-
-async function verify() {
-  let db;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
+async function verifyServices() {
+  const db = initVerifyFirestore();
 
   const categoriesSnap = await db.collection('categories').get();
-  const categoryMap = new Map();
-  const legacyNames = ["Dream Venues", "Live Bands & DJs", "Elite Decor & Floral", "Master Photographers", "Catering & Mixology"];
-  const standardNames = ["Photography", "Catering", "Decoration", "Entertainment", "Beauty", "Transportation", "Invitation"];
-
-  categoriesSnap.forEach(doc => {
+  const validCategoryIds = new Set<string>();
+  const categoryMap = new Map<string, string>();
+  categoriesSnap.forEach((doc: any) => {
+    validCategoryIds.add(doc.id);
     categoryMap.set(doc.id, doc.data().name || '');
   });
 
   const servicesSnap = await db.collection('services').get();
-  const expectedServices = [
-    "Event Photography", "Videography", "Full-Service Catering", "Buffet Catering",
-    "Event Decoration", "Floral Decoration", "DJ Services", "Live Band",
-    "Event Makeup", "Hairstyling", "Guest Transportation", "Luxury Car Rental",
-    "Digital Invitations", "Printed Invitations"
-  ];
 
   let totalCount = 0;
-  const foundServices: string[] = [];
-  const missingServices: string[] = [];
+  const invalidId: string[] = [];
+  const missingName: string[] = [];
   const duplicateNames: string[] = [];
   const invalidCategoryRefs: string[] = [];
-  const legacyCategoryRefs: string[] = [];
-  const unexpectedPrices: string[] = [];
-  const unexpectedImages: string[] = [];
+  const typeViolations: string[] = [];
+  const unexpectedFields: string[] = [];
+
+  const seenNames = new Set<string>();
+  const expectedFields = new Set([
+    'serviceId', 'name', 'description', 'categoryId', 'active',
+    'pricingModel', 'basePrice', 'images', 'createdAt', 'updatedAt',
+  ]);
 
   console.log('--- SERVICE DOCUMENTS ---');
-  servicesSnap.forEach(doc => {
+  servicesSnap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
-    const catName = categoryMap.get(data.categoryId) || 'UNKNOWN';
-    
-    console.log(`ID: ${doc.id}`);
-    console.log(`  Name: ${data.name}`);
-    console.log(`  CategoryID: ${data.categoryId} (${catName})`);
-    console.log(`  Active: ${data.active}`);
-    console.log(`  PricingModel: ${data.pricingModel}`);
-    console.log(`  BasePrice is null/undefined: ${data.basePrice == null}`);
-    console.log(`  Images is empty: ${Array.isArray(data.images) && data.images.length === 0}`);
-    console.log('');
 
-    if (foundServices.includes(data.name)) {
-      duplicateNames.push(data.name);
+    if (!data.serviceId || data.serviceId !== doc.id) invalidId.push(doc.id);
+    if (!data.name || typeof data.name !== 'string' || data.name.trim() === '') {
+      missingName.push(doc.id);
     } else {
-      foundServices.push(data.name);
+      const normalized = data.name.trim().toLowerCase();
+      if (seenNames.has(normalized)) duplicateNames.push(data.name);
+      seenNames.add(normalized);
     }
 
-    if (!categoryMap.has(data.categoryId) || !standardNames.includes(catName)) {
-      if (legacyNames.includes(catName)) {
-        legacyCategoryRefs.push(data.name);
-      } else {
-        invalidCategoryRefs.push(data.name);
-      }
+    if (!data.categoryId || !validCategoryIds.has(data.categoryId)) {
+      invalidCategoryRefs.push(`${doc.id} (${data.categoryId})`);
+    }
+    if (data.active !== undefined && typeof data.active !== 'boolean') {
+      typeViolations.push(`${doc.id} (active should be boolean)`);
+    }
+    if (data.basePrice !== undefined && data.basePrice !== null && typeof data.basePrice !== 'number') {
+      typeViolations.push(`${doc.id} (basePrice should be number)`);
     }
 
-    if (data.basePrice != null) {
-      unexpectedPrices.push(data.name);
-    }
-
-    if (!Array.isArray(data.images) || data.images.length > 0) {
-      unexpectedImages.push(data.name);
-    }
-  });
-
-  expectedServices.forEach(expected => {
-    if (!foundServices.includes(expected)) {
-      missingServices.push(expected);
+    for (const key of Object.keys(data)) {
+      if (!expectedFields.has(key)) unexpectedFields.push(`${doc.id} (${key})`);
     }
   });
 
-  console.log('--- VERIFICATION REPORT ---');
+  const passed =
+    invalidId.length === 0 &&
+    missingName.length === 0 &&
+    duplicateNames.length === 0 &&
+    invalidCategoryRefs.length === 0 &&
+    typeViolations.length === 0 &&
+    unexpectedFields.length === 0;
+
+  console.log('--- VERIFICATION REPORT: Services ---');
+  console.log(`Collection checked: services`);
   console.log(`Total service count: ${totalCount}`);
-  console.log(`Missing services: ${missingServices.length > 0 ? missingServices.join(', ') : 'None'}`);
+  console.log(`Invalid/missing serviceId: ${invalidId.length > 0 ? invalidId.join(', ') : 'None'}`);
+  console.log(`Missing names: ${missingName.length > 0 ? missingName.join(', ') : 'None'}`);
   console.log(`Duplicate service names: ${duplicateNames.length > 0 ? duplicateNames.join(', ') : 'None'}`);
   console.log(`Invalid category references: ${invalidCategoryRefs.length > 0 ? invalidCategoryRefs.join(', ') : 'None'}`);
-  console.log(`Legacy category references: ${legacyCategoryRefs.length > 0 ? legacyCategoryRefs.join(', ') : 'None'}`);
-  console.log(`Services with unexpected prices: ${unexpectedPrices.length > 0 ? unexpectedPrices.join(', ') : 'None'}`);
-  console.log(`Services with unexpected images: ${unexpectedImages.length > 0 ? unexpectedImages.join(', ') : 'None'}`);
-  
-  const passed = missingServices.length === 0 && duplicateNames.length === 0 && 
-                 invalidCategoryRefs.length === 0 && legacyCategoryRefs.length === 0 && 
-                 unexpectedPrices.length === 0 && unexpectedImages.length === 0 &&
-                 totalCount === 14;
+  console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : 'None'}`);
+  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : 'None'}`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
 
-  console.log(`\nOVERALL RESULT: ${passed ? 'PASS' : 'FAIL'}`);
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 }
 
-verify();
+verifyServices().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

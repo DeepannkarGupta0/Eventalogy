@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: services/{serviceId}
 /// Database: user-data
@@ -33,19 +34,19 @@ class ServiceModel {
   });
 
   factory ServiceModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return ServiceModel(
-      serviceId: data['serviceId'] as String? ?? doc.id,
-      name: data['name'] as String? ?? '',
-      categoryId: data['categoryId'] as String? ?? '',
-      subcategoryId: data['subcategoryId'] as String?,
-      description: data['description'] as String?,
-      pricingModel: data['pricingModel'] as String? ?? 'fixed',
+      serviceId: data['serviceId']?.toString() ?? doc.id,
+      name: data['name']?.toString() ?? '',
+      categoryId: data['categoryId']?.toString() ?? '',
+      subcategoryId: data['subcategoryId']?.toString(),
+      description: data['description']?.toString(),
+      pricingModel: data['pricingModel']?.toString() ?? 'fixed',
       basePrice: (data['basePrice'] as num?)?.toDouble(),
-      images: List<String>.from(data['images'] as List? ?? []),
+      images: FirestoreParsers.parseStringList(data['images']),
       active: data['active'] as bool? ?? true,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

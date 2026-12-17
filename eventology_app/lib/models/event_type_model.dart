@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: eventTypes/{eventTypeId}
 /// Database: user-data
@@ -25,15 +26,15 @@ class EventTypeModel {
   });
 
   factory EventTypeModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return EventTypeModel(
       eventTypeId: doc.id,
-      name: data['name'] as String? ?? '',
-      description: data['description'] as String?,
-      defaultGuestRange: data['defaultGuestRange'] as Map<String, dynamic>?,
-      suggestedServiceIds: List<String>.from(data['suggestedServiceIds'] as List? ?? []),
+      name: data['name']?.toString() ?? '',
+      description: data['description']?.toString(),
+      defaultGuestRange: FirestoreParsers.parseMap(data['defaultGuestRange']),
+      suggestedServiceIds: FirestoreParsers.parseStringList(data['suggestedServiceIds']),
       active: data['active'] as bool? ?? true,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 

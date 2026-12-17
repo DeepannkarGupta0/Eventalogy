@@ -7,7 +7,7 @@ class NotificationsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('notifications');
+      _db.collection(Collections.notifications);
 
   static Future<String> create(NotificationModel item) async {
     final ref = _col.doc() ;

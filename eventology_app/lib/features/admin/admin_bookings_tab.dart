@@ -193,16 +193,6 @@ Widget _buildViewModeToggle() {
             ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
             onChanged: (val) => setState(() => _statusFilter = val!),
           ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: AppColors.background),
-            label: const Text(
-              'New Booking',
-              style: TextStyle(color: AppColors.background),
-            ),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => _showDialog(null),
-          ),
         ],
       ),
     );
@@ -233,7 +223,7 @@ Widget _buildViewModeToggle() {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'BKG-${item.bookingId.substring(0, 5).toUpperCase()}',
+                'BKG-${item.bookingId.length >= 5 ? item.bookingId.substring(0, 5).toUpperCase() : item.bookingId.toUpperCase()}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
@@ -561,8 +551,21 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
       );
     }
 
+    if (widget.item == null) {
+      return AlertDialog(
+        title: const Text('New Booking'),
+        content: const Text('Bookings are created automatically via Quotation or RFQ acceptance.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      );
+    }
+
     return AlertDialog(
-      title: Text(widget.item == null ? 'New Booking' : 'Edit Booking'),
+      title: const Text('Edit Booking'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -735,7 +738,12 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
 
     try {
       if (widget.item == null) {
-        await BookingsRepository.create(item);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Bookings must be created via Quotation/RFQ acceptance.')),
+          );
+        }
+        return;
       } else {
         await BookingsRepository.update(item);
       }

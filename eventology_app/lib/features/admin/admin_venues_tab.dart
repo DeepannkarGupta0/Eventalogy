@@ -221,7 +221,7 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
       final db = FirestoreConfig.instance;
 
       final snaps = await Future.wait([
-        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.locations).limit(1000).get(),
         db.collection(Collections.venueTypes).limit(100).get(),
       ]);
 

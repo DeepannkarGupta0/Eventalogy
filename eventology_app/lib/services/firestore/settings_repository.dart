@@ -7,7 +7,7 @@ class SettingsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('settings');
+      _db.collection(Collections.settings);
 
   static Future<String> create(SettingModel item) async {
     final ref = _col.doc(item.settingId) ;

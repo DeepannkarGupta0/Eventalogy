@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class PackageModel {
   final String packageId;
@@ -24,17 +25,17 @@ class PackageModel {
   });
 
   factory PackageModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return PackageModel(
-      packageId: data['packageId'] as String? ?? doc.id,
-      name: data['name'] as String? ?? '',
-      description: data['description'] as String?,
-      serviceIds: List<String>.from(data['serviceIds'] as List? ?? []),
+      packageId: data['packageId']?.toString() ?? doc.id,
+      name: data['name']?.toString() ?? '',
+      description: data['description']?.toString(),
+      serviceIds: FirestoreParsers.parseStringList(data['serviceIds']),
       price: (data['price'] as num?)?.toDouble() ?? 0.0,
       discount: (data['discount'] as num?)?.toDouble(),
       active: data['active'] as bool? ?? false,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

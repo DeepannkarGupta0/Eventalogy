@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class AuditLogModel {
   final String logId;
@@ -22,17 +23,17 @@ class AuditLogModel {
   });
 
   factory AuditLogModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     final rawDetails = data['metadata'] ?? data['details'];
     return AuditLogModel(
-      logId: data['logId'] as String? ?? doc.id,
-      actorId: (data['actorId'] ?? data['adminId']) as String? ?? '',
-      actorRole: data['actorRole'] as String? ?? (data.containsKey('adminId') ? 'admin' : ''),
-      action: data['action'] as String? ?? '',
-      resourceType: (data['resourceType'] ?? data['targetType']) as String? ?? '',
-      resourceId: (data['resourceId'] ?? data['targetId']) as String? ?? '',
-      metadata: rawDetails != null ? Map<String, dynamic>.from(rawDetails as Map) : null,
-      timestamp: data['timestamp'] as Timestamp? ?? Timestamp.now(),
+      logId: data['logId']?.toString() ?? doc.id,
+      actorId: (data['actorId'] ?? data['adminId'])?.toString() ?? '',
+      actorRole: data['actorRole']?.toString() ?? (data.containsKey('adminId') ? 'admin' : ''),
+      action: data['action']?.toString() ?? '',
+      resourceType: (data['resourceType'] ?? data['targetType'])?.toString() ?? '',
+      resourceId: (data['resourceId'] ?? data['targetId'])?.toString() ?? '',
+      metadata: FirestoreParsers.parseMap(rawDetails),
+      timestamp: FirestoreParsers.parseTimestampOrNow(data['timestamp'] ?? data['createdAt']),
     );
   }
 

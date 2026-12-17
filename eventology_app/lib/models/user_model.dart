@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 /// Firestore model for: users/{uid}
 ///
@@ -29,16 +30,16 @@ class UserModel {
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return UserModel(
-      uid: data['uid'] as String? ?? doc.id,
-      name: data['name'] as String? ?? '',
-      email: data['email'] as String? ?? '',
-      role: data['role'] as String? ?? 'user',
-      phone: data['phone'] as String?,
-      photoUrl: data['photoUrl'] as String?,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      uid: data['uid']?.toString() ?? doc.id,
+      name: data['name']?.toString() ?? '',
+      email: data['email']?.toString() ?? '',
+      role: data['role']?.toString() ?? 'user',
+      phone: data['phone']?.toString(),
+      photoUrl: data['photoUrl']?.toString(),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
+      updatedAt: FirestoreParsers.parseTimestamp(data['updatedAt']),
     );
   }
 

@@ -7,7 +7,7 @@ class BookingsRepository {
   static final FirebaseFirestore _db = FirestoreConfig.instance;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection('bookings');
+      _db.collection(Collections.bookings);
 
   static Future<String> create(BookingModel item) async {
     final ref = _col.doc() ;
@@ -39,6 +39,7 @@ class BookingsRepository {
   }
 
   static Stream<List<BookingModel>> streamVendorBookings(String vendorId, {int limit = 100}) {
+    if (vendorId.trim().isEmpty) return Stream.value([]);
     return _col
         .where('vendorId', isEqualTo: vendorId)
         .orderBy('createdAt', descending: true)
@@ -48,6 +49,7 @@ class BookingsRepository {
   }
 
   static Stream<List<BookingModel>> streamEventBookings(String eventId, {int limit = 100}) {
+    if (eventId.trim().isEmpty) return Stream.value([]);
     return _col
         .where('eventId', isEqualTo: eventId)
         .orderBy('createdAt', descending: true)

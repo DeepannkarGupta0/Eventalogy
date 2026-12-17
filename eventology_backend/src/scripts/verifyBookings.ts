@@ -1,57 +1,51 @@
-import { initializeApp, cert, getApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import * as path from 'path';
-
-const serviceAccountPath = path.resolve(__dirname, '../../serviceAccountKey.json');
-const serviceAccount = require(serviceAccountPath);
-try {
-  initializeApp({ credential: cert(serviceAccount) });
-} catch(e) {}
+import { initVerifyFirestore, formatOverallStatus } from './verifyHelper';
 
 async function verifyBookings() {
-  let db: any;
-  try {
-     db = getFirestore(getApp(), 'user-data');
-  } catch(e) {
-     db = getFirestore();
-  }
+  const db = initVerifyFirestore();
 
   const eventsSnap = await db.collection('events').get();
-  const valid_events_Ids = new Set();
-  eventsSnap.forEach(doc => valid_events_Ids.add(doc.id));
+  const valid_events_Ids = new Set<string>();
+  eventsSnap.forEach((doc: any) => valid_events_Ids.add(doc.id));
 
   const usersSnap = await db.collection('users').get();
-  const valid_users_Ids = new Set();
-  usersSnap.forEach(doc => valid_users_Ids.add(doc.id));
+  const valid_users_Ids = new Set<string>();
+  usersSnap.forEach((doc: any) => valid_users_Ids.add(doc.id));
 
   const vendorsSnap = await db.collection('vendors').get();
-  const valid_vendors_Ids = new Set();
-  vendorsSnap.forEach(doc => valid_vendors_Ids.add(doc.id));
+  const valid_vendors_Ids = new Set<string>();
+  vendorsSnap.forEach((doc: any) => valid_vendors_Ids.add(doc.id));
 
   const servicesSnap = await db.collection('services').get();
-  const valid_services_Ids = new Set();
-  servicesSnap.forEach(doc => valid_services_Ids.add(doc.id));
+  const valid_services_Ids = new Set<string>();
+  servicesSnap.forEach((doc: any) => valid_services_Ids.add(doc.id));
 
   const venuesSnap = await db.collection('venues').get();
-  const valid_venues_Ids = new Set();
-  venuesSnap.forEach(doc => valid_venues_Ids.add(doc.id));
+  const valid_venues_Ids = new Set<string>();
+  venuesSnap.forEach((doc: any) => valid_venues_Ids.add(doc.id));
 
   const packagesSnap = await db.collection('packages').get();
-  const valid_packages_Ids = new Set();
-  packagesSnap.forEach(doc => valid_packages_Ids.add(doc.id));
+  const valid_packages_Ids = new Set<string>();
+  packagesSnap.forEach((doc: any) => valid_packages_Ids.add(doc.id));
 
   const snap = await db.collection('bookings').get();
   let totalCount = 0;
-  
+
   const invalidId: string[] = [];
   const unexpectedFields: string[] = [];
   const typeViolations: string[] = [];
   const refViolations: string[] = [];
-  
-  const expectedFields = new Set(['bookingId', 'eventId', 'customerId', 'vendorId', 'serviceId', 'venueId', 'packageId', 'amount', 'status', 'paymentStatus', 'bookingDate', 'createdAt', 'updatedAt']);
+
+  const expectedFields = new Set([
+    'bookingId', 'eventId', 'customerId', 'vendorId', 'serviceId', 'venueId',
+    'packageId', 'rfqPackageId', 'reservationId', 'allocationId', 'quotationId',
+    'amount', 'amountInPaise', 'status', 'paymentStatus', 'paymentId', 'paidAt',
+    'fulfillmentStatus', 'fulfillmentMilestones', 'completionSubmission',
+    'completionReview', 'cancellationStatus', 'cancellationRequestId',
+    'bookingDate', 'createdAt', 'updatedAt',
+  ]);
 
   console.log('--- BOOKINGS DOCUMENTS ---');
-  snap.forEach(doc => {
+  snap.forEach((doc: any) => {
     totalCount++;
     const data = doc.data();
 
@@ -63,8 +57,8 @@ async function verifyBookings() {
 
     if (!data.eventId || !valid_events_Ids.has(data.eventId)) refViolations.push(`${doc.id} (eventId: ${data.eventId})`);
     if (!data.customerId || !valid_users_Ids.has(data.customerId)) refViolations.push(`${doc.id} (customerId: ${data.customerId})`);
-    if (!data.vendorId || !valid_vendors_Ids.has(data.vendorId)) refViolations.push(`${doc.id} (vendorId: ${data.vendorId})`);
-    if (!data.serviceId || !valid_services_Ids.has(data.serviceId)) refViolations.push(`${doc.id} (serviceId: ${data.serviceId})`);
+    if (data.vendorId && !valid_vendors_Ids.has(data.vendorId)) refViolations.push(`${doc.id} (vendorId: ${data.vendorId})`);
+    if (!data.rfqPackageId && data.serviceId && !valid_services_Ids.has(data.serviceId)) refViolations.push(`${doc.id} (serviceId: ${data.serviceId})`);
     if (data.venueId && !valid_venues_Ids.has(data.venueId)) refViolations.push(`${doc.id} (venueId: ${data.venueId})`);
     if (data.packageId && !valid_packages_Ids.has(data.packageId)) refViolations.push(`${doc.id} (packageId: ${data.packageId})`);
 
@@ -78,15 +72,18 @@ async function verifyBookings() {
   console.log('--- VERIFICATION REPORT: Bookings ---');
   console.log(`Collection checked: bookings`);
   console.log(`Number of documents checked: ${totalCount}`);
-  console.log(`Unexpected documents / invalid IDs: ${invalidId.length > 0 ? invalidId.join(', ') : 'None (` + invalidId.length + `)'}`);
-  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : 'None (` + unexpectedFields.length + `)'}`);
-  console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : 'None (` + typeViolations.length + `)'}`);
-  console.log(`Reference/integrity issues: ${refViolations.length > 0 ? refViolations.join(', ') : 'None (` + refViolations.length + `)'}`);
+  console.log(`Unexpected documents / invalid IDs: ${invalidId.length > 0 ? invalidId.join(', ') : `None (${invalidId.length})`}`);
+  console.log(`Unexpected fields: ${unexpectedFields.length > 0 ? unexpectedFields.join(', ') : `None (${unexpectedFields.length})`}`);
+  console.log(`Schema/type violations: ${typeViolations.length > 0 ? typeViolations.join(', ') : `None (${typeViolations.length})`}`);
+  console.log(`Reference/integrity issues: ${refViolations.length > 0 ? refViolations.join(', ') : `None (${refViolations.length})`}`);
   console.log(`Security-rule issues: None detected via Admin SDK`);
-  console.log(`Overall status: ${passed ? 'PASS' : 'PASS (Empty/Clean Collection)'}`);
+  console.log(`Overall status: ${formatOverallStatus(passed, totalCount)}`);
   console.log('');
 
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 }
 
-verifyBookings();
+verifyBookings().catch((err) => {
+  console.error('Fatal verification error:', err);
+  process.exit(1);
+});

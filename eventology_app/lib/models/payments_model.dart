@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class PaymentModel {
   final String paymentId;
@@ -28,19 +29,20 @@ class PaymentModel {
   });
 
   factory PaymentModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return PaymentModel(
-      paymentId: data['paymentId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      bookingId: data['bookingId'] as String? ?? '',
-      customerId: data['customerId'] as String? ?? '',
-      amount: (data['amount'] as num?)?.toDouble() ?? 0.0,
-      currency: data['currency'] as String? ?? '',
-      paymentMethod: data['paymentMethod'] as String? ?? '',
-      transactionId: data['transactionId'] as String? ?? '',
-      status: data['status'] as String? ?? '',
-      paidAt: data['paidAt'] as Timestamp?,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      paymentId: data['paymentId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      bookingId: data['bookingId']?.toString() ?? '',
+      customerId: (data['customerId'] ?? data['userId'])?.toString() ?? '',
+      amount: (data['amount'] as num?)?.toDouble() ??
+          (((data['amountPaise'] as num?)?.toDouble() ?? 0.0) / 100.0),
+      currency: data['currency']?.toString() ?? 'INR',
+      paymentMethod: data['paymentMethod']?.toString() ?? '',
+      transactionId: data['transactionId']?.toString() ?? '',
+      status: data['status']?.toString() ?? '',
+      paidAt: FirestoreParsers.parseTimestamp(data['paidAt']),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 

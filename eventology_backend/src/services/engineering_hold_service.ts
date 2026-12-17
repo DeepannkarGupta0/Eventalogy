@@ -1,4 +1,15 @@
-import { db, hasFirestoreCredentials } from "../config/firebase";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
+
+function shouldUseFirestore(): boolean {
+  if (!hasFirestoreCredentials || !db || typeof (db as any).collection !== "function") {
+    return false;
+  }
+  const isRealFirestore = (db as any).constructor?.name === "Firestore";
+  if (process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore) {
+    return false;
+  }
+  return true;
+}
 import { FieldValue } from "firebase-admin/firestore";
 import type { ProductionArtifact } from "../graph/state";
 import { EngineeringReviewerService } from "./engineering_reviewer_service";
@@ -412,7 +423,7 @@ export class EngineeringHoldService {
     workflowId: string,
     holds: TechnicalReviewRecord[]
   ): Promise<TechnicalReviewRecord[]> {
-    if (!hasFirestoreCredentials) {
+    if (!shouldUseFirestore()) {
       // In local unit tests / mock environment, ensure deterministic IDs without crashing
       return holds.map((h) => ({
         ...h,
@@ -598,7 +609,7 @@ export class EngineeringHoldService {
     };
 
     // 3. Persist to agent_tasks and audit_logs in Firestore
-    if (hasFirestoreCredentials) {
+    if (shouldUseFirestore()) {
       try {
         const taskRef = db.collection("agent_tasks").doc(hold.taskId);
         await taskRef.update({

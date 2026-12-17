@@ -1,8 +1,19 @@
-import { db, hasFirestoreCredentials } from "../config/firebase";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
 import { FieldValue } from "firebase-admin/firestore";
 
+function shouldUseFirestore(): boolean {
+  if (!hasFirestoreCredentials || !db || typeof (db as any).collection !== "function") {
+    return false;
+  }
+  const isRealFirestore = (db as any).constructor?.name === "Firestore";
+  if (process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore) {
+    return false;
+  }
+  return true;
+}
+
 export async function createAgentTask(workflowId: string, agentType: string, status: string, inputData: any, requiresApproval = false) {
-  if (!hasFirestoreCredentials) {
+  if (!shouldUseFirestore()) {
     if (process.env.NODE_ENV === "production") {
       throw new Error(`[AgentTaskService] Core task creation failed: Missing Firestore credentials in production.`);
     }
@@ -31,7 +42,7 @@ export async function createAgentTask(workflowId: string, agentType: string, sta
 }
 
 export async function updateAgentTaskStatus(taskId: string, status: string, outputData?: any, error?: string) {
-  if (!hasFirestoreCredentials) {
+  if (!shouldUseFirestore()) {
     if (process.env.NODE_ENV === "production") {
       throw new Error(`[AgentTaskService] Core task update failed: Missing Firestore credentials in production.`);
     }

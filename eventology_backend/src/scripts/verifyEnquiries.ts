@@ -1,7 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import * as dotenv from 'dotenv';
 import { initializeApp, cert, getApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 export interface EnquiryValidationContext {
   valid_events_Ids: Set<string>;

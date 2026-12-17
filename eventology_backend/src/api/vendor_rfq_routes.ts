@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { VendorRfqService, BomLineItem, RfqItemPrice } from "../services/vendor_rfq_service";
 import { verifyFirebaseToken } from "../middleware/auth";
-import { db } from "../config/firebase";
+import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
 
 export const vendorRfqRouter = Router();
 
@@ -69,10 +69,34 @@ vendorRfqRouter.post("/:workflowId/dispatch", verifyFirebaseToken, async (req: R
 
     // Auto-resolve active candidate vendors from Firestore if none were provided
     let resolvedCandidates = candidateVendors;
-    if (!Array.isArray(resolvedCandidates) || resolvedCandidates.length === 0) {
+    const isRealFirestore = (db as any)?.constructor?.name === "Firestore";
+    const canQueryFirestore =
+      hasFirestoreCredentials &&
+      db &&
+      typeof (db as any).collection === "function" &&
+      !(process.env.NODE_ENV === "test" && !isEmulatorMode && isRealFirestore);
+
+    if ((!Array.isArray(resolvedCandidates) || resolvedCandidates.length === 0) && canQueryFirestore) {
       try {
         const vendSnap = await db.collection("vendors").where("status", "==", "active").limit(10).get();
-        resolvedCandidates = vendSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        resolvedCandidates = vendSnap.docs.map((d) => {
+          const data = d.data() || {};
+          const rawCategories = Array.isArray(data.equipmentCategories)
+            ? data.equipmentCategories
+            : Array.isArray(data.categoryIds)
+            ? data.categoryIds
+            : [];
+          return {
+            vendorId: d.id,
+            name: data.businessName || data.name || d.id,
+            equipmentCategories: rawCategories,
+            city: data.city || data.locationId || "",
+            rating: typeof data.rating === "number" ? data.rating : undefined,
+            verified: data.verified,
+            contactEmail: data.email || data.contactEmail,
+            contactPhone: data.phone || data.contactPhone,
+          };
+        });
       } catch {
         resolvedCandidates = [];
       }

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class AgentLogModel {
   final String logId;
@@ -22,16 +23,19 @@ class AgentLogModel {
   });
 
   factory AgentLogModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
+    final inputMap = FirestoreParsers.parseMap(data['input']) ??
+        FirestoreParsers.parseMap(data['metadata']) ??
+        <String, dynamic>{};
     return AgentLogModel(
-      logId: data['logId'] as String? ?? doc.id,
-      agentType: data['agentType'] as String? ?? '',
-      taskId: data['taskId'] as String? ?? '',
-      action: data['action'] as String? ?? '',
-      input: Map<String, dynamic>.from(data['input'] as Map? ?? {}),
-      output: data['output'] != null ? Map<String, dynamic>.from(data['output'] as Map) : null,
-      result: data['result'] as String? ?? '',
-      timestamp: data['timestamp'] as Timestamp? ?? Timestamp.now(),
+      logId: data['logId']?.toString() ?? doc.id,
+      agentType: data['agentType']?.toString() ?? '',
+      taskId: (data['taskId'] ?? data['workflowId'])?.toString() ?? '',
+      action: data['action']?.toString() ?? '',
+      input: inputMap,
+      output: FirestoreParsers.parseMap(data['output']),
+      result: (data['result'] ?? data['status'])?.toString() ?? '',
+      timestamp: FirestoreParsers.parseTimestampOrNow(data['timestamp'] ?? data['createdAt']),
     );
   }
 

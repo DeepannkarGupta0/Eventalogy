@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class NotificationModel {
   final String notificationId;
@@ -22,16 +23,16 @@ class NotificationModel {
   });
 
   factory NotificationModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return NotificationModel(
-      notificationId: data['notificationId'] as String? ?? doc.id,
-      userId: data['userId'] as String? ?? '',
-      type: data['type'] as String? ?? '',
-      title: data['title'] as String? ?? '',
-      message: data['message'] as String? ?? '',
-      eventId: data['eventId'] as String?,
+      notificationId: data['notificationId']?.toString() ?? doc.id,
+      userId: (data['userId'] ?? data['recipientId'])?.toString() ?? '',
+      type: (data['type'] ?? data['eventType'])?.toString() ?? '',
+      title: data['title']?.toString() ?? '',
+      message: (data['message'] ?? data['body'])?.toString() ?? '',
+      eventId: data['eventId']?.toString(),
       read: data['read'] as bool? ?? false,
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 

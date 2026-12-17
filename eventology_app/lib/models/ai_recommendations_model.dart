@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/database/firestore_parsers.dart';
 
 class AiRecommendationModel {
   final String recommendationId;
@@ -24,17 +25,17 @@ class AiRecommendationModel {
   });
 
   factory AiRecommendationModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final data = FirestoreParsers.parseMapOrEmpty(doc.data());
     return AiRecommendationModel(
-      recommendationId: data['recommendationId'] as String? ?? doc.id,
-      eventId: data['eventId'] as String? ?? '',
-      serviceId: data['serviceId'] as String?,
-      vendorId: data['vendorId'] as String?,
-      venueId: data['venueId'] as String?,
-      reason: data['reason'] as String? ?? '',
+      recommendationId: data['recommendationId']?.toString() ?? doc.id,
+      eventId: data['eventId']?.toString() ?? '',
+      serviceId: data['serviceId']?.toString(),
+      vendorId: data['vendorId']?.toString(),
+      venueId: data['venueId']?.toString(),
+      reason: data['reason']?.toString() ?? '',
       score: (data['score'] as num?)?.toDouble() ?? 0.0,
-      status: data['status'] as String? ?? '',
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
+      status: data['status']?.toString() ?? '',
+      createdAt: FirestoreParsers.parseTimestampOrNow(data['createdAt']),
     );
   }
 
