@@ -21,6 +21,7 @@ import { vendorRfqRouter } from "./api/vendor_rfq_routes";
 import { liveOperationsRouter } from "./api/live_operations_routes";
 import { trainingRouter } from "./api/training_routes";
 import { instagramRouter } from "./api/instagram_routes";
+import { publicRouter } from "./api/public_routes";
 import { mcpRouter, mcpWellKnownRouter, connectorKeysRouter } from "./api/mcp_routes";
 import { createRateLimiter } from "./middleware/rateLimit";
 
@@ -51,6 +52,7 @@ const allowedOrigins = process.env.CORS_ORIGIN
   : process.env.NODE_ENV === "production"
   ? [
       "https://eventology-website.vercel.app",
+      "https://eventologyweb.vercel.app",
       "https://eventology-web.vercel.app",
       "https://eventology.in",
       "https://app.eventology.in",
@@ -119,6 +121,7 @@ app.use("/api/rfq", vendorRfqRouter);
 app.use("/api/operations", liveOperationsRouter);
 app.use("/api/training", trainingRouter);
 app.use("/api/instagram", instagramRouter);
+app.use("/api/public", publicRouter);
 app.use("/api/connectors", connectorKeysRouter);
 app.use("/mcp", mcpRouter);
 app.use("/.well-known", mcpWellKnownRouter);

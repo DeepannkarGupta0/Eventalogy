@@ -150,5 +150,117 @@ describe("Milestone 57: AI Dynamic Curfew Recovery & Overrun Compression Engine"
       expect(updatedSession.historyLog.some((l) => l.action === "CURFEW_COMPRESSION_APPLIED")).toBe(true);
     });
   });
+
+  describe("5. Active Cue Elapsed Time, Midnight Wrap, and Redistribution", () => {
+    it("does not double-count elapsed time on currentCueIndex when goTimeIso is set", () => {
+      const session = LiveOperationsService.getSession(curfewEventId)!;
+      // CUE-02 (19:00:00, 1800s) started 10 minutes ago -> still finishes on time at 23:00:00
+      session.currentCueIndex = 1;
+      session.cues[1].executionStatus = "ACTIVE";
+      session.cues[1].goTimeIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+
+      const proposal = CurfewCompressionEngine.analyzeAndCompress(session, "23:00:00");
+      expect(proposal.projectedFinishWithoutIntervention).toBe("23:00:00");
+      expect(proposal.isCurfewAtRisk).toBe(false);
+      expect(proposal.totalSecondsOverrun).toBe(0);
+    });
+
+    it("supports post-midnight curfew wrap when curfew target < event start", () => {
+      const lateSheet: RunOfShowCueSheet = {
+        ...sampleCueSheet,
+        doorsOpenTime: "21:00:00",
+        eventStartTime: "21:30:00",
+        curfewTime: "01:00:00",
+        cues: [
+          {
+            cueId: "late-1",
+            cueNumber: "CUE-01",
+            act: "act_1",
+            scheduledTime: "21:00:00",
+            durationSeconds: 7200, // 21:00 -> 23:00
+            title: "Opening Set",
+            actionSummary: "Set 1",
+            operator: "SM",
+          },
+          {
+            cueId: "late-2",
+            cueNumber: "CUE-02",
+            act: "intermission",
+            scheduledTime: "23:00:00",
+            durationSeconds: 3600, // 23:00 -> 00:00
+            title: "Midnight Break",
+            actionSummary: "Break",
+            operator: "SM",
+          },
+          {
+            cueId: "late-3",
+            cueNumber: "CUE-03",
+            act: "strike_load_out",
+            scheduledTime: "00:00:00",
+            durationSeconds: 5400, // 00:00 -> 01:30 (30m over 01:00 curfew)
+            title: "Encore & Strike",
+            actionSummary: "Egress",
+            operator: "SM",
+          },
+        ],
+      };
+
+      const lateSession = LiveOperationsService.createSession("event-post-midnight", lateSheet);
+      const proposal = CurfewCompressionEngine.analyzeAndCompress(lateSession, "01:00:00");
+
+      expect(proposal.projectedFinishWithoutIntervention).toBe("01:30:00");
+      expect(proposal.isCurfewAtRisk).toBe(true);
+      expect(proposal.totalSecondsOverrun).toBe(1800);
+      expect(proposal.totalSecondsSaved).toBeGreaterThanOrEqual(1800);
+      expect(proposal.projectedFinishWithCompression).toBe("00:58:00");
+    });
+
+    it("redistributes unrecovered compression across remaining uncapped compressible cues", () => {
+      const tightSheet: RunOfShowCueSheet = {
+        ...sampleCueSheet,
+        cues: [
+          {
+            cueId: "r-1",
+            cueNumber: "CUE-01",
+            act: "intermission",
+            scheduledTime: "20:00:00",
+            durationSeconds: 1200, // max 50% = 600s
+            title: "Short Intermission",
+            actionSummary: "Break",
+            operator: "SM",
+          },
+          {
+            cueId: "r-2",
+            cueNumber: "CUE-02",
+            act: "strike_load_out",
+            scheduledTime: "20:20:00",
+            durationSeconds: 3600, // max 40% = 1440s
+            title: "Long Egress",
+            actionSummary: "Strike",
+            operator: "SM",
+          },
+          {
+            cueId: "r-3",
+            cueNumber: "CUE-03",
+            act: "act_2",
+            scheduledTime: "21:20:00",
+            durationSeconds: 7200, // ends 23:20:00 (20m over 23:00:00; target = 1320s), max 15% = 1080s
+            title: "Headliner Set",
+            actionSummary: "Show",
+            operator: "SM",
+          },
+        ],
+      };
+
+      const session = LiveOperationsService.createSession("event-redistribute", tightSheet);
+      // Overrun is 1200s (20m), targetCompressionSeconds = 1320s.
+      // Single-pass would cap CUE-01 at 600s instead of 660s and drop 60s.
+      // Redistribution must recover the full >= 1320s across CUE-02 and CUE-03.
+      const proposal = CurfewCompressionEngine.analyzeAndCompress(session, "23:00:00");
+      expect(proposal.isCurfewAtRisk).toBe(true);
+      expect(proposal.totalSecondsSaved).toBe(1320);
+      expect(CurfewCompressionEngine.timeToSeconds(proposal.projectedFinishWithCompression)).toBeLessThanOrEqual(82800);
+    });
+  });
 });
 

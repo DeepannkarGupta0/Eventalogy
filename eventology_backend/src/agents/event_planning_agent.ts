@@ -24,7 +24,10 @@ export async function eventPlanningAgentNode(state: StateType): Promise<Partial<
   const taskId = await createAgentTask(state.workflowId, "event_planning_agent", "running", { requirements: state.eventRequirements }, false);
 
   const tools = [getAllCategoriesTool, getEventTypesTool, getPackagesTool];
-  const llm = getLLMProvider({ temperature: 0.2 }).bindTools(tools);
+  const llm = getLLMProvider({ role: "planning", temperature: 0.2 });
+  const customSpaceInfo = state.eventRequirements?.spaceMode === "custom" && state.eventRequirements?.customSpace
+    ? `\nCUSTOM SPACE PROVIDED BY CLIENT:\n${JSON.stringify(state.eventRequirements.customSpace, null, 2)}\nAdapt venueCharacteristics and service needs (e.g., outdoor tenting/weatherproofing, power/lighting/draping) to this space.`
+    : "";
 
   const req = state.eventRequirements ?? {};
   const customSpace = req.customSpace ?? (state.metadata as any)?.customSpace;
@@ -51,7 +54,7 @@ Your responsibilities:
 Think about:
 - Scale: A 50-person birthday party needs different services than a 500-person wedding or 1000-person hackathon
 - Budget constraints: factor into the estimated breakdown (if budget is "Flexible / Request Quote", propose a realistic benchmark estimate)
-- Cultural & regional context: account for Indian regional context (${locationDisplay}) and event customs
+- Cultural & regional context: account for Indian regional context (${locationDisplay}) and event customs${customSpaceInfo}
 
 Current event requirements:
 ${JSON.stringify(req, null, 2)}${
@@ -70,14 +73,13 @@ ${JSON.stringify(req, null, 2)}${
     let finalPlan: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.2 }).bindTools([
-      ...tools,
-      {
-        name: "submit_event_plan_results",
-        description: "MUST be called to finalize your response. Call this when you have finished planning the event.",
-        schema: PlanSchema,
-      }
-    ]);
+    const submitToolDef = {
+      name: "submit_event_plan_results",
+      description: "MUST be called to finalize your response. Call this when you have finished planning the event.",
+      schema: PlanSchema,
+    };
+
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < 4) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -87,7 +89,22 @@ ${JSON.stringify(req, null, 2)}${
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_event_plan_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_event_plan_results");
+          if (submitCall) {
+            finalPlan = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -110,27 +127,17 @@ ${JSON.stringify(req, null, 2)}${
     }
 
     if (!finalPlan) {
-      const customVenueCharacteristics: string[] = [];
-      if (customSpace && typeof customSpace === "object") {
-        const dims = [
-          customSpace.lengthFt ? `${customSpace.lengthFt}ft L` : null,
-          customSpace.widthFt ? `${customSpace.widthFt}ft W` : null,
-          customSpace.ceilingHeightFt ? `${customSpace.ceilingHeightFt}ft H` : null,
-        ]
-          .filter(Boolean)
-          .join(" x ");
-        customVenueCharacteristics.push(
-          `Custom ${customSpace.environment || "Event"} Space${dims ? ` (${dims})` : ""}`
-        );
-      }
-
-      finalPlan = {
-        title: req.eventTitle || (req.eventType ? `${req.eventType} Production Plan` : "Default Event Plan"),
-        summary: fallbackText || `Tailored production plan for ${req.eventType || "event"} in ${locationDisplay}.`,
-        requiredServices: customPreferences,
-        venueCharacteristics: customVenueCharacteristics.length > 0 ? customVenueCharacteristics : ["Standard Venue"],
-        estimatedInitialBudget: 0,
-        dependencies: [],
+      const errMsg = fallbackText
+        ? `Event planning agent failed to invoke submit_event_plan_results (text returned: ${fallbackText.slice(0, 120)})`
+        : "Event planning agent failed to output structured event plan.";
+      await updateAgentTaskStatus(taskId, "error", undefined, errMsg);
+      await logAgentAction(state.workflowId, "event_planning_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["event_planning_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "event_planning_agent", stage: "planning", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
 
@@ -161,7 +168,7 @@ ${JSON.stringify(req, null, 2)}${
         .filter(Boolean)
         .join(" × ");
       customSpaceLines.push(
-        `- **Custom Space:** ${customSpace.environment || "Custom Venue"}${dims ? ` — ${dims}` : ""}`
+        `- **Custom Space:** ${customSpace.setting || customSpace.environment || "Custom Venue"}${dims ? ` — ${dims}` : ""}`
       );
       if (customSpace.notes) {
         customSpaceLines.push(`- **Custom Space Notes:** ${customSpace.notes}`);
@@ -244,7 +251,7 @@ ${JSON.stringify(req, null, 2)}${
 
     if ((state.metadata as any)?.includeConceptVisual === true) {
       try {
-        const eventTypeStr = String(req.eventType ?? "Event");
+        const eventTypeStr = String(state.eventRequirements?.eventType ?? "Event");
         const lowerType = eventTypeStr.toLowerCase();
         let visualCategory: VisualCategory = "venue_styling";
         if (lowerType.includes("wedding") || lowerType.includes("sangeet") || lowerType.includes("mandap")) {
@@ -263,7 +270,7 @@ ${JSON.stringify(req, null, 2)}${
           eventType: eventTypeStr,
           category: visualCategory,
           themeDescription: plan.summary || `${eventTypeStr} production design`,
-          guestCount: req.guestCount,
+          guestCount: state.eventRequirements?.guestCount,
           venueStyle: plan.venueCharacteristics?.[0] || "Luxury Event Venue",
           aspectRatio: "16:9",
           workflowId: state.workflowId,

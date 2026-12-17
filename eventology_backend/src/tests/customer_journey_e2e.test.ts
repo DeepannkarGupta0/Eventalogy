@@ -137,7 +137,7 @@ jest.mock("../llm/provider", () => ({
             tool_calls: [
               {
                 id: "tc-budget-1",
-                name: "submit_budget_allocation_results",
+                name: "submit_budget_results",
                 args: mockBudgetExtraction,
               },
             ],
@@ -284,6 +284,7 @@ describe("STEP-MVP-E2E-CUSTOMER-JOURNEY-01: End-to-End Customer Journey Integrat
     expect(brief.metadata.workflowId).toBe(workflowId);
 
     // B. Budget Agent produces Equipment BOM with eventId
+    mockPlanExtraction = null;
     mockBudgetExtraction = {
       selectedVenueId: "test-venue-mumbai",
       selectedVendorIds: ["vendor-av-1"],

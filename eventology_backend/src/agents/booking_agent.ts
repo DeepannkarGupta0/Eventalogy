@@ -16,6 +16,38 @@ const BookingOutputSchema = z.object({
   skippedItems: z.array(z.string()),
 });
 
+/**
+ * Safely computes an ISO end-time timestamp (+8h) from an arbitrary date string,
+ * falling back cleanly when `dateStr` is non-ISO or unparseable instead of throwing RangeError.
+ */
+export function computeSafeEndTimeIso(dateStr?: string, durationHours = 8): string {
+  const durationMs = durationHours * 60 * 60 * 1000;
+  const trimmed = typeof dateStr === "string" ? dateStr.trim() : "";
+
+  if (trimmed) {
+    const direct = new Date(trimmed);
+    if (!Number.isNaN(direct.getTime())) {
+      return new Date(direct.getTime() + durationMs).toISOString();
+    }
+
+    // Handle common DD/MM/YYYY or DD-MM-YYYY formats
+    const dmyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (dmyMatch) {
+      const day = Number(dmyMatch[1]);
+      const month = Number(dmyMatch[2]);
+      const year = Number(dmyMatch[3]);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        const parsedDmy = new Date(Date.UTC(year, month - 1, day));
+        if (!Number.isNaN(parsedDmy.getTime())) {
+          return new Date(parsedDmy.getTime() + durationMs).toISOString();
+        }
+      }
+    }
+  }
+
+  return new Date(Date.now() + durationMs).toISOString();
+}
+
 export async function bookingAgentNode(state: StateType): Promise<Partial<StateType>> {
   const startTime = Date.now();
 
@@ -43,8 +75,8 @@ export async function bookingAgentNode(state: StateType): Promise<Partial<StateT
   const llm = getLLMProvider({ temperature: 0.0 }).bindTools(tools);
 
   const approval = state.pendingApprovals?.[0];
-  const dateStr = state.eventRequirements.dateStr ?? new Date().toISOString().split("T")[0];
-  const endTimeStr = new Date(new Date(dateStr).getTime() + 8 * 60 * 60 * 1000).toISOString();
+  const dateStr = state.eventRequirements?.dateStr?.trim() || new Date().toISOString().split("T")[0];
+  const endTimeStr = computeSafeEndTimeIso(dateStr);
   
   const title = state.eventRequirements.eventType ? `${state.eventRequirements.eventType} Event` : "My Event";
   const guestCount = state.eventRequirements.guestCount ?? 50;

@@ -284,8 +284,8 @@ export class SpatialDxfSerializer {
       pushPair(20, toCadY(y1));
       pushPair(30, 0.0);
       pushPair(11, toCadX(x2));
-      pushPair(20, toCadY(y2));
-      pushPair(30, 0.0);
+      pushPair(21, toCadY(y2));
+      pushPair(31, 0.0);
     };
 
     const addRect = (layer: string, x: number, y: number, w: number, d: number) => {

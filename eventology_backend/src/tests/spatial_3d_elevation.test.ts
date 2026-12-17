@@ -13,6 +13,36 @@ describe("Milestone 53: 3D Stage Elevation & Multi-Layer CAD Engine", () => {
       expect(elevation.trussTrimHeightM).toBeGreaterThan(5.0);
       expect(elevation.ledWallWidthM).toBeGreaterThan(5.0);
     });
+
+    it("bounds indoor trussTrimHeightM by roomHeightM and supports outdoor/zero-ceiling venues safely", () => {
+      // Low-ceiling indoor room (4.5m): trussTrimHeightM = min(max(3.2, 4.5 - 0.8), 7.5) = 3.7m
+      const lowRoomSpec = Spatial3DGenerator.defaultElevation(20, 30, 4.5, false);
+      expect(lowRoomSpec.trussTrimHeightM).toBeCloseTo(3.7, 2);
+
+      const lowScene = Spatial3DGenerator.generate("v-low", "Low Hall", "wf-low", 20, 30, 4.5, lowRoomSpec);
+      const lowTrusses = lowScene.boxes.filter((b) => b.layer === "R-TRUS");
+      expect(lowTrusses.length).toBeGreaterThanOrEqual(2);
+      for (const t of lowTrusses) {
+        expect(t.origin.z + t.heightZ).toBeLessThanOrEqual(4.5);
+      }
+
+      // Even if a tall elevation spec is passed to generate() for a 5m indoor room, truss must not exceed roof
+      const unconstrainedSpec = Spatial3DGenerator.defaultElevation(20, 30); // 7.5m trim
+      const clampedScene = Spatial3DGenerator.generate("v-clamp", "5m Room", "wf-clamp", 20, 30, 5.0, unconstrainedSpec);
+      for (const t of clampedScene.boxes.filter((b) => b.layer === "R-TRUS")) {
+        expect(t.origin.z + t.heightZ).toBeLessThanOrEqual(5.0);
+      }
+
+      // Outdoor / zero-ceiling (roomHeightM = 0) uses ground-support truss towers instead of 0m ceiling hoists
+      const outdoorSpec = Spatial3DGenerator.defaultElevation(30, 40, 0, true);
+      expect(outdoorSpec.trussTrimHeightM).toBe(7.5);
+      const outdoorScene = Spatial3DGenerator.generate("v-out", "Open Lawn", "wf-out", 30, 40, 0, outdoorSpec);
+      const towers = outdoorScene.lines.filter((l) => l.layer === "R-HOIST");
+      expect(towers).toHaveLength(4);
+      expect(towers[0].start.z).toBe(0);
+      expect(towers[0].end.z).toBe(7.5);
+      expect(towers[0].label).toContain("Ground-Support");
+    });
   });
 
   describe("2. Deterministic 3D Scene Geometry Generation", () => {

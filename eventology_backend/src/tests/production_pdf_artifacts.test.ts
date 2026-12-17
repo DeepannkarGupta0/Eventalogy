@@ -1,11 +1,55 @@
 import express from "express";
 import http from "http";
 import axios from "axios";
+import * as zlib from "zlib";
 import { AddressInfo } from "net";
 import { PdfGeneratorService } from "../services/pdf/pdf_generator_service";
 import { ArtifactStorageService } from "../services/storage/artifact_storage_service";
 import { artifactRouter } from "../api/artifact_routes";
 import type { ProductionArtifact } from "../graph/state";
+
+/**
+ * Extracts readable ASCII text tokens from PDFKit FlateDecode content streams
+ * so tests can assert exact dynamic content without hardcoding external PDF parsers.
+ */
+function extractPdfReadableText(pdfBuffer: Buffer): string {
+  const raw = pdfBuffer.toString("latin1");
+  const chunks: string[] = [];
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  let match: RegExpExecArray | null;
+  while ((match = streamRegex.exec(raw)) !== null) {
+    const streamBytes = Buffer.from(match[1], "latin1");
+    let decoded = "";
+    try {
+      decoded = zlib.inflateSync(streamBytes).toString("latin1");
+    } catch {
+      decoded = match[1];
+    }
+    // Extract each PDF text-showing operation ([...] TJ or (...) Tj) cleanly without breaking kerning pairs
+    const opRegex = /\[([^\]]*)\]\s*TJ|\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj|<([0-9a-fA-F]+)>\s*Tj/g;
+    let op: RegExpExecArray | null;
+    while ((op = opRegex.exec(decoded)) !== null) {
+      if (op[1] !== undefined) {
+        let tjText = "";
+        const innerRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)|<([0-9a-fA-F]+)>/g;
+        let inner: RegExpExecArray | null;
+        while ((inner = innerRegex.exec(op[1])) !== null) {
+          if (inner[1] !== undefined) {
+            tjText += inner[1].replace(/\\([()\\])/g, "$1");
+          } else if (inner[2] !== undefined && inner[2].length % 2 === 0) {
+            tjText += Buffer.from(inner[2], "hex").toString("latin1");
+          }
+        }
+        if (tjText) chunks.push(tjText);
+      } else if (op[2] !== undefined) {
+        chunks.push(op[2].replace(/\\([()\\])/g, "$1"));
+      } else if (op[3] !== undefined && op[3].length % 2 === 0) {
+        chunks.push(Buffer.from(op[3], "hex").toString("latin1"));
+      }
+    }
+  }
+  return chunks.join(" ");
+}
 
 // Mock Firebase DB to prevent remote calls during unit testing
 jest.mock("../config/firebase", () => ({
@@ -190,6 +234,106 @@ describe("Milestone 45C: Production PDF Deliverables & Storage Workflow", () => 
       expect(result.byteSize).toBeGreaterThan(2000);
       expect(result.pageCount).toBeGreaterThanOrEqual(1);
     });
+
+    it("renders dynamic BOM line items & totals instead of hardcoded ₹ 8,67,000", async () => {
+      const customBom: ProductionArtifact = {
+        artifactId: "art-bom-dynamic-04",
+        type: "equipment_bom",
+        title: "Dynamic Stage Audio BOM",
+        summary: "Dynamic BOM test.",
+        version: 1,
+        format: "json",
+        mimeType: "application/json",
+        content: JSON.stringify([
+          { item: "L-Acoustics K2 Line Array", qty: 4, category: "Audio", cost: 200000 },
+          { item: "DiGiCo SD12 Console", qty: 1, category: "Audio", cost: 55000 },
+        ]),
+        status: "verified",
+        requiresReview: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const res = await PdfGeneratorService.generateArtifactPdf(customBom, {
+        eventName: "Dynamic Summit",
+        venueName: "Hall B",
+        guestCount: 220,
+      });
+      const text = extractPdfReadableText(res.buffer);
+      expect(text).toContain("L-Acoustics K2 Line Array");
+      expect(text).toContain("DiGiCo SD12 Console");
+      expect(text).toContain("INR 2,55,000");
+      expect(text).not.toContain("8,67,000");
+      expect(text).not.toContain("d&b audiotechnik");
+    });
+
+    it("falls back cleanly to Pending verification / No items scheduled when review is required or empty", async () => {
+      const pendingBrief: ProductionArtifact = {
+        artifactId: "art-brief-pending-05",
+        type: "event_brief",
+        title: "Unverified Event Brief",
+        summary: "Draft awaiting PE review.",
+        version: 1,
+        format: "markdown",
+        mimeType: "text/markdown",
+        content: "Preliminary scope only.",
+        status: "requires_review",
+        requiresReview: true,
+        metadata: {
+          screeningFlags: ["Sub-2.0m service exit requires variance"],
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const briefRes = await PdfGeneratorService.generateArtifactPdf(pendingBrief, {
+        eventName: "Unverified Gala",
+        venueName: "Pavilion C",
+        guestCount: 180,
+      });
+      const briefText = extractPdfReadableText(briefRes.buffer);
+      expect(briefText).toContain("PENDING VERIFICATION");
+      expect(briefText).toContain("REQUIRES REVIEW");
+      expect(briefText).not.toContain("PASS: Certified Safe");
+      expect(briefText).not.toContain("Er. Vikramaditya Sen");
+
+      const emptyBom: ProductionArtifact = {
+        artifactId: "art-bom-empty-06",
+        type: "equipment_bom",
+        title: "Empty BOM",
+        summary: "No items yet",
+        version: 1,
+        format: "json",
+        mimeType: "application/json",
+        content: "[]",
+        status: "draft",
+        requiresReview: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      const emptyBomText = extractPdfReadableText((await PdfGeneratorService.generateArtifactPdf(emptyBom)).buffer);
+      expect(emptyBomText).toContain("No items scheduled");
+      expect(emptyBomText).not.toContain("8,67,000");
+
+      const emptySchedule: ProductionArtifact = {
+        artifactId: "art-schedule-empty-07",
+        type: "schedule",
+        title: "Empty Schedule",
+        summary: "No tasks yet",
+        version: 1,
+        format: "json",
+        mimeType: "application/json",
+        content: "[]",
+        status: "draft",
+        requiresReview: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      const emptySchedText = extractPdfReadableText((await PdfGeneratorService.generateArtifactPdf(emptySchedule)).buffer);
+      expect(emptySchedText).toContain("No CPM tasks scheduled");
+      expect(emptySchedText).toContain("No stage cues scheduled");
+      expect(emptySchedText).not.toContain("TASK-LOADIN-START");
+    });
   });
 
   describe("2. ArtifactStorageService Local Storage Fallback & Integrity", () => {
@@ -226,6 +370,41 @@ describe("Milestone 45C: Production PDF Deliverables & Storage Workflow", () => 
       expect(retrieved!.sha256Hash).toBe(upload.sha256Hash);
       expect(retrieved!.mimeType).toBe("application/pdf");
       expect(retrieved!.fileName).toBe("art-fidelity-test-02.pdf");
+    });
+
+    it("preserves matching file extensions for .dxf, .drawio, .xml, .json, .png, and .svg on disk", async () => {
+      const cases = [
+        { ext: ".dxf", mimeType: "application/dxf", payload: "0\nSECTION\n2\nHEADER\n0\nEOF" },
+        { ext: ".drawio", mimeType: "application/xml", payload: "<mxGraphModel><root/></mxGraphModel>" },
+        { ext: ".xml", mimeType: "application/xml", payload: "<root><item/></root>" },
+        { ext: ".json", mimeType: "application/json", payload: JSON.stringify({ ok: true }) },
+        { ext: ".png", mimeType: "image/png", payload: "PNG_BINARY_STUB" },
+        { ext: ".svg", mimeType: "image/svg+xml", payload: "<svg xmlns='http://www.w3.org/2000/svg'/>" },
+      ];
+
+      for (const tc of cases) {
+        const artifactId = `art-ext-${tc.ext.slice(1)}-test`;
+        const buf = Buffer.from(tc.payload, "utf8");
+        const uploaded = await ArtifactStorageService.uploadArtifact({
+          artifactId,
+          workflowId: "wf-ext-test",
+          buffer: buf,
+          fileName: `${artifactId}${tc.ext}`,
+          mimeType: tc.mimeType,
+        });
+
+        expect(uploaded.storagePath.endsWith(tc.ext)).toBe(true);
+        expect(uploaded.fileName.endsWith(tc.ext)).toBe(true);
+        expect(uploaded.mimeType).toBe(tc.mimeType);
+
+        // Clear memory cache and verify disk reload preserves extension and mimeType
+        ArtifactStorageService.clearCache();
+        const reloaded = await ArtifactStorageService.getArtifactBuffer(artifactId);
+        expect(reloaded).not.toBeNull();
+        expect(reloaded!.buffer.equals(buf)).toBe(true);
+        expect(reloaded!.fileName.endsWith(tc.ext)).toBe(true);
+        expect(reloaded!.mimeType).toBe(tc.mimeType);
+      }
     });
 
     it("returns null when querying non-existent artifact", async () => {

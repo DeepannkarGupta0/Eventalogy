@@ -38,6 +38,8 @@ export interface CurfewCompressionProposal {
 }
 
 export class CurfewCompressionEngine {
+  private static readonly DAY_SECONDS = 86400;
+
   /**
    * Parses "HH:mm:ss" into seconds since midnight.
    */
@@ -70,7 +72,7 @@ export class CurfewCompressionEngine {
     session: LiveOperationsSession,
     curfewTimeStr: string = "23:00:00"
   ): CurfewCompressionProposal {
-    const curfewSeconds = this.timeToSeconds(curfewTimeStr);
+    let curfewSeconds = this.timeToSeconds(curfewTimeStr);
     const cues = session.cues;
     if (cues.length === 0) {
       return {
@@ -87,20 +89,34 @@ export class CurfewCompressionEngine {
       };
     }
 
-    const currentIdx = Math.min(session.currentCueIndex, cues.length - 1);
-    const activeCue = cues[currentIdx];
-
-    // Determine current effective time
-    let currentEffectiveSeconds = this.timeToSeconds(activeCue.scheduledTime);
-    if (activeCue.goTimeIso) {
-      const goDate = new Date(activeCue.goTimeIso);
-      const elapsedSinceGo = Math.max(0, Math.round((Date.now() - goDate.getTime()) / 1000));
-      currentEffectiveSeconds += elapsedSinceGo;
+    const scheduleStartSeconds = this.timeToSeconds(cues[0].scheduledTime);
+    // Support post-midnight curfew wrap (if target curfew < schedule start, curfew is next day)
+    if (curfewSeconds < scheduleStartSeconds) {
+      curfewSeconds += this.DAY_SECONDS;
     }
 
-    // 1. Calculate projected uncompressed finish time
-    let uncompressedSeconds = currentEffectiveSeconds;
-    for (let i = currentIdx; i < cues.length; i++) {
+    const currentIdx = Math.min(Math.max(0, session.currentCueIndex), cues.length - 1);
+    const activeCue = cues[currentIdx];
+
+    let activeCueStartSeconds = this.timeToSeconds(activeCue.scheduledTime);
+    if (currentIdx > 0 && activeCueStartSeconds < scheduleStartSeconds) {
+      activeCueStartSeconds += this.DAY_SECONDS;
+    }
+
+    // Determine elapsed time on active cue when goTimeIso is set (avoid double-counting)
+    let elapsedSinceGo = 0;
+    if (activeCue.goTimeIso) {
+      const goDate = new Date(activeCue.goTimeIso);
+      if (!Number.isNaN(goDate.getTime())) {
+        elapsedSinceGo = Math.max(0, Math.round((Date.now() - goDate.getTime()) / 1000));
+      }
+    }
+    const currentEffectiveSeconds = activeCueStartSeconds + elapsedSinceGo;
+    const remainingActiveSeconds = Math.max(0, activeCue.durationSeconds - elapsedSinceGo);
+
+    // 1. Calculate projected uncompressed finish time (counting only remaining duration of active cue)
+    let uncompressedSeconds = currentEffectiveSeconds + remainingActiveSeconds;
+    for (let i = currentIdx + 1; i < cues.length; i++) {
       uncompressedSeconds += cues[i].durationSeconds;
     }
 
@@ -123,7 +139,7 @@ export class CurfewCompressionEngine {
       };
     }
 
-    // 2. Classify compression tolerance weights for remaining downstream cues
+    // 2. Classify compression tolerance weights and safety ceilings for remaining downstream cues
     // Locked cues (0 weight), low compressibility (1 weight), high compressibility (3-4 weight)
     const downstreamCues = cues.slice(currentIdx);
     const weights: number[] = downstreamCues.map((c) => {
@@ -144,47 +160,96 @@ export class CurfewCompressionEngine {
       }
     });
 
-    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    const effectiveAvailableSeconds: number[] = downstreamCues.map((c, k) =>
+      k === 0 ? remainingActiveSeconds : c.durationSeconds
+    );
+
+    const maxReductions: number[] = downstreamCues.map((c, k) => {
+      if (weights[k] <= 0 || effectiveAvailableSeconds[k] <= 0) return 0;
+      const maxReductionFraction =
+        c.act === "intermission" ? 0.5 : c.act === "strike_load_out" ? 0.4 : 0.15;
+      let maxRed = Math.round(effectiveAvailableSeconds[k] * maxReductionFraction);
+      const minRemainingFloor = k === 0 && activeCue.goTimeIso ? Math.max(0, 60 - elapsedSinceGo) : 60;
+      if (effectiveAvailableSeconds[k] - maxRed < minRemainingFloor) {
+        maxRed = Math.max(0, effectiveAvailableSeconds[k] - minRemainingFloor);
+      }
+      return maxRed;
+    });
+
+    // 3. Iterative water-filling compression: redistribute unrecovered deficit across remaining uncapped cues
     const targetCompressionSeconds = overrunSeconds + 120; // 2-min safety margin
+    const reductions = new Array<number>(downstreamCues.length).fill(0);
+    let remainingTarget = targetCompressionSeconds;
+
+    while (remainingTarget > 0) {
+      const uncappedIndices: number[] = [];
+      let activeWeightSum = 0;
+      for (let k = 0; k < downstreamCues.length; k++) {
+        if (weights[k] > 0 && reductions[k] < maxReductions[k]) {
+          uncappedIndices.push(k);
+          activeWeightSum += weights[k];
+        }
+      }
+
+      if (uncappedIndices.length === 0 || activeWeightSum <= 0) {
+        break;
+      }
+
+      let passAllocated = 0;
+      for (const k of uncappedIndices) {
+        if (remainingTarget - passAllocated <= 0) break;
+        const headroom = maxReductions[k] - reductions[k];
+        const idealShare = Math.floor((weights[k] / activeWeightSum) * remainingTarget);
+        const add = Math.min(headroom, idealShare, remainingTarget - passAllocated);
+        if (add > 0) {
+          reductions[k] += add;
+          passAllocated += add;
+        }
+      }
+
+      remainingTarget -= passAllocated;
+
+      // Distribute sub-unit rounding remainder across highest-weight uncapped cues
+      if (remainingTarget > 0 && passAllocated === 0) {
+        const sorted = [...uncappedIndices].sort((a, b) => weights[b] - weights[a] || a - b);
+        let remainderAllocated = 0;
+        for (const k of sorted) {
+          if (remainingTarget <= 0) break;
+          const headroom = maxReductions[k] - reductions[k];
+          if (headroom > 0) {
+            reductions[k] += 1;
+            remainingTarget -= 1;
+            remainderAllocated += 1;
+          }
+        }
+        if (remainderAllocated === 0) break;
+      }
+    }
 
     let accumulatedSavings = 0;
     const adjustments: CueAdjustmentDetail[] = [];
-    const updatedCues = cues.map((c, i) => ({ ...c }));
+    const updatedCues = cues.map((c) => ({ ...c }));
 
     let rollingScheduledSeconds = currentEffectiveSeconds;
 
     for (let i = currentIdx; i < cues.length; i++) {
       const cue = updatedCues[i];
-      const weightIndex = i - currentIdx;
-      const weight = weights[weightIndex];
-
-      let reduction = 0;
-      if (totalWeight > 0 && weight > 0 && accumulatedSavings < targetCompressionSeconds) {
-        const rawProportionalReduction = Math.round(
-          (weight / totalWeight) * targetCompressionSeconds
-        );
-
-        // Maximum compression ceilings:
-        // Intermission: max 50%
-        // Strike / Egress: max 40%
-        // Main Show / Acts: max 15%
-        const maxReductionFraction =
-          cue.act === "intermission" ? 0.5 : cue.act === "strike_load_out" ? 0.4 : 0.15;
-        const maxReductionSeconds = Math.round(cue.durationSeconds * maxReductionFraction);
-
-        reduction = Math.min(rawProportionalReduction, maxReductionSeconds);
-        // Ensure minimum duration floor of 60 seconds
-        if (cue.durationSeconds - reduction < 60) {
-          reduction = Math.max(0, cue.durationSeconds - 60);
-        }
-      }
-
-      const compressedDuration = cue.durationSeconds - reduction;
+      const k = i - currentIdx;
+      const reduction = reductions[k];
       accumulatedSavings += reduction;
 
-      cue.scheduledTime = this.secondsToTime(rollingScheduledSeconds);
-      cue.durationSeconds = compressedDuration;
-      rollingScheduledSeconds += compressedDuration;
+      if (i === currentIdx && activeCue.goTimeIso) {
+        const compressedRemaining = Math.max(0, remainingActiveSeconds - reduction);
+        if (reduction > 0) {
+          cue.durationSeconds = elapsedSinceGo + compressedRemaining;
+        }
+        rollingScheduledSeconds = currentEffectiveSeconds + compressedRemaining;
+      } else {
+        const compressedDuration = cue.durationSeconds - reduction;
+        cue.scheduledTime = this.secondsToTime(rollingScheduledSeconds);
+        cue.durationSeconds = compressedDuration;
+        rollingScheduledSeconds += compressedDuration;
+      }
 
       if (reduction > 0) {
         adjustments.push({
@@ -192,7 +257,7 @@ export class CurfewCompressionEngine {
           title: cue.title,
           act: cue.act,
           originalDurationSeconds: cues[i].durationSeconds,
-          compressedDurationSeconds: compressedDuration,
+          compressedDurationSeconds: cue.durationSeconds,
           reductionSeconds: reduction,
           reductionMinutes: Math.round((reduction / 60) * 10) / 10,
           rationale:

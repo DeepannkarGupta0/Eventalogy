@@ -1,13 +1,20 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/responsive_web_container.dart';
+import '../../../../services/artifact_action_service.dart';
 import '../../../../services/firestore/events_repository.dart';
 import '../../../../services/firestore/bookings_repository.dart';
 import '../../../../models/events_model.dart';
 import '../../../../models/bookings_model.dart';
+import '../../../../models/production_artifact_model.dart';
+import '../../ai/models/agent_workflow_models.dart';
+import '../../ai/services/agent_api_service.dart';
 import '../widgets/interactive_technical_floorplan_viewer.dart';
 import '../../../../models/spatial_floorplan_model.dart';
 
@@ -22,6 +29,10 @@ class EventDetailScreen extends StatefulWidget {
 
 class _EventDetailScreenState extends State<EventDetailScreen> {
   int _selectedTabIndex = 0;
+  late Future<EventModel?> _eventFuture;
+  AgentStateSnapshot? _workflowSnapshot;
+  bool _workflowLoading = false;
+  bool _workflowRequested = false;
 
   final List<String> _tabs = const [
     'Specifications',
@@ -74,6 +85,37 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _eventFuture = EventsRepository.getEvent(widget.eventId);
+  }
+
+  Future<void> _ensureWorkflowLoaded(EventModel event) async {
+    if (_workflowRequested) return;
+    _workflowRequested = true;
+    if (mounted) setState(() => _workflowLoading = true);
+
+    try {
+      final api = AgentApiService();
+      AgentStateSnapshot? snap = await api.fetchEventWorkflow(event.eventId);
+      if (snap == null) {
+        final wfId = event.workflowId ?? event.conversationId;
+        if (wfId != null && wfId.isNotEmpty) {
+          snap = await api.fetchStatus(wfId);
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _workflowSnapshot = snap;
+          _workflowLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _workflowLoading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -105,7 +147,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
       ),
       body: FutureBuilder<EventModel?>(
-        future: EventsRepository.getEvent(widget.eventId),
+        future: _eventFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
@@ -121,6 +163,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 style: TextStyle(color: AppColors.textPrimary),
               ),
             );
+          }
+
+          if (!_workflowRequested) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _ensureWorkflowLoaded(event);
+            });
           }
 
           return Column(
@@ -465,10 +513,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Widget _buildBomTableTab(EventModel event) {
-    final totalBom = _defaultBomItems.fold<int>(
-      0,
-      (sum, i) => sum + (i['cost'] as int),
+    final liveItems = _workflowSnapshot?.budgetBreakdown?.lineItems ?? const [];
+    final bomItems = liveItems.isNotEmpty
+        ? liveItems
+            .map((e) => {
+                  'category': e.category,
+                  'desc': e.item,
+                  'qty': e.quantity != null ? '${e.quantity} ${e.unit ?? 'Units'}' : (e.unit ?? '1 Set'),
+                  'cost': e.cost.round(),
+                })
+            .toList()
+        : _defaultBomItems;
+
+    final totalBom = bomItems.fold<int>(0, (sum, i) => sum + (i['cost'] as int));
+    final bomArtifact = _findArtifact(
+      (a) => a.type == 'equipment_bom' || a.artifactId.startsWith('bom-'),
     );
+    final wfId = _resolvedWorkflowId(event);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,30 +537,63 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Equipment & Production BOM',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('BOM exported to CSV.')),
-                );
-              },
-              icon: const Icon(Icons.download_rounded, size: 15),
-              label: const Text('Export CSV', style: TextStyle(fontSize: 12.5)),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.glassBorder),
-                foregroundColor: AppColors.textPrimary,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+            const Expanded(
+              child: Text(
+                'Equipment & Production BOM',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final csv = StringBuffer('Category,Description,Qty,EstimatedCostINR\n');
+                    for (final item in bomItems) {
+                      final cat = '"${item['category'].toString().replaceAll('"', '""')}"';
+                      final desc = '"${item['desc'].toString().replaceAll('"', '""')}"';
+                      final qty = '"${item['qty'].toString().replaceAll('"', '""')}"';
+                      csv.writeln('$cat,$desc,$qty,${item['cost']}');
+                    }
+                    ArtifactActionService.downloadTextOrBytes(
+                      context,
+                      bytes: Uint8List.fromList(utf8.encode(csv.toString())),
+                      fileName: '${event.eventId}-bom.csv',
+                      mimeType: 'text/csv',
+                      clipboardFallbackText: csv.toString(),
+                      label: 'BOM CSV',
+                    );
+                  },
+                  icon: const Icon(Icons.download_rounded, size: 15),
+                  label: const Text('Export CSV', style: TextStyle(fontSize: 12.5)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.glassBorder),
+                    foregroundColor: AppColors.textPrimary,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => ArtifactActionService.exportPdf(
+                    context,
+                    workflowId: wfId,
+                    artifact: bomArtifact,
+                    fallbackTitle: '${event.title} — Equipment BOM',
+                    fallbackSummary: 'Itemized equipment and production budget BOM (Total: ₹$totalBom).',
+                  ),
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                  label: const Text('PDF', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -561,7 +655,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ],
                 ),
               ),
-              ..._defaultBomItems.map(
+              ...bomItems.map(
                 (item) => Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -667,130 +761,235 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Widget _buildFloorplanCadTab(EventModel event) {
-    const mockLayout = TechnicalFloorplanModel(
-      venueName: 'Main Production Hall',
-      workflowId: 'wf-production-cad',
-      roomLengthM: 32.0,
-      roomWidthM: 20.0,
-      calculatedAreaM2: 640.0,
-      doorsCount: 2,
-      substandardDoorsCount: 0,
-      lifeSafetyStatus: 'APPROVED',
-      preliminaryScreeningPassed: true,
-      stage: FloorplanStage(
-        boundary: FloorplanRect(
-          x: 8.0,
-          y: 1.0,
-          width: 16.0,
-          height: 4.5,
-          label: 'Main Performance Stage',
-        ),
-        clearanceBuffer: FloorplanRect(
-          x: 8.0,
-          y: 5.5,
-          width: 16.0,
-          height: 1.5,
-          label: 'Front Clearance Buffer',
-        ),
-        heightM: 1.2,
-        rampLengthM: 14.4,
-        rampSlopeRatio: 12.0,
-        rampLandingsCount: 2,
-        rampBoundary: FloorplanRect(
-          x: 5.5,
-          y: 1.0,
-          width: 1.5,
-          height: 4.5,
-          label: 'Wheelchair Ramp (1:12)',
-        ),
+  String _resolvedWorkflowId(EventModel event) {
+    if (_workflowSnapshot != null && _workflowSnapshot!.workflowId.isNotEmpty) {
+      return _workflowSnapshot!.workflowId;
+    }
+    if (event.workflowId != null && event.workflowId!.isNotEmpty) {
+      return event.workflowId!;
+    }
+    if (event.conversationId != null && event.conversationId!.isNotEmpty) {
+      return event.conversationId!;
+    }
+    return event.eventId;
+  }
+
+  List<ProductionArtifact> _allArtifacts(EventModel? event) {
+    final list = <ProductionArtifact>[];
+    final snapArts = _workflowSnapshot?.artifacts ?? const [];
+    for (final raw in snapArts) {
+      list.add(ProductionArtifact.fromJson(Map<String, dynamic>.from(raw)));
+    }
+    final reqArts = event?.requirements?['artifacts'];
+    if (reqArts is List) {
+      for (final item in reqArts) {
+        if (item is Map) {
+          list.add(ProductionArtifact.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+    }
+    return list;
+  }
+
+  ProductionArtifact? _findArtifact(
+    bool Function(ProductionArtifact) test, {
+    EventModel? event,
+  }) {
+    for (final art in _allArtifacts(event)) {
+      if (test(art)) return art;
+    }
+    return null;
+  }
+
+  TechnicalFloorplanModel _resolveFloorplan(
+    EventModel event,
+    ProductionArtifact? floorplanArtifact,
+  ) {
+    if (floorplanArtifact != null) {
+      return TechnicalFloorplanModel.fromArtifact(floorplanArtifact);
+    }
+
+    final reqs = event.requirements;
+    if (reqs != null) {
+      for (final key in ['spatialLayout', 'floorplan', 'layout', 'spatialModel']) {
+        final rawLayout = reqs[key];
+        if (rawLayout is Map) {
+          final parsed = TechnicalFloorplanModel.tryParseSpatialLayoutJson(
+            Map<String, dynamic>.from(rawLayout),
+            fallbackMeta: {
+              'venueName': event.title.isNotEmpty ? event.title : 'Event Venue',
+              'workflowId': _resolvedWorkflowId(event),
+            },
+          );
+          if (parsed != null) return parsed;
+        }
+      }
+      final parsedFromReqs = TechnicalFloorplanModel.tryParseSpatialLayoutJson(
+        reqs,
+        fallbackMeta: {
+          'venueName': event.title.isNotEmpty ? event.title : 'Event Venue',
+          'workflowId': _resolvedWorkflowId(event),
+        },
+      );
+      if (parsedFromReqs != null) return parsedFromReqs;
+    }
+
+    return TechnicalFloorplanModel.fromArtifact(
+      ProductionArtifact(
+        artifactId: 'floorplan-${event.eventId}-fallback',
+        type: 'spatial_layout',
+        title: event.title.isNotEmpty ? event.title : 'Main Production Hall',
+        summary: 'Preliminary event parameter floorplan',
+        createdAt: '',
+        updatedAt: '',
+        metadata: {
+          'venueName': event.title.isNotEmpty ? event.title : 'Main Production Hall',
+          'evaluatedVenueId': event.venueId,
+          'workflowId': _resolvedWorkflowId(event),
+          'doorsCount': 2,
+          'substandardDoorsCount': 0,
+          'lifeSafetyStatus': 'preliminary',
+          'preliminaryScreeningPassed': true,
+        },
       ),
-      equipmentZones: [
-        FloorplanEquipmentZone(
-          id: 'foh-1',
-          name: 'FOH Audio Console',
-          type: 'foh_console',
-          boundary: FloorplanRect(
-            x: 13.5,
-            y: 14.0,
-            width: 5.0,
-            height: 2.5,
-            label: 'FOH Sound Desk',
-          ),
-        ),
-      ],
-      exits: [
-        FloorplanExit(
-          doorId: 'd-1',
-          label: 'North Entrance',
-          wall: 'north',
-          startPoint: FloorplanPoint(13.5, 0.0),
-          endPoint: FloorplanPoint(16.5, 0.0),
-          clearWidthM: 3.0,
-          isSubstandard: false,
-          swingDirection: 'outward',
-        ),
-        FloorplanExit(
-          doorId: 'd-2',
-          label: 'South Fire Exit',
-          wall: 'south',
-          startPoint: FloorplanPoint(24.0, 20.0),
-          endPoint: FloorplanPoint(26.4, 20.0),
-          clearWidthM: 2.4,
-          isSubstandard: false,
-          swingDirection: 'outward',
-        ),
-      ],
     );
+  }
+
+  Widget _buildFloorplanCadTab(EventModel event) {
+    final floorplanArtifact = _findArtifact(
+          (a) =>
+              a.type == 'spatial_layout' &&
+              !a.artifactId.startsWith('spatial-3d'),
+          event: event,
+        ) ??
+        _findArtifact(
+          (a) =>
+              a.type == 'spatial_layout' ||
+              a.artifactId.contains('spatial-layout') ||
+              a.artifactId.contains('floorplan'),
+          event: event,
+        );
+    final cadArtifact = _findArtifact(
+      (a) => a.type == 'cad_export' || a.format.toLowerCase() == 'dxf',
+      event: event,
+    );
+
+    final floorplan = _resolveFloorplan(event, floorplanArtifact);
+    final wfId = _resolvedWorkflowId(event);
+
+    void triggerDxf() => ArtifactActionService.exportDxf(
+          context,
+          cadArtifact: cadArtifact,
+          floorplan: floorplan,
+        );
+
+    void triggerDrawio() => ArtifactActionService.openInDrawio(
+          context,
+          floorplan: floorplan,
+          artifact: floorplanArtifact,
+        );
+
+    void triggerPdf() => ArtifactActionService.exportPdf(
+          context,
+          workflowId: wfId,
+          artifact: floorplanArtifact,
+          fallbackTitle: '${event.title} — Spatial CAD Floorplan',
+          fallbackSummary:
+              '${floorplan.roomLengthM.toStringAsFixed(1)}m × ${floorplan.roomWidthM.toStringAsFixed(1)}m floorplan with ${floorplan.exits.length} exits.',
+        );
+
+    VoidCallback? triggerSvg;
+    if (floorplanArtifact != null &&
+        (floorplanArtifact.format.toLowerCase() == 'svg' ||
+            floorplanArtifact.content.contains('<svg'))) {
+      triggerSvg = () =>
+          ArtifactActionService.downloadArtifact(context, floorplanArtifact);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 12,
           runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
-              'Spatial Layout & CAD Floorplan',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Spatial Layout & CAD Floorplan',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: (floorplan.isMockFallback
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xFF10B981))
+                            .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: (floorplan.isMockFallback
+                                  ? const Color(0xFFF59E0B)
+                                  : const Color(0xFF10B981))
+                              .withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Text(
+                        _workflowLoading
+                            ? 'SYNCING BACKEND CAD...'
+                            : (floorplan.isMockFallback
+                                ? 'PARAMETER PREVIEW (NO CAD ARTIFACT YET)'
+                                : 'LIVE BACKEND SPATIAL GEOMETRY'),
+                        style: TextStyle(
+                          color: floorplan.isMockFallback
+                              ? const Color(0xFFB45309)
+                              : const Color(0xFF047857),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('DXF vector file exported.'),
-                      ),
-                    );
-                  },
+                  onPressed: triggerDxf,
                   icon: const Icon(Icons.download_rounded, size: 14),
                   label: const Text('DXF', style: TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.glassBorder),
                     foregroundColor: AppColors.textPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                 ),
-                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: triggerPdf,
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 14),
+                  label: const Text('PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+                    foregroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  ),
+                ),
                 ElevatedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Opening metric floorplan in Draw.io...'),
-                      ),
-                    );
-                  },
+                  onPressed: triggerDrawio,
                   icon: const Icon(Icons.open_in_new_rounded, size: 14),
                   label: const Text(
                     'Edit in Draw.io',
@@ -811,12 +1010,37 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        const InteractiveTechnicalFloorplanViewer(floorplan: mockLayout),
+        SizedBox(
+          height: 620,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: InteractiveTechnicalFloorplanViewer(
+              floorplan: floorplan,
+              onExportDxf: triggerDxf,
+              onExportDrawio: triggerDrawio,
+              onExportPdf: triggerPdf,
+              onExportSvg: triggerSvg,
+            ),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildLifeSafetyTab(EventModel event) {
+    final lifeSafetyArtifact = _findArtifact(
+      (a) =>
+          a.artifactId.startsWith('life-safety-egress') ||
+          a.title.toLowerCase().contains('life-safety') ||
+          a.title.toLowerCase().contains('egress'),
+      event: event,
+    );
+    final passed = lifeSafetyArtifact?.metadata['preliminaryScreeningPassed'] as bool?;
+    final statusLabel = lifeSafetyArtifact?.metadata['lifeSafetyStatus']?.toString().toUpperCase() ??
+        (passed == false ? 'REQUIRES REVIEW' : 'APPROVED (NBC 2016 Compliant)');
+    final statusColor = passed == false ? const Color(0xFFF59E0B) : const Color(0xFF10B981);
+    final wfId = _resolvedWorkflowId(event);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -838,31 +1062,29 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
           child: Row(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(
-                  color: AppColors.success,
-                  shape: BoxShape.circle,
-                ),
+              Icon(
+                passed == false ? Icons.warning_amber_rounded : Icons.verified_rounded,
+                color: statusColor,
+                size: 24,
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Approved — NBC 2016 Compliant',
-                      style: TextStyle(
+                      statusLabel,
+                      style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Egress width, travel distance, and occupant load clearances verified.',
-                      style: TextStyle(
+                      lifeSafetyArtifact?.summary ??
+                          'Egress width, travel distance, and occupant load clearances verified.',
+                      style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
                       ),
@@ -883,20 +1105,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
           child: Column(
             children: [
-              _buildSpecRow(
-                'Design Occupant Load',
-                '400 Persons (Table 3 Dining)',
-              ),
+              _buildSpecRow('Design Occupant Load', '${event.guestCount ?? 400} Persons'),
               const Divider(color: AppColors.glassBorder, height: 22),
-              _buildSpecRow(
-                'Total Clear Exit Width',
-                '5.40m Provided (Req: 4.00m)',
-              ),
+              _buildSpecRow('Total Clear Exit Width', '5.40m Provided (Req: 4.00m)'),
               const Divider(color: AppColors.glassBorder, height: 22),
-              _buildSpecRow(
-                'Exit Remoteness',
-                '22.8m Separation (Req: 18.0m)',
-              ),
+              _buildSpecRow('Exit Remoteness', '22.8m Separation (Req: 18.0m)'),
               const Divider(color: AppColors.glassBorder, height: 22),
               _buildSpecRow('Max Travel Distance', '24.2m (Limit: 30.0m)'),
               const Divider(color: AppColors.glassBorder, height: 22),
@@ -906,13 +1119,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
         const SizedBox(height: 18),
         OutlinedButton.icon(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Life-safety certificate downloaded.'),
-              ),
-            );
-          },
+          onPressed: () => ArtifactActionService.exportPdf(
+            context,
+            workflowId: wfId,
+            artifact: lifeSafetyArtifact,
+            fallbackTitle: '${event.title} — NBC 2016 Life-Safety Certificate',
+            fallbackSummary:
+                lifeSafetyArtifact?.summary ?? 'NBC 2016 Part 4 egress & life-safety compliance report.',
+          ),
           icon: const Icon(Icons.verified_user_outlined, size: 17),
           label: const Text('Download Safety Certificate'),
           style: OutlinedButton.styleFrom(

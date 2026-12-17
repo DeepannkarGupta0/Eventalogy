@@ -312,6 +312,136 @@ export interface PreparedChatExecution {
   initialState: Record<string, any>;
 }
 
+function buildSeededRequirements(
+  initialRequirements: Record<string, any> | undefined,
+  message: string
+): Record<string, any> {
+  const seededReqs = {
+    ...normalizeInitialRequirements(initialRequirements),
+  } as Record<string, any>;
+
+  const trimmedMessage = typeof message === "string" ? message.trim() : "";
+  const rawCustom =
+    seededReqs.customSpace && typeof seededReqs.customSpace === "object"
+      ? (seededReqs.customSpace as Record<string, any>)
+      : undefined;
+
+  const inferredCustomMode =
+    seededReqs.spaceMode === "custom" ||
+    Boolean(rawCustom) ||
+    /Space Mode:\s*Custom/i.test(trimmedMessage);
+
+  if (seededReqs.spaceMode === "eventalogy_venue" || seededReqs.spaceMode === "custom") {
+    // Preserve explicit spaceMode
+  } else if (inferredCustomMode) {
+    seededReqs.spaceMode = "custom";
+  }
+
+  const msgLengthMatch = trimmedMessage.match(/\bLength\s+(\d+(?:\.\d+)?)\s*ft\b/i);
+  const msgWidthMatch = trimmedMessage.match(/\bWidth\s+(\d+(?:\.\d+)?)\s*ft\b/i);
+  const msgHeightMatch = trimmedMessage.match(/\b(?:Roof|Ceiling)\s*Height\s+(\d+(?:\.\d+)?)\s*ft\b/i);
+  const msgCustomSettingMatch = trimmedMessage.match(/Custom\s*\/\s*Own\s*Space\s*\(([^,)]+)/i);
+  const msgCustomNotesMatch = trimmedMessage.match(/Custom Space Notes:\s*([^\n]+)/i);
+  const msgVisionNotesMatch = trimmedMessage.match(/Additional Vision\s*&\s*Notes:\s*([^\n]+)/i);
+
+  if (rawCustom || seededReqs.spaceMode === "custom") {
+    const explicitSetting = String(rawCustom?.setting ?? msgCustomSettingMatch?.[1] ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_");
+    const envNorm = String(rawCustom?.environment ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_");
+    const matchedEnvSetting: CustomSpaceSpec["setting"] | undefined =
+      envNorm === "outdoor"
+        ? "outdoor"
+        : envNorm === "semi_covered" || envNorm === "semicovered"
+        ? "semi_covered"
+        : envNorm === "indoor"
+        ? "indoor"
+        : undefined;
+    const setting: CustomSpaceSpec["setting"] | undefined =
+      explicitSetting === "outdoor"
+        ? "outdoor"
+        : explicitSetting === "semi_covered" || explicitSetting === "semicovered"
+        ? "semi_covered"
+        : explicitSetting === "indoor"
+        ? "indoor"
+        : matchedEnvSetting;
+
+    const customSpace: CustomSpaceSpec = {
+      ...(setting ? { setting } : {}),
+      ...(rawCustom?.environment
+        ? { environment: String(rawCustom.environment) }
+        : setting
+        ? { environment: setting }
+        : {}),
+    };
+
+    const lengthFt =
+      toPositiveFiniteNumber(rawCustom?.lengthFt) ??
+      toPositiveFiniteNumber(msgLengthMatch?.[1]);
+    const widthFt =
+      toPositiveFiniteNumber(rawCustom?.widthFt) ??
+      toPositiveFiniteNumber(msgWidthMatch?.[1]);
+    const ceilingHeightFt =
+      toPositiveFiniteNumber(rawCustom?.ceilingHeightFt) ??
+      toPositiveFiniteNumber(msgHeightMatch?.[1]);
+
+    if (lengthFt !== undefined) customSpace.lengthFt = lengthFt;
+    if (widthFt !== undefined) customSpace.widthFt = widthFt;
+    if (ceilingHeightFt !== undefined) customSpace.ceilingHeightFt = ceilingHeightFt;
+
+    if (Array.isArray(rawCustom?.photoNames)) {
+      customSpace.photoNames = rawCustom.photoNames.map(String).filter(Boolean);
+    }
+    if (Array.isArray(rawCustom?.photoUrls)) {
+      customSpace.photoUrls = rawCustom.photoUrls.map(String).filter(Boolean);
+    }
+
+    const customNotes =
+      (typeof rawCustom?.notes === "string" && rawCustom.notes.trim()) ||
+      msgCustomNotesMatch?.[1]?.trim() ||
+      (typeof seededReqs.notes === "string" && seededReqs.notes.trim()) ||
+      "";
+    if (customNotes) {
+      customSpace.notes = customNotes;
+    }
+
+    seededReqs.customSpace = customSpace;
+  }
+
+  // Preserve message / vision notes in preferences without dropping existing entries
+  const existingPrefs = Array.isArray(seededReqs.preferences)
+    ? seededReqs.preferences.map(String).filter(Boolean)
+    : [];
+  const noteCandidates = [
+    typeof seededReqs.notes === "string" ? seededReqs.notes.trim() : "",
+    msgVisionNotesMatch?.[1]?.trim() ?? "",
+    msgCustomNotesMatch?.[1]?.trim() ?? "",
+    !msgVisionNotesMatch &&
+    !msgCustomNotesMatch &&
+    trimmedMessage &&
+    existingPrefs.length === 0 &&
+    !/^Create a full production plan/i.test(trimmedMessage) &&
+    Object.keys(seededReqs).length > 0
+      ? trimmedMessage
+      : "",
+  ].filter(Boolean);
+
+  for (const note of noteCandidates) {
+    if (!existingPrefs.includes(note)) {
+      existingPrefs.push(note);
+    }
+  }
+  if (existingPrefs.length > 0) {
+    seededReqs.preferences = existingPrefs;
+  }
+
+  return seededReqs;
+}
+
 export async function prepareChatExecution(params: {
   message: string;
   conversationId?: string;
@@ -344,7 +474,7 @@ export async function prepareChatExecution(params: {
   const config = buildThreadConfig(wfId);
 
   if (isNew) {
-    const seededReqs = normalizeInitialRequirements(initialRequirements);
+    const seededReqs = buildSeededRequirements(initialRequirements, message);
     const hasCompleteSeededIntake = Boolean(
       seededReqs.eventType &&
         (seededReqs.location || seededReqs.fullLocation) &&
@@ -364,7 +494,7 @@ export async function prepareChatExecution(params: {
           eventId: eventId ?? null,
           currentAgent: hasCompleteSeededIntake ? "orchestrator_agent" : "event_intake_agent",
           currentStage: hasCompleteSeededIntake ? "planning" : "intake",
-          userMessage: hasCompleteSeededIntake ? "" : message,
+          userMessage: message,
           conversationHistory: [new HumanMessage(message)],
           eventRequirements: seededReqs,
           missingInformation: [],
@@ -447,6 +577,23 @@ export async function prepareChatExecution(params: {
       },
     },
   };
+}
+
+async function syncArtifactsToEvent(eventId: unknown, stateValues: any): Promise<void> {
+  if (!eventId || typeof eventId !== "string" || !stateValues || typeof stateValues !== "object") return;
+  try {
+    const publicState = extractPublicState(stateValues);
+    await db.collection("events").doc(eventId).set(
+      {
+        artifacts: publicState.artifacts,
+        approvalStatus: publicState.approvalStatus,
+        updatedAt: new Date(),
+      },
+      { merge: true }
+    );
+  } catch (syncErr) {
+    console.warn("[AgentRouter] Could not sync artifacts to event document:", syncErr);
+  }
 }
 
 export async function bindConversationToEvent(eventId: unknown, wfId: string): Promise<void> {
@@ -532,6 +679,9 @@ async function streamGraphExecution(params: {
 
     await bindConversationToEvent(eventId, wfId);
     const finalSnapshot = await eventologyAgentApp.getState(config);
+    if (finalSnapshot.values) {
+      await syncArtifactsToEvent(finalSnapshot.values.eventId ?? eventId, finalSnapshot.values);
+    }
     const interrupted = Boolean(
       finalSnapshot.tasks?.some((t: any) => Array.isArray(t.interrupts) && t.interrupts.length > 0)
     );
@@ -547,6 +697,9 @@ async function streamGraphExecution(params: {
     if (err?.name === "GraphInterrupt" || err?.lc_error_code === "GRAPH_RECURSION_LIMIT") {
       try {
         const snapshot = await eventologyAgentApp.getState(config);
+        if (snapshot.values) {
+          await syncArtifactsToEvent(snapshot.values.eventId ?? eventId, snapshot.values);
+        }
         writeSseEvent(res, "complete", {
           success: true,
           conversationId: wfId,
@@ -747,6 +900,8 @@ agentRouter.post("/approve", verifyFirebaseToken, async (req: express.Request, r
       new Command({ resume: { approved, note: note ?? "" } }),
       config
     );
+
+    await syncArtifactsToEvent(result?.eventId ?? existingState.values.eventId, result);
 
     res.json({
       success: true,

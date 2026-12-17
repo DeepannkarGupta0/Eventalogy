@@ -8,17 +8,31 @@ class InteractiveTechnicalFloorplanViewer extends StatefulWidget {
   final TechnicalFloorplanModel floorplan;
   final VoidCallback? onExportSvg;
   final VoidCallback? onExportDxf;
+  final VoidCallback? onExportDrawio;
+  final VoidCallback? onExportPdf;
 
   const InteractiveTechnicalFloorplanViewer({
     super.key,
     required this.floorplan,
     this.onExportSvg,
     this.onExportDxf,
+    this.onExportDrawio,
+    this.onExportPdf,
   });
 
-  factory InteractiveTechnicalFloorplanViewer.fromArtifact(ProductionArtifact artifact) {
+  factory InteractiveTechnicalFloorplanViewer.fromArtifact(
+    ProductionArtifact artifact, {
+    VoidCallback? onExportSvg,
+    VoidCallback? onExportDxf,
+    VoidCallback? onExportDrawio,
+    VoidCallback? onExportPdf,
+  }) {
     return InteractiveTechnicalFloorplanViewer(
       floorplan: TechnicalFloorplanModel.fromArtifact(artifact),
+      onExportSvg: onExportSvg,
+      onExportDxf: onExportDxf,
+      onExportDrawio: onExportDrawio,
+      onExportPdf: onExportPdf,
     );
   }
 
@@ -243,6 +257,24 @@ class _InteractiveTechnicalFloorplanViewerState
               ],
             ),
           ),
+          if (widget.onExportDxf != null)
+            IconButton(
+              icon: const Icon(Icons.layers_outlined, color: AppColors.primary, size: 20),
+              tooltip: 'Export DXF',
+              onPressed: widget.onExportDxf,
+            ),
+          if (widget.onExportDrawio != null)
+            IconButton(
+              icon: const Icon(Icons.open_in_new_rounded, color: AppColors.primary, size: 20),
+              tooltip: 'Edit in Draw.io',
+              onPressed: widget.onExportDrawio,
+            ),
+          if (widget.onExportPdf != null)
+            IconButton(
+              icon: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.primary, size: 20),
+              tooltip: 'Export PDF',
+              onPressed: widget.onExportPdf,
+            ),
           if (widget.onExportSvg != null)
             IconButton(
               icon: const Icon(Icons.download_outlined, color: AppColors.primary, size: 20),
@@ -547,7 +579,7 @@ class _InteractiveTechnicalFloorplanViewerState
           id: bay.bayId,
           title: bay.label,
           type: 'Wheelchair Seating Bay',
-          dimensions: '${bay.rect.width}m × ${bay.rect.height}m ($bay.rect.width * $bay.rect.height m²)',
+          dimensions: '${bay.rect.width}m × ${bay.rect.height}m (${(bay.rect.width * bay.rect.height).toStringAsFixed(2)} m²)',
           compliance: 'ADA 2010 SECTION 221 COMPLIANT',
           isCompliant: true,
           notes: 'Level clear floor space with adjacent designated companion seating.',
@@ -556,17 +588,33 @@ class _InteractiveTechnicalFloorplanViewerState
       }
     }
 
-    // Check Equipment Zones
+    // Check Obstacles / Columns
+    for (final obs in widget.floorplan.obstacles) {
+      if (obs.boundary.contains(clickXM, clickYM)) {
+        _selectEntity(
+          id: obs.id,
+          title: obs.label,
+          type: 'Structural Column / Obstacle (${obs.shape})',
+          dimensions: '${obs.boundary.width}m × ${obs.boundary.height}m',
+          compliance: 'STRUCTURAL OBSTRUCTION',
+          isCompliant: true,
+          notes: 'Keep egress aisles and acoustic/sightline paths clear around structural columns.',
+        );
+        return;
+      }
+    }
+
+    // Check Equipment & Audio/PA Zones
     for (final eq in widget.floorplan.equipmentZones) {
       if (eq.boundary.contains(clickXM, clickYM)) {
         _selectEntity(
           id: eq.id,
           title: eq.name,
-          type: 'Production Equipment Zone',
+          type: eq.type == 'audio_pa' ? 'Audio / PA Position' : 'Production Equipment Zone',
           dimensions: '${eq.boundary.width}m × ${eq.boundary.height}m',
           compliance: 'TECHNICAL CLEARANCE ZONE',
           isCompliant: true,
-          notes: 'Designated AV technical footprint segregated from main public circulation egress paths.',
+          notes: eq.notes ?? 'Designated AV technical footprint segregated from main public circulation egress paths.',
         );
         return;
       }
@@ -669,32 +717,75 @@ class FloorplanCanvasPainter extends CustomPainter {
       );
     }
 
-    // 2. Audience Seating & Circulation
-    if (showCirculation && floorplan.seatingBlock != null) {
-      final sb = floorplan.seatingBlock!;
-      final sbRect = Rect.fromLTWH(
-        toPxX(sb.x),
-        toPxY(sb.y),
-        sb.width * scale,
-        sb.height * scale,
-      );
+    // 2. Audience Seating, Zones & Circulation
+    if (showCirculation) {
+      for (final zone in floorplan.zones) {
+        final zRect = Rect.fromLTWH(
+          toPxX(zone.boundary.x),
+          toPxY(zone.boundary.y),
+          zone.boundary.width * scale,
+          zone.boundary.height * scale,
+        );
+        canvas.drawRect(
+          zRect,
+          Paint()..color = const Color(0xFF06B6D4).withValues(alpha: 0.08),
+        );
+        canvas.drawRect(
+          zRect,
+          Paint()
+            ..color = const Color(0xFF38BDF8).withValues(alpha: 0.35)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
+      }
 
-      final seatingZonePaint = Paint()..color = const Color(0xFF1E293B).withOpacity(0.5);
-      canvas.drawRect(sbRect, seatingZonePaint);
+      if (floorplan.seatingBlock != null) {
+        final sb = floorplan.seatingBlock!;
+        final sbRect = Rect.fromLTWH(
+          toPxX(sb.x),
+          toPxY(sb.y),
+          sb.width * scale,
+          sb.height * scale,
+        );
 
-      final seatingBorderPaint = Paint()
-        ..color = const Color(0xFF64748B)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0;
-      canvas.drawRect(sbRect, seatingBorderPaint);
+        final seatingZonePaint = Paint()..color = const Color(0xFF1E293B).withValues(alpha: 0.5);
+        canvas.drawRect(sbRect, seatingZonePaint);
 
-      _drawText(
-        canvas: canvas,
-        text: sb.label ?? 'Audience Seating & Circulation',
-        position: Offset(sbRect.center.dx, sbRect.center.dy - 6),
-        color: const Color(0xFF94A3B8),
-        fontSize: 11,
-      );
+        final seatingBorderPaint = Paint()
+          ..color = const Color(0xFF64748B)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0;
+        canvas.drawRect(sbRect, seatingBorderPaint);
+
+        _drawText(
+          canvas: canvas,
+          text: sb.label ?? 'Audience Seating & Circulation',
+          position: Offset(sbRect.center.dx, sbRect.center.dy - 6),
+          color: const Color(0xFF94A3B8),
+          fontSize: 11,
+        );
+      }
+
+      // Seating unit clusters / tables / row blocks
+      for (final unit in floorplan.seatingUnits) {
+        final uRect = Rect.fromLTWH(
+          toPxX(unit.x),
+          toPxY(unit.y),
+          unit.width * scale,
+          unit.height * scale,
+        );
+        canvas.drawRect(
+          uRect,
+          Paint()..color = const Color(0xFF334155).withValues(alpha: 0.65),
+        );
+        canvas.drawRect(
+          uRect,
+          Paint()
+            ..color = const Color(0xFF64748B)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.8,
+        );
+      }
 
       // Candidate Egress Routes
       for (final route in floorplan.egressRoutes) {
@@ -844,7 +935,7 @@ class FloorplanCanvasPainter extends CustomPainter {
       }
     }
 
-    // 5. Equipment Zones
+    // 5. Equipment Zones & Audio/PA Positions
     if (showEquipment) {
       for (final eq in floorplan.equipmentZones) {
         final isSelected = selectedEntityId == eq.id;
@@ -856,14 +947,23 @@ class FloorplanCanvasPainter extends CustomPainter {
         );
 
         final isFoh = eq.type == 'foh_console';
-        canvas.drawRect(
-          eqRect,
-          Paint()..color = isSelected ? const Color(0xFF4F46E5).withOpacity(0.5) : (isFoh ? const Color(0xFF312E81) : const Color(0xFF1E1B4B)),
-        );
+        final isAudio = eq.type == 'audio_pa' || eq.type == 'pa_speaker' || eq.type == 'speaker';
+        final fill = isSelected
+            ? const Color(0xFF4F46E5).withValues(alpha: 0.5)
+            : isAudio
+                ? const Color(0xFF0F766E)
+                : (isFoh ? const Color(0xFF312E81) : const Color(0xFF1E1B4B));
+        final stroke = isSelected
+            ? const Color(0xFFA5B4FC)
+            : isAudio
+                ? const Color(0xFF2DD4BF)
+                : const Color(0xFF818CF8);
+
+        canvas.drawRect(eqRect, Paint()..color = fill);
         canvas.drawRect(
           eqRect,
           Paint()
-            ..color = isSelected ? const Color(0xFFA5B4FC) : const Color(0xFF818CF8)
+            ..color = stroke
             ..style = PaintingStyle.stroke
             ..strokeWidth = isSelected ? 2.5 : 1.5,
         );
@@ -871,10 +971,35 @@ class FloorplanCanvasPainter extends CustomPainter {
           canvas: canvas,
           text: eq.name,
           position: Offset(eqRect.center.dx, eqRect.center.dy - 5),
-          color: const Color(0xFFC7D2FE),
+          color: isAudio ? const Color(0xFF99F6E4) : const Color(0xFFC7D2FE),
           fontSize: 8,
           isBold: true,
         );
+      }
+
+      // Obstacles / Structural Columns
+      for (final obs in floorplan.obstacles) {
+        final isSelected = selectedEntityId == obs.id;
+        final obsRect = Rect.fromLTWH(
+          toPxX(obs.boundary.x),
+          toPxY(obs.boundary.y),
+          obs.boundary.width * scale,
+          obs.boundary.height * scale,
+        );
+        final fillPaint = Paint()
+          ..color = isSelected ? const Color(0xFFF59E0B) : const Color(0xFF475569);
+        final strokePaint = Paint()
+          ..color = isSelected ? Colors.white : const Color(0xFFCBD5E1)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5;
+
+        if (obs.shape == 'circular') {
+          canvas.drawOval(obsRect, fillPaint);
+          canvas.drawOval(obsRect, strokePaint);
+        } else {
+          canvas.drawRect(obsRect, fillPaint);
+          canvas.drawRect(obsRect, strokePaint);
+        }
       }
     }
 

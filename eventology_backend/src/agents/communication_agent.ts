@@ -16,7 +16,7 @@ export async function communicationAgentNode(state: StateType): Promise<Partial<
   await logAgentAction(state.workflowId, "communication_agent", "start", "running");
 
   const tools = [createNotificationTool];
-  const llm = getLLMProvider({ temperature: 0.3 }).bindTools(tools);
+  const llm = getLLMProvider({ role: "chat", temperature: 0.3 });
 
   const venueName = (state.candidateVenues ?? []).find(v => v.venueId === state.selectedVenueId)?.name ?? "Selected venue";
 
@@ -52,14 +52,13 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.3 }).bindTools([
-      ...tools,
-      {
-        name: "submit_communication_results",
-        description: "MUST be called to finalize your response. Call this when you have finished creating all notifications.",
-        schema: CommOutputSchema,
-      }
-    ]);
+    const submitToolDef = {
+      name: "submit_communication_results",
+      description: "MUST be called to finalize your response. Call this when you have finished creating all notifications.",
+      schema: CommOutputSchema,
+    };
+
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < maxIter) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -69,7 +68,22 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_communication_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_communication_results");
+          if (submitCall) {
+            finalExtraction = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -92,9 +106,17 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     if (!finalExtraction) {
-      finalExtraction = {
-        createdNotificationIds: [],
-        summary: fallbackText || "Agent failed to output structured communication results.",
+      const errMsg = fallbackText
+        ? `Communication agent failed to invoke submit_communication_results (text returned: ${fallbackText.slice(0, 120)})`
+        : "Communication agent failed to output structured communication results.";
+      await logAgentAction(state.workflowId, "communication_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["communication_agent"],
+        currentStage: "completed",
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        lastError: errMsg,
+        agentHistory: [{ agent: "communication_agent", stage: "communication", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
 

@@ -163,7 +163,7 @@ describe("5-Step Planner Seeding, Custom Requirements & AI Workspace SSE Streami
       expect(state.intakeComplete).toBe(true);
       expect(state.currentAgent).toBe("orchestrator_agent");
       expect(state.currentStage).toBe("planning");
-      expect(state.userMessage).toBe("");
+      expect(state.userMessage).toContain("Create a full production plan");
       expect(state.completedTasks).toEqual(["event_intake_agent"]);
       expect(state.eventId).toBe("evt-planner-01");
 

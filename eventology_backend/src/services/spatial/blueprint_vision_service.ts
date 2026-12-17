@@ -76,36 +76,39 @@ export class BlueprintVisionService {
         return null;
       }
 
-      const pythonBinaries = [
-        "C:\\Users\\Admin\\AppData\\Local\\Python\\bin\\python.exe",
-        "python",
-        "python3",
-      ];
+      let inputBase64 = input.imageBase64;
+      if (!inputBase64 && input.imageBuffer) {
+        inputBase64 = input.imageBuffer.toString("base64");
+      }
+      if (!inputBase64 || inputBase64.trim().length === 0) {
+        return null;
+      }
+
+      const configuredPython = process.env.PYTHON_PATH?.trim();
+      const pythonBinaries = configuredPython
+        ? [configuredPython]
+        : ["python", "python3", "py"];
 
       for (const pyBin of pythonBinaries) {
         try {
-          const args = [scriptPath];
+          const args = [scriptPath, "--read-stdin"];
           if (lengthM) args.push("--length", lengthM.toString());
           if (widthM) args.push("--width", widthM.toString());
 
-          let inputBase64 = input.imageBase64;
-          if (!inputBase64 && input.imageBuffer) {
-            inputBase64 = input.imageBuffer.toString("base64");
-          }
-
-          if (inputBase64 && inputBase64.length < 80000) {
-            args.push("--base64", inputBase64);
-          }
-
           const res = spawnSync(pyBin, args, {
+            input: inputBase64,
             encoding: "utf-8",
-            timeout: 5000,
+            timeout: 15000,
+            maxBuffer: 10 * 1024 * 1024,
             windowsHide: true,
           });
 
           if (res.status === 0 && res.stdout) {
             const parsed = JSON.parse(res.stdout);
             if (parsed && parsed.success) {
+              return parsed;
+            }
+            if (parsed && parsed.success === false) {
               return parsed;
             }
           }
@@ -128,33 +131,30 @@ export class BlueprintVisionService {
     const venueName = input.venueName || "Convention & Banquet Hall";
     const workflowId = input.workflowId || `wf-cv-${Date.now()}`;
 
-    // 1. Analyze image dimensions and aspect ratio
-    let rawWidthPx = 1200;
-    let rawHeightPx = 800;
+    // 1. Invoke OpenCV Python Vectorizer over stdin for real images of any size
+    const pyCv = this.runPythonCvExtractor(input, input.knownHallLengthM, input.knownHallWidthM);
+    const cvSucceeded = Boolean(pyCv && pyCv.success);
 
-    if (input.imageBuffer && input.imageBuffer.length > 0) {
-      const byteSize = input.imageBuffer.length;
-      if (byteSize > 50000) {
+    // 2. Resolve image pixel dimensions & physical scale calibration
+    let rawWidthPx = pyCv?.raw_pixel_dimensions?.width ?? 1200;
+    let rawHeightPx = pyCv?.raw_pixel_dimensions?.height ?? 800;
+
+    if (!pyCv?.raw_pixel_dimensions) {
+      if (input.imageBuffer && input.imageBuffer.length > 50000) {
         rawWidthPx = 1920;
         rawHeightPx = 1080;
-      }
-    } else if (input.imageBase64 && input.imageBase64.length > 0) {
-      const byteSize = Buffer.byteLength(input.imageBase64, "base64");
-      if (byteSize > 50000) {
+      } else if (input.imageBase64 && Buffer.byteLength(input.imageBase64, "base64") > 50000) {
         rawWidthPx = 1600;
         rawHeightPx = 1000;
       }
     }
 
-    const aspectRatio = rawWidthPx / rawHeightPx;
-
-    // 2. Invoke OpenCV Python Vectorizer or Calibrate Directly
-    const pyCv = this.runPythonCvExtractor(input, input.knownHallLengthM, input.knownHallWidthM);
+    const aspectRatio = rawHeightPx > 0 ? rawWidthPx / rawHeightPx : 1.5;
 
     let lengthM = input.knownHallLengthM ?? (aspectRatio >= 1.5 ? 36.0 : 30.0);
     let widthM = input.knownHallWidthM ?? (lengthM / aspectRatio);
 
-    if (pyCv && pyCv.boundary) {
+    if (cvSucceeded && pyCv.boundary) {
       lengthM = pyCv.boundary.length_m ?? lengthM;
       widthM = pyCv.boundary.width_m ?? widthM;
     }
@@ -177,9 +177,9 @@ export class BlueprintVisionService {
       sourceDocCitation: `CNN Architectural Blueprint Ingestion [${input.sourceFileName || "raster_scan"}]`,
     };
 
-    // 3. Structural Column / Pillar Detection (Contour segmentation)
+    // 3. Structural Column / Pillar Detection (real CV detections only; never fabricate a 3x2 grid)
     const columns: DetectedColumn[] = [];
-    if (pyCv && pyCv.columns && Array.isArray(pyCv.columns) && pyCv.columns.length > 0) {
+    if (cvSucceeded && Array.isArray(pyCv.columns)) {
       for (const col of pyCv.columns) {
         columns.push({
           id: col.id,
@@ -188,70 +188,40 @@ export class BlueprintVisionService {
           widthM: col.width_m,
           depthM: col.depth_m,
           shape: col.shape || "rectangular",
-          confidence: col.confidence || 0.94,
+          confidence: col.confidence ?? 0.85,
         });
-      }
-    } else {
-      const colSpacingX = lengthM / 4;
-      const colSpacingY = widthM / 3;
-      let colIndex = 1;
-      for (let i = 1; i < 4; i++) {
-        for (let j = 1; j < 3; j++) {
-          columns.push({
-            id: `col-${colIndex++}`,
-            xM: Math.round(i * colSpacingX * 10) / 10,
-            yM: Math.round(j * colSpacingY * 10) / 10,
-            widthM: 0.6,
-            depthM: 0.6,
-            shape: "rectangular",
-            confidence: 0.94,
-          });
-        }
       }
     }
 
-    // 4. Ingress / Egress Doorway Detection (Edge discontinuity analysis)
-    // Extracts doors along perimeter walls and checks NBC 2016 clearance
-    const exits: ExitDoorway2D[] = [
-      {
-        doorId: "door-n1",
-        label: "North Main Entrance / Exit (Double Leaf)",
-        wall: "north",
-        startPointM: { x: Math.round((lengthM * 0.4) * 10) / 10, y: 0 },
-        endPointM: { x: Math.round((lengthM * 0.4 + 2.4) * 10) / 10, y: 0 },
-        clearWidthM: 2.4,
-        nominalWidthM: 2.4,
-        isSubstandardAssemblyDoor: false,
-        dischargesTo: "Main Portico & Outer Concourse",
-        swingDirection: "outward",
-      },
-      {
-        doorId: "door-s1",
-        label: "South Emergency Fire Exit",
-        wall: "south",
-        startPointM: { x: Math.round((lengthM * 0.75) * 10) / 10, y: widthM },
-        endPointM: { x: Math.round((lengthM * 0.75 + 2.0) * 10) / 10, y: widthM },
-        clearWidthM: 2.0,
-        nominalWidthM: 2.0,
-        isSubstandardAssemblyDoor: false,
-        dischargesTo: "Exterior Service Driveway (Open Air)",
-        swingDirection: "outward",
-      },
-      {
-        doorId: "door-w1",
-        label: "West Banquet Pantry Service Door",
-        wall: "west",
-        startPointM: { x: 0, y: Math.round((widthM * 0.6) * 10) / 10 },
-        endPointM: { x: 0, y: Math.round((widthM * 0.6 + 1.5) * 10) / 10 },
-        clearWidthM: 1.5,
-        nominalWidthM: 1.5,
-        isSubstandardAssemblyDoor: true, // service door < 2.0m
-        dischargesTo: "Back of House Service Corridor",
-        swingDirection: "inward",
-      },
-    ];
+    // 4. Ingress / Egress Doorway Detection (real CV detections only; never hardcode 3 doors)
+    const exits: ExitDoorway2D[] = [];
+    if (cvSucceeded && Array.isArray(pyCv.doors)) {
+      for (const d of pyCv.doors) {
+        const clearWidthM = typeof d.clear_width_m === "number" ? d.clear_width_m : 0;
+        exits.push({
+          doorId: d.id,
+          label: d.label || `${d.wall || "Perimeter"} Exit`,
+          wall: d.wall || "north",
+          startPointM: { x: d.start_m?.x ?? 0, y: d.start_m?.y ?? 0 },
+          endPointM: { x: d.end_m?.x ?? 0, y: d.end_m?.y ?? 0 },
+          clearWidthM,
+          nominalWidthM: clearWidthM,
+          isSubstandardAssemblyDoor: clearWidthM < 2.0,
+          dischargesTo: d.discharges_to || "Exterior / Concourse",
+          swingDirection: d.swing === "inward" ? "inward" : "outward",
+        });
+      }
+    }
 
-    const totalExitWidthM = exits.reduce((sum, d) => sum + d.clearWidthM, 0);
+    const totalExitWidthM = Math.round(exits.reduce((sum, d) => sum + d.clearWidthM, 0) * 100) / 100;
+    const visionConfidence =
+      cvSucceeded && typeof pyCv.vision_confidence === "number"
+        ? pyCv.vision_confidence
+        : input.knownHallLengthM && input.knownHallWidthM
+          ? 0.15
+          : 0.05;
+    const hasReliableDetections = cvSucceeded && visionConfidence >= 0.5;
+    const stageDetected = Boolean(cvSucceeded && pyCv?.stage_detected);
 
     // 5. Stage / Riser Zone Synthesis (Elevated focal platform)
     const stageWidth = Math.round(lengthM * 0.6 * 10) / 10;
@@ -357,12 +327,22 @@ export class BlueprintVisionService {
         },
       ],
       clearanceZones: [],
-      lifeSafetyStatus: "preliminary_screening_complete",
-      preliminaryScreeningPassed: true,
-      ruleCategory: "source_verified",
-      screeningFlags: [],
-      unresolvedInterpretations: [],
-      missingEvidence: [],
+      lifeSafetyStatus: hasReliableDetections && exits.length > 0 ? "preliminary_screening_complete" : "requires_review",
+      preliminaryScreeningPassed: hasReliableDetections && exits.length > 0,
+      ruleCategory: hasReliableDetections ? "source_verified" : "unresolved",
+      screeningFlags: !cvSucceeded
+        ? ["OpenCV blueprint extraction failed or no valid raster image provided"]
+        : exits.length === 0
+          ? ["No perimeter exit doorways detected from blueprint scan"]
+          : [],
+      unresolvedInterpretations: !hasReliableDetections
+        ? ["Low vision confidence; manual architectural verification required"]
+        : [],
+      missingEvidence: !cvSucceeded
+        ? ["Valid raster blueprint image required for automated feature extraction"]
+        : exits.length === 0
+          ? ["Measured exit doorway locations and clear widths"]
+          : [],
       preliminaryDisclaimer: SPATIAL_CAD_PRELIMINARY_DISCLAIMER,
       generatedAt: new Date().toISOString(),
     };
@@ -373,7 +353,7 @@ export class BlueprintVisionService {
     const processingTimeMs = Date.now() - startTime;
 
     return {
-      success: true,
+      success: cvSucceeded,
       model,
       detectedFeatures: {
         roomLengthM: lengthM,
@@ -383,9 +363,9 @@ export class BlueprintVisionService {
         totalExitsDetected: exits.length,
         totalExitWidthM,
         columns,
-        stageDetected: true,
+        stageDetected,
         scalePxPerMeter,
-        visionConfidence: 0.95,
+        visionConfidence,
       },
       drawioXml: drawioResult.xml,
       drawioUrl: drawioResult.embedUrl,

@@ -7,9 +7,12 @@
  *    - Dining / banquet tables: 1.5 m²/person
  *    - Standing space / dance floor: 0.3 m²/person
  *    - Exhibition / trade show: 2.0 m²/person
- * 2. Exit Unit Width & Capacity (NBC 2016 Part 4 Table 2):
+ * 2. Exit Unit Width & Capacity (NBC 2016 Part 4 Table 4, Item iv Assembly):
  *    - Unit of exit width: 0.50m (500mm)
- *    - Capacity: 50 persons per unit width (100 persons/m) for level ground exits
+ *    - Level components & ramps (doors/corridors): 6.5 mm/person (153.85 persons/m)
+ *    - Stairways: 10.0 mm/person (100 persons/m = 50 persons per 0.50m unit width)
+ *    - Default aggregate width proof uses the conservative 10.0 mm/person (50 persons / 0.50m unit)
+ *      envelope unless egressPathType === "level" is explicitly specified.
  *    - Assembly doors must provide clear width >= 2.0m (or min single leaf 1.0m)
  * 3. Exit Remoteness (Diagonal Rule):
  *    - Distance between 2 primary exits >= 1/2 of hall diagonal (unsprinklered)
@@ -50,6 +53,7 @@ export interface EgressAnalysisInput {
   occupancyType: EgressOccupancyType;
   doors: EgressDoorInput[];
   hasAutomaticSprinklers?: boolean;
+  egressPathType?: "level" | "stair";
   customOccupantLoad?: number;
   venueName?: string;
   notes?: string;
@@ -79,6 +83,8 @@ export interface EgressProofReport {
   occupantLoadFactorM2PerPerson: number;
   exitMetrics: {
     requiredTotalWidthM: number;
+    requiredLevelWidthM: number;
+    requiredStairWidthM: number;
     providedTotalWidthM: number;
     widthSurplusM: number;
     requiredMinExitsCount: number;
@@ -119,6 +125,13 @@ export interface EgressProofReport {
 }
 
 export class SpatialEgressEngine {
+  /** NBC 2016 Part 4 Table 4 (Item iv Assembly) — Level components and ramps (mm per person) */
+  public static readonly NBC_2016_LEVEL_EXIT_MM_PER_PERSON = 6.5;
+  /** NBC 2016 Part 4 Table 4 (Item iv Assembly) — Stairways (mm per person; 50 pax per 500mm unit) */
+  public static readonly NBC_2016_STAIR_EXIT_MM_PER_PERSON = 10.0;
+  /** NBC 2016 Part 4 unit of exit width (meters) */
+  public static readonly EXIT_UNIT_WIDTH_M = 0.50;
+
   private static readonly LOAD_FACTORS: Record<EgressOccupancyType, number> = {
     assembly_concentrated: 0.6, // Auditorium chairs
     assembly_dining: 1.5,       // Banquet tables & dining
@@ -129,18 +142,118 @@ export class SpatialEgressEngine {
 
   /**
    * Conducts deterministic egress analysis under NBC 2016 Part 4.
+   * Fails closed (NON_COMPLIANT) on non-positive dimensions, area <= 0, or occupants <= 0.
    */
   public static evaluateEgress(input: EgressAnalysisInput): EgressProofReport {
     const venueName = input.venueName || "Event Production Space";
-    const lengthM = Math.round(input.hallLengthM * 100) / 100;
-    const widthM = Math.round(input.hallWidthM * 100) / 100;
-    const areaM2 = Math.round(lengthM * widthM * 10) / 10;
-    const diagonalM = Math.round(Math.sqrt(lengthM * lengthM + widthM * widthM) * 100) / 100;
-
     const loadFactor = this.LOAD_FACTORS[input.occupancyType] || 1.5;
-    const occupantLoad = input.customOccupantLoad && input.customOccupantLoad > 0
-      ? input.customOccupantLoad
-      : Math.ceil(areaM2 / loadFactor);
+
+    const rawLength = input.hallLengthM;
+    const rawWidth = input.hallWidthM;
+    const rawArea = Number.isFinite(rawLength) && Number.isFinite(rawWidth) ? rawLength * rawWidth : 0;
+
+    const invalidInputErrors: string[] = [];
+    if (!Number.isFinite(rawLength) || rawLength <= 0) {
+      invalidInputErrors.push(`hallLengthM must be > 0 (received: ${rawLength})`);
+    }
+    if (!Number.isFinite(rawWidth) || rawWidth <= 0) {
+      invalidInputErrors.push(`hallWidthM must be > 0 (received: ${rawWidth})`);
+    }
+    if (rawArea <= 0) {
+      invalidInputErrors.push(`hall area must be > 0 m² (received: ${rawArea})`);
+    }
+    if (
+      input.customOccupantLoad !== undefined &&
+      (!Number.isFinite(input.customOccupantLoad) || input.customOccupantLoad <= 0)
+    ) {
+      invalidInputErrors.push(`customOccupantLoad must be > 0 (received: ${input.customOccupantLoad})`);
+    }
+
+    const lengthM = Number.isFinite(rawLength) ? Math.round(rawLength * 100) / 100 : 0;
+    const widthM = Number.isFinite(rawWidth) ? Math.round(rawWidth * 100) / 100 : 0;
+    const areaM2 = Math.round(Math.max(0, rawArea) * 10) / 10;
+    const diagonalM =
+      lengthM > 0 && widthM > 0
+        ? Math.round(Math.sqrt(lengthM * lengthM + widthM * widthM) * 100) / 100
+        : 0;
+
+    const occupantLoad =
+      input.customOccupantLoad !== undefined
+        ? (Number.isFinite(input.customOccupantLoad) ? Math.ceil(input.customOccupantLoad) : 0)
+        : (areaM2 > 0 ? Math.ceil(areaM2 / loadFactor) : 0);
+
+    if (occupantLoad <= 0 && invalidInputErrors.length === 0) {
+      invalidInputErrors.push(`occupantLoad must be > 0 (computed: ${occupantLoad})`);
+    }
+
+    if (invalidInputErrors.length > 0) {
+      const defects: EgressDefect[] = [
+        {
+          code: "NBC-4-INVALID-INPUT",
+          severity: "CRITICAL",
+          description: `Fail-closed egress rejection: ${invalidInputErrors.join("; ")}.`,
+          remediation:
+            "Supply strictly positive hall dimensions (hallLengthM > 0, hallWidthM > 0, area > 0) and positive occupant load (> 0).",
+        },
+      ];
+      const overallCompliance = "REJECTED_DEFICIENT" as const;
+      const hashPayload = JSON.stringify({
+        venueName,
+        occupantLoad,
+        areaM2,
+        invalidInputErrors,
+        overallCompliance,
+      });
+      const hash = crypto.createHash("sha256").update(hashPayload).digest("hex");
+      return {
+        venueName,
+        occupancyType: input.occupancyType,
+        hallDimensionsM: { length: lengthM, width: widthM, areaM2, diagonalM },
+        occupantLoad,
+        occupantLoadFactorM2PerPerson: loadFactor,
+        exitMetrics: {
+          requiredTotalWidthM: 0,
+          requiredLevelWidthM: 0,
+          requiredStairWidthM: 0,
+          providedTotalWidthM: 0,
+          widthSurplusM: 0,
+          requiredMinExitsCount: 1,
+          providedExitsCount: 0,
+          exitsCountCompliant: false,
+          widthCompliant: false,
+        },
+        remotenessMetrics: {
+          diagonalM,
+          requiredSeparationM: 0,
+          actualMaxSeparationM: 0,
+          separationCompliant: false,
+        },
+        travelDistanceMetrics: {
+          maxAllowableDistanceM: input.hasAutomaticSprinklers ? 45.0 : 30.0,
+          worstCaseTravelDistanceM: 0,
+          furthestEvacuationPoint: { x: 0, y: 0 },
+          travelDistanceCompliant: false,
+        },
+        evacuationDynamics: {
+          specificFlowRatePaxPerMPerSec: 1.3,
+          totalClearExitWidthM: 0,
+          estimatedClearanceTimeSec: 0,
+          targetMaxClearanceTimeSec: 150.0,
+          clearanceTimeCompliant: false,
+        },
+        doorsEvaluated: [],
+        overallCompliance,
+        defects,
+        stampedProof: {
+          standard: "NBC 2016 Part 4 / NFPA 101 Life Safety Code",
+          certificateId: `EV-CERT-NBC-${hash.substring(0, 10).toUpperCase()}`,
+          hash,
+          timestamp: new Date().toISOString(),
+          authority: "Eventology Spatial Life-Safety Verification Authority",
+          verdict: "NON_COMPLIANT",
+        },
+      };
+    }
 
     // 1. Minimum Number of Exits Required (NBC 2016 Part 4)
     let requiredMinExits = 2;
@@ -152,15 +265,25 @@ export class SpatialEgressEngine {
       requiredMinExits = 3;
     }
 
-    const providedExits = input.doors.filter(d => !d.isSubstandardAssemblyDoor && d.clearWidthM >= 1.0);
+    const validDoors = input.doors.filter(d => Number.isFinite(d.clearWidthM) && d.clearWidthM > 0);
+    const providedExits = validDoors.filter(d => !d.isSubstandardAssemblyDoor && d.clearWidthM >= 1.0);
     const providedExitsCount = providedExits.length;
     const exitsCountCompliant = providedExitsCount >= requiredMinExits;
 
-    // 2. Total Exit Width Required (50 persons per 0.50m unit of exit width = 100 persons/m)
-    // Formula: ceil(occupantLoad / 50) * 0.50 m
+    // 2. Total Exit Width Required (NBC 2016 Part 4 Table 4)
+    // Level components & ramps: 6.5 mm/person
+    // Stairways: 10.0 mm/person (50 persons per 0.50m unit width)
+    const requiredLevelWidthM =
+      Math.round(occupantLoad * (this.NBC_2016_LEVEL_EXIT_MM_PER_PERSON / 1000) * 100) / 100;
+    const requiredStairWidthM =
+      Math.round(occupantLoad * (this.NBC_2016_STAIR_EXIT_MM_PER_PERSON / 1000) * 100) / 100;
+
     const requiredUnits = Math.ceil(occupantLoad / 50);
-    const requiredTotalWidthM = Math.round((requiredUnits * 0.5) * 100) / 100;
-    const providedTotalWidthM = Math.round(input.doors.reduce((sum, d) => sum + d.clearWidthM, 0) * 100) / 100;
+    const conservativeUnitWidthM = Math.round(requiredUnits * this.EXIT_UNIT_WIDTH_M * 100) / 100;
+    const requiredTotalWidthM =
+      input.egressPathType === "level" ? requiredLevelWidthM : conservativeUnitWidthM;
+
+    const providedTotalWidthM = Math.round(validDoors.reduce((sum, d) => sum + d.clearWidthM, 0) * 100) / 100;
     const widthSurplusM = Math.round((providedTotalWidthM - requiredTotalWidthM) * 100) / 100;
     const widthCompliant = providedTotalWidthM >= requiredTotalWidthM;
 
@@ -352,6 +475,8 @@ export class SpatialEgressEngine {
       occupantLoadFactorM2PerPerson: loadFactor,
       exitMetrics: {
         requiredTotalWidthM,
+        requiredLevelWidthM,
+        requiredStairWidthM,
         providedTotalWidthM,
         widthSurplusM,
         requiredMinExitsCount: requiredMinExits,

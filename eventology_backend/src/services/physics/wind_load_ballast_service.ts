@@ -6,10 +6,16 @@
  * - Aerodynamic Lateral Force: F_lateral = p_z * C_f * A_effective (N)
  * - Overturning Moment vs Restoring Deadweight Moment:
  *     M_overturn = F_lateral * h_effective
- *     M_restoring = (W_structure + W_ballast) * 9.81 * (w_base / 2)
+ *     M_restoring = (W_structure + W_ballast) * g * (w_base / 2), where g = 9.80665 m/s^2
  * - Structural Safety Factor: SF = M_restoring / M_overturn >= 1.50
  * - Automatic Counterweight Ballast Sizing: Solves for exact ballast kg required to prevent structural tipping.
  */
+
+import {
+  STANDARD_GRAVITY_M_S2,
+  PhysicsValidationError,
+  assertFinitePositive,
+} from "./types";
 
 export interface WindStructureSpec {
   id: string;
@@ -67,9 +73,23 @@ export class WindLoadBallastService {
    * Evaluates wind pressure and overturning safety across all temporary event structures.
    */
   public static evaluateWindSafety(input: WindAuditInput): WindAuditReport {
+    if (!input || !Array.isArray(input.structures)) {
+      throw new PhysicsValidationError("WindAuditInput must include a structures array.", {
+        field: "structures",
+        receivedValue: input?.structures,
+        allowedConstraint: "Array<WindStructureSpec>",
+      });
+    }
+
+    assertFinitePositive(input.forecastWindSpeedKmph, "forecastWindSpeedKmph", true);
+
     const gustFactor = input.gustFactor ?? 1.25;
-    const baseSpeedMs = (input.forecastWindSpeedKmph / 3.6) * gustFactor;
+    assertFinitePositive(gustFactor, "gustFactor", false);
+
     const requiredSf = input.safetyFactorRequired ?? 1.50;
+    assertFinitePositive(requiredSf, "safetyFactorRequired", false);
+
+    const baseSpeedMs = (input.forecastWindSpeedKmph / 3.6) * gustFactor;
 
     // IS 875 (Part 3) terrain coefficient k2
     const k1 = 1.0; // risk coefficient for temporary structures
@@ -88,7 +108,21 @@ export class WindLoadBallastService {
     const recommendedActions: string[] = [];
 
     for (const s of input.structures) {
+      assertFinitePositive(s.totalHeightM, `structures[${s.id}].totalHeightM`, false);
+      assertFinitePositive(s.baseWidthM, `structures[${s.id}].baseWidthM`, false);
+      assertFinitePositive(s.baseDepthM, `structures[${s.id}].baseDepthM`, false);
+      assertFinitePositive(s.effectiveExposedAreaM2, `structures[${s.id}].effectiveExposedAreaM2`, true);
+      assertFinitePositive(s.structureSelfWeightKg, `structures[${s.id}].structureSelfWeightKg`, true);
+      if (s.appliedTopPayloadMassKg !== undefined) {
+        assertFinitePositive(s.appliedTopPayloadMassKg, `structures[${s.id}].appliedTopPayloadMassKg`, true);
+      }
+      if (s.currentBallastKg !== undefined) {
+        assertFinitePositive(s.currentBallastKg, `structures[${s.id}].currentBallastKg`, true);
+      }
+
       const cF = s.aerodynamicForceCoefficient ?? 1.3;
+      assertFinitePositive(cF, `structures[${s.id}].aerodynamicForceCoefficient`, false);
+
       const effectiveArea = s.effectiveExposedAreaM2;
 
       // F_lateral = p_z * C_f * A
@@ -103,9 +137,11 @@ export class WindLoadBallastService {
         (s.appliedTopPayloadMassKg ?? 0) +
         (s.currentBallastKg ?? 0);
 
-      // Restoring pivot arm = baseWidth / 2
+      // Restoring pivot arm = min(baseWidth, baseDepth) / 2 (strictly > 0)
       const pivotArm = Math.min(s.baseWidthM, s.baseDepthM) / 2;
-      const mRestoring = totalDeadweightKg * 9.81 * pivotArm;
+      assertFinitePositive(pivotArm, `structures[${s.id}].pivotArm`, false);
+
+      const mRestoring = totalDeadweightKg * STANDARD_GRAVITY_M_S2 * pivotArm;
 
       const actualSf = mOverturn > 0
         ? Math.round((mRestoring / mOverturn) * 100) / 100
@@ -114,17 +150,15 @@ export class WindLoadBallastService {
       const isSafe = actualSf >= requiredSf;
 
       // Solve for required total ballast:
-      // (W_struct + W_payload + W_req_ballast) * 9.81 * pivotArm >= mOverturn * requiredSf
-      const minTotalWeightNeededKg = pivotArm > 0
-        ? (mOverturn * requiredSf) / (9.81 * pivotArm)
-        : totalDeadweightKg;
+      // (W_struct + W_payload + W_req_ballast) * STANDARD_GRAVITY_M_S2 * pivotArm >= mOverturn * requiredSf
+      const minTotalWeightNeededKg = (mOverturn * requiredSf) / (STANDARD_GRAVITY_M_S2 * pivotArm);
 
       const fixedWeightKg = s.structureSelfWeightKg + (s.appliedTopPayloadMassKg ?? 0);
-      const targetBallastKg = Math.max(0, Math.round(minTotalWeightNeededKg - fixedWeightKg));
+      const targetBallastKg = Math.max(0, Math.ceil(minTotalWeightNeededKg - fixedWeightKg));
       const currentBallast = s.currentBallastKg ?? 0;
       const ballastDeficit = Math.max(0, targetBallastKg - currentBallast);
 
-      if (ballastDeficit > 0) {
+      if (!isSafe || ballastDeficit > 0) {
         unsafeCount++;
         totalBallastDeficit += ballastDeficit;
       }

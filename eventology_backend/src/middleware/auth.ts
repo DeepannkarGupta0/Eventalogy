@@ -50,17 +50,6 @@ export async function verifyFirebaseToken(
 
   if (authHeader?.startsWith("Bearer ")) {
     idToken = authHeader.split("Bearer ")[1];
-  } else {
-    const isSseRequest =
-      req.path.endsWith("/stream") ||
-      (typeof req.headers.accept === "string" && req.headers.accept.includes("text/event-stream"));
-    if (isSseRequest) {
-      if (typeof req.query.token === "string" && req.query.token.length > 0) {
-        idToken = req.query.token;
-      } else if (typeof req.query.auth === "string" && req.query.auth.length > 0) {
-        idToken = req.query.auth;
-      }
-    }
   }
 
   if (!idToken) {
@@ -69,7 +58,7 @@ export async function verifyFirebaseToken(
       return next();
     }
     res.status(401).json({
-      error: "Missing or invalid Authorization header or token. Expected: Bearer <idToken> or ?token=<idToken>",
+      error: "Missing or invalid Authorization header. Expected: Bearer <idToken>",
     });
     return;
   }
@@ -123,9 +112,6 @@ export async function verifyFirebaseToken(
         }
       } catch (_) {}
     }
-    res.status(401).json({
-      error: "Invalid or expired Firebase ID token.",
-      ...(process.env.NODE_ENV !== "production" ? { detail: err.message } : {}),
-    });
+    res.status(401).json({ error: "Invalid or expired Firebase ID token." });
   }
 }

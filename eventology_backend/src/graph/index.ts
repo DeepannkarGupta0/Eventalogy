@@ -30,18 +30,24 @@ const checkpointer = process.env.FIREBASE_SERVICE_ACCOUNT ? new FirestoreCheckpo
 function orchestratorRoute(state: StateType): string | Send[] {
   const next = state.currentAgent;
 
-  // Parallel fan-out: venue + vendor + service agents run simultaneously
+  // Parallel fan-out: only dispatch specialist agents that haven't completed yet
   if (next === "specialist_search") {
-    return [
-      new Send("venue_agent", state),
-      new Send("vendor_agent", state),
-      new Send("service_agent", state),
-    ];
+    const completed = state.completedTasks ?? [];
+    const targets = (["venue_agent", "vendor_agent", "service_agent"] as const).filter(
+      (agent) => !completed.includes(agent)
+    );
+    if (targets.length === 0) {
+      return "availability_agent";
+    }
+    return targets.map((agent) => new Send(agent, state));
   }
 
   if (
     next === "event_intake_agent" ||
     next === "event_planning_agent" ||
+    next === "venue_agent" ||
+    next === "vendor_agent" ||
+    next === "service_agent" ||
     next === "availability_agent" ||
     next === "budget_agent" ||
     next === "engineering_verification_agent" ||

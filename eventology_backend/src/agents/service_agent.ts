@@ -24,7 +24,7 @@ export async function serviceAgentNode(state: StateType): Promise<Partial<StateT
   await logAgentAction(state.workflowId, "service_agent", "start", "running");
 
   const tools = [getServicesByCategoryTool, getAllCategoriesTool, getPackagesTool];
-  const llm = getLLMProvider({ temperature: 0.1 }).bindTools(tools);
+  const llm = getLLMProvider({ role: "fast", temperature: 0.1 });
 
   const req = state.eventRequirements;
   const plan = state.eventPlan;
@@ -43,7 +43,7 @@ Your responsibilities:
 5. Check if any packages from get_packages could cover multiple services efficiently
 6. Consider Indian event context for ${req.eventType ?? "general"} events
 
-Event context: Type=${req.eventType}, Location=${req.location}, Guests=${req.guestCount}
+Event context: Type=${req.eventType}, Location=${req.location}, Guests=${req.guestCount}${req.spaceMode === "custom" && req.customSpace ? `, SpaceMode=custom (${req.customSpace.setting})` : ""}
 
 Be precise with serviceIds as these will be used directly for booking.
 
@@ -59,14 +59,13 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.1 }).bindTools([
-      ...tools,
-      {
-        name: "submit_service_results",
-        description: "MUST be called to finalize your response. Call this when you have resolved the required services to Firestore IDs.",
-        schema: ServiceOutputSchema,
-      }
-    ]);
+    const submitToolDef = {
+      name: "submit_service_results",
+      description: "MUST be called to finalize your response. Call this when you have resolved the required services to Firestore IDs.",
+      schema: ServiceOutputSchema,
+    };
+
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < 6) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -76,7 +75,22 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_service_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_service_results");
+          if (submitCall) {
+            finalExtraction = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -99,10 +113,16 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     if (!finalExtraction) {
-      finalExtraction = {
-        resolvedServices: [],
-        suggestedPackageIds: [],
-        resolutionSummary: fallbackText || "Agent failed to output structured service results.",
+      const errMsg = fallbackText
+        ? `Service agent failed to invoke submit_service_results (text returned: ${fallbackText.slice(0, 120)})`
+        : "Service agent failed to output structured service results.";
+      await logAgentAction(state.workflowId, "service_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["service_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
 
