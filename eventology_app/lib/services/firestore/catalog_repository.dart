@@ -47,7 +47,11 @@ class CatalogRepository {
         .map((snapshot) => snapshot.docs.map((doc) => EventTypeModel.fromFirestore(doc)).toList());
   }
 
-  static Stream<List<VendorModel>> streamVendorsByCategory(String categoryId, {String? locationId}) {
+  static Stream<List<VendorModel>> streamVendorsByCategory(
+    String categoryId, {
+    String? locationId,
+    int limit = 50,
+  }) {
     var query = _firestore
         .collection(Collections.vendors)
         .where('status', isEqualTo: 'active')
@@ -55,10 +59,18 @@ class CatalogRepository {
     if (locationId != null) {
       query = query.where('locationId', isEqualTo: locationId);
     }
-    return query.snapshots().map((snapshot) => snapshot.docs.map((doc) => VendorModel.fromFirestore(doc)).toList());
+    return query
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => VendorModel.fromFirestore(doc)).toList());
   }
 
-  static Stream<List<VenueModel>> streamActiveVenues({String? venueTypeId, String? locationId, int? minCapacity}) {
+  static Stream<List<VenueModel>> streamActiveVenues({
+    String? venueTypeId,
+    String? locationId,
+    int? minCapacity,
+    int limit = 50,
+  }) {
     var query = _firestore
         .collection(Collections.venues)
         .where('status', isEqualTo: 'active')
@@ -74,7 +86,59 @@ class CatalogRepository {
       query = query.where('capacity', isGreaterThanOrEqualTo: minCapacity);
     }
 
-    return query.snapshots().map((snapshot) => snapshot.docs.map((doc) => VenueModel.fromFirestore(doc)).toList());
+    return query
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => VenueModel.fromFirestore(doc)).toList());
+  }
+
+  static Future<QuerySnapshot<Map<String, dynamic>>> fetchActiveVenuesPage({
+    String? venueTypeId,
+    String? locationId,
+    int? minCapacity,
+    int limit = 30,
+    DocumentSnapshot? startAfter,
+  }) {
+    Query<Map<String, dynamic>> query = _firestore
+        .collection(Collections.venues)
+        .where('status', isEqualTo: 'active')
+        .where('verified', isEqualTo: true);
+
+    if (venueTypeId != null) {
+      query = query.where('venueTypeId', isEqualTo: venueTypeId);
+    }
+    if (locationId != null) {
+      query = query.where('locationId', isEqualTo: locationId);
+    }
+    if (minCapacity != null) {
+      query = query.where('capacity', isGreaterThanOrEqualTo: minCapacity);
+    }
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
+    }
+    return query.limit(limit).get();
+  }
+
+  static Future<QuerySnapshot<Map<String, dynamic>>> fetchVendorsPage({
+    String? categoryId,
+    String? locationId,
+    int limit = 30,
+    DocumentSnapshot? startAfter,
+  }) {
+    Query<Map<String, dynamic>> query = _firestore
+        .collection(Collections.vendors)
+        .where('status', isEqualTo: 'active');
+
+    if (categoryId != null) {
+      query = query.where('categoryIds', arrayContains: categoryId);
+    }
+    if (locationId != null) {
+      query = query.where('locationId', isEqualTo: locationId);
+    }
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
+    }
+    return query.limit(limit).get();
   }
 
   static Future<VenueModel?> getVenue(String venueId) async {

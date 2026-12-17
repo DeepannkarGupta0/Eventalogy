@@ -24,8 +24,9 @@ class AgentTasksRepository {
     return AgentTaskModel.fromFirestore(doc);
   }
 
-  static Stream<List<AgentTaskModel>> stream() {
+  static Stream<List<AgentTaskModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AgentTaskModel.fromFirestore(d)).toList());
   }

@@ -70,7 +70,7 @@ class _VendorRfqInboxViewState extends State<VendorRfqInboxView> {
       final vendor = VendorSession.of(context);
       return vendor.vendorId;
     } catch (_) {
-      return 'vnd_demo_vendor';
+      return '';
     }
   }
 
@@ -82,7 +82,7 @@ class _VendorRfqInboxViewState extends State<VendorRfqInboxView> {
       final vendor = VendorSession.of(context);
       return vendor.businessName;
     } catch (_) {
-      return 'Pro Audio Visuals';
+      return 'Vendor RFQ Inbox';
     }
   }
 

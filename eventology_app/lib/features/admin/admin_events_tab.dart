@@ -190,25 +190,42 @@ class _EventFormDialogState extends State<_EventFormDialog> {
   Future<void> _fetchMasterData() async {
     try {
       final db = FirestoreConfig.instance;
-      
-      final etSnap = await db.collection(Collections.eventTypes).get();
-      _eventTypes = etSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
 
-      final locSnap = await db.collection(Collections.locations).get();
-      _locations = locSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      final snaps = await Future.wait([
+        db.collection(Collections.eventTypes).limit(100).get(),
+        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.venues).limit(100).get(),
+      ]);
 
-      final venSnap = await db.collection(Collections.venues).get();
-      _venues = venSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      _eventTypes = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      _locations = snaps[1].docs.map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.data()['city'] ?? d.id}).toList();
+      _venues = snaps[2].docs.map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id}).toList();
 
       if (widget.item != null) {
         if (_eventTypes.any((e) => e['id'] == widget.item!.eventTypeId)) {
           _selectedEventType = widget.item!.eventTypeId;
         }
-        if (widget.item!.locationId != null && _locations.any((e) => e['id'] == widget.item!.locationId)) {
-          _selectedLocation = widget.item!.locationId;
+        if (widget.item!.locationId != null) {
+          if (!_locations.any((e) => e['id'] == widget.item!.locationId)) {
+            final lDoc = await db.collection(Collections.locations).doc(widget.item!.locationId).get();
+            if (lDoc.exists) {
+              _locations.add({'id': lDoc.id, 'name': lDoc.data()?['name'] ?? lDoc.data()?['city'] ?? lDoc.id});
+            }
+          }
+          if (_locations.any((e) => e['id'] == widget.item!.locationId)) {
+            _selectedLocation = widget.item!.locationId;
+          }
         }
-        if (widget.item!.venueId != null && _venues.any((e) => e['id'] == widget.item!.venueId)) {
-          _selectedVenue = widget.item!.venueId;
+        if (widget.item!.venueId != null) {
+          if (!_venues.any((e) => e['id'] == widget.item!.venueId)) {
+            final vnDoc = await db.collection(Collections.venues).doc(widget.item!.venueId).get();
+            if (vnDoc.exists) {
+              _venues.add({'id': vnDoc.id, 'name': vnDoc.data()?['name'] ?? vnDoc.id});
+            }
+          }
+          if (_venues.any((e) => e['id'] == widget.item!.venueId)) {
+            _selectedVenue = widget.item!.venueId;
+          }
         }
       }
 

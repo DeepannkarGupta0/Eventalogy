@@ -3,6 +3,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'core/firebase/firebase_options.dart';
 import 'core/firebase/emulator_config.dart';
+import 'core/firebase/firestore_config.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 
@@ -18,6 +19,8 @@ void main() async {
     );
     if (EmulatorConfig.useEmulator) {
       EmulatorConfig.configure();
+    } else {
+      FirestoreConfig.configureSettings();
     }
     runApp(const EventologyApp());
   } catch (e) {

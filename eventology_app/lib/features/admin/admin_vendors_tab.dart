@@ -136,7 +136,6 @@ class _AdminVendorsTabState extends State<AdminVendorsTab> {
                   try {
                     try {
                       await AdminApiService.verifyVendor(vendor.vendorId);
-                      await AdminApiService.changeVendorStatus(vendor.vendorId, 'active');
                     } catch (_) {
                       await VendorRepository.updateVendor(vendor.copyWith(
                         verified: true,
@@ -299,15 +298,16 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
   Future<void> _fetchMasterData() async {
     try {
       final db = FirestoreConfig.instance;
-      
-      final catSnap = await db.collection(Collections.categories).get();
-      _allCategories = catSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
 
-      final srvSnap = await db.collection(Collections.services).get();
-      _allServices = srvSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      final snaps = await Future.wait([
+        db.collection(Collections.categories).limit(100).get(),
+        db.collection(Collections.services).limit(100).get(),
+        db.collection(Collections.locations).limit(200).get(),
+      ]);
 
-      final locSnap = await db.collection(Collections.locations).get();
-      _allLocations = locSnap.docs.map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id}).toList();
+      _allCategories = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      _allServices = snaps[1].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      _allLocations = snaps[2].docs.map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id}).toList();
 
     } catch (e) {
       debugPrint("Error fetching master data: \$e");

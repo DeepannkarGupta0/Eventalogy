@@ -132,6 +132,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
 
       const res = await request(app)
         .post("/api/omnichannel/link-account")
+        .set("Authorization", "Bearer valid-token")
         .send({
           token: tokenRecord.token,
           channel: "whatsapp",
@@ -150,6 +151,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
 
       const res = await request(app)
         .post("/api/omnichannel/link-account")
+        .set("Authorization", "Bearer valid-token")
         .send({
           token: tokenRecord.token,
           channel: "instagram",
@@ -245,6 +247,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
     it("responds with auth linking instructions when message comes from unlinked external ID", async () => {
       const res = await request(app)
         .post("/api/omnichannel/message")
+        .set("Authorization", "Bearer valid-token")
         .send({
           channel: "whatsapp",
           externalId: "919876500000", // Unlinked phone
@@ -262,6 +265,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
 
       const res = await request(app)
         .post("/api/omnichannel/message")
+        .set("Authorization", "Bearer valid-token")
         .send({
           channel: "whatsapp",
           externalId: "919876511111",
@@ -286,6 +290,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
 
       const res = await request(app)
         .post("/api/omnichannel/message")
+        .set("Authorization", "Bearer valid-token")
         .send({
           channel: "instagram",
           externalId: "ig_single_organizer",
@@ -309,6 +314,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
 
       const res = await request(app)
         .post("/api/omnichannel/message")
+        .set("Authorization", "Bearer valid-token")
         .send({
           channel: "whatsapp",
           externalId: "919876522222",
@@ -337,6 +343,7 @@ describe("STEP-DEV-OMNICHANNEL-IDENTITY-01: Omnichannel Identity & Conversation 
 
       const res = await request(app)
         .post("/api/omnichannel/message")
+        .set("Authorization", "Bearer valid-token")
         .send({
           channel: "whatsapp",
           externalId: "919876533333",

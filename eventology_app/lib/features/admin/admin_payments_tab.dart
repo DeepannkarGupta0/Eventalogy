@@ -220,12 +220,14 @@ class _PaymentFormDialogState extends State<_PaymentFormDialog> {
   Future<void> _fetchMasterData() async {
     try {
       final db = FirestoreConfig.instance;
-      
-      final evSnap = await db.collection(Collections.events).get();
-      _events = evSnap.docs.map((d) => {'id': d.id, 'name': d.data()['title'] ?? d.id}).toList();
 
-      final bkSnap = await db.collection(Collections.bookings).get();
-      _bookings = bkSnap.docs.map((d) => {'id': d.id, 'name': 'Booking ${d.id}'}).toList();
+      final snaps = await Future.wait([
+        db.collection(Collections.events).limit(100).get(),
+        db.collection(Collections.bookings).limit(100).get(),
+      ]);
+
+      _events = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['title'] ?? d.id}).toList();
+      _bookings = snaps[1].docs.map((d) => {'id': d.id, 'name': 'Booking ${d.id}'}).toList();
 
       if (widget.item != null) {
         if (_events.any((e) => e['id'] == widget.item!.eventId)) _selectedEvent = widget.item!.eventId;

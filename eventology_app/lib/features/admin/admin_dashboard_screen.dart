@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../core/database/collections.dart';
+import '../../core/firebase/firestore_config.dart';
 import '../../core/theme/app_colors.dart';
 
 import 'admin_locations_tab.dart';
@@ -19,6 +21,10 @@ import 'admin_notifications_tab.dart';
 import 'admin_audit_logs_tab.dart';
 import 'admin_settings_tab.dart';
 import 'admin_settlements_tab.dart';
+import 'admin_users_tab.dart';
+import 'admin_disputes_tab.dart';
+import 'admin_ai_plans_tab.dart';
+import 'admin_agent_logs_tab.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -35,6 +41,53 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   int _securitySubIndex = 0;     // 0 = Audit Logs, 1 = Notifications, 2 = Settings
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  bool _loadingMetrics = true;
+  int _venuesCount = 0;
+  int _vendorsCount = 0;
+  int _pendingKycCount = 0;
+  int _bookingsCount = 0;
+  int _eventsCount = 0;
+  int _disputesCount = 0;
+  int _usersCount = 0;
+  int _auditLogsCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLiveMetrics();
+  }
+
+  Future<void> _loadLiveMetrics() async {
+    setState(() => _loadingMetrics = true);
+    try {
+      final db = FirestoreConfig.instance;
+      final results = await Future.wait([
+        db.collection(Collections.venues).count().get(),
+        db.collection(Collections.vendors).count().get(),
+        db.collection(Collections.vendors).where('verified', isEqualTo: false).count().get(),
+        db.collection(Collections.bookings).count().get(),
+        db.collection(Collections.events).count().get(),
+        db.collection(Collections.disputes).count().get(),
+        db.collection(Collections.users).count().get(),
+        db.collection(Collections.auditLogs).count().get(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _venuesCount = results[0].count ?? 0;
+        _vendorsCount = results[1].count ?? 0;
+        _pendingKycCount = results[2].count ?? 0;
+        _bookingsCount = results[3].count ?? 0;
+        _eventsCount = results[4].count ?? 0;
+        _disputesCount = results[5].count ?? 0;
+        _usersCount = results[6].count ?? 0;
+        _auditLogsCount = results[7].count ?? 0;
+        _loadingMetrics = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingMetrics = false);
+    }
+  }
 
   final List<String> _consoleTitles = [
     'Command Center',
@@ -177,20 +230,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // KPI Metric Ribbon
-          const Text(
-            'Executive Platform Metrics',
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
+          // KPI Metric Ribbon (Live Firestore Counts)
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: _buildKpiCard('Gross GMV', '₹1.48 Cr', Icons.show_chart_rounded, const Color(0xFF10B981)),
+              const Text(
+                'Live Platform Metrics',
+                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildKpiCard('Escrow Held', '₹42.5 L', Icons.lock_clock_rounded, AppColors.primary),
+              IconButton(
+                icon: _loadingMetrics
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amber),
+                      )
+                    : const Icon(Icons.refresh, color: Colors.white70, size: 18),
+                tooltip: 'Refresh Live Metrics',
+                onPressed: _loadLiveMetrics,
               ),
             ],
           ),
@@ -198,11 +255,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           Row(
             children: [
               Expanded(
-                child: _buildKpiCard('Active Live Gigs', '6', Icons.live_tv_rounded, Colors.purpleAccent),
+                child: _buildKpiCard('Verified Venues', '$_venuesCount', Icons.apartment_rounded, const Color(0xFF10B981)),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _buildKpiCard('Pending KYC', '4', Icons.pending_actions_rounded, Colors.orangeAccent),
+                child: _buildKpiCard('Total Vendors', '$_vendorsCount', Icons.storefront_rounded, AppColors.primary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildKpiCard('Events & Bookings', '$_eventsCount / $_bookingsCount', Icons.event_available_rounded, Colors.purpleAccent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildKpiCard('Pending KYC', '$_pendingKycCount', Icons.pending_actions_rounded, Colors.orangeAccent),
               ),
             ],
           ),
@@ -216,36 +285,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           const SizedBox(height: 12),
           _buildConsoleAccessTile(
             title: 'Catalog & KYC Governance',
-            subtitle: 'Review pending vendor KYC, physical venue audits & service taxonomy',
+            subtitle: 'Review pending vendor KYC, $_venuesCount venues & $_vendorsCount vendors',
             icon: Icons.verified_user_rounded,
-            badge: '4 Pending KYC',
+            badge: '$_pendingKycCount Pending KYC',
             badgeColor: Colors.orangeAccent,
             onTap: () => setState(() => _selectedConsoleIndex = 1),
           ),
           const SizedBox(height: 12),
           _buildConsoleAccessTile(
             title: 'Escrow & Financial Operations',
-            subtitle: 'Authorize milestone releases, inspect Razorpay vault & process refunds',
+            subtitle: 'Authorize milestone releases, inspect bookings & allocations',
             icon: Icons.account_balance_wallet_rounded,
-            badge: '8 Payouts Ready',
+            badge: '$_bookingsCount Bookings',
             badgeColor: const Color(0xFF10B981),
             onTap: () => setState(() => _selectedConsoleIndex = 2),
           ),
           const SizedBox(height: 12),
           _buildConsoleAccessTile(
             title: 'Live Event Production Oversight',
-            subtitle: 'Monitor active shows, 10:00 PM noise curfew sentinels & RFQ dispatch health',
+            subtitle: 'Monitor active events, enquiries, disputes & client reviews',
             icon: Icons.live_tv_rounded,
-            badge: '6 Shows Live',
+            badge: '$_disputesCount Disputes',
             badgeColor: Colors.purpleAccent,
             onTap: () => setState(() => _selectedConsoleIndex = 3),
           ),
           const SizedBox(height: 12),
           _buildConsoleAccessTile(
-            title: 'Platform Security & Audit Trails',
-            subtitle: 'Inspect tamper-proof system audit logs, user permissions & platform fees',
+            title: 'Users, Security & Audit Trails',
+            subtitle: 'Manage user roles, tamper-proof audit logs & AI plans',
             icon: Icons.security_rounded,
-            badge: '100% Verified',
+            badge: '$_usersCount Users • $_auditLogsCount Logs',
             badgeColor: Colors.blueAccent,
             onTap: () => setState(() => _selectedConsoleIndex = 4),
           ),
@@ -401,7 +470,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
 
   // ── Console 3: Live Event Production Oversight ──────────────────────────
   Widget _buildLiveOpsConsole() {
-    final subTabs = ['Live Events', 'Enquiries & RFQs', 'Client Reviews'];
+    final subTabs = ['Live Events', 'Enquiries & RFQs', 'Disputes', 'Client Reviews'];
     return Column(
       children: [
         _buildSubTabSelector(subTabs, _opsSubIndex, (i) => setState(() => _opsSubIndex = i)),
@@ -409,6 +478,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           child: switch (_opsSubIndex) {
             0 => const AdminEventsTab(),
             1 => const AdminEnquiriesTab(),
+            2 => const AdminDisputesTab(),
             _ => const AdminReviewsTab(),
           },
         ),
@@ -418,14 +488,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
 
   // ── Console 4: Platform Security & Audit Trails ─────────────────────────
   Widget _buildSecurityConsole() {
-    final subTabs = ['System Audit Logs', 'Notifications', 'Platform Settings'];
+    final subTabs = [
+      'Users & Roles',
+      'System Audit Logs',
+      'AI Plans',
+      'Agent Logs',
+      'Notifications',
+      'Platform Settings',
+    ];
     return Column(
       children: [
         _buildSubTabSelector(subTabs, _securitySubIndex, (i) => setState(() => _securitySubIndex = i)),
         Expanded(
           child: switch (_securitySubIndex) {
-            0 => const AdminAuditLogsTab(),
-            1 => const AdminNotificationsTab(),
+            0 => const AdminUsersTab(),
+            1 => const AdminAuditLogsTab(),
+            2 => const AdminAiPlansTab(),
+            3 => const AdminAgentLogsTab(),
+            4 => const AdminNotificationsTab(),
             _ => const AdminSettingsTab(),
           },
         ),

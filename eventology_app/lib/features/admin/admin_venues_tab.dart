@@ -219,12 +219,14 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
   Future<void> _fetchMasterData() async {
     try {
       final db = FirestoreConfig.instance;
-      
-      final locSnap = await db.collection(Collections.locations).get();
-      _allLocations = locSnap.docs.map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id}).toList();
 
-      final vtSnap = await db.collection(Collections.venueTypes).get();
-      _allVenueTypes = vtSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
+      final snaps = await Future.wait([
+        db.collection(Collections.locations).limit(200).get(),
+        db.collection(Collections.venueTypes).limit(100).get(),
+      ]);
+
+      _allLocations = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id}).toList();
+      _allVenueTypes = snaps[1].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
 
     } catch (e) {
       debugPrint("Error fetching master data: \$e");

@@ -7,15 +7,25 @@ import { db } from "../config/firebase";
 export const searchVendorsByServiceTool = tool(
   async ({ serviceCategory, city }) => {
     try {
-      // First resolve the category to its ID
+      // Resolve matching categories (without .limit(1) so duplicate names don't hide canonical cat_*)
       const catSnap = await db.collection("categories")
-        .where("name", "==", serviceCategory)
         .where("active", "==", true)
-        .limit(1).get();
+        .get();
+
+      const lower = serviceCategory.toLowerCase();
+      const matchingCatIds = catSnap.docs
+        .filter((d) => {
+          const name = String(d.data().name || "").toLowerCase();
+          return name === lower || name.includes(lower) || d.id.toLowerCase().includes(lower);
+        })
+        .map((d) => d.id)
+        .slice(0, 10);
 
       let query: FirebaseFirestore.Query = db.collection("vendors").where("status", "==", "active");
-      if (!catSnap.empty) {
-        query = query.where("categoryIds", "array-contains", catSnap.docs[0].id);
+      if (matchingCatIds.length === 1) {
+        query = query.where("categoryIds", "array-contains", matchingCatIds[0]);
+      } else if (matchingCatIds.length > 1) {
+        query = query.where("categoryIds", "array-contains-any", matchingCatIds);
       }
       // locationId would be used instead of city
       // if (city) query = query.where("city", "==", city);
@@ -80,10 +90,10 @@ export const getVendorPricingTool = tool(
       const d = doc.data()!;
       return JSON.stringify({
         vendorId,
-        name: d.name,
+        name: d.businessName || d.name,
         priceRange: d.priceRange ?? null,
-        basePrice: d.basePrice ?? null,
-        pricingModel: d.pricingModel ?? "per_event",
+        basePrice: d.basePrice ?? (typeof d.baseDayRatePaise === "number" ? d.baseDayRatePaise / 100 : null),
+        pricingModel: d.pricingModel ?? "quote",
         notes: d.pricingNotes ?? null,
       });
     } catch (err: any) {

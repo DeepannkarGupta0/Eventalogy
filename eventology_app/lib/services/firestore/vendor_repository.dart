@@ -8,7 +8,16 @@ class VendorRepository {
   static CollectionReference get _col => _db.collection(Collections.vendors);
 
   static const List<String> _validStatuses = ['pending', 'active', 'suspended', 'inactive'];
-  static const List<String> _validPricingModels = ['fixed', 'per_person', 'hourly', 'custom', 'package'];
+  static const List<String> _validPricingModels = [
+    'fixed',
+    'per_person',
+    'hourly',
+    'custom',
+    'package',
+    'quote',
+    'per_event',
+    'per_plate',
+  ];
 
   static void _validate(VendorModel vendor) {
     if (vendor.userId.isEmpty) throw ArgumentError('userId is required');
@@ -73,8 +82,8 @@ class VendorRepository {
     await _col.doc(vendorId).delete();
   }
 
-  static Stream<List<VendorModel>> streamVendors() {
-    return _col.snapshots().map((snapshot) =>
+  static Stream<List<VendorModel>> streamVendors({int limit = 50}) {
+    return _col.limit(limit).snapshots().map((snapshot) =>
         snapshot.docs.map((doc) => VendorModel.fromFirestore(doc)).toList());
   }
 
@@ -85,9 +94,31 @@ class VendorRepository {
     });
   }
 
-  static Stream<List<VendorModel>> streamVendorsByStatus(String status) {
-    return _col.where('status', isEqualTo: status).snapshots().map((snapshot) =>
-        snapshot.docs.map((doc) => VendorModel.fromFirestore(doc)).toList());
+  static Stream<List<VendorModel>> streamVendorsByStatus(
+    String status, {
+    int limit = 50,
+  }) {
+    return _col
+        .where('status', isEqualTo: status)
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) =>
+            snapshot.docs.map((doc) => VendorModel.fromFirestore(doc)).toList());
+  }
+
+  static Future<QuerySnapshot> fetchVendorsPage({
+    int limit = 30,
+    DocumentSnapshot? startAfter,
+    String? status,
+  }) {
+    Query query = _col;
+    if (status != null) {
+      query = query.where('status', isEqualTo: status);
+    }
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
+    }
+    return query.limit(limit).get();
   }
 
   static Stream<VendorModel?> streamVendorByUserId(String userId) {

@@ -24,8 +24,9 @@ class AiRecommendationsRepository {
     return AiRecommendationModel.fromFirestore(doc);
   }
 
-  static Stream<List<AiRecommendationModel>> stream() {
+  static Stream<List<AiRecommendationModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AiRecommendationModel.fromFirestore(d)).toList());
   }

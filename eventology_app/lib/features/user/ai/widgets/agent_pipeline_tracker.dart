@@ -13,8 +13,6 @@ class AgentPipelineTracker extends StatelessWidget {
     this.compact = false,
   });
 
-  static const Color _emerald = Color(0xFF10B981);
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -46,11 +44,11 @@ class AgentPipelineTracker extends StatelessWidget {
         }
 
         return Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.glassBorder),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.glassBorder, width: 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,56 +58,56 @@ class AgentPipelineTracker extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.surfaceLighter,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.glassBorder),
                     ),
                     child: const Icon(
-                      Icons.checklist_rounded,
+                      Icons.hub_outlined,
                       color: AppColors.primary,
-                      size: 18,
+                      size: 16,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'EVENT PLANNING PROGRESS',
+                          '14-AGENT ORCHESTRATION',
                           style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            color: AppColors.textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 1.4,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           controller.isStreaming
-                              ? 'Current Step: ${_labelFor(activeNode)}'
+                              ? 'Running: ${_labelFor(activeNode)}'
                               : isInterrupted
-                                  ? 'Awaiting Your Review'
-                                  : '$completedCount / ${kAgentPipelineCatalog.length} Steps Complete',
+                                  ? 'Paused at Verification Gate'
+                                  : '$completedCount / ${kAgentPipelineCatalog.length} Agents Ready',
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: controller.isStreaming
-                          ? AppColors.accentBlue.withValues(alpha: 0.16)
-                          : _emerald.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.surfaceLighter,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: controller.isStreaming
-                            ? AppColors.accentBlue.withValues(alpha: 0.45)
-                            : _emerald.withValues(alpha: 0.4),
+                        color: controller.isStreaming || isInterrupted
+                            ? AppColors.primary.withValues(alpha: 0.45)
+                            : AppColors.glassBorder,
                       ),
                     ),
                     child: Row(
@@ -120,31 +118,36 @@ class AgentPipelineTracker extends StatelessWidget {
                             width: 10,
                             height: 10,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.accentBlue,
+                              strokeWidth: 1.8,
+                              color: AppColors.primary,
                             ),
                           )
                         else
-                          Icon(
-                            isInterrupted ? Icons.pause_circle_filled : Icons.check_circle,
-                            size: 12,
-                            color: isInterrupted ? AppColors.primary : _emerald,
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: isInterrupted
+                                  ? AppColors.primary
+                                  : completedCount > 0
+                                      ? AppColors.success
+                                      : AppColors.textSecondary,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         const SizedBox(width: 6),
                         Text(
                           controller.isStreaming
                               ? 'LIVE'
                               : isInterrupted
-                                  ? 'AWAITING APPROVAL'
+                                  ? 'APPROVAL'
                                   : '$completedCount/14',
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: controller.isStreaming
-                                ? AppColors.accentBlue
-                                : isInterrupted
-                                    ? AppColors.primary
-                                    : _emerald,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: controller.isStreaming || isInterrupted
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ],
@@ -157,7 +160,8 @@ class AgentPipelineTracker extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: kAgentPipelineCatalog.map((node) {
-                  final isActive = controller.isStreaming && activeNode == node.nodeId;
+                  final isActive =
+                      controller.isStreaming && activeNode == node.nodeId;
                   final isDone = completedSet.contains(node.nodeId);
                   final isWaitingGate = isInterrupted &&
                       ((node.nodeId == 'approval_agent' &&
@@ -170,43 +174,41 @@ class AgentPipelineTracker extends StatelessWidget {
                   Color iconColor = AppColors.textSecondary;
                   IconData iconData = Icons.radio_button_unchecked;
 
-                  if (isActive) {
-                    borderColor = AppColors.accentBlue;
-                    bgColor = AppColors.accentBlue.withValues(alpha: 0.15);
-                    iconColor = AppColors.accentBlue;
-                    iconData = Icons.sync_rounded;
-                  } else if (isWaitingGate) {
-                    borderColor = AppColors.primary;
-                    bgColor = AppColors.primary.withValues(alpha: 0.14);
+                  if (isActive || isWaitingGate) {
+                    borderColor = AppColors.primary.withValues(alpha: 0.55);
                     iconColor = AppColors.primary;
-                    iconData = Icons.front_hand_rounded;
+                    iconData = isWaitingGate
+                        ? Icons.front_hand_outlined
+                        : Icons.sync_rounded;
                   } else if (isDone) {
-                    borderColor = _emerald.withValues(alpha: 0.45);
-                    bgColor = _emerald.withValues(alpha: 0.12);
-                    iconColor = _emerald;
-                    iconData = Icons.check_circle_rounded;
+                    borderColor = AppColors.success.withValues(alpha: 0.45);
+                    iconColor = AppColors.success;
+                    iconData = Icons.check_circle_outline_rounded;
                   }
 
                   return Tooltip(
                     message: '${node.title} (${node.mode}): ${node.role}',
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: bgColor,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: borderColor),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: borderColor, width: 1),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           isActive
-                              ? SizedBox(
-                                  width: 12,
-                                  height: 12,
+                              ? const SizedBox(
+                                  width: 11,
+                                  height: 11,
                                   child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: iconColor,
+                                    strokeWidth: 1.8,
+                                    color: AppColors.primary,
                                   ),
                                 )
                               : Icon(iconData, size: 13, color: iconColor),
@@ -215,34 +217,25 @@ class AgentPipelineTracker extends StatelessWidget {
                             node.title,
                             style: TextStyle(
                               color: isDone || isActive || isWaitingGate
-                                  ? Colors.white
+                                  ? AppColors.textPrimary
                                   : AppColors.textSecondary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(width: 5),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              node.mode == 'Deterministic'
-                                  ? 'VERIFIED'
-                                  : node.mode == 'Human Gate'
-                                      ? 'REVIEW'
-                                      : 'AUTO',
-                              style: TextStyle(
-                                color: node.mode == 'Deterministic'
-                                    ? AppColors.accentPurple
-                                    : node.mode == 'Human Gate'
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w800,
-                              ),
+                          const SizedBox(width: 6),
+                          Text(
+                            node.mode == 'Deterministic'
+                                ? 'DET'
+                                : node.mode == 'Human Gate'
+                                    ? 'GATE'
+                                    : node.mode.toUpperCase(),
+                            style: TextStyle(
+                              color: node.mode == 'Human Gate'
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
@@ -268,8 +261,8 @@ class AgentPipelineTracker extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.glassBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,13 +274,13 @@ class AgentPipelineTracker extends StatelessWidget {
                   width: 12,
                   height: 12,
                   child: CircularProgressIndicator(
-                    strokeWidth: 2,
+                    strokeWidth: 1.8,
                     color: AppColors.primary,
                   ),
                 )
               else
                 Icon(
-                  isInterrupted ? Icons.pause_circle : Icons.checklist_rounded,
+                  isInterrupted ? Icons.pause_circle_outline : Icons.hub_outlined,
                   size: 14,
                   color: AppColors.primary,
                 ),
@@ -295,25 +288,25 @@ class AgentPipelineTracker extends StatelessWidget {
               Expanded(
                 child: Text(
                   controller.isStreaming
-                      ? 'Working on ${_labelFor(activeNode)}...'
+                      ? 'Running ${_labelFor(activeNode)}...'
                       : isInterrupted
-                          ? 'Awaiting your review ($completedCount/14)'
-                          : '$completedCount / 14 steps complete',
+                          ? 'Awaiting verification gate ($completedCount/14)'
+                          : '$completedCount / 14 agents ready',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
               Text(
                 '$completedCount/14',
                 style: const TextStyle(
-                  color: AppColors.primary,
+                  color: AppColors.textSecondary,
                   fontSize: 11,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -321,19 +314,20 @@ class AgentPipelineTracker extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: kAgentPipelineCatalog.map((node) {
-              final isActive = controller.isStreaming && activeNode == node.nodeId;
+              final isActive =
+                  controller.isStreaming && activeNode == node.nodeId;
               final isDone = completedSet.contains(node.nodeId);
               return Expanded(
                 child: Container(
-                  height: 3,
+                  height: 2.5,
                   margin: const EdgeInsets.symmetric(horizontal: 1),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(2),
                     color: isActive
                         ? AppColors.primary
                         : isDone
-                            ? _emerald
-                            : Colors.white12,
+                            ? AppColors.success
+                            : AppColors.glassBorder,
                   ),
                 ),
               );
@@ -345,7 +339,7 @@ class AgentPipelineTracker extends StatelessWidget {
   }
 
   String _labelFor(String? nodeId) {
-    if (nodeId == null || nodeId.isEmpty) return 'Coordinator';
+    if (nodeId == null || nodeId.isEmpty) return 'Orchestrator';
     for (final item in kAgentPipelineCatalog) {
       if (item.nodeId == nodeId) return item.title;
     }

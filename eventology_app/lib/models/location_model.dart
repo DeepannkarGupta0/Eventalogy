@@ -27,7 +27,7 @@ class LocationModel {
   });
 
   factory LocationModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>? ?? {};
     return LocationModel(
       locationId: doc.id,
       country: data['country'] as String? ?? '',

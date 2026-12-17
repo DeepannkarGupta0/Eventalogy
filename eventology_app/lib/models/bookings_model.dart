@@ -53,6 +53,15 @@ class BookingModel {
     this.updatedAt,
   });
 
+  static Timestamp? _parseTimestamp(dynamic value) {
+    if (value is Timestamp) return value;
+    if (value is String) {
+      final dt = DateTime.tryParse(value);
+      if (dt != null) return Timestamp.fromDate(dt);
+    }
+    return null;
+  }
+
   factory BookingModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     return BookingModel(
@@ -85,9 +94,9 @@ class BookingModel {
       completionReview: data['completionReview'] != null
           ? Map<String, dynamic>.from(data['completionReview'] as Map)
           : null,
-      bookingDate: data['bookingDate'] as Timestamp? ?? Timestamp.now(),
-      createdAt: data['createdAt'] as Timestamp? ?? Timestamp.now(),
-      updatedAt: data['updatedAt'] as Timestamp?,
+      bookingDate: _parseTimestamp(data['bookingDate']) ?? Timestamp.now(),
+      createdAt: _parseTimestamp(data['createdAt']) ?? Timestamp.now(),
+      updatedAt: _parseTimestamp(data['updatedAt']),
     );
   }
 

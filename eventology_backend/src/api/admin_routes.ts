@@ -96,12 +96,22 @@ router.post("/vendors/:id/verify", async (req: Request, res: Response) => {
       updatedAt: FieldValue.serverTimestamp() 
     });
 
-    if (vendorData?.userId) {
+    if (vendorData?.userId && vendorData.userId !== "system_seed") {
       try {
         const { getAuth } = require("firebase-admin/auth");
-        await getAuth().setCustomUserClaims(vendorData.userId, { role: "vendor" });
+        const userRecord = await getAuth().getUser(vendorData.userId);
+        const existingClaims = userRecord.customClaims || {};
+        await getAuth().setCustomUserClaims(vendorData.userId, {
+          ...existingClaims,
+          role: existingClaims.role === "admin" ? "admin" : "vendor",
+          vendorId: id,
+        });
         const userRef = db.collection("users").doc(vendorData.userId);
-        batch.update(userRef, { role: "vendor", updatedAt: FieldValue.serverTimestamp() });
+        batch.set(
+          userRef,
+          { role: existingClaims.role === "admin" ? "admin" : "vendor", vendorId: id, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        );
       } catch (claimErr) {
         console.warn("[Admin] Custom claim elevation warning:", claimErr);
       }
@@ -150,13 +160,35 @@ router.post("/vendors/:id/status", async (req: Request, res: Response) => {
     const batch = db.batch();
     batch.update(vendorRef, { status, updatedAt: FieldValue.serverTimestamp() });
     
-    // Automatically grant the vendor role if they are being activated!
-    if (status === "active" && vendorDoc.data()?.userId) {
+    // Automatically grant or revoke the vendor role on status change
+    const targetUserId = vendorDoc.data()?.userId;
+    if (targetUserId && targetUserId !== "system_seed") {
       try {
         const { getAuth } = require("firebase-admin/auth");
-        await getAuth().setCustomUserClaims(vendorDoc.data()!.userId, { role: "vendor" });
+        const userRecord = await getAuth().getUser(targetUserId);
+        const existingClaims = userRecord.customClaims || {};
+        if (status === "active") {
+          await getAuth().setCustomUserClaims(targetUserId, {
+            ...existingClaims,
+            role: existingClaims.role === "admin" ? "admin" : "vendor",
+            vendorId: id,
+          });
+          batch.set(
+            db.collection("users").doc(targetUserId),
+            { role: existingClaims.role === "admin" ? "admin" : "vendor", vendorId: id, updatedAt: FieldValue.serverTimestamp() },
+            { merge: true }
+          );
+        } else if (status === "suspended" || status === "inactive") {
+          const nextRole = existingClaims.role === "admin" ? "admin" : "user";
+          await getAuth().setCustomUserClaims(targetUserId, { ...existingClaims, role: nextRole });
+          batch.set(
+            db.collection("users").doc(targetUserId),
+            { role: nextRole, updatedAt: FieldValue.serverTimestamp() },
+            { merge: true }
+          );
+        }
       } catch (authErr) {
-        console.warn("Failed to set vendor custom claims. User may not exist in Firebase Auth.", authErr);
+        console.warn("Failed to update vendor custom claims.", authErr);
       }
     }
 

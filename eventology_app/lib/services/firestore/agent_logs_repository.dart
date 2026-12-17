@@ -24,8 +24,9 @@ class AgentLogsRepository {
     return AgentLogModel.fromFirestore(doc);
   }
 
-  static Stream<List<AgentLogModel>> stream() {
+  static Stream<List<AgentLogModel>> stream({int limit = 100}) {
     return _col
+        .limit(limit)
         .snapshots()
         .map((s) => s.docs.map((d) => AgentLogModel.fromFirestore(d)).toList());
   }

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "eventology": {
+      "type": "http",
+      "url": "https://eventology-backend-kffn.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer evt_mcp_YOUR_KEY"
+      }
+    }
+  }
+}

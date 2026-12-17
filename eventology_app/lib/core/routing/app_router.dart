@@ -73,6 +73,9 @@ final appRouter = GoRouter(
         state.matchedLocation == '/vendors' ||
         state.matchedLocation.startsWith('/vendors/') ||
         state.matchedLocation == '/vendors_tab' ||
+        state.matchedLocation == '/planner' ||
+        state.matchedLocation.startsWith('/planner/') ||
+        state.matchedLocation == '/ai-chat' ||
         state.matchedLocation == '/become-vendor';
 
     // Unauthenticated visitors: allow public browsing, protect private endpoints
@@ -104,9 +107,10 @@ final appRouter = GoRouter(
       return '/home';
     }
 
-    // 5. Vendor Routing: Vendors must ONLY access vendor routes
+    // 5. Vendor Routing: Vendors must ONLY access vendor routes (except /become-vendor when profile is missing)
     if (role == 'vendor') {
-      if (!state.matchedLocation.startsWith('/vendor')) {
+      if (!state.matchedLocation.startsWith('/vendor') &&
+          state.matchedLocation != '/become-vendor') {
         return '/vendor';
       }
       return null;
@@ -278,6 +282,10 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/link-whatsapp',
+      builder: (context, state) => const WhatsAppLinkScreen(),
+    ),
+    GoRoute(
+      path: '/connectors',
       builder: (context, state) => const WhatsAppLinkScreen(),
     ),
     GoRoute(

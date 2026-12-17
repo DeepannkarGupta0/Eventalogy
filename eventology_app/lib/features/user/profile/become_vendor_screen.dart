@@ -122,8 +122,12 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
 
       final db = FirestoreConfig.instance;
 
-      final catSnap = await db.collection(Collections.categories).get();
-      _allCategories = catSnap.docs
+      final snaps = await Future.wait([
+        db.collection(Collections.categories).limit(100).get(),
+        db.collection(Collections.locations).limit(200).get(),
+      ]);
+
+      _allCategories = snaps[0].docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
 
@@ -139,8 +143,7 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
         ];
       }
 
-      final locSnap = await db.collection(Collections.locations).get();
-      _allLocations = locSnap.docs
+      _allLocations = snaps[1].docs
           .map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id})
           .toList();
 

@@ -1,5 +1,6 @@
 {
   "firestore": {
+    "database": "user-data",
     "rules": "eventology_app/firestore.rules",
     "indexes": "eventology_app/firestore.indexes.json"
   },

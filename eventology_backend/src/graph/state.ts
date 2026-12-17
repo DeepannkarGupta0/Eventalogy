@@ -5,10 +5,11 @@ import type { TechnicalReviewRecord, TechnicalReviewStatus } from "../services/e
 // ─── Domain Types ──────────────────────────────────────────────────────────────
 
 export interface CustomSpaceSpec {
-  setting: "indoor" | "outdoor" | "semi_covered";
-  lengthFt?: number;
-  widthFt?: number;
-  ceilingHeightFt?: number;
+  setting?: "indoor" | "outdoor" | "semi_covered";
+  environment?: string;
+  lengthFt?: number | null;
+  widthFt?: number | null;
+  ceilingHeightFt?: number | null;
   photoNames?: string[];
   photoUrls?: string[];
   notes?: string;
@@ -16,14 +17,20 @@ export interface CustomSpaceSpec {
 
 export interface EventRequirements {
   eventType?: string;
+  eventTitle?: string;
   guestCount?: number;
   location?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  area?: string;
+  fullLocation?: string;
+  spaceMode?: "eventalogy_venue" | "custom" | string;
+  customSpace?: CustomSpaceSpec;
   dateStr?: string;
   budgetStr?: string;
   preferences?: string[];
   constraints?: string[];
-  spaceMode?: "eventalogy_venue" | "custom";
-  customSpace?: CustomSpaceSpec;
 }
 
 export interface EventPlan {

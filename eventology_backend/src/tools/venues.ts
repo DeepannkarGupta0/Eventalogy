@@ -79,7 +79,9 @@ export const getVenuePricingTool = tool(
       return JSON.stringify({
         venueId,
         name: d.name,
-        basePrice: d.basePrice ?? null,
+        basePrice: d.basePrice ?? d.priceFrom ?? null,
+        priceFrom: d.priceFrom ?? null,
+        priceTo: d.priceTo ?? null,
         pricingModel: d.pricingModel ?? "per_event",
         notes: d.pricingNotes ?? null,
       });

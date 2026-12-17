@@ -4,7 +4,7 @@ import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { executeTool } from "../utils/tool_executor";
 import { getEventTypesTool, getLocationsTool } from "../tools/services";
-import type { StateType } from "../graph/state";
+import type { EventRequirements, StateType } from "../graph/state";
 
 const CustomSpaceSchema = z.object({
   setting: z.enum(["indoor", "outdoor", "semi_covered"]),
@@ -19,14 +19,20 @@ const CustomSpaceSchema = z.object({
 const IntakeOutputSchema = z.object({
   extractedRequirements: z.object({
     eventType: z.string().optional(),
+    eventTitle: z.string().optional(),
     guestCount: z.number().optional(),
     location: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    country: z.string().optional(),
+    area: z.string().optional(),
+    fullLocation: z.string().optional(),
+    spaceMode: z.enum(["eventalogy_venue", "custom"]).optional(),
+    customSpace: CustomSpaceSchema.optional(),
     dateStr: z.string().optional(),
     budgetStr: z.string().optional(),
     preferences: z.array(z.string()).optional(),
     constraints: z.array(z.string()).optional(),
-    spaceMode: z.enum(["eventalogy_venue", "custom"]).optional(),
-    customSpace: CustomSpaceSchema.optional(),
   }),
   missingInformation: z.array(z.string()),
   nextQuestion: z.string().optional(),
@@ -73,6 +79,7 @@ function extractCustomSpaceHeuristics(
   if (hasCustomSignal || dimMatch || lengthMatch || widthMatch || ceilingMatch || result.spaceMode === "custom") {
     const cs: any = { ...(result.customSpace || {}) };
     if (!cs.setting) cs.setting = setting || "indoor";
+    if (!cs.environment) cs.environment = cs.setting;
     if (!cs.lengthFt && dimMatch?.[1]) cs.lengthFt = parseFloat(dimMatch[1]);
     if (!cs.widthFt && dimMatch?.[2]) cs.widthFt = parseFloat(dimMatch[2]);
     if (!cs.ceilingHeightFt && dimMatch?.[3]) cs.ceilingHeightFt = parseFloat(dimMatch[3]);
@@ -91,6 +98,103 @@ function extractCustomSpaceHeuristics(
   return result;
 }
 
+function mergeStringArrays(a?: string[], b?: string[]): string[] | undefined {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const list of [a, b]) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (typeof item !== "string") continue;
+      const trimmed = item.trim();
+      if (trimmed && !seen.has(trimmed)) {
+        seen.add(trimmed);
+        merged.push(trimmed);
+      }
+    }
+  }
+  return merged.length > 0 ? merged : undefined;
+}
+
+function mergeIntakeRequirements(
+  existing: EventRequirements | undefined,
+  extracted: Record<string, any> | undefined,
+  rawInput: string
+): EventRequirements {
+  const base: EventRequirements = existing ? { ...existing } : {};
+  const ext = extracted && typeof extracted === "object" ? extracted : {};
+
+  const pickStr = (extVal: unknown, baseVal: unknown): string | undefined => {
+    if (typeof extVal === "string" && extVal.trim()) return extVal.trim();
+    if (typeof baseVal === "string" && baseVal.trim()) return baseVal.trim();
+    return undefined;
+  };
+
+  let eventType = pickStr(ext.eventType, base.eventType);
+  if (!eventType) {
+    const typeMatch = rawInput.match(/\b(birthday(?:\s+party)?|wedding|anniversary|corporate|conference|reception|hackathon|gala)\b/i);
+    if (typeMatch) eventType = typeMatch[1];
+  }
+
+  let guestCount =
+    typeof ext.guestCount === "number" && Number.isFinite(ext.guestCount) && ext.guestCount > 0
+      ? ext.guestCount
+      : base.guestCount;
+  if (!guestCount) {
+    const guestMatch = rawInput.match(/(\d+)\s*(?:people|guests|pax|persons)/i);
+    if (guestMatch) guestCount = parseInt(guestMatch[1], 10);
+  }
+
+  const city = pickStr(ext.city, base.city);
+  const stateVal = pickStr(ext.state, base.state);
+  const country = pickStr(ext.country, base.country);
+  const area = pickStr(ext.area, base.area);
+  let location = pickStr(ext.location, base.location) ?? city;
+
+  if (!location) {
+    const locMatch = rawInput.match(/\b(?:in|at)\s+([A-Za-z][A-Za-z\s-]{1,40}?)(?:,|\.|for|on|with|$)/i);
+    if (locMatch) location = locMatch[1].trim();
+  }
+
+  const rawFull = pickStr(ext.fullLocation, base.fullLocation);
+  const fullLocationParts: string[] = [];
+  for (const part of [area, location ?? city, stateVal, country]) {
+    if (part && !fullLocationParts.includes(part)) fullLocationParts.push(part);
+  }
+  const fullLocation = rawFull ?? (fullLocationParts.length > 0 ? fullLocationParts.join(", ") : undefined);
+  if (!location && fullLocation) location = fullLocation;
+
+  const eventTitle = pickStr(ext.eventTitle, base.eventTitle);
+  const csHeuristics = extractCustomSpaceHeuristics(rawInput, {
+    spaceMode: ext.spaceMode ?? base.spaceMode,
+    customSpace: ext.customSpace ?? base.customSpace,
+  });
+  const spaceMode = pickStr(ext.spaceMode, base.spaceMode) ?? csHeuristics.spaceMode;
+  const customSpace = csHeuristics.customSpace ?? ext.customSpace ?? base.customSpace;
+  const dateStr = pickStr(ext.dateStr, base.dateStr);
+  const budgetStr = pickStr(ext.budgetStr, base.budgetStr);
+  const preferences = mergeStringArrays(base.preferences, ext.preferences);
+  const constraints = mergeStringArrays(base.constraints, ext.constraints);
+
+  return {
+    ...base,
+    ...(eventType ? { eventType } : {}),
+    ...(eventTitle ? { eventTitle } : {}),
+    ...(guestCount !== undefined ? { guestCount } : {}),
+    ...(location ? { location } : {}),
+    ...(city ? { city } : {}),
+    ...(stateVal ? { state: stateVal } : {}),
+    ...(country ? { country } : {}),
+    ...(area ? { area } : {}),
+    ...(fullLocation ? { fullLocation } : {}),
+    ...(spaceMode ? { spaceMode } : {}),
+    ...(customSpace ? { customSpace } : {}),
+    ...(dateStr ? { dateStr } : {}),
+    ...(budgetStr ? { budgetStr } : {}),
+    ...(preferences ? { preferences } : {}),
+    ...(constraints ? { constraints } : {}),
+  };
+}
+
 export async function eventIntakeAgentNode(state: StateType): Promise<Partial<StateType>> {
   const startTime = Date.now();
   await logAgentAction(state.workflowId, "event_intake_agent", "start", "running");
@@ -103,33 +207,36 @@ export async function eventIntakeAgentNode(state: StateType): Promise<Partial<St
 Your goal is to understand the user's dream event by having a natural, engaging conversation. DO NOT interrogate them like a robot. Speak to them like a high-end wedding planner would. 
 Ask about their vision, their vibe, what matters most to them (e.g., "Are you picturing an intimate garden gathering under the stars, or a grand royal celebration?"). 
 
-You have access to tools to fetch valid event types and supported locations from the Eventalogy database.
-Use them to validate what the user mentions and provide accurate, gentle suggestions.
+You have access to tools to inspect curated event types and supported catalog locations in the Eventalogy database.
+Use them for helpful suggestions and curated venue awareness, NEVER to reject a user's custom event type or custom city/state.
 
 CRITICAL: When you have finished gathering information, OR when you need to ask the user a follow-up question, you MUST call the "submit_intake_results" tool. You MUST NOT respond with plain text.
 
 Information we eventually need to gather (but do it naturally over a few turns):
-- Event Type (e.g. Wedding, Gala)
-- Location / City (must be a supported location)
+- Event Type (accept ANY custom event type the user names, e.g. Wedding, Hackathon, Product Launch Afterparty, Alumni Gala)
+- Location / City & State (accept ANY city, town, state, or fullLocation the user specifies — never reject custom cities/states)
 - Guest Count (number of attendees, or rough size)
 - Date / Date Range (when is the event)
-- Budget (approximate budget, you can gently ask "Do you have a comfortable investment range in mind for this celebration?")
-- Vision/Vibe (what do they want it to feel like)
-- Space Mode & Custom Room/Space Details (ONLY if the user already has their own venue/room/lawn/private property):
-  * Set spaceMode = "custom" (otherwise "eventalogy_venue" if they want us to source a venue).
+- Budget (approximate budget or flexible quote, you can gently ask "Do you have a comfortable investment range in mind for this celebration?")
+- Vision/Vibe & Custom Services / Space Details (custom preferences, custom services, or own-space dimensions if provided):
+  * Set spaceMode = "custom" if the client has their own room/lawn/private property (otherwise "eventalogy_venue").
   * Extract customSpace: setting ("indoor" | "outdoor" | "semi_covered"), lengthFt, widthFt, ceilingHeightFt, and notes (access, power, pillars, constraints).
 
 Rules:
 1. Speak with warmth, excitement, and a human touch. Use conversational fillers naturally (e.g., "That sounds absolutely beautiful!", "I love that vision.")
 2. Ask only 1 or 2 questions at a time. Do not overwhelm them with a form.
-3. Validate their choices gently. (e.g., "Raipur is a stunning choice for a winter wedding.")
-4. Set isComplete = true ONLY when you have: eventType, location, guestCount, dateStr, AND you feel you understand their overarching vision.
+3. Validate their choices warmly. Accept custom event types, custom cities/states, custom services in preferences, and customSpace details verbatim without overwriting or restricting them to catalog presets.
+4. Set isComplete = true ONLY when you have: eventType, location (or city/fullLocation), guestCount, dateStr, AND you feel you understand their overarching vision.
 5. Always provide your human-like conversational response in the "nextQuestion" field of the tool call.
 6. You MUST call submit_intake_results to communicate.
 7. BE INTELLIGENT ABOUT BUDGETS AND GUESTS: If the budget is unrealistically low for the guest count (e.g., ₹50k for 1000 guests = ₹50/guest), gracefully point this out and suggest either raising the budget or reducing the guest count. If a guest count is absurd (e.g. 500,000), politely clarify if that was a typo.
 
 Current known requirements:
-${JSON.stringify(state.eventRequirements, null, 2)}`;
+${JSON.stringify(state.eventRequirements, null, 2)}${
+    (state.eventRequirements as any)?.customSpace || (state.metadata as any)?.customSpace
+      ? `\n\nCustom Space Metadata:\n${JSON.stringify((state.eventRequirements as any)?.customSpace ?? (state.metadata as any)?.customSpace, null, 2)}`
+      : ""
+  }`;
 
   const messages: any[] = [
     new SystemMessage(systemPrompt),
@@ -206,10 +313,14 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
       iterations++;
     }
 
+    const rawInput = (state.conversationHistory || [])
+      .map((m: any) => typeof m.content === "string" ? m.content : "")
+      .join(" ") + " " + (state.userMessage || "");
+
     // If the model completely ignored the submit tool and just gave text, fallback gracefully
     if (!finalExtraction) {
       let parsedQuestion = fallbackText;
-      if (fallbackText && fallbackText.trim().startsWith('{')) {
+      if (fallbackText && fallbackText.trim().startsWith("{")) {
         try {
           const parsed = JSON.parse(fallbackText);
           if (parsed.nextQuestion) parsedQuestion = parsed.nextQuestion;
@@ -218,79 +329,28 @@ ${JSON.stringify(state.eventRequirements, null, 2)}`;
         }
       }
 
-      // Extract basic heuristic requirements from conversation text if missing
-      const combinedText = (state.conversationHistory || [])
-        .map((m: any) => typeof m.content === 'string' ? m.content : '')
-        .join(' ') + ' ' + (state.userMessage || '');
-      const extractedFallback: any = { ...(state.eventRequirements || {}) };
-      if (!extractedFallback.eventType) {
-        const typeMatch = combinedText.match(/\b(birthday(?:\s+party)?|wedding|anniversary|corporate|conference|reception)\b/i);
-        if (typeMatch) extractedFallback.eventType = typeMatch[1];
-      }
-      if (!extractedFallback.guestCount) {
-        const guestMatch = combinedText.match(/(\d+)\s*(?:people|guests|pax|persons)/i);
-        if (guestMatch) extractedFallback.guestCount = parseInt(guestMatch[1], 10);
-      }
-      if (!extractedFallback.location) {
-        const locMatch = combinedText.match(/\b(?:in|at)\s+([A-Za-z]+)\b/i);
-        if (locMatch) extractedFallback.location = locMatch[1];
-      }
-
-      const csHeuristic = extractCustomSpaceHeuristics(combinedText, extractedFallback);
-      if (csHeuristic.spaceMode) extractedFallback.spaceMode = csHeuristic.spaceMode;
-      if (csHeuristic.customSpace) extractedFallback.customSpace = csHeuristic.customSpace;
+      const mergedFallback = mergeIntakeRequirements(state.eventRequirements, undefined, rawInput);
+      const hasAllRequired = Boolean(
+        mergedFallback.eventType &&
+          (mergedFallback.location || mergedFallback.fullLocation) &&
+          mergedFallback.guestCount &&
+          mergedFallback.dateStr
+      );
 
       finalExtraction = {
-        extractedRequirements: extractedFallback,
-        missingInformation: ["Unknown (fallback)"],
+        extractedRequirements: mergedFallback,
+        missingInformation: hasAllRequired ? [] : ["Unknown (fallback)"],
         nextQuestion: parsedQuestion || "Could you provide more details?",
-        isComplete: false,
-        confidence: 0,
+        isComplete: hasAllRequired,
+        confidence: hasAllRequired ? 0.8 : 0,
       };
     }
 
-    // Complement any missing basic requirements from user input if explicitly mentioned
-    const rawInput = (state.conversationHistory || [])
-      .map((m: any) => typeof m.content === 'string' ? m.content : '')
-      .join(' ') + ' ' + (state.userMessage || '');
-    if (!finalExtraction.extractedRequirements) {
-      finalExtraction.extractedRequirements = {};
-    }
-    const existingReq = state.eventRequirements || {};
-    if (!finalExtraction.extractedRequirements.spaceMode && existingReq.spaceMode) {
-      finalExtraction.extractedRequirements.spaceMode = existingReq.spaceMode;
-    }
-    if (!finalExtraction.extractedRequirements.customSpace && existingReq.customSpace) {
-      finalExtraction.extractedRequirements.customSpace = existingReq.customSpace;
-    }
-    if (finalExtraction.extractedRequirements.customSpace && existingReq.customSpace) {
-      finalExtraction.extractedRequirements.customSpace = {
-        ...existingReq.customSpace,
-        ...finalExtraction.extractedRequirements.customSpace,
-      };
-    }
-    const csRaw = extractCustomSpaceHeuristics(rawInput, finalExtraction.extractedRequirements);
-    if (!finalExtraction.extractedRequirements.spaceMode && csRaw.spaceMode) {
-      finalExtraction.extractedRequirements.spaceMode = csRaw.spaceMode;
-    }
-    if (csRaw.customSpace) {
-      finalExtraction.extractedRequirements.customSpace = {
-        ...(csRaw.customSpace || {}),
-        ...(finalExtraction.extractedRequirements.customSpace || {}),
-      };
-    }
-    if (!finalExtraction.extractedRequirements.eventType) {
-      const typeMatch = rawInput.match(/\b(birthday(?:\s+party)?|wedding|anniversary|corporate|conference|reception)\b/i);
-      if (typeMatch) finalExtraction.extractedRequirements.eventType = typeMatch[1];
-    }
-    if (!finalExtraction.extractedRequirements.guestCount) {
-      const guestMatch = rawInput.match(/(\d+)\s*(?:people|guests|pax|persons)/i);
-      if (guestMatch) finalExtraction.extractedRequirements.guestCount = parseInt(guestMatch[1], 10);
-    }
-    if (!finalExtraction.extractedRequirements.location) {
-      const locMatch = rawInput.match(/\b(?:in|at)\s+([A-Za-z]+)\b/i);
-      if (locMatch) finalExtraction.extractedRequirements.location = locMatch[1];
-    }
+    finalExtraction.extractedRequirements = mergeIntakeRequirements(
+      state.eventRequirements,
+      finalExtraction.extractedRequirements,
+      rawInput
+    );
 
     await logAgentAction(state.workflowId, "event_intake_agent", "complete", "success", { isComplete: finalExtraction.isComplete, confidence: finalExtraction.confidence, durationMs: Date.now() - startTime });
 
