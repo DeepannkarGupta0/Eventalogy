@@ -3,7 +3,7 @@ import { SKILL_TOOL_GROUPS } from "@/data/connectors";
 import { CopyBlock } from "./CopyBlock";
 
 const PORTABLE_SKILL_SNIPPET = `mkdir -p ~/.agents/skills/eventology-planner && \\
-curl -fsSL https://eventology-website.vercel.app/skills/eventology-planner/SKILL.md \\
+curl -fsSL https://eventologyweb.vercel.app/skills/eventology-planner/SKILL.md \\
   -o ~/.agents/skills/eventology-planner/SKILL.md`;
 
 export function SkillsSection() {
@@ -44,7 +44,7 @@ export function SkillsSection() {
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               <span aria-hidden="true" className="text-white/20">
-                â€¢
+                •
               </span>
               <span>Two-step booking safety</span>
             </div>

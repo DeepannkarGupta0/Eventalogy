@@ -111,7 +111,7 @@ export function ConnectorsDirectory() {
                   {(
                     [
                       { id: "mcp", label: "mcp.json" },
-                      { id: "cli", label: "npx @eventology/mcp" },
+                      { id: "cli", label: "Stdio / CLI" },
                       { id: "skill", label: "SKILL.md" },
                     ] as const
                   ).map((mode) => {
@@ -145,7 +145,7 @@ export function ConnectorsDirectory() {
               {snippetView === "cli" && (
                 <CopyBlock
                   label="Stdio / CLI Setup"
-                  meta="@eventology/mcp"
+                  meta="@eventology/mcp (v1.0.0)"
                   code={active.cliCommand}
                 />
               )}

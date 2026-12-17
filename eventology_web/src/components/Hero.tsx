@@ -55,11 +55,11 @@ export function Hero() {
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-text-secondary">
             <span>Remote MCP: https://eventology-backend-kffn.onrender.com/mcp</span>
             <span aria-hidden="true" className="text-white/20">
-              â€¢
+              •
             </span>
-            <span>Local stdio: npx @eventology/mcp</span>
+            <span>Local stdio: eventology-mcp-1.0.0.tgz</span>
             <span aria-hidden="true" className="text-white/20">
-              â€¢
+              •
             </span>
             <span>WhatsApp &amp; Instagram brief handoff</span>
           </div>

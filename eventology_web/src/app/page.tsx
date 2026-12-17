@@ -3,6 +3,7 @@ import { Hero } from "@/components/Hero";
 import { WorkflowPreview } from "@/components/WorkflowPreview";
 import { ConnectorsDirectory } from "@/components/ConnectorsDirectory";
 import { SkillsSection } from "@/components/SkillsSection";
+import { ReleasesSection } from "@/components/ReleasesSection";
 import { Footer } from "@/components/Footer";
 
 export default function HomePage() {
@@ -14,6 +15,7 @@ export default function HomePage() {
         <WorkflowPreview />
         <ConnectorsDirectory />
         <SkillsSection />
+        <ReleasesSection />
       </main>
       <Footer />
     </div>

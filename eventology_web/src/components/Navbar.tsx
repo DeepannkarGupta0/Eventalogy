@@ -38,14 +38,26 @@ export function Navbar() {
           >
             Skills
           </a>
+          <a
+            href="#releases"
+            className="transition-colors duration-150 ease-editorial hover:text-text-primary"
+          >
+            Releases
+          </a>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <a
             href="#connectors"
-            className="rounded-md border border-hairline bg-surface-2 px-3 py-1.5 text-xs font-medium text-text-primary transition-colors duration-150 ease-editorial hover:border-hairline-strong md:hidden"
+            className="hidden rounded-md border border-hairline bg-surface-2 px-3 py-1.5 text-xs font-medium text-text-primary transition-colors duration-150 ease-editorial hover:border-hairline-strong sm:inline-flex md:hidden"
           >
             Connectors
+          </a>
+          <a
+            href="#releases"
+            className="rounded-md border border-hairline bg-surface-2 px-3 py-1.5 text-xs font-medium text-text-primary transition-colors duration-150 ease-editorial hover:border-hairline-strong md:hidden"
+          >
+            Releases
           </a>
           <a
             href="https://eventology-website.vercel.app/studio"

@@ -19,13 +19,13 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Eventology — Corporate Event Production & AI Connectors",
   description:
-    "Corporate event production, engineered in minutes. Connect Eventology MCP & Skills to Antigravity, Gemini, Claude, OpenCode, Kimi, MiniMax, WhatsApp, and Instagram.",
-  metadataBase: new URL("https://eventology.in"),
+    "Corporate event production, engineered in minutes. Connect Eventology MCP & Skills to Antigravity, Gemini, Claude, Cursor, OpenCode, Kimi, MiniMax, WhatsApp, and Instagram.",
+  metadataBase: new URL("https://eventologyweb.vercel.app"),
   openGraph: {
     title: "Eventology — Corporate Event Production, Engineered in Minutes",
     description:
       "Search verified venues and crews, validate NBC 2016 spatial egress, and generate client-ready quotes from Studio or your AI workspace.",
-    url: "https://eventology.in",
+    url: "https://eventologyweb.vercel.app",
     siteName: "Eventology",
     type: "website",
   },

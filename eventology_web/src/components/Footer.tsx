@@ -13,7 +13,7 @@ export function Footer() {
             Eventology
           </span>
           <span aria-hidden="true" className="text-white/20">
-            â€¢
+            •
           </span>
           <span>Corporate Event Production &amp; MCP Studio</span>
         </div>
@@ -42,6 +42,12 @@ export function Footer() {
             className="transition-colors duration-150 ease-editorial hover:text-text-primary"
           >
             Skill Guide
+          </a>
+          <a
+            href="#releases"
+            className="transition-colors duration-150 ease-editorial hover:text-text-primary"
+          >
+            Releases
           </a>
         </div>
       </div>
