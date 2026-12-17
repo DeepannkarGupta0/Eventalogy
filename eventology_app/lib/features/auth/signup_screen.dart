@@ -8,6 +8,7 @@ import '../../services/firestore/vendor_repository.dart';
 import '../../models/vendor_model.dart';
 import '../../core/firebase/firestore_config.dart';
 import '../../core/database/collections.dart';
+import 'auth_provider_buttons.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -440,60 +441,16 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Google Sign In Button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: OutlinedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Google Sign-In coming soon!'),
-                      ),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.white.withOpacity(0.1)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    backgroundColor: Colors.white.withOpacity(0.05),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Text(
-                          'G',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Continue with Google',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              // Multi-Provider Firebase Auth (Google, Phone OTP, Apple, GitHub, Microsoft)
+              AuthProviderButtons(
+                isBusy: _isLoading,
+                onBusyChanged: (val) => setState(() => _isLoading = val),
+                showGuestOption: false,
               ),
               const SizedBox(height: 24),
 
               TextButton(
-                onPressed: () => context.go('/'),
+                onPressed: () => context.go('/login'),
                 child: const Text(
                   'Already have an account? Sign In',
                   style: TextStyle(color: AppColors.textSecondary),
