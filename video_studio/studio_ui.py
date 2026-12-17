@@ -447,8 +447,8 @@ def _render_pipeline_tab() -> None:
 
     with c2:
         st.markdown('<div class="ev-card">', unsafe_allow_html=True)
-        st.markdown("**`ComfyUI` B-Roll Server (`--highvram`)**")
-        st.caption("Runs on http://127.0.0.1:8188 (8 GB RTX 4060). Close heavy tools first.")
+        st.markdown("**`ComfyUI` B-Roll Server (`--highvram`, 8 GB RTX 4060)**")
+        st.caption("Runs on http://127.0.0.1:8188. Models ready: FLUX.1 Schnell (Q4_K_S) & Wan 2.1 (1.3B).")
         if st.button("Launch ComfyUI in New Window"):
             subprocess.Popen(
                 [
@@ -459,6 +459,26 @@ def _render_pipeline_tab() -> None:
                 creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
             )
             st.success("Launched ComfyUI console window.")
+
+        broll_kind = st.radio("Asset Type", ["image", "video"], horizontal=True, key="comfy_kind")
+        broll_prompt = st.text_input(
+            "Minimalist B-Roll Prompt (`STYLE.md` suffix auto-applied)",
+            placeholder="e.g. Intimate outdoor wedding mandap at dusk, warm candlelight",
+        )
+        if st.button("Generate B-Roll -> Stock Videos\\ai_broll", disabled=not broll_prompt.strip()):
+            with st.spinner("Generating via local ComfyUI API (ensure ComfyUI window is running)..."):
+                rc, out = _run_cmd([
+                    _resolve_cli("python"),
+                    str(STUDIO_ROOT / "presets" / "comfy_broll.py"),
+                    "--type", broll_kind,
+                    "--prompt", broll_prompt.strip(),
+                ])
+            if rc == 0:
+                st.success("Saved B-roll to `Stock Videos\\ai_broll\\`")
+            else:
+                st.error("ComfyUI generation failed (make sure ComfyUI is running on :8188).")
+            if out:
+                st.code(out[-3000:])
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown('<div class="ev-card">', unsafe_allow_html=True)
