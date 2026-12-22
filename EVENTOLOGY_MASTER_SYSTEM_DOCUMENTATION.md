@@ -214,15 +214,12 @@ flowchart LR
 
 Defined in `D:\Projects\Eventology\eventology_app\firestore.rules`:
 
-### Collections Structure:
-- `/users/{userId}`: User profiles, roles (`client`, `vendor`, `admin`), preferences, contact info.
-- `/events/{eventId}`: Master event records, dates, guest counts, budget caps, assigned planners.
-  - `/events/{eventId}/itinerary/{itemId}`: Granular run-sheet events with timestamps and locations.
-  - `/events/{eventId}/milestones/{milestoneId}`: Escrow stages, payout percentages, completion status, verification documents.
-- `/vendors/{vendorId}`: Vendor profiles, verified badges, service categories, pricing tiers, portfolio media, ratings.
-- `/bookings/{bookingId}`: Contracts between clients and vendors with state machine (`requested` -> `quoted` -> `escrow_funded` -> `in_progress` -> `completed` -> `disputed`).
-- `/chats/{chatId}/messages/{messageId}`: Real-time messaging with attachment metadata.
-- `/audit_logs/{logId}`: Append-only administrative and financial audit trails.
+### Collections Structure (Named Database: `user-data`):
+> Full database, rules, index, and Razorpay payment specification: [database_and_payments_handover.md](file:///d:/Projects/Eventology/architecture_specifications/database_and_payments_handover.md)
+
+- **Master Data:** `/users/{userId}`, `/venues/{venueId}`, `/vendors/{vendorId}`, `/services/{serviceId}`, `/packages/{packageId}`, `/categories/{categoryId}`, `/eventTypes/{eventTypeId}`, `/locations/{locationId}`, `/venueTypes/{venueTypeId}`
+- **Transactions & Procurement:** `/events/{eventId}`, `/enquiries/{enquiryId}`, `/rfqs/{rfqId}`, `/vendor_rfqs/{rfqId}`, `/rfq_batches/{batchId}`, `/quotations/{quotationId}`, `/bookings/{bookingId}`, `/allocations/{allocationId}`, `/payments/{paymentId}`, `/settlements/{settlementId}`, `/financial_settlements/{docId}`, `/reviews/{reviewId}`, `/disputes/{disputeId}`, `/cancellation_requests/{docId}`, `/reservations/{docId}`, `/vendor_availability/{docId}`
+- **Operations, AI & Omnichannel:** `/notifications/{notificationId}`, `/audit_logs/{logId}`, `/settings/{settingId}`, `/agent_workflows/{workflowId}`, `/_agent_checkpoints/{threadId}/(checkpoints|writes)`, `/agent_logs/{docId}`, `/agent_tasks/{docId}`, `/ai_plans/{docId}`, `/ai_recommendations/{docId}`, `/production_knowledge_units/{docId}`, `/channel_conversations/{docId}`, `/connector_keys/{docId}`, `/whatsapp_*`, `/instagram_*`
 
 ### Security Rules Highlights:
 - **Role-Based Access Control (RBAC):** Verified using Firebase Auth Custom Claims (`request.auth.token.role == 'admin'`).
@@ -292,6 +289,11 @@ git checkout main
 4. **Clean Production Build & Zero Dependency Conflicts:**
    - Pure CSS 3D + Three.js particle canvas avoided React 19 / Fiber version mismatches.
    - 0 TypeScript errors, 0 ESLint errors across all routes.
+5. **Firestore `user-data` Hardening, Razorpay Integration & Performance Optimization:**
+   - Fixed `firebase.json` to target named database `user-data` and deployed `firestore.rules` + 50 composite indexes (`firestore.indexes.json`) to `eventalogy-p1`.
+   - Fixed Razorpay milestone tranche idempotency, partial-vs-full status handling, refund webhooks, and Firestore transaction read-before-write ordering (`razorpay_service.ts`, `payment_routes.ts`, `payment_api_service.dart`).
+   - Hardened Flutter deserialization across all 22 models (`firestore_parsers.dart`), eliminated N+1 settlement waterfalls (`settlement_service.ts`), added 60s auth role caching (`auth.ts`), enabled Firestore persistence, and parallelized Flutter master-data fetches (`Future.wait`).
+   - Full details in [database_and_payments_handover.md](file:///d:/Projects/Eventology/architecture_specifications/database_and_payments_handover.md).
 
 ---
 
@@ -309,6 +311,43 @@ When picking up work in the new thread, start with these prioritized tasks:
    - Wire the `/contact` form and vendor RFQ modals to the `eventology_backend` Express endpoint (`POST /api/rfq`) or Firestore collection `/rfqs` to enable real-time notifications via WhatsApp and email.
 4. **Mobile Touch Scroll Smoothing:**
    - Test touch scrubbing responsiveness on iOS Safari and Android Chrome to verify that momentum scrolling smoothly scrubs through the 5 stages.
+
+---
+
+## 12. December 2026 Release & Audit Handover (`main` `9c04f6b` / `website` `3adb79f`)
+
+### Completed Milestones
+1. **Website Architecture, 5-Pillar Sitemap & AI Discovery (`D:\Projects\Eventology-Website`, `website` branch)**
+   - Replaced duplicate top-level links with the 5-pillar dropdown `Navbar` and matching `Footer` (**Home**, **Product**, **Resources**, **Company**, **Support**), backed by 13 new sitemap pages (`/services`, `/cost-estimator`, `/pricing`, `/resources/blog`, `/resources/case-studies`, `/resources/templates`, `/about`, `/team`, `/careers`, `/partner`, `/testimonials`, `/support`, `/faqs`).
+   - Eliminated "Request Quote / Callback" gates across `/`, `/browse`, `/browse/[id]`, and `/packages/[id]`, routing directly into Eventology Studio (`/app`) via `PlanWithAiModal`.
+   - Fixed `ScrollStory3D` desktop scroll pacing, added 4.2s auto-advance on `ComparisonCarousel`, fixed `EventJourneyBackground` layering (`z-0` behind `<main className="relative z-10">`), replaced `/wordmark.png` grey-box artifact with `E EVENTALOGY` wordmark, added `/browse` skeleton cards + `onError` image fallbacks + 12-item pagination, and stripped AI-slop phrasing (`Sparkles`, fake macOS chrome, `STUDIO ACTIVE`, `WhatsApp bot`, `Deterministic`) across `src/`.
+   - Added `/llms.txt`, `/llms-full.txt`, `GET /api/public/openapi.json`, and `POST /api/public/pre-plan` for external LLM discovery, plus newest-first `GET /api/public/catalog` sorting in `eventology_backend/src/api/public_routes.ts`.
+
+2. **5-Step Event Planner & Minimalist Studio (`/studio/`, `eventology_app`)**
+   - Replaced the flat 698-chip city list in `user_planner_view.dart` with popular city quick-chips, live location search, and cascading **Country → State → City/Area** dropdowns.
+   - Added **Eventalogy Curated Venue** (CAD & safety handled by Eventalogy) vs. **Custom Location / My Room** mode (`Indoor`/`Outdoor`/`Semi-Covered`, `Length`/`Width`/`Ceiling Height` in ft, web photo upload via `web_photo_picker_web.dart`, photo URLs, and access notes).
+   - Fixed `/studio/` home clutter: diversified fallback venues & verified production crews, fixed 404 Birthdays photo, wrapped mobile headers (`Explore All` visible), added `main.dart.js` `must-revalidate` cache headers (`vercel.json`), and added stale Flutter service-worker unregistration in `public/studio/index.html`.
+   - Removed exposed `"14-Agent LangGraph"`, `"Deterministic"`, `"Zero conversational AI theater"`, and `Icons.auto_awesome*` UI jargon across `eventology_app/lib`.
+
+3. **P0–P3 Agentic Orchestration, Formulas, CAD & Interactive Flutter Design Upgrades**
+   - **Orchestration & State (`state.ts`, `orchestrator_agent.ts`, `graph/index.ts`, `agent_routes.ts`, `booking_agent.ts`):** Added `CustomSpaceSpec` and `RESET_LIST_SENTINEL` for working stage invalidation & retry clearing, fixed `conversationHistory.push()` crash and partial `specialist_search` deadlock, added safe date helper `computeSafeEndTimeIso`, and synced `artifacts` back to `events/{eventId}` on `/approve`.
+   - **LLM Providers & Agents (`provider.ts`, `event_intake_agent.ts` .. `logistics_agent.ts`):** Added OpenRouter → Gemini 429/5xx fallback, role-based model routing, forced `tool_choice` retries with `failedTasks` gating across 7 domain agents, and end-to-end `customSpace` (`ft → m`, conditional indoor wind-load skipping), `lengthM`/`widthM` lookup, dynamic `eventType` seating/stage specs, and `SpatialConstraintSolver` wiring in `engineering_verification_agent.ts`.
+   - **Physics, 3D & Curfew Formulas:** Fail-closed validation on non-positive inputs in `WindLoadBallastService`, `AcousticRaytracingService` (`[-180, 180]` angle wrap), and `SpatialEgressEngine`; ceiling-bounded & outdoor-safe `trussTrimHeightM` in `Spatial3DGenerator`; active-cue remainder timing, post-midnight curfew wrap, and water-filling redistribution in `CurfewCompressionEngine`.
+   - **CAD, Blueprint CV, PDFs & Flutter Viewer:** Fixed 3D DXF group codes (`21`/`31` in `SpatialDxfSerializer`), piped real images (`--read-stdin`) without synthetic hall/column fabrication (`BlueprintVisionService` + `cv_blueprint_extractor.py`), replaced hardcoded tables in `PdfGeneratorService` with live artifact data, matched multi-format extensions in `ArtifactStorageService`, and wired `TechnicalFloorplanModel.fromArtifact`, `InteractiveTechnicalFloorplanViewer`, `ArtifactActionService`, `event_detail_screen.dart`, and `ai_workspace_screen.dart` to live backend artifacts and DXF/Draw.io/PDF/CSV exports.
+
+4. **Multi-Provider Firebase Auth (`/studio/login` & `/studio/signup`)**
+   - Integrated **Google Sign-In**, **Phone OTP (SMS)**, **Apple**, **GitHub**, **Microsoft**, **Continue as Guest** (`signInAnonymously`), and **Forgot Password** reset across `firebase_auth_service.dart`, `auth_provider_buttons.dart`, `login_screen.dart`, and `signup_screen.dart`.
+
+5. **Design & Engineering Audit Archive (`design_audit/`)**
+   - Stored role map (`design_audit/DESIGN_MAP.md`), AI component audit (`design_audit/AI_COMPONENTS_AUDIT.md`), agentic/formula/CAD audit (`design_audit/AGENTIC_WORKFLOW_AUDIT.md` + `_part_*.md`), and `design_audit/screenshots/{client,vendor,admin}/` (14 Client + 2 Vendor public screenshots).
+
+### Verified Deployment & Build Status (as of 2026-12-17)
+- **Git Branches Synced:** `origin/eventology_system_documentation` (`bf85700`), `origin/main` (`9c04f6b`), `origin/website` (`3adb79f`). *(Note: `EVENTOLOGY_MASTER_SYSTEM_DOCUMENTATION.md` was updated locally in `D:\Projects\Eventology` on 2026-12-22 after the `9c04f6b` push.)*
+- **Live URLs Verified (`200 OK`):** `https://eventology-website.vercel.app/` (`dpl_HuRGko6ozb6qcUw1xDZdZ2bAvbRH`), `/browse`, `/studio/index.html`, `/studio/main.dart.js`, and `https://eventology-backend-kffn.onrender.com/health`.
+- **Known Follow-Up Items:**
+  - Constrain `/studio/signup` (`signup_screen.dart`) to a centered `maxWidth` card on desktop (matching `/studio/login`), and verify mobile `/studio/signup` + authenticated Client/Vendor/Admin screenshots once test logins are supplied.
+  - Enable desired sign-in providers (**Google**, **Phone**, **Apple**, **GitHub**, **Microsoft**, **Anonymous**) and `eventology-website.vercel.app` under Firebase Console (`eventalogy-p1` → *Authentication*).
+  - Fix pre-existing `/escrow` page missing shared Navbar/Footer & white-on-cream `<h1>` contrast, and pre-existing `artifact_flow.test.ts` test #4 (`PROCUREMENT_RFQ_STALE` vs `approvalAgentNode` gate in `event_curator_oversight_service.ts:317`).
 
 ---
 
