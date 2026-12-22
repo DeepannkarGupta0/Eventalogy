@@ -8,11 +8,12 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_web_container.dart';
 import '../../../core/widgets/web_nav_bar.dart';
-import '../shell/user_shell_screen.dart';
 import '../../../models/event_type_model.dart';
 import '../../../models/location_model.dart';
+import '../../../services/auth_state_notifier.dart';
 import '../../../services/firestore/catalog_repository.dart';
 import '../../../services/firestore/location_repository.dart';
+import '../shell/user_shell_screen.dart';
 import 'india_locations_catalog.dart';
 import 'web_photo_picker_stub.dart'
     if (dart.library.html) 'web_photo_picker_web.dart';
@@ -76,10 +77,12 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 45));
   int _guestCount = 350;
   late final TextEditingController _guestCountCtrl;
+  String? _step3Error;
 
   // Step 4: Budget Scope
   String _selectedBudgetLabel = '₹25 Lakhs';
   final TextEditingController _customBudgetCtrl = TextEditingController();
+  String? _step4Error;
 
   // Step 5: Services & Vision
   final Map<String, bool> _selectedServices = {
@@ -109,22 +112,16 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     _guestCountCtrl = TextEditingController(text: '$_guestCount');
 
     final eventStream = widget.eventTypesStream ?? _safeEventTypesStream();
-    _eventTypesSub = eventStream.listen(
-      (items) {
-        if (!mounted) return;
-        setState(() => _eventTypes = items);
-      },
-      onError: (_) {},
-    );
+    _eventTypesSub = eventStream.listen((items) {
+      if (!mounted) return;
+      setState(() => _eventTypes = items);
+    }, onError: (_) {});
 
     final locStream = widget.locationsStream ?? _safeLocationsStream();
-    _locationsSub = locStream.listen(
-      (items) {
-        if (!mounted) return;
-        setState(() => _locations = items);
-      },
-      onError: (_) {},
-    );
+    _locationsSub = locStream.listen((items) {
+      if (!mounted) return;
+      setState(() => _locations = items);
+    }, onError: (_) {});
   }
 
   Stream<List<EventTypeModel>> _safeEventTypesStream() {
@@ -224,36 +221,80 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     return parts.isEmpty ? 'Raipur, Chhattisgarh, India' : parts.join(', ');
   }
 
-  bool _validateCurrentStep() {
-    if (_currentStep == 0) {
+  // ─── Validation & Navigation ──────────────────────────────────────────────
+
+  bool _validateStep(int index) {
+    if (index == 0) {
       if (_selectedEventTypeOption == kOtherCustomEventOption &&
           _customEventTypeCtrl.text.trim().isEmpty) {
-        setState(() {
-          _step1Error = 'Please enter your custom event type.';
-        });
+        setState(() => _step1Error = 'Please enter your custom event type.');
         return false;
       }
       if (_step1Error != null) setState(() => _step1Error = null);
-    } else if (_currentStep == 1) {
-      final needsCustomCity = _selectedCountry == kOtherCustomCountryOption ||
+      return true;
+    }
+
+    if (index == 1) {
+      final needsCustomCity =
+          _selectedCountry == kOtherCustomCountryOption ||
           _selectedCityOption == kOtherCustomCityOption;
       if (needsCustomCity && _customCityCtrl.text.trim().isEmpty) {
-        setState(() {
-          _step2Error = 'Please enter your city or town name.';
-        });
+        setState(() => _step2Error = 'Please enter your city or town name.');
+        return false;
+      }
+      if (_selectedCountry == kOtherCustomCountryOption &&
+          _customCountryCtrl.text.trim().isEmpty) {
+        setState(() => _step2Error = 'Please enter the country name.');
         return false;
       }
       if (_spaceMode == 'eventalogy_venue' &&
           _selectedVenueStyleOption == kOtherCustomVenueStyleOption &&
           _customVenueStyleCtrl.text.trim().isEmpty) {
-        setState(() {
-          _step2Error = 'Please specify your custom venue style.';
-        });
+        setState(
+          () => _step2Error = 'Please specify your preferred venue style.',
+        );
         return false;
       }
       if (_step2Error != null) setState(() => _step2Error = null);
+      return true;
     }
+
+    if (index == 2) {
+      final entered = int.tryParse(_guestCountCtrl.text.trim());
+      if (entered == null || entered <= 0) {
+        setState(() => _step3Error = 'Enter how many guests you expect.');
+        return false;
+      }
+      if (_step3Error != null) setState(() => _step3Error = null);
+      return true;
+    }
+
+    if (index == 3) {
+      final custom = _customBudgetCtrl.text.trim();
+      if (custom.isNotEmpty && !RegExp(r'\d').hasMatch(custom)) {
+        setState(
+          () => _step4Error = 'Enter a budget amount or pick a preset above.',
+        );
+        return false;
+      }
+      if (_step4Error != null) setState(() => _step4Error = null);
+      return true;
+    }
+
     return true;
+  }
+
+  void _goToStep(int target) {
+    if (target == _currentStep) return;
+    if (target > _currentStep) {
+      for (int i = _currentStep; i < target; i++) {
+        if (!_validateStep(i)) {
+          if (_currentStep != i) setState(() => _currentStep = i);
+          return;
+        }
+      }
+    }
+    setState(() => _currentStep = target);
   }
 
   void _addCustomService() {
@@ -267,9 +308,13 @@ class _UserPlannerViewState extends State<UserPlannerView> {
 
   void _onGuestInputChanged(String raw) {
     final parsed = int.tryParse(raw.trim());
-    if (parsed == null || parsed <= 0) return;
+    if (parsed == null || parsed <= 0) {
+      if (_step3Error != null) setState(() => _step3Error = null);
+      return;
+    }
     setState(() {
       _guestCount = parsed;
+      if (_step3Error != null) _step3Error = null;
     });
   }
 
@@ -277,6 +322,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     final rounded = value.round();
     setState(() {
       _guestCount = rounded;
+      _step3Error = null;
       _guestCountCtrl.value = TextEditingValue(
         text: '$rounded',
         selection: TextSelection.collapsed(offset: '$rounded'.length),
@@ -284,7 +330,58 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     });
   }
 
+  void _showSignInDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Sign in to build your plan',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: const Text(
+          'Your answers stay on this device. Sign in so we can save the plan, budget and shortlist to your account.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Not now'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.push('/login');
+            },
+            child: const Text('Sign in'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _launchAgentsWithPlan() {
+    for (int i = 0; i < _stepTitles.length; i++) {
+      if (!_validateStep(i)) {
+        if (_currentStep != i) setState(() => _currentStep = i);
+        return;
+      }
+    }
+
+    if (widget.onLaunchPlan == null && !authStateNotifier.isAuthenticated) {
+      _showSignInDialog();
+      return;
+    }
+
     final chosenServices = _selectedServices.entries
         .where((e) => e.value)
         .map((e) => e.key)
@@ -321,8 +418,9 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         '${totalPhotos > 0 ? ', $totalPhotos space photo(s) attached' : ''})',
       );
       if (_customPhotoUrls.isNotEmpty) {
-        promptBuffer
-            .writeln('   Space Photo URLs: ${_customPhotoUrls.join(", ")}');
+        promptBuffer.writeln(
+          '   Space Photo URLs: ${_customPhotoUrls.join(", ")}',
+        );
       }
       if (customNotes.isNotEmpty) {
         promptBuffer.writeln('   Custom Space Notes: $customNotes');
@@ -391,6 +489,8 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     context.push('/ai-chat', extra: launchPayload);
   }
 
+  // ─── Build ────────────────────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 960;
@@ -415,7 +515,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 TextButton(
                   onPressed: () => context.push('/ai-chat'),
                   child: const Text(
-                    'AI Chat',
+                    'AI Workspace',
                     style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 13,
@@ -430,24 +530,35 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               ),
             ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          0,
-          isDesktop ? 32 : 20,
-          0,
-          isDesktop ? 56 : 112,
+        padding: EdgeInsets.only(
+          top: isDesktop ? 32 : 20,
+          bottom: isDesktop ? 64 : 112,
         ),
         child: ResponsiveWebContainer(
-          maxWidth: 960,
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 16),
+          maxWidth: 1040,
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 28 : 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context, isDesktop),
+              _buildHeader(isDesktop),
+              ListenableBuilder(
+                listenable: authStateNotifier,
+                builder: (context, _) {
+                  if (authStateNotifier.isAuthenticated ||
+                      widget.onLaunchPlan != null) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: _buildSignInBanner(),
+                  );
+                },
+              ),
               const SizedBox(height: 24),
               _buildStepProgressBar(),
               const SizedBox(height: 18),
-              _buildStepCard(),
-              const SizedBox(height: 28),
+              _buildStepCard(isDesktop),
+              const SizedBox(height: 30),
               _buildCatalogTemplatesSection(),
             ],
           ),
@@ -456,94 +567,121 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isDesktop) {
+  Widget _buildHeader(bool isDesktop) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(width: 22, height: 1.5, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'Event Planner',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: isDesktop ? 16 : 12),
+              Text(
+                'Plan your event in 5 quick steps.',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: isDesktop ? 32 : 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: isDesktop ? -0.9 : -0.5,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Text(
+                  'Answer a few questions about your event. We turn them into a venue and crew shortlist, a budget outline and a safety-checked layout.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: isDesktop ? 14.5 : 13.5,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (isDesktop) ...[
+          const SizedBox(width: 20),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/ai-chat'),
+            icon: const Icon(
+              Icons.forum_outlined,
+              size: 16,
+              color: AppColors.primary,
+            ),
+            label: const Text(
+              'Open AI Workspace',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              side: const BorderSide(color: AppColors.glassBorder),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSignInBanner() {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder, width: 1),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'EVENT PLANNER',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Tell us about your event',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: isDesktop ? 23 : 19,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.3,
-                    height: 1.25,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Specify any event type, Indian state and city, guest count, budget, and required services — we prepare your layout, equipment budget, and shortlist live.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13.5,
-                    height: 1.45,
-                  ),
-                ),
-              ],
+          const Icon(
+            Icons.lock_outline_rounded,
+            size: 17,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'You can fill this in now. Sign in to save your plan and continue to the workspace.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
             ),
           ),
-          if (isDesktop) ...[
-            const SizedBox(width: 20),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/ai-chat'),
-              icon: const Icon(
-                Icons.forum_outlined,
-                size: 16,
+          TextButton(
+            onPressed: () => context.push('/login'),
+            child: const Text(
+              'Sign in',
+              style: TextStyle(
                 color: AppColors.primary,
-              ),
-              label: const Text(
-                'Open AI Workspace',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.surfaceLighter,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -557,20 +695,21 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         final isActive = i == _currentStep;
         final isCompleted = i < _currentStep;
         return InkWell(
-          onTap: () => setState(() => _currentStep = i),
-          borderRadius: BorderRadius.circular(8),
+          onTap: () => _goToStep(i),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: isActive ? AppColors.surfaceLighter : AppColors.surface,
-              borderRadius: BorderRadius.circular(8),
+              color: isActive
+                  ? AppColors.primary.withValues(alpha: 0.12)
+                  : AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isActive
-                    ? AppColors.primary.withValues(alpha: 0.65)
+                    ? AppColors.primary.withValues(alpha: 0.6)
                     : isCompleted
-                        ? AppColors.success.withValues(alpha: 0.45)
-                        : AppColors.glassBorder,
-                width: 1,
+                    ? AppColors.success.withValues(alpha: 0.4)
+                    : AppColors.glassBorder,
               ),
             ),
             child: Row(
@@ -578,14 +717,14 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               children: [
                 Icon(
                   isCompleted
-                      ? Icons.check_circle_outline_rounded
+                      ? Icons.check_circle_rounded
                       : Icons.circle_outlined,
                   size: 14,
                   color: isActive
                       ? AppColors.primary
                       : isCompleted
-                          ? AppColors.success
-                          : AppColors.textSecondary,
+                      ? AppColors.success
+                      : AppColors.textSecondary,
                 ),
                 const SizedBox(width: 7),
                 Text(
@@ -606,35 +745,74 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     );
   }
 
-  Widget _buildStepCard() {
+  Widget _buildStepCard(bool isDesktop) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isDesktop ? 32 : 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder, width: 1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'STEP ${_currentStep + 1} OF 5 · ${_stepTitles[_currentStep].toUpperCase()}',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.4,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Text(
+                  '${_currentStep + 1}',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _stepTitles[_currentStep],
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Step ${_currentStep + 1} of 5',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           _buildCurrentStepBody(),
           const SizedBox(height: 24),
           const Divider(height: 1, color: AppColors.glassBorder),
           const SizedBox(height: 18),
           Row(
             children: [
-              if (_currentStep > 0)
+              if (_currentStep > 0) ...[
                 OutlinedButton.icon(
                   onPressed: () => setState(() => _currentStep--),
                   icon: const Icon(Icons.arrow_back_rounded, size: 16),
@@ -642,64 +820,69 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimary,
                     side: const BorderSide(color: AppColors.glassBorder),
+                    minimumSize: const Size(0, 46),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 13,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
-              const Spacer(),
-              if (_currentStep < 4)
-                ElevatedButton.icon(
-                  key: const Key('planner-next-btn'),
-                  onPressed: () {
-                    if (_validateCurrentStep()) {
-                      setState(() => _currentStep++);
-                    }
-                  },
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                  label: const Text(
-                    'Next Question',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 13,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                )
-              else
-                ElevatedButton.icon(
-                  key: const Key('planner-launch-btn'),
-                  onPressed: _launchAgentsWithPlan,
-                  icon: const Icon(Icons.hub_outlined, size: 17),
-                  label: const Text(
-                    'Build My Event Plan',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: _currentStep < 4
+                    ? ElevatedButton.icon(
+                        key: const Key('planner-next-btn'),
+                        onPressed: () {
+                          if (_validateStep(_currentStep) && _currentStep < 4) {
+                            setState(() => _currentStep++);
+                          }
+                        },
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                        label: const Text(
+                          'Continue',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          minimumSize: const Size(0, 46),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 13,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      )
+                    : ElevatedButton.icon(
+                        key: const Key('planner-launch-btn'),
+                        onPressed: _launchAgentsWithPlan,
+                        icon: const Icon(Icons.fact_check_outlined, size: 17),
+                        label: const Text(
+                          'Build My Event Plan',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          minimumSize: const Size(0, 46),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+              ),
             ],
           ),
         ],
@@ -722,7 +905,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     }
   }
 
-  // ── Step 1: Event Type Dropdown + Custom Type + Optional Title ─────────────
+  // ── Step 1: Event Type + Custom Type + Optional Title ─────────────────────
   Widget _buildStep1EventType() {
     final options = mergeEventTypes(_eventTypes);
     final activeOption = options.contains(_selectedEventTypeOption)
@@ -733,17 +916,21 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'What type of event are we architecting?',
+          'What kind of event are you planning?',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 6),
         const Text(
-          'Choose from curated production formats or select "Other / Custom Event" to specify any event type.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          'Pick a format from the list, or choose "Other / Custom Event" to enter your own.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 16),
         _buildDropdownBox(
@@ -772,29 +959,27 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ),
         ],
         if (_step1Error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _step1Error!,
-            style: const TextStyle(color: AppColors.error, fontSize: 12),
-          ),
+          const SizedBox(height: 10),
+          _inlineError(_step1Error!),
         ],
         const SizedBox(height: 14),
         _buildMinimalTextField(
           fieldKey: const Key('step1-event-title-input'),
           controller: _eventTitleCtrl,
-          label: 'Event Title (Optional)',
+          label: 'Event Name (Optional)',
           hint: 'e.g. Acme Q4 Leadership Summit',
         ),
       ],
     );
   }
 
-  // ── Step 2: Cascading Country -> State -> City Dropdowns & Space Mode ─────
+  // ── Step 2: Location & Space ──────────────────────────────────────────────
   Widget _buildStep2LocationAndSpace(List<LocationModel> allLocations) {
     final catalog = buildLocationCatalog(allLocations);
     final countries = [...catalog.keys, kOtherCustomCountryOption];
-    final activeCountry =
-        countries.contains(_selectedCountry) ? _selectedCountry : 'India';
+    final activeCountry = countries.contains(_selectedCountry)
+        ? _selectedCountry
+        : 'India';
     final isInternational = activeCountry == kOtherCustomCountryOption;
 
     final statesForCountry = isInternational
@@ -824,10 +1009,10 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Where is your event, and what space are we designing?',
+          'Where is it, and what space are we working with?',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -841,8 +1026,6 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ),
         ),
         const SizedBox(height: 16),
-
-        // Cascading Country -> State -> City Dropdowns (no chip dump, no "All States")
         LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 640;
@@ -862,8 +1045,9 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     _selectedCityOption = kOtherCustomCityOption;
                   } else {
                     final nextStates = catalog[val]?.keys.toList() ?? const [];
-                    _selectedState =
-                        nextStates.isNotEmpty ? nextStates.first : '';
+                    _selectedState = nextStates.isNotEmpty
+                        ? nextStates.first
+                        : '';
                     final nextCities = _selectedState.isNotEmpty
                         ? (catalog[val]?[_selectedState] ?? const <String>[])
                         : const <String>[];
@@ -912,8 +1096,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     label: 'City / Town *',
                     hint: 'Enter city or town',
                     onChanged: (_) {
-                      if (_step2Error != null) _step2Error = null;
-                      setState(() {});
+                      if (_step2Error != null) {
+                        setState(() => _step2Error = null);
+                      } else {
+                        setState(() {});
+                      }
                     },
                   ),
                 ],
@@ -984,7 +1171,6 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             );
           },
         ),
-
         if (!isInternational && activeCityOption == kOtherCustomCityOption) ...[
           const SizedBox(height: 12),
           _buildMinimalTextField(
@@ -993,12 +1179,14 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             label: 'Custom City / Town *',
             hint: 'Enter any city or town in $activeState',
             onChanged: (_) {
-              if (_step2Error != null) _step2Error = null;
-              setState(() {});
+              if (_step2Error != null) {
+                setState(() => _step2Error = null);
+              } else {
+                setState(() {});
+              }
             },
           ),
         ],
-
         const SizedBox(height: 12),
         _buildMinimalTextField(
           fieldKey: const Key('step2-area-input'),
@@ -1007,42 +1195,34 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           hint: 'e.g. Naya Raipur, Bandra West, Aerocity',
           onChanged: (_) => setState(() {}),
         ),
-
         if (_step2Error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _step2Error!,
-            style: const TextStyle(color: AppColors.error, fontSize: 12),
-          ),
+          const SizedBox(height: 10),
+          _inlineError(_step2Error!),
         ],
-
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         const Text(
-          'Space & Design Responsibility',
+          'Who handles the venue?',
           style: TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 10),
-
         LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 560;
             final optA = _buildSpaceModeCard(
               mode: 'eventalogy_venue',
               icon: Icons.apartment_outlined,
-              title: 'Eventology Curated Venue',
-              subtitle:
-                  'We source the venue & handle CAD floorplans, rigging & specs.',
+              title: 'Eventology finds the venue',
+              subtitle: 'We source a verified venue and check layout, power and safety.',
             );
             final optB = _buildSpaceModeCard(
               mode: 'custom',
               icon: Icons.home_work_outlined,
-              title: 'Custom Location / My Room',
-              subtitle:
-                  'Share indoor/outdoor, room dimensions & photos so we can check your space.',
+              title: 'I have my own space',
+              subtitle: 'Share your room or site details and photos so we can plan around it.',
             );
             if (isWide) {
               return Row(
@@ -1053,18 +1233,10 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ],
               );
             }
-            return Column(
-              children: [
-                optA,
-                const SizedBox(height: 10),
-                optB,
-              ],
-            );
+            return Column(children: [optA, const SizedBox(height: 10), optB]);
           },
         ),
-
         const SizedBox(height: 16),
-
         if (_spaceMode == 'eventalogy_venue') ...[
           _buildDropdownBox(
             dropdownKey: const Key('step2-venue-style-dropdown'),
@@ -1093,7 +1265,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ],
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
               color: AppColors.surfaceLighter,
               borderRadius: BorderRadius.circular(10),
@@ -1109,10 +1281,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'CAD floorplans, stage sizing, power load & NBC 2016 safety specs are handled by Eventology for curated venues.',
+                    'We check capacity, power and safety requirements for every curated venue.',
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 12,
+                      fontSize: 12.5,
+                      height: 1.35,
                     ),
                   ),
                 ),
@@ -1126,29 +1299,35 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     );
   }
 
-  // ── Step 3: Date & Scale (Bidirectional Slider + Exact Numeric Input) ─────
+  // ── Step 3: Date & Scale ──────────────────────────────────────────────────
   Widget _buildStep3DateAndScale() {
     final safeGuests = _guestCount > 0 ? _guestCount : 1;
-    final nbcMinAreaSqm = (safeGuests * 1.5).round();
-    final nbcExitUnits = (safeGuests / 50).ceil();
-    final sliderValue =
-        _guestCount.toDouble().clamp(_sliderMinGuests, _sliderMaxGuests);
+    final estimatedAreaSqm = (safeGuests * 1.5).round();
+    final exitUnits = (safeGuests / 50).ceil();
+    final sliderValue = _guestCount.toDouble().clamp(
+      _sliderMinGuests,
+      _sliderMaxGuests,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Select your event date and expected guest count',
+          'When is it, and how many guests?',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 6),
         const Text(
-          'Enter any exact headcount or adjust the slider — we estimate space and exit needs.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          'Choose the event date and expected headcount. You can fine-tune later.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -1197,10 +1376,13 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               style: OutlinedButton.styleFrom(
                 backgroundColor: AppColors.surfaceLighter,
                 side: const BorderSide(color: AppColors.glassBorder),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
             ),
@@ -1232,19 +1414,19 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                   fillColor: AppColors.surfaceLighter,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
+                    horizontal: 14,
+                    vertical: 13,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.glassBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.glassBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide(
                       color: AppColors.primary.withValues(alpha: 0.7),
                     ),
@@ -1254,6 +1436,10 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             ),
           ],
         ),
+        if (_step3Error != null) ...[
+          const SizedBox(height: 10),
+          _inlineError(_step3Error!),
+        ],
         const SizedBox(height: 16),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
@@ -1273,13 +1459,16 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         ),
         const SizedBox(height: 6),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             color: AppColors.surfaceLighter,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColors.success.withValues(alpha: 0.35),
+            ),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
                 Icons.shield_outlined,
@@ -1289,11 +1478,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Space Check ($safeGuests guests): ~$nbcMinAreaSqm m² estimated floor area · ≥ ${(nbcExitUnits * 0.5).toStringAsFixed(1)}m combined exit width',
+                  'Space Check ($safeGuests guests): about $estimatedAreaSqm m² floor area and ${(exitUnits * 0.5).toStringAsFixed(1)}m combined exit width. Final numbers are confirmed once a venue is selected.',
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
+                    color: AppColors.textSecondary,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
+                    height: 1.4,
                   ),
                 ),
               ),
@@ -1304,30 +1493,35 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     );
   }
 
-  // ── Step 4: Budget Scope (Presets + Flexible + Custom Input) ──────────────
+  // ── Step 4: Budget Scope ──────────────────────────────────────────────────
   Widget _buildStep4Budget() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'What is your target production budget?',
+          'What budget range should we plan for?',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 6),
         const Text(
-          'Choose a preset tier, request a flexible quote, or enter an exact amount.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          'Pick a preset, choose Flexible / Request Quote, or type your own amount.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: kDefaultBudgetPresets.map((preset) {
-            final selected = _customBudgetCtrl.text.trim().isEmpty &&
+            final selected =
+                _customBudgetCtrl.text.trim().isEmpty &&
                 preset == _selectedBudgetLabel;
             return ChoiceChip(
               key: preset == 'Flexible / Request Quote'
@@ -1339,6 +1533,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 setState(() {
                   _selectedBudgetLabel = preset;
                   _customBudgetCtrl.clear();
+                  _step4Error = null;
                 });
               },
               selectedColor: AppColors.primary,
@@ -1358,25 +1553,38 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         _buildMinimalTextField(
           fieldKey: const Key('step4-custom-budget-input'),
           controller: _customBudgetCtrl,
-          label: 'Or enter a custom budget (e.g. ₹35 Lakhs or ₹1.4 Crore)',
-          hint: 'Custom budget amount',
-          onChanged: (_) => setState(() {}),
+          label: 'Or enter a custom budget',
+          hint: 'e.g. ₹35 Lakhs or ₹1.4 Crore',
+          onChanged: (_) => setState(() => _step4Error = null),
         ),
+        if (_step4Error != null) ...[
+          const SizedBox(height: 10),
+          _inlineError(_step4Error!),
+        ],
       ],
     );
   }
 
-  // ── Step 5: Services & Vision (+ Add Custom Service) ──────────────────────
+  // ── Step 5: Services & Vision ─────────────────────────────────────────────
   Widget _buildStep5ServicesAndVision() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Which production services & custom touches do you need?',
+          'Which services do you need?',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Select everything that applies, or add your own requirement.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.4,
           ),
         ),
         const SizedBox(height: 14),
@@ -1410,7 +1618,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               child: _buildMinimalTextField(
                 fieldKey: const Key('step5-custom-service-input'),
                 controller: _customServiceCtrl,
-                label: '+ Add custom service / requirement',
+                label: 'Add a custom service',
                 hint: 'e.g. Drone Light Show, Live Sufi Band, Valet Fleet',
                 onSubmitted: (_) => _addCustomService(),
               ),
@@ -1423,10 +1631,13 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 backgroundColor: AppColors.surfaceLighter,
                 foregroundColor: AppColors.textPrimary,
                 side: const BorderSide(color: AppColors.glassBorder),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
               child: const Text(
@@ -1440,8 +1651,8 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         _buildMinimalTextField(
           fieldKey: const Key('step5-vision-notes-input'),
           controller: _visionNotesCtrl,
-          label: 'Vision, Theme & Cultural Notes (Optional)',
-          hint: 'Describe stage aesthetics, artist riders, or timing cues',
+          label: 'Anything else we should know? (Optional)',
+          hint: 'Stage look, artist riders, or timing notes',
           maxLines: 2,
         ),
       ],
@@ -1455,15 +1666,19 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'CURATED CATALOG TEMPLATES',
+          'Packages by event type',
           style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 11,
+            color: AppColors.textPrimary,
+            fontSize: 17,
             fontWeight: FontWeight.w600,
-            letterSpacing: 1.4,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
+        const Text(
+          'Start from a curated package or customize one in the planner.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        ),
+        const SizedBox(height: 14),
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -1471,15 +1686,15 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             return InkWell(
               onTap: () =>
                   context.push('/planner/details/${event.eventTypeId}'),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 10,
+                  vertical: 12,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.glassBorder),
                 ),
                 child: Row(
@@ -1492,7 +1707,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '${event.name} Packages',
+                      '${event.name} packages',
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 13,
@@ -1501,15 +1716,37 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     ),
                     const SizedBox(width: 6),
                     const Icon(
-                      Icons.arrow_forward_ios_rounded,
+                      Icons.arrow_forward_rounded,
                       color: AppColors.textSecondary,
-                      size: 11,
+                      size: 14,
                     ),
                   ],
                 ),
               ),
             );
           }).toList(),
+        ),
+      ],
+    );
+  }
+
+  // ─── Shared field widgets ─────────────────────────────────────────────────
+
+  Widget _inlineError(String message) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.error_outline_rounded,
+          size: 15,
+          color: AppColors.error,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(color: AppColors.error, fontSize: 12.5),
+          ),
         ),
       ],
     );
@@ -1523,11 +1760,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     required ValueChanged<String?> onChanged,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.glassBorder, width: 1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1536,7 +1773,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             label,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 10.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1592,25 +1829,31 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       style: const TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle:
-            const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+        labelStyle: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 12.5,
+        ),
         hintText: hint,
-        hintStyle:
-            const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+        hintStyle: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 12.5,
+        ),
         filled: true,
         fillColor: AppColors.surfaceLighter,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.glassBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.glassBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
             color: AppColors.primary.withValues(alpha: 0.7),
           ),
@@ -1631,17 +1874,18 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         _spaceMode = mode;
         _step2Error = null;
       }),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLighter,
-          borderRadius: BorderRadius.circular(10),
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.08)
+              : AppColors.surfaceLighter,
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected
-                ? AppColors.primary.withValues(alpha: 0.65)
+                ? AppColors.primary.withValues(alpha: 0.6)
                 : AppColors.glassBorder,
-            width: 1,
           ),
         ),
         child: Row(
@@ -1677,6 +1921,14 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ],
               ),
             ),
+            const SizedBox(width: 8),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 18,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+            ),
           ],
         ),
       ),
@@ -1688,14 +1940,14 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Custom Space Details',
+            'Custom space details',
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 13,
@@ -1725,7 +1977,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -1747,9 +1999,9 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           const Text(
-            'Space Photos / Floorplan (Optional, up to 5)',
+            'Space photos / floorplan (optional, up to 5)',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 12,
@@ -1779,7 +2031,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                   size: 16,
                 ),
                 label: const Text(
-                  'Upload Room / Site Photos',
+                  'Upload photos',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 12,
@@ -1789,8 +2041,10 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.surface,
                   side: const BorderSide(color: AppColors.glassBorder),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
                 ),
               ),
               SizedBox(
@@ -1802,7 +2056,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     fontSize: 12,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Or paste photo URL & tap +',
+                    hintText: 'Or paste a photo URL',
                     hintStyle: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11.5,
@@ -1831,11 +2085,13 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                       },
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.glassBorder),
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: AppColors.glassBorder,
+                      ),
                     ),
                   ),
                 ),
@@ -1906,7 +2162,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           const SizedBox(height: 12),
           _buildMinimalTextField(
             controller: _customNotesCtrl,
-            label: 'Access, Pillars, or Power Notes (Optional)',
+            label: 'Access, pillars, or power notes (optional)',
             hint: 'e.g. 2nd floor terrace, 8ft door width, 3-phase power',
           ),
         ],
@@ -1937,11 +2193,20 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         isDense: true,
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 11,
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.7),
+          ),
         ),
       ),
     );

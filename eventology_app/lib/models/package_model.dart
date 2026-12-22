@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../core/database/firestore_parsers.dart';
 
 class PackageModel {
   final String packageId;
   final String name;
   final String? description;
+  final String? eventTypeId;
   final List<String> serviceIds;
   final double price;
   final double? discount;
@@ -16,6 +18,7 @@ class PackageModel {
     required this.packageId,
     required this.name,
     this.description,
+    this.eventTypeId,
     required this.serviceIds,
     required this.price,
     this.discount,
@@ -30,6 +33,7 @@ class PackageModel {
       packageId: data['packageId']?.toString() ?? doc.id,
       name: data['name']?.toString() ?? '',
       description: data['description']?.toString(),
+      eventTypeId: data['eventTypeId']?.toString(),
       serviceIds: FirestoreParsers.parseStringList(data['serviceIds']),
       price: (data['price'] as num?)?.toDouble() ?? 0.0,
       discount: (data['discount'] as num?)?.toDouble(),
@@ -44,6 +48,7 @@ class PackageModel {
       'packageId': packageId,
       'name': name,
       if (description != null) 'description': description,
+      if (eventTypeId != null) 'eventTypeId': eventTypeId,
       'serviceIds': serviceIds,
       'price': price,
       if (discount != null) 'discount': discount,
@@ -57,6 +62,7 @@ class PackageModel {
     String? packageId,
     String? name,
     String? description,
+    String? eventTypeId,
     List<String>? serviceIds,
     double? price,
     double? discount,
@@ -68,6 +74,7 @@ class PackageModel {
       packageId: packageId ?? this.packageId,
       name: name ?? this.name,
       description: description ?? this.description,
+      eventTypeId: eventTypeId ?? this.eventTypeId,
       serviceIds: serviceIds ?? this.serviceIds,
       price: price ?? this.price,
       discount: discount ?? this.discount,

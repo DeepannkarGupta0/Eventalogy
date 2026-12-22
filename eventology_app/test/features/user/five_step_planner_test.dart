@@ -60,7 +60,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // ── Step 1: Event Type Dropdown + Custom Event Type + Optional Title ──
-        final eventDropdown = find.byKey(const Key('step1-event-type-dropdown'));
+        final eventDropdown = find.byKey(
+          const Key('step1-event-type-dropdown'),
+        );
         expect(eventDropdown, findsOneWidget);
         await tester.tap(eventDropdown);
         await tester.pumpAndSettle();
@@ -72,8 +74,9 @@ void main() {
         await tester.tap(find.text(kOtherCustomEventOption).last);
         await tester.pumpAndSettle();
 
-        final customEventField =
-            find.byKey(const Key('step1-custom-event-input'));
+        final customEventField = find.byKey(
+          const Key('step1-custom-event-input'),
+        );
         expect(customEventField, findsOneWidget);
         await tester.enterText(customEventField, 'Product Launch Afterparty');
 
@@ -114,7 +117,9 @@ void main() {
         await tester.tap(find.text(kOtherCustomCityOption).last);
         await tester.pumpAndSettle();
 
-        final customCityField = find.byKey(const Key('step2-custom-city-input'));
+        final customCityField = find.byKey(
+          const Key('step2-custom-city-input'),
+        );
         expect(customCityField, findsOneWidget);
         await tester.enterText(customCityField, 'Mount Abu');
 
@@ -131,8 +136,9 @@ void main() {
         await tester.tap(find.text(kOtherCustomVenueStyleOption).last);
         await tester.pumpAndSettle();
 
-        final customVenueField =
-            find.byKey(const Key('step2-custom-venue-style-input'));
+        final customVenueField = find.byKey(
+          const Key('step2-custom-venue-style-input'),
+        );
         await tester.ensureVisible(customVenueField);
         await tester.enterText(customVenueField, 'Hilltop Glass Pavilion');
 
@@ -144,20 +150,21 @@ void main() {
 
         await tester.enterText(guestInput, '30');
         await tester.pumpAndSettle();
-        expect(find.textContaining('NBC 2016 Pre-Check (30 guests)'), findsOneWidget);
+        expect(find.textContaining('Space Check (30 guests)'), findsOneWidget);
 
         await tester.enterText(guestInput, '5000');
         await tester.pumpAndSettle();
         expect(
-          find.textContaining('NBC 2016 Pre-Check (5000 guests)'),
+          find.textContaining('Space Check (5000 guests)'),
           findsOneWidget,
         );
 
         await tapVisible(tester, find.byKey(const Key('planner-next-btn')));
 
         // ── Step 4: Budget Scope (Flexible + Custom Budget) ───────────────────
-        final flexibleChip =
-            find.byKey(const Key('step4-flexible-budget-chip'));
+        final flexibleChip = find.byKey(
+          const Key('step4-flexible-budget-chip'),
+        );
         expect(flexibleChip, findsOneWidget);
         await tester.tap(flexibleChip);
         await tester.pumpAndSettle();
