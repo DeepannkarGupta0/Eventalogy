@@ -315,13 +315,6 @@ class _AccountMenuButton extends StatelessWidget {
       },
       itemBuilder: (context) => [
         const PopupMenuItem(
-          value: 'connectors',
-          child: _MenuItemLabel(
-            icon: Icons.hub_outlined,
-            label: 'Connectors & MCP',
-          ),
-        ),
-        const PopupMenuItem(
           value: 'ai_chat',
           child: _MenuItemLabel(
             icon: Icons.auto_awesome_outlined,

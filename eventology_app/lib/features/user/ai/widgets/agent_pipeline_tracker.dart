@@ -74,7 +74,7 @@ class AgentPipelineTracker extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          '14-AGENT ORCHESTRATION',
+                          'PLANNING PROGRESS',
                           style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 10.5,
@@ -87,8 +87,8 @@ class AgentPipelineTracker extends StatelessWidget {
                           controller.isStreaming
                               ? 'Running: ${_labelFor(activeNode)}'
                               : isInterrupted
-                                  ? 'Paused at Verification Gate'
-                                  : '$completedCount / ${kAgentPipelineCatalog.length} Agents Ready',
+                                  ? 'Paused - waiting for your review'
+                                  : '$completedCount of ${kAgentPipelineCatalog.length} steps done',
                           style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 13.5,
@@ -187,7 +187,7 @@ class AgentPipelineTracker extends StatelessWidget {
                   }
 
                   return Tooltip(
-                    message: '${node.title} (${node.mode}): ${node.role}',
+                    message: '${node.title}: ${node.role}',
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
@@ -223,21 +223,7 @@ class AgentPipelineTracker extends StatelessWidget {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            node.mode == 'Deterministic'
-                                ? 'DET'
-                                : node.mode == 'Human Gate'
-                                    ? 'GATE'
-                                    : node.mode.toUpperCase(),
-                            style: TextStyle(
-                              color: node.mode == 'Human Gate'
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+
                         ],
                       ),
                     ),
@@ -290,8 +276,8 @@ class AgentPipelineTracker extends StatelessWidget {
                   controller.isStreaming
                       ? 'Running ${_labelFor(activeNode)}...'
                       : isInterrupted
-                          ? 'Awaiting verification gate ($completedCount/14)'
-                          : '$completedCount / 14 agents ready',
+                          ? 'Waiting for review ($completedCount of 14 steps done)'
+                          : '$completedCount of 14 steps done',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

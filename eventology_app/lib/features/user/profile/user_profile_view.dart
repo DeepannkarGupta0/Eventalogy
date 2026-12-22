@@ -239,22 +239,6 @@ class UserProfileView extends StatelessWidget {
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 20),
-                    _ProfileSection(
-                      title: 'Developer Tools',
-                      items: [
-                        _ProfileItem(
-                          icon: Icons.swap_horiz_rounded,
-                          label: 'Switch to Vendor Dashboard',
-                          subtitle: 'Preview vendor operational portal',
-                          onTap: () {
-                            authStateNotifier.setTestRole('vendor');
-                            context.go('/vendor');
-                          },
-                        ),
-                      ],
-                    ),
                   ],
 
                   const SizedBox(height: 48),

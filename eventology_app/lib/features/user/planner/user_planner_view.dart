@@ -328,7 +328,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         promptBuffer.writeln('   Custom Space Notes: $customNotes');
       }
       promptBuffer.writeln(
-        '   Note: Please have the AI & CAD planning agents design a custom layout for this space.',
+        '   Note: Please design a custom layout for this space.',
       );
     } else {
       promptBuffer.writeln(
@@ -404,7 +404,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               backgroundColor: AppColors.background,
               elevation: 0,
               title: const Text(
-                '5-Step Planner',
+                'Event Planner',
                 style: TextStyle(
                   fontSize: 16,
                   color: AppColors.textPrimary,
@@ -483,7 +483,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     ),
                     const SizedBox(width: 8),
                     const Text(
-                      '5-STEP AI PRODUCTION PLANNER',
+                      'EVENT PLANNER',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11,
@@ -495,7 +495,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Configure your event brief for the 14-agent workspace',
+                  'Tell us about your event',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: isDesktop ? 23 : 19,
@@ -506,7 +506,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Specify any event type, Indian state and city, guest count, budget, and required services — our orchestration agents build your floorplan, BOM, and shortlist live.',
+                  'Specify any event type, Indian state and city, guest count, budget, and required services — we prepare your layout, equipment budget, and shortlist live.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13.5,
@@ -684,7 +684,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                   onPressed: _launchAgentsWithPlan,
                   icon: const Icon(Icons.hub_outlined, size: 17),
                   label: const Text(
-                    'Activate 14 AI Agents & Build Plan',
+                    'Build My Event Plan',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -1042,7 +1042,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               icon: Icons.home_work_outlined,
               title: 'Custom Location / My Room',
               subtitle:
-                  'Share indoor/outdoor, dimensions & photos for AI CAD agents.',
+                  'Share indoor/outdoor, room dimensions & photos so we can check your space.',
             );
             if (isWide) {
               return Row(
@@ -1147,7 +1147,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Enter any exact headcount or adjust the slider — NBC 2016 egress & floor area update live.',
+          'Enter any exact headcount or adjust the slider — we estimate space and exit needs.',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -1289,7 +1289,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'NBC 2016 Pre-Check ($safeGuests guests): ~$nbcMinAreaSqm m² hall floor area · ≥ ${(nbcExitUnits * 0.5).toStringAsFixed(1)}m aggregate fire exit width',
+                  'Space Check ($safeGuests guests): ~$nbcMinAreaSqm m² estimated floor area · ≥ ${(nbcExitUnits * 0.5).toStringAsFixed(1)}m combined exit width',
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 12.5,
@@ -1695,7 +1695,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Custom Space Specifications (For AI & CAD Agents)',
+            'Custom Space Details',
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 13,

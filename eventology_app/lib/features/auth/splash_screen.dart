@@ -94,7 +94,7 @@ class _SplashScreenState extends State<SplashScreen>
                   Icon(Icons.diamond_outlined, color: AppColors.primary, size: 64),
                   SizedBox(height: 24),
                   Text(
-                    'EVENTALOGY',
+                    'EVENTOLOGY',
                     style: TextStyle(
                       fontSize: 42,
                       fontWeight: FontWeight.w900,

@@ -132,7 +132,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Our 14-agent planner requires an authenticated session so plans, budgets, and bookings sync securely to your account.',
+              'Sign in to save your event plan, budget and bookings to your account.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.textSecondary,
@@ -339,7 +339,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Engineering Hold Active: Awaiting PE/Admin technical review sign-off before booking approval.',
+              'Safety review in progress: a qualified reviewer needs to approve this plan before booking.',
               style: TextStyle(
                 color: AppColors.primaryLight,
                 fontSize: 11.5,
@@ -484,7 +484,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
               decoration: InputDecoration(
                 hintText: widget.controller.isStreaming
-                    ? 'Agents are collaborating...'
+                    ? 'Working on your plan...'
                     : 'Ask AI or tweak guest count, city, budget...',
                 hintStyle: const TextStyle(
                   color: AppColors.textSecondary,

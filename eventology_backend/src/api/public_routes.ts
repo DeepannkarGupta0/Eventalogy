@@ -85,6 +85,53 @@ async function fetchOrderedCollection(colName: string, limitCount: number) {
   }
 }
 
+/** Maps a Firestore venue doc to the PII-free public catalog shape. */
+function mapPublicVenueDoc(doc: any, meta: any): any | null {
+  const d = doc.data() || {};
+  const status = String(d.status ?? "active").toLowerCase();
+  if (status === "suspended" || status === "inactive") return null;
+  const city = meta.locationMap.get(String(d.locationId ?? "")) || String(d.city ?? "India");
+  const spaceType = meta.venueTypeMap.get(String(d.venueTypeId ?? "")) || String(d.venueType || "Event Venue");
+  return {
+    id: doc.id,
+    name: String(d.name ?? "Event Venue"),
+    description: String(d.description ?? "").slice(0, 240),
+    city,
+    spaceType,
+    capacityPax: typeof d.capacity === "number" ? d.capacity : Number(d.capacity) || 300,
+    priceFrom: typeof d.priceFrom === "number" ? d.priceFrom : null,
+    priceTo: typeof d.priceTo === "number" ? d.priceTo : null,
+    amenities: Array.isArray(d.amenities) ? d.amenities.slice(0, 6).map(String) : [],
+    image: Array.isArray(d.images) && d.images[0] ? String(d.images[0]) : null,
+    verified: Boolean(d.verified),
+    status,
+  };
+}
+
+/** Maps a Firestore vendor doc to the PII-free public catalog shape. */
+function mapPublicVendorDoc(doc: any, meta: any): any | null {
+  const d = doc.data() || {};
+  const status = String(d.status ?? "active").toLowerCase();
+  if (status === "suspended" || status === "inactive") return null;
+  const catIds: string[] = Array.isArray(d.categoryIds) ? d.categoryIds.map(String) : [];
+  const category =
+    catIds.map((id) => meta.categoryMap.get(id)).find(Boolean) ||
+    String(d.category || "Event Production");
+  const city = meta.locationMap.get(String(d.locationId ?? "")) || String(d.city ?? "Pan-India");
+  return {
+    id: doc.id,
+    name: String(d.businessName ?? d.name ?? "Verified Partner"),
+    category,
+    city,
+    pricingModel: String(d.pricingModel ?? "package"),
+    priceRange: d.priceRange ? String(d.priceRange) : null,
+    rating: typeof d.rating === "number" ? d.rating.toFixed(2) : "4.90",
+    verified: Boolean(d.verified),
+    status,
+    image: Array.isArray(d.images) && d.images[0] ? String(d.images[0]) : null,
+  };
+}
+
 /**
  * GET /api/public/catalog
  * Read-only, PII-free public showcase of venues, vendors, and packages
@@ -109,27 +156,7 @@ publicRouter.get("/catalog", async (req: express.Request, res: express.Response)
     let venues: any[] = [];
     if (venuesSnap) {
       venues = venuesSnap.docs
-        .map((doc) => {
-          const d = doc.data();
-          const status = String(d.status ?? "active").toLowerCase();
-          if (status === "suspended" || status === "inactive") return null;
-          const city = meta.locationMap.get(String(d.locationId ?? "")) || String(d.city ?? "India");
-          const spaceType = meta.venueTypeMap.get(String(d.venueTypeId ?? "")) || String(d.venueType || "Event Venue");
-          return {
-            id: doc.id,
-            name: String(d.name ?? "Event Venue"),
-            description: String(d.description ?? "").slice(0, 240),
-            city,
-            spaceType,
-            capacityPax: typeof d.capacity === "number" ? d.capacity : Number(d.capacity) || 300,
-            priceFrom: typeof d.priceFrom === "number" ? d.priceFrom : null,
-            priceTo: typeof d.priceTo === "number" ? d.priceTo : null,
-            amenities: Array.isArray(d.amenities) ? d.amenities.slice(0, 6).map(String) : [],
-            image: Array.isArray(d.images) && d.images[0] ? String(d.images[0]) : null,
-            verified: Boolean(d.verified),
-            status,
-          };
-        })
+        .map((doc) => mapPublicVenueDoc(doc, meta))
         .filter(Boolean);
 
       if (q) {
@@ -147,28 +174,7 @@ publicRouter.get("/catalog", async (req: express.Request, res: express.Response)
     let vendors: any[] = [];
     if (vendorsSnap) {
       vendors = vendorsSnap.docs
-        .map((doc) => {
-          const d = doc.data();
-          const status = String(d.status ?? "active").toLowerCase();
-          if (status === "suspended" || status === "inactive") return null;
-          const catIds: string[] = Array.isArray(d.categoryIds) ? d.categoryIds.map(String) : [];
-          const category =
-            catIds.map((id) => meta.categoryMap.get(id)).find(Boolean) ||
-            String(d.category || "Event Production");
-          const city = meta.locationMap.get(String(d.locationId ?? "")) || String(d.city ?? "Pan-India");
-          return {
-            id: doc.id,
-            name: String(d.businessName ?? d.name ?? "Verified Partner"),
-            category,
-            city,
-            pricingModel: String(d.pricingModel ?? "package"),
-            priceRange: d.priceRange ? String(d.priceRange) : null,
-            rating: typeof d.rating === "number" ? d.rating.toFixed(2) : "4.90",
-            verified: Boolean(d.verified),
-            status,
-            image: Array.isArray(d.images) && d.images[0] ? String(d.images[0]) : null,
-          };
-        })
+        .map((doc) => mapPublicVendorDoc(doc, meta))
         .filter(Boolean);
 
       if (q) {
@@ -213,6 +219,49 @@ publicRouter.get("/catalog", async (req: express.Request, res: express.Response)
   } catch (err: any) {
     console.error("[PublicCatalog] Error fetching public catalog:", err?.message);
     res.status(500).json({ success: false, error: "Catalog temporarily unavailable" });
+  }
+});
+
+/**
+ * GET /api/public/catalog/:id
+ * Public, PII-free detail lookup for a single venue or vendor listing.
+ */
+publicRouter.get("/catalog/:id", async (req: express.Request, res: express.Response) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    if (!id) {
+      res.status(400).json({ success: false, error: "Listing id is required." });
+      return;
+    }
+    const meta = await getCatalogMeta();
+    const [venueSnap, vendorSnap] = await Promise.all([
+      db.collection("venues").doc(id).get(),
+      db.collection("vendors").doc(id).get(),
+    ]);
+    if (venueSnap.exists) {
+      const venue = mapPublicVenueDoc(venueSnap, meta);
+      if (!venue) {
+        res.status(404).json({ success: false, error: "Listing not found." });
+        return;
+      }
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      res.json({ success: true, type: "venue", venue });
+      return;
+    }
+    if (vendorSnap.exists) {
+      const vendor = mapPublicVendorDoc(vendorSnap, meta);
+      if (!vendor) {
+        res.status(404).json({ success: false, error: "Listing not found." });
+        return;
+      }
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      res.json({ success: true, type: "vendor", vendor });
+      return;
+    }
+    res.status(404).json({ success: false, error: "Listing not found." });
+  } catch (err: any) {
+    console.error("[PublicCatalog] Error fetching listing detail:", err?.message);
+    res.status(500).json({ success: false, error: "Listing temporarily unavailable" });
   }
 });
 

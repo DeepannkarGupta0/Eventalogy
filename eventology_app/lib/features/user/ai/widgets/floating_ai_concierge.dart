@@ -123,7 +123,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
               const SizedBox(width: 9),
               Text(
                 isStreaming
-                    ? 'Agents Running...'
+                    ? 'Planning your event...'
                     : hasSession
                         ? 'Resume AI Plan'
                         : 'AI Concierge',
@@ -176,7 +176,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
                   ),
                 ),
                 Text(
-                  '14-Agent Workspace',
+                  'Event Planning Assistant',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 10.5,

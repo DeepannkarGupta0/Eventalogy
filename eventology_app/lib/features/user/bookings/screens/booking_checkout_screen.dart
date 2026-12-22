@@ -538,7 +538,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: AppColors.glassBorder),
                 ),
-                child: const Text('100% Full Obligation',
+                child: const Text('Pay in full',
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w500)),
               ),
             ],
@@ -607,8 +607,8 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           ),
           const SizedBox(height: 8),
           _buildDisclosureItem(
-            'Sandbox Simulation vs Real Money',
-            'Test-mode sandbox transactions simulate gateway responses for validation and do not transfer real fiat funds.',
+            'Test Payment Mode',
+            'Payments in test mode do not move real money.',
           ),
           const SizedBox(height: 8),
           _buildDisclosureItem(
@@ -617,8 +617,8 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           ),
           const SizedBox(height: 8),
           _buildDisclosureItem(
-            'External Disbursement',
-            'Live bank payouts and legal escrow arrangements remain unconfigured; ledger balances do not constitute escrow deposits or external bank disbursement.',
+            'Payouts',
+            'Online payouts are not enabled yet. Please contact support for settlement details.',
           ),
         ],
       ),
@@ -988,12 +988,12 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
     try {
       await widget.apiService.simulateSandboxFailure(
         orderId: widget.orderId,
-        reason: 'Payment declined: Insufficient funds (Sandbox simulation)',
+        reason: 'Payment declined: insufficient funds (test mode)',
       );
       if (mounted) {
         Navigator.of(context).pop({
           'status': 'failed',
-          'error': 'Payment declined: Insufficient funds (Sandbox simulation)',
+          'error': 'Payment declined: insufficient funds (test mode)',
         });
       }
     } catch (e) {

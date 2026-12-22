@@ -231,7 +231,7 @@ class _UserHomeViewState extends State<UserHomeView> {
         color: AppColors.primary,
       ),
       label: const Text(
-        '5-Step Planner',
+        'Event Planner',
         style: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 13,

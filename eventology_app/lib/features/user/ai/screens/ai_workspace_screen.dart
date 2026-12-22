@@ -144,7 +144,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               color: AppColors.textPrimary,
             ),
             label: const Text(
-              '5-Step Planner',
+              'Event Planner',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 12.5,
@@ -350,7 +350,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
           Text(
             agentSessionController.isStreaming
                 ? 'Preparing your venues, vendors, and budget plan...'
-                : 'Complete the 5-Step Planner or send a message in the Assistant Chat.',
+                : 'Use the Event Planner or send a message in the Assistant Chat.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textPrimary,
@@ -820,7 +820,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               ),
               icon: const Icon(Icons.gavel_outlined, size: 15),
               label: const Text(
-                'Open Vendor RFQ Procurement',
+                'Open Vendor Quotes',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
               style: OutlinedButton.styleFrom(
@@ -1163,7 +1163,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                 _miniMetric('Stage Riser', '${elev['stageRiserHeightM'] ?? '?'}m'),
                 _miniMetric('Truss Trim', '${elev['trussTrimHeightM'] ?? '?'}m'),
               ],
-              _miniMetric('3D Primitives', '$boxes volumes · $lines vectors'),
+              _miniMetric('3D Scene', '$boxes volumes · $lines vectors'),
             ],
           ),
         );
@@ -1341,7 +1341,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             OutlinedButton.icon(
               onPressed: () => _openTextPreviewDialog(artifact),
               icon: const Icon(Icons.data_object_rounded, size: 14),
-              label: const Text('Inspect JSON', style: TextStyle(fontSize: 11.5)),
+              label: const Text('Inspect data', style: TextStyle(fontSize: 11.5)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
                 side: const BorderSide(color: AppColors.glassBorder),

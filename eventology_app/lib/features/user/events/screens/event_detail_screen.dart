@@ -43,39 +43,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     'Run of Show',
   ];
 
-  static const List<Map<String, dynamic>> _defaultBomItems = [
-    {
-      'category': 'Rigging & Truss',
-      'desc': '12x12m Aluminum Box Truss with Certified Hoists',
-      'qty': '1 Set',
-      'cost': 350000,
-    },
-    {
-      'category': 'Pro Audio',
-      'desc': 'Dual 18" Subwoofers & 8x Line Array Boxes + FOH Mixer',
-      'qty': '1 Set',
-      'cost': 280000,
-    },
-    {
-      'category': 'Stage Lighting',
-      'desc': '24x Beam Moving Heads + 16x LED Wash Pars + Haze',
-      'qty': '1 Set',
-      'cost': 190000,
-    },
-    {
-      'category': 'Stage Deck',
-      'desc': '40x24ft Performance Riser (1.2m Height) + Ramp',
-      'qty': '1 Set',
-      'cost': 120000,
-    },
-    {
-      'category': 'Floral & Staging',
-      'desc': 'Stage Backdrop & Architectural Floral Package',
-      'qty': '1 Package',
-      'cost': 450000,
-    },
-  ];
-
   String _formatInr(num amount) {
     return '₹${NumberFormat('#,##,###', 'en_IN').format(amount)}';
   }
@@ -192,9 +159,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Widget _buildHeaderSection(EventModel event) {
-    final city = (event.locationId ?? 'Raipur').toUpperCase();
-    final guests = event.guestCount ?? 300;
-    final budget = event.budget ?? 1500000;
+    final city = (event.locationId != null && event.locationId!.trim().isNotEmpty)
+        ? event.locationId!.toUpperCase()
+        : 'LOCATION TBD';
+    final guestsLabel = event.guestCount != null ? '${event.guestCount} guests' : 'Guests TBD';
+    final budgetLabel = event.budget != null ? '${_formatInr(event.budget!)} budget' : 'Budget TBD';
 
     return Container(
       width: double.infinity,
@@ -261,10 +230,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       _formatDate(event.eventDate.toDate()),
                     ),
                     _buildHeaderMeta(Icons.location_on_outlined, city),
-                    _buildHeaderMeta(Icons.people_outline, '$guests guests'),
+                    _buildHeaderMeta(Icons.people_outline, guestsLabel),
                     _buildHeaderMeta(
                       Icons.payments_outlined,
-                      '${_formatInr(budget)} budget',
+                      budgetLabel,
                     ),
                   ],
                 ),
@@ -273,24 +242,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => _showClientSummarySheet(context, event),
-                  icon: const Icon(Icons.present_to_all_outlined, size: 16),
-                  label: const Text('Client Summary'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.glassBorder),
-                    backgroundColor: AppColors.surfaceLighter,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
                 ElevatedButton(
                   onPressed: () => _showClientSummarySheet(context, event),
                   style: ElevatedButton.styleFrom(
@@ -306,7 +257,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                   child: const Text(
-                    'Present & Checkout',
+                    'Client Summary & Checkout',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -514,16 +465,44 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   Widget _buildBomTableTab(EventModel event) {
     final liveItems = _workflowSnapshot?.budgetBreakdown?.lineItems ?? const [];
-    final bomItems = liveItems.isNotEmpty
-        ? liveItems
-            .map((e) => {
-                  'category': e.category,
-                  'desc': e.item,
-                  'qty': e.quantity != null ? '${e.quantity} ${e.unit ?? 'Units'}' : (e.unit ?? '1 Set'),
-                  'cost': e.cost.round(),
-                })
-            .toList()
-        : _defaultBomItems;
+    final bomItems = liveItems
+        .map((e) => {
+              'category': e.category,
+              'desc': e.item,
+              'qty': e.quantity != null ? '${e.quantity} ${e.unit ?? 'Units'}' : (e.unit ?? '1 Set'),
+              'cost': e.cost.round(),
+            })
+        .toList();
+
+    if (bomItems.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Equipment & Production BOM',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: const Text(
+              'No equipment list has been generated for this event yet. Run the Event Planner to build one.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+            ),
+          ),
+        ],
+      );
+    }
 
     final totalBom = bomItems.fold<int>(0, (sum, i) => sum + (i['cost'] as int));
     final bomArtifact = _findArtifact(
@@ -947,10 +926,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                       child: Text(
                         _workflowLoading
-                            ? 'SYNCING BACKEND CAD...'
+                            ? 'Loading floorplan...'
                             : (floorplan.isMockFallback
                                 ? 'PARAMETER PREVIEW (NO CAD ARTIFACT YET)'
-                                : 'LIVE BACKEND SPATIAL GEOMETRY'),
+                                : 'Floorplan preview'),
                         style: TextStyle(
                           color: floorplan.isMockFallback
                               ? const Color(0xFFB45309)
@@ -1035,17 +1014,51 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           a.title.toLowerCase().contains('egress'),
       event: event,
     );
-    final passed = lifeSafetyArtifact?.metadata['preliminaryScreeningPassed'] as bool?;
-    final statusLabel = lifeSafetyArtifact?.metadata['lifeSafetyStatus']?.toString().toUpperCase() ??
-        (passed == false ? 'REQUIRES REVIEW' : 'APPROVED (NBC 2016 Compliant)');
-    final statusColor = passed == false ? const Color(0xFFF59E0B) : const Color(0xFF10B981);
+
+    if (lifeSafetyArtifact == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Life-Safety & Egress Screening',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: const Text(
+              'No life-safety screening has been generated for this event yet. Run the Event Planner to generate a preliminary screening.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final meta = lifeSafetyArtifact.metadata;
+    final passed = meta['preliminaryScreeningPassed'] as bool?;
+    final statusLabel = passed == true
+        ? 'Preliminary screening passed'
+        : 'Requires technical review';
+    final statusColor = passed == true ? AppColors.success : AppColors.warning;
+    final occupantCount = meta['evaluatedGuestCount'];
     final wfId = _resolvedWorkflowId(event);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'NBC 2016 Life-Safety Verification',
+          'Life-Safety & Egress Screening',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 17,
@@ -1063,7 +1076,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           child: Row(
             children: [
               Icon(
-                passed == false ? Icons.warning_amber_rounded : Icons.verified_rounded,
+                passed == true ? Icons.verified_rounded : Icons.warning_amber_rounded,
                 color: statusColor,
                 size: 24,
               ),
@@ -1082,8 +1095,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      lifeSafetyArtifact?.summary ??
-                          'Egress width, travel distance, and occupant load clearances verified.',
+                      lifeSafetyArtifact.summary,
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
@@ -1095,40 +1107,34 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.glassBorder),
+        if (occupantCount != null) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: _buildSpecRow('Declared Occupant Load', '$occupantCount Persons'),
           ),
-          child: Column(
-            children: [
-              _buildSpecRow('Design Occupant Load', '${event.guestCount ?? 400} Persons'),
-              const Divider(color: AppColors.glassBorder, height: 22),
-              _buildSpecRow('Total Clear Exit Width', '5.40m Provided (Req: 4.00m)'),
-              const Divider(color: AppColors.glassBorder, height: 22),
-              _buildSpecRow('Exit Remoteness', '22.8m Separation (Req: 18.0m)'),
-              const Divider(color: AppColors.glassBorder, height: 22),
-              _buildSpecRow('Max Travel Distance', '24.2m (Limit: 30.0m)'),
-              const Divider(color: AppColors.glassBorder, height: 22),
-              _buildSpecRow('Evacuation Flow Time', '114 Seconds'),
-            ],
-          ),
+        ],
+        const SizedBox(height: 14),
+        const Text(
+          'Preliminary screening only. A licensed fire-safety professional and local Fire NOC approval are still required.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: () => ArtifactActionService.exportPdf(
             context,
             workflowId: wfId,
             artifact: lifeSafetyArtifact,
-            fallbackTitle: '${event.title} — NBC 2016 Life-Safety Certificate',
-            fallbackSummary:
-                lifeSafetyArtifact?.summary ?? 'NBC 2016 Part 4 egress & life-safety compliance report.',
+            fallbackTitle: '${event.title} — Life-Safety Screening',
+            fallbackSummary: lifeSafetyArtifact.summary,
           ),
-          icon: const Icon(Icons.verified_user_outlined, size: 17),
-          label: const Text('Download Safety Certificate'),
+          icon: const Icon(Icons.picture_as_pdf_rounded, size: 17),
+          label: const Text('Download Safety Report'),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.glassBorder),
             foregroundColor: AppColors.textPrimary,
@@ -1166,7 +1172,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 );
               },
               icon: const Icon(Icons.hub_outlined, size: 15),
-              label: const Text('RFQ Board', style: TextStyle(fontSize: 12.5)),
+              label: const Text('Vendor Quotes', style: TextStyle(fontSize: 12.5)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
@@ -1211,7 +1217,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Open the RFQ board to compare verified vendor bids and initiate checkout.',
+                      'Open vendor quotes to compare verified bids and start checkout.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppColors.textSecondary,
@@ -1233,7 +1239,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         foregroundColor: Colors.black,
                         elevation: 0,
                       ),
-                      child: const Text('Open RFQ Board'),
+                      child: const Text('Open Vendor Quotes'),
                     ),
                   ],
                 ),
@@ -1323,33 +1329,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Widget _buildRunOfShowTab(EventModel event) {
-    final cues = [
-      {
-        'time': '16:00',
-        'dept': 'RIGGING',
-        'cue': 'Truss & Stage Load-In & Cable Run',
-      },
-      {
-        'time': '18:30',
-        'dept': 'AUDIO',
-        'cue': 'PA Line Array Tuning & Wireless Mic Check',
-      },
-      {
-        'time': '19:45',
-        'dept': 'STAGE',
-        'cue': 'Executive Arrival & Opening Walkthrough',
-      },
-      {
-        'time': '20:30',
-        'dept': 'PROGRAM',
-        'cue': 'Keynote / Headliner Production Set',
-      },
-      {
-        'time': '21:50',
-        'dept': 'CURFEW',
-        'cue': 'Final Audio Fade-Out (10:00 PM Curfew Compliance)',
-      },
-    ];
+    final scheduleArtifact = _findArtifact(
+      (a) => a.type == 'schedule' || a.artifactId.startsWith('schedule-ros'),
+      event: event,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1385,131 +1368,73 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.glassBorder),
-          ),
-          child: const Row(
-            children: [
-              Icon(
-                Icons.schedule_outlined,
-                color: AppColors.warning,
-                size: 18,
+        if (scheduleArtifact == null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: const Text(
+              'No run of show has been generated for this event yet. Run the Event Planner to create the schedule and cue sheet.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
               ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Curfew Sentinel: 10:00 PM municipal acoustic cutoff enforced. Flexible cues compress automatically if delays occur.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.4,
-                  ),
-                ),
+            ),
+          )
+        else
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: SelectableText(
+              scheduleArtifact.content.isNotEmpty
+                  ? scheduleArtifact.content
+                  : scheduleArtifact.summary,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+                height: 1.5,
               ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.glassBorder),
-          ),
-          child: Column(
-            children: cues
-                .map(
-                  (c) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: AppColors.glassBorder,
-                          width: 0.5,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceLighter,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            c['time']!,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                c['cue']!,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                c['dept']!,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
       ],
     );
   }
-
   void _showClientSummarySheet(BuildContext context, EventModel event) {
     final reqs = event.requirements ?? {};
     final services = (reqs['requiredServices'] as List?)
             ?.map((e) => e.toString())
             .toList() ??
-        const [
-          'Venue & Banquet',
-          'Stage & Pro Audio',
-          'Intelligent Lighting',
-          'Floral & Staging Decor',
-        ];
-    final totalBom = _defaultBomItems.fold<int>(
-      0,
-      (sum, i) => sum + (i['cost'] as int),
-    );
-    final budget = event.budget ?? 1500000;
-    final city = (event.locationId ?? 'Raipur').toUpperCase();
+        const <String>[];
+    final liveBomItems = _workflowSnapshot?.budgetBreakdown?.lineItems ?? const [];
+    final hasBom = liveBomItems.isNotEmpty;
+    final totalBom = liveBomItems.fold<int>(0, (sum, i) => sum + i.cost.round());
+    final budget = event.budget;
+    final city = (event.locationId != null && event.locationId!.trim().isNotEmpty)
+        ? event.locationId!.toUpperCase()
+        : 'LOCATION TBD';
     final dateStr = _formatDate(event.eventDate.toDate());
+    final lifeSafetyArtifact = _findArtifact(
+      (a) =>
+          a.artifactId.startsWith('life-safety-egress') ||
+          a.title.toLowerCase().contains('life-safety') ||
+          a.title.toLowerCase().contains('egress'),
+      event: event,
+    );
+    final lifeSafetyLabel = lifeSafetyArtifact == null
+        ? 'Not generated yet'
+        : (lifeSafetyArtifact.metadata['preliminaryScreeningPassed'] == true
+            ? 'Preliminary screening passed'
+            : 'Requires technical review');
 
     showModalBottomSheet(
       context: context,
@@ -1592,12 +1517,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         const Divider(color: AppColors.glassBorder, height: 20),
                         _buildSpecRow(
                           'Guest Capacity',
-                          '${event.guestCount ?? 300} Guests',
+                          event.guestCount != null ? '${event.guestCount} Guests' : 'Not set',
                         ),
                         const Divider(color: AppColors.glassBorder, height: 20),
                         _buildSpecRow(
-                          'NBC 2016 Life-Safety',
-                          'Approved · 5.40m Exit Width',
+                          'Life-Safety Screening',
+                          lifeSafetyLabel,
                         ),
                       ],
                     ),
@@ -1624,11 +1549,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _buildSpecRow('Target Budget', _formatInr(budget)),
+                        _buildSpecRow(
+                          'Target Budget',
+                          budget != null ? _formatInr(budget) : 'Not set',
+                        ),
                         const Divider(color: AppColors.glassBorder, height: 20),
                         _buildSpecRow(
                           'Estimated Production BOM',
-                          _formatInr(totalBom),
+                          hasBom ? _formatInr(totalBom) : 'Not generated yet',
                         ),
                       ],
                     ),
@@ -1688,7 +1616,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           OutlinedButton.icon(
                             onPressed: () {
                               final summary =
-                                  '${event.title}\nDate: $dateStr | City: $city | Guests: ${event.guestCount ?? 300}\nTarget Budget: ${_formatInr(budget)}\nEstimated BOM: ${_formatInr(totalBom)}\nScope: ${services.join(', ')}';
+                                  '${event.title}\nDate: $dateStr | City: $city | Guests: ${event.guestCount != null ? event.guestCount : "Not set"}\nTarget Budget: ${budget != null ? _formatInr(budget) : "Not set"}\nEstimated BOM: ${hasBom ? _formatInr(totalBom) : "Not generated yet"}\nScope: ${services.isEmpty ? "Not specified" : services.join(', ')}';
                               Clipboard.setData(ClipboardData(text: summary));
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(

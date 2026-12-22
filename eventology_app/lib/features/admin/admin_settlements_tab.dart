@@ -1439,7 +1439,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                         border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
                       ),
                       child: const Text(
-                        'Notice: Entering external payout confirmation marks funds as "Manual Ledger Reconciliation Recorded" on Eventalogy internal ledger. This is an administrative manual reconciliation and does NOT constitute independent gateway verification or bank transfer proof.',
+                        'Notice: Entering external payout confirmation marks funds as "Manual Ledger Reconciliation Recorded" on Eventology internal ledger. This is an administrative manual reconciliation and does NOT constitute independent gateway verification or bank transfer proof.',
                         style: TextStyle(color: Colors.amber, fontSize: 11),
                       ),
                     ),
