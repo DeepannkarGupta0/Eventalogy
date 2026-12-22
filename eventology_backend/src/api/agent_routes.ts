@@ -46,6 +46,30 @@ const VALID_OUTPUT_FORMATS = new Set([
   "csv",
 ]);
 
+// Heavy optional artifact generators are OFF by default. Callers (e.g. the 5-step
+// planner) must explicitly request them via `artifactOptions` so normal chats do not
+// spend image-generation/CAD/model time or emit assumption-heavy sample artifacts.
+export const ARTIFACT_FLAG_KEYS = [
+  "includeSpatialCadLayout",
+  "exportDxf",
+  "includeSpecialistArtifacts",
+  "includeMultiDisciplinePhysics",
+  "includeConceptVisual",
+  "include3dScene",
+] as const;
+
+export function sanitizeArtifactOptions(raw: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const key of ARTIFACT_FLAG_KEYS) out[key] = false;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const record = raw as Record<string, unknown>;
+    for (const key of ARTIFACT_FLAG_KEYS) {
+      if (typeof record[key] === "boolean") out[key] = record[key] as boolean;
+    }
+  }
+  return out;
+}
+
 export function sanitizeArtifactForPublic(a: any): any {
   if (!a || typeof a !== "object") return null;
 
@@ -448,11 +472,12 @@ export async function prepareChatExecution(params: {
   eventId?: string;
   userId: string;
   initialRequirements?: Record<string, any>;
+  artifactOptions?: Record<string, unknown>;
 }): Promise<
   | { ok: true; data: PreparedChatExecution; status?: never; error?: never }
   | { ok: false; status: number; error: string; data?: never }
 > {
-  const { message, conversationId, eventId, userId, initialRequirements } = params;
+  const { message, conversationId, eventId, userId, initialRequirements, artifactOptions } = params;
 
   if (eventId && typeof eventId === "string") {
     try {
@@ -533,12 +558,7 @@ export async function prepareChatExecution(params: {
             ...(seededReqs.customSpace ? { customSpace: seededReqs.customSpace } : {}),
             ...(seededReqs.state ? { state: seededReqs.state } : {}),
             ...(seededReqs.fullLocation ? { fullLocation: seededReqs.fullLocation } : {}),
-            includeSpatialCadLayout: true,
-            exportDxf: true,
-            includeSpecialistArtifacts: true,
-            includeMultiDisciplinePhysics: true,
-            includeConceptVisual: true,
-            include3dScene: true,
+            ...sanitizeArtifactOptions(artifactOptions),
           },
           artifacts: [],
         },
@@ -730,7 +750,7 @@ async function streamGraphExecution(params: {
 // Body: { message: string, conversationId?: string, eventId?: string, initialRequirements?: object }
 
 agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
-  const { message, conversationId, eventId, initialRequirements } = req.body;
+  const { message, conversationId, eventId, initialRequirements, artifactOptions } = req.body;
   const userId = (req as any).user.uid;
 
   if (!message || typeof message !== "string") {
@@ -748,6 +768,7 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
       eventId,
       userId,
       initialRequirements,
+      artifactOptions,
     });
     if (!prepared.ok || !prepared.data) {
       res.status(prepared.status ?? 400).json({ error: prepared.error ?? "Invalid request" });
@@ -792,7 +813,7 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
 // Server-Sent Events stream emitting live per-agent activation & state updates.
 
 agentRouter.post("/chat/stream", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
-  const { message, conversationId, eventId, initialRequirements } = req.body;
+  const { message, conversationId, eventId, initialRequirements, artifactOptions } = req.body;
   const userId = (req as any).user.uid;
 
   if (!message || typeof message !== "string") {
@@ -807,6 +828,7 @@ agentRouter.post("/chat/stream", verifyFirebaseToken, async (req: express.Reques
       eventId,
       userId,
       initialRequirements,
+      artifactOptions,
     });
     if (!prepared.ok || !prepared.data) {
       res.status(prepared.status ?? 400).json({ error: prepared.error ?? "Invalid request" });

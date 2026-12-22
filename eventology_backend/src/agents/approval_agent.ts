@@ -39,7 +39,9 @@ export async function approvalAgentNode(state: StateType): Promise<Partial<State
         approvalStatus: "none",
         pendingApprovals: [],
         metadata: {
+          ...(state.metadata ?? {}),
           curatorOversight: oversight,
+          approvalBlockCount: (state.metadata?.approvalBlockCount ?? 0) + 1,
         },
         currentAgent: oversight.conflicts.some((c) => c.category === "technical_safety")
           ? "technical_review_agent"

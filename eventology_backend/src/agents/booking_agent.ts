@@ -72,7 +72,7 @@ export async function bookingAgentNode(state: StateType): Promise<Partial<StateT
   const taskId = await createAgentTask(state.workflowId, "booking_agent", "running", { approvedBy: state.userId }, false);
 
   const tools = [createEventTool, createEnquiryTool, createBookingTool, createAllocationTool];
-  const llm = getLLMProvider({ temperature: 0.0 }).bindTools(tools);
+  const llm = getLLMProvider({ temperature: 0.0 });
 
   const approval = state.pendingApprovals?.[0];
   const dateStr = state.eventRequirements?.dateStr?.trim() || new Date().toISOString().split("T")[0];
@@ -120,14 +120,21 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
 
-    const modelWithTools = getLLMProvider({ temperature: 0.0 }).bindTools([
-      ...tools,
-      {
-        name: "submit_booking_results",
-        description: "MUST be called to finalize your response. Call this when you have finished creating all necessary bookings and allocations.",
-        schema: BookingOutputSchema,
-      }
-    ]);
+    // Deterministic record of what the tools actually created (never trust LLM-invented IDs)
+    const tracked = {
+      eventId: null as string | null,
+      enquiryIds: [] as string[],
+      bookingIds: [] as string[],
+      allocationIds: [] as string[],
+      toolErrors: [] as string[],
+    };
+
+    const submitToolDef = {
+      name: "submit_booking_results",
+      description: "MUST be called to finalize your response. Call this when you have finished creating all necessary bookings and allocations.",
+      schema: BookingOutputSchema,
+    };
+    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
 
     while (iterations < maxIter) {
       const response = await modelWithTools.invoke(messages) as AIMessage;
@@ -137,7 +144,22 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         fallbackText = response.content;
       }
       
-      if (!response.tool_calls?.length) break;
+      if (!response.tool_calls?.length) {
+        try {
+          const forcedModel = (llm as any).bindTools([submitToolDef], {
+            tool_choice: { type: "function", function: { name: "submit_booking_results" } },
+          });
+          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
+          const submitCall = forcedResponse.tool_calls?.find((tc: any) => tc.name === "submit_booking_results");
+          if (submitCall) {
+            finalExtraction = submitCall.args;
+            break;
+          }
+        } catch (_) {
+          // Ignore forced tool_choice error and fall through to failure gate
+        }
+        break;
+      }
       
       let extractionFound = false;
       
@@ -151,6 +173,19 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
           if (toolToRun) {
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
+            try {
+              const parsed = JSON.parse(result);
+              if (parsed?.error || parsed?.success === false) {
+                tracked.toolErrors.push(`${tc.name}: ${parsed.error ?? "tool reported failure"}`);
+              } else if (parsed?.success === true) {
+                if (tc.name === "create_event" && typeof parsed.eventId === "string") tracked.eventId = parsed.eventId;
+                if (tc.name === "create_enquiry" && typeof parsed.enquiryId === "string") tracked.enquiryIds.push(parsed.enquiryId);
+                if (tc.name === "create_booking" && typeof parsed.bookingId === "string") tracked.bookingIds.push(parsed.bookingId);
+                if (tc.name === "create_allocation" && typeof parsed.allocationId === "string") tracked.allocationIds.push(parsed.allocationId);
+              }
+            } catch (_) {
+              // Non-JSON tool output; ignore tracking parse errors
+            }
           }
         }
       }
@@ -159,31 +194,82 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       iterations++;
     }
 
-    if (!finalExtraction) {
-      finalExtraction = {
-        createdEventId: undefined,
-        createdEnquiryIds: [],
-        createdBookingIds: [],
-        createdAllocationIds: [],
-        summary: fallbackText || "Agent failed to output structured booking results.",
-        skippedItems: ["Failed to format results correctly"]
+    const failedResult = async (errMsg: string): Promise<Partial<StateType>> => {
+      await updateAgentTaskStatus(taskId, "error", undefined, errMsg);
+      await logAgentAction(state.workflowId, "booking_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["booking_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "booking_agent", stage: "booking", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
+    };
+
+    if (!finalExtraction) {
+      return await failedResult(
+        fallbackText
+          ? `Booking agent failed to invoke submit_booking_results (text returned: ${fallbackText.slice(0, 120)})`
+          : "Booking agent failed to output structured booking results."
+      );
     }
 
     const output = finalExtraction;
+    const expectedVendorCount = approval?.recommendedVendors?.length ?? 0;
+    const expectedAllocationCount = expectedVendorCount + (approval?.recommendedVenueId ? 1 : 0);
+    const validationErrors: string[] = [...tracked.toolErrors];
+
+    const actualEventId = tracked.eventId ?? state.eventId ?? null;
+    if (approval && !actualEventId) {
+      validationErrors.push("No event record was actually created or linked for the approved plan.");
+    }
+
+    const normalizeIdList = (trackedIds: string[], outputIds: any): string[] => {
+      if (trackedIds.length > 0) return [...new Set(trackedIds)];
+      return Array.isArray(outputIds)
+        ? outputIds.filter((x: any) => typeof x === "string" && x.trim().length > 0)
+        : [];
+    };
+    const createdEnquiryIds = normalizeIdList(tracked.enquiryIds, output.createdEnquiryIds);
+    const createdBookingIds = normalizeIdList(tracked.bookingIds, output.createdBookingIds);
+    const createdAllocationIds = normalizeIdList(tracked.allocationIds, output.createdAllocationIds);
+
+    if (approval && expectedVendorCount > 0) {
+      if (tracked.bookingIds.length < expectedVendorCount) {
+        validationErrors.push(`Expected at least ${expectedVendorCount} created vendor booking(s), but tools created ${tracked.bookingIds.length}.`);
+      }
+      if (tracked.enquiryIds.length < expectedVendorCount) {
+        validationErrors.push(`Expected at least ${expectedVendorCount} created enquiry record(s), but tools created ${tracked.enquiryIds.length}.`);
+      }
+    }
+    if (approval && expectedAllocationCount > 0 && tracked.allocationIds.length < expectedAllocationCount) {
+      validationErrors.push(`Expected at least ${expectedAllocationCount} created allocation record(s), but tools created ${tracked.allocationIds.length}.`);
+    }
+    if (approval && tracked.bookingIds.length === 0 && expectedVendorCount === 0 && !tracked.eventId) {
+      validationErrors.push("No create_event tool call succeeded for the approved plan.");
+    }
+
+    if (validationErrors.length > 0) {
+      return await failedResult(`Booking verification failed: ${validationErrors.join(" ")}`);
+    }
+
+    const resolvedEventId = actualEventId ?? output.createdEventId ?? state.eventId;
+    if (!resolvedEventId) {
+      return await failedResult("Booking verification failed: no eventId was produced or linked.");
+    }
 
     await updateAgentTaskStatus(taskId, "completed", output);
-    await logAgentAction(state.workflowId, "booking_agent", "complete", "success", { eventId: output.createdEventId, enquiries: output.createdEnquiryIds.length, bookings: output.createdBookingIds.length, durationMs: Date.now() - startTime });
+    await logAgentAction(state.workflowId, "booking_agent", "complete", "success", { eventId: resolvedEventId, enquiries: createdEnquiryIds.length, bookings: createdBookingIds.length, allocations: createdAllocationIds.length, durationMs: Date.now() - startTime });
 
     return {
-      eventId: output.createdEventId ?? state.eventId,
-      createdEnquiryIds: output.createdEnquiryIds,
-      createdBookingIds: output.createdBookingIds,
-      createdAllocationIds: output.createdAllocationIds,
+      eventId: resolvedEventId,
+      createdEnquiryIds,
+      createdBookingIds,
+      createdAllocationIds,
       currentAgent: "orchestrator_agent",
       currentStage: "booking",
       workflowStatus: "active",
-      agentHistory: [{ agent: "booking_agent", stage: "booking", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Created event ${output.createdEventId}, ${output.createdBookingIds.length} bookings, ${output.createdEnquiryIds.length} enquiries, ${output.createdAllocationIds.length} allocations` }],
+      agentHistory: [{ agent: "booking_agent", stage: "booking", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Created event ${resolvedEventId}, ${createdBookingIds.length} bookings, ${createdEnquiryIds.length} enquiries, ${createdAllocationIds.length} allocations` }],
       completedTasks: ["booking_agent"],
     };
   } catch (err: any) {

@@ -115,7 +115,7 @@ export const createBookingTool = tool(
             packageId: packageId ?? null,
             amount,
             amountInPaise: amountPaise,
-            status: "confirmed",
+            status: "pending_payment",
             paymentStatus: "unpaid",
             bookingDate: Timestamp.fromDate(new Date(bookingDateStr)),
             reservationId: planned.reservationData.reservationId,
@@ -151,7 +151,7 @@ export const createBookingTool = tool(
             success: true,
             bookingId: ref.id,
             reservationId: planned.reservationData.reservationId,
-            status: "confirmed",
+            status: "pending_payment",
           });
         });
       }
@@ -167,7 +167,7 @@ export const createBookingTool = tool(
         packageId: packageId ?? null,
         amount,
         amountInPaise: amountPaise,
-        status: "pending",
+        status: "pending_payment",
         paymentStatus: "unpaid",
         bookingDate: Timestamp.fromDate(new Date(bookingDateStr)),
         createdAt: FieldValue.serverTimestamp(),

@@ -193,8 +193,11 @@ describe("5-Step Planner Seeding, Custom Requirements & AI Workspace SSE Streami
       expect(state.metadata.fullLocation).toBe("Nava Raipur, Raipur, Chhattisgarh, India");
       expect(state.metadata.spaceMode).toBe("custom");
       expect(state.metadata.customSpace).toEqual(state.eventRequirements.customSpace);
-      expect(state.metadata.includeSpatialCadLayout).toBe(true);
-      expect(state.metadata.includeConceptVisual).toBe(true);
+      // Heavy optional artifacts are OFF by default and must be requested explicitly
+      expect(state.metadata.includeSpatialCadLayout).toBe(false);
+      expect(state.metadata.includeConceptVisual).toBe(false);
+      expect(state.metadata.includeMultiDisciplinePhysics).toBe(false);
+      expect(state.metadata.include3dScene).toBe(false);
     });
 
     it("derives location from city, synthesizes fullLocation from State->City, and parses numeric guestCount + customServices", async () => {

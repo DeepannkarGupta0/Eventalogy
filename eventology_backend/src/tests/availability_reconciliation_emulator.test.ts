@@ -211,7 +211,8 @@ describe("STEP-DEV-AVAILABILITY-AI-RECONCILIATION-01: Real Firestore Emulator Ve
 
       const bookingDoc = await db.collection("bookings").doc(result.bookingId).get();
       expect(bookingDoc.exists).toBe(true);
-      expect(bookingDoc.data()?.status).toBe("confirmed");
+      expect(bookingDoc.data()?.status).toBe("pending_payment");
+      expect(result.status).toBe("pending_payment");
 
       const resDoc = await db.collection("reservations").doc(result.reservationId).get();
       expect(resDoc.exists).toBe(true);

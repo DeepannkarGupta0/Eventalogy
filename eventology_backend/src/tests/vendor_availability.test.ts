@@ -1087,7 +1087,9 @@ describe("STEP-DEV-VENDOR-AVAILABILITY-CALENDAR-01 Integration Tests", () => {
 
       const booking = store.bookings[result.bookingId];
       expect(booking).toBeDefined();
-      expect(booking.status).toBe("confirmed");
+      // Agent-created bookings stay pending_payment until payment is verified
+      expect(booking.status).toBe("pending_payment");
+      expect(result.status).toBe("pending_payment");
       expect(booking.amountInPaise).toBe(2500000);
 
       const reservation = store.reservations[result.reservationId];

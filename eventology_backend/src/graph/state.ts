@@ -245,6 +245,19 @@ export function artifactsReducer(
             : (existing.version || 1) +
               (safeContent !== existing.content || item.status !== existing.status ? 1 : 0);
 
+        // A regenerated artifact supersedes a prior invalidation. Only keep the stale
+        // marker when the incoming update explicitly marks it stale again.
+        const mergedMetadata: Record<string, any> = {
+          ...(existing.metadata ?? {}),
+          ...(item.metadata ?? {}),
+          ...(isOversized ? { payloadTruncated: true, maxBytesExceeded: true } : {}),
+        };
+        if (item.metadata?.stale !== true) {
+          delete mergedMetadata.stale;
+          delete mergedMetadata.invalidationReason;
+          delete mergedMetadata.invalidatedAt;
+        }
+
         map.set(artifactId, {
           ...existing,
           ...item,
@@ -253,11 +266,7 @@ export function artifactsReducer(
           version: versionBump,
           createdAt: existing.createdAt || item.createdAt || new Date().toISOString(),
           updatedAt: item.updatedAt || new Date().toISOString(),
-          metadata: {
-            ...(existing.metadata ?? {}),
-            ...(item.metadata ?? {}),
-            ...(isOversized ? { payloadTruncated: true, maxBytesExceeded: true } : {}),
-          },
+          metadata: mergedMetadata,
         });
       } else {
         map.set(artifactId, {
@@ -315,6 +324,31 @@ export function technicalReviewsReducer(
   }
 
   return Array.from(map.values());
+}
+
+/**
+ * Replacement reducer for `technicalReviews`.
+ *
+ * Every node that publishes technical reviews (engineering verification, orchestrator
+ * staleness marking, technical sign-off) returns the complete current list of holds.
+ * Replacing on update lets resolved/stale holds disappear when fresh verification
+ * no longer requires them, instead of being merged forever.
+ */
+export function replaceTechnicalReviewsReducer(
+  curr: TechnicalReviewRecord[] = [],
+  update: TechnicalReviewRecord[] | TechnicalReviewRecord = []
+): TechnicalReviewRecord[] {
+  if (update === undefined || update === null) {
+    return Array.isArray(curr) ? curr : [];
+  }
+  const updates = Array.isArray(update) ? update : [update];
+  const byId = new Map<string, TechnicalReviewRecord>();
+  for (const item of updates) {
+    if (item && item.holdId) {
+      byId.set(item.holdId, item);
+    }
+  }
+  return Array.from(byId.values());
 }
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
@@ -453,7 +487,7 @@ export const GraphState = Annotation.Root({
 
   // ── Technical Safety Holds ──
   technicalReviews: Annotation<TechnicalReviewRecord[]>({
-    reducer: technicalReviewsReducer,
+    reducer: replaceTechnicalReviewsReducer,
     default: () => [],
   }),
   technicalReviewStatus: Annotation<TechnicalReviewStatus>(),

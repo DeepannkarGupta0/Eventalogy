@@ -1530,6 +1530,33 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           state.eventRequirements?.spaceMode === "custom" &&
           state.eventRequirements?.customSpace?.setting === "indoor";
 
+        const derivedRiggingMassKg = lineItems.reduce((sum: number, item: any) => {
+          const rs = item?.riggingSpec;
+          if (!rs) return sum;
+          if (rs.type === "point_load" && typeof rs.massKg === "number" && rs.massKg > 0) {
+            return sum + rs.massKg;
+          }
+          if (
+            rs.type === "uniform_load" &&
+            typeof rs.massPerMeterKg === "number" &&
+            rs.massPerMeterKg > 0 &&
+            typeof rs.startPositionM === "number" &&
+            typeof rs.endPositionM === "number"
+          ) {
+            return sum + Math.abs(rs.endPositionM - rs.startPositionM) * rs.massPerMeterKg;
+          }
+          return sum;
+        }, 0);
+        const hasDerivedStagePayload = derivedRiggingMassKg > 0;
+        const stagePayloadKg = hasDerivedStagePayload ? Number(derivedRiggingMassKg.toFixed(2)) : 1800;
+        const placeholderAssumptions = [
+          ...(!hasDerivedStagePayload
+            ? ["Stage payload 1800 kg is a placeholder (no BOM rigging loads supplied)."]
+            : []),
+          "Acoustic reference 130 dBA / target 88 dBA and 35 km/h wind are fixed illustrative scenario values.",
+          "Wind totem geometry, self-weight and ballast are fixed illustrative scenario values.",
+        ];
+
         const multiAudit = MultiDisciplinePhysicsService.runComprehensiveAudit({
           eventId: state.eventId || state.workflowId,
           venueName: ingestedVenue.venueName || "Preliminary Event Venue",
@@ -1537,7 +1564,7 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
             stageWidthM: stageSpec?.widthM ?? Math.min(12, Math.max(6, Math.round(roomW * 0.4))),
             stageDepthM: stageSpec?.depthM ?? 5,
             stageHeightM: stageSpec?.heightM ?? 1.0,
-            totalAppliedPayloadKg: 1800,
+            totalAppliedPayloadKg: stagePayloadKg,
           },
           acousticInput: {
             arrayType: "line_array",
@@ -1596,15 +1623,31 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
         emittedArtifacts.push({
           artifactId: `multi-physics-${state.workflowId}-v1`,
           type: "generic_document",
-          title: "Multi-Discipline Physics, Acoustic & Wind Audit",
-          summary: `Safety Score: ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
+          title: "Multi-Discipline Physics, Acoustic & Wind Audit (Illustrative — Placeholder Inputs)",
+          summary: `Illustrative sample, NOT an event-specific safety score (${placeholderAssumptions.length} placeholder assumption(s)). Sample index ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
           version: 1,
           format: "json",
           mimeType: "application/json",
-          status: multiAudit.overallCompliant && windAudit.overallSafe ? "validated" : "requires_review",
-          requiresReview: !(multiAudit.overallCompliant && windAudit.overallSafe),
+          status: "requires_review",
+          requiresReview: true,
+          assumptions: placeholderAssumptions,
           sources,
-          content: JSON.stringify({ multiAudit, acousticRaytracing: raytracing, windAudit }, null, 2),
+          content: JSON.stringify(
+            {
+              sampleInputs: true,
+              inputAssumptions: placeholderAssumptions,
+              multiAudit,
+              acousticRaytracing: raytracing,
+              windAudit,
+            },
+            null,
+            2
+          ),
+          metadata: {
+            workflowId: state.workflowId,
+            sampleInputs: true,
+            inputAssumptions: placeholderAssumptions,
+          },
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         });

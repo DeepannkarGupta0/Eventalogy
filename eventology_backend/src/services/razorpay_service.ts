@@ -381,6 +381,13 @@ export class RazorpayService {
           paymentStatus: nextPaymentStatus,
           updatedAt: now,
         };
+        // Agent-created bookings wait as pending_payment until the gateway confirms money.
+        if (
+          bookingDoc.data()?.status === "pending_payment" &&
+          (nextPaymentStatus === "paid" || nextPaymentStatus === "partial")
+        ) {
+          bookingUpdate.status = "confirmed";
+        }
         if (milestoneTranche) {
           bookingUpdate.paidMilestones = FieldValue.arrayUnion(milestoneTranche);
         }

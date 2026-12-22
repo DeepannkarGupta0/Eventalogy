@@ -58,56 +58,27 @@ const BudgetOutputSchema = z.object({
   alternativeOption: z.string().optional(),
 });
 
-function enrichTechnicalSpecs(lineItems: any[]): any[] {
-  return (lineItems ?? []).map((item: any) => {
-    const updated = { ...item };
-    const cat = String(item.category ?? "").toLowerCase();
-    const desc = String(item.description ?? item.item ?? "").toLowerCase();
-    const qty = typeof item.quantity === "number" && item.quantity > 0 ? item.quantity : 1;
-
-    if (!updated.electricalSpec && /audio|sound|lighting|light|video|led|screen|av|stage\s*power|generator/i.test(`${cat} ${desc}`)) {
-      if (desc.includes("led") || desc.includes("video wall") || cat.includes("video")) {
-        updated.electricalSpec = {
-          voltageV: 415,
-          powerType: "active_kw",
-          powerValue: Math.max(4, Math.min(24, qty * 3.5)),
-          powerFactor: 0.9,
-          phase: "three_phase_balanced",
-          label: item.description || "LED Video Wall Feed",
-        };
-      } else if (cat.includes("audio") || desc.includes("pa") || desc.includes("speaker") || desc.includes("array")) {
-        updated.electricalSpec = {
-          voltageV: 230,
-          powerType: "active_watts",
-          powerValue: Math.max(1500, qty * 1800),
-          powerFactor: 0.9,
-          phase: "single",
-          label: item.description || "Audio PA Amplifier Feed",
-        };
-      } else if (cat.includes("light") || desc.includes("moving") || desc.includes("wash") || desc.includes("par")) {
-        updated.electricalSpec = {
-          voltageV: 230,
-          powerType: "active_watts",
-          powerValue: Math.max(1200, qty * 450),
-          powerFactor: 0.95,
-          phase: "single",
-          label: item.description || "Stage Lighting Feed",
-        };
-      }
-    }
-
-    if (!updated.riggingSpec && /rigging|truss|mandap|overhead/i.test(`${cat} ${desc}`)) {
-      updated.riggingSpec = {
-        type: "uniform_load",
-        startPositionM: 1,
-        endPositionM: 9,
-        massPerMeterKg: desc.includes("led") ? 45 : 30,
-        label: item.description || "Overhead Truss / Rigging Load",
-      };
-    }
-
-    return updated;
-  });
+/**
+ * Parses common freeform INR budget strings (e.g. "500000", "5,00,000",
+ * "5 lakh", "50k", "₹2.5 crore") into a rupee number. Returns undefined when
+ * no reasonable number can be derived.
+ */
+export function parseBudgetInr(raw?: string): number | undefined {
+  if (!raw || typeof raw !== "string") return undefined;
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/,/g, "")
+    .replace(/₹|inr|rs\.?/g, " ")
+    .trim();
+  const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(lakh|lac|l\b|k\b|thousand|crore|cr\b)?/);
+  if (!match) return undefined;
+  let value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return undefined;
+  const unit = match[2] ?? "";
+  if (unit.startsWith("lakh") || unit.startsWith("lac") || unit === "l") value *= 100000;
+  else if (unit === "k" || unit.startsWith("thousand")) value *= 1000;
+  else if (unit.startsWith("crore") || unit === "cr") value *= 10000000;
+  return value;
 }
 
 export async function budgetAgentNode(state: StateType): Promise<Partial<StateType>> {
@@ -147,7 +118,7 @@ Instructions:
 2. Use get_vendor_pricing for each available vendor
 3. If packages exist, use get_package_pricing to evaluate them
 4. Select the best combination: within budget, covers all required services, maximises quality
-5. Build an itemised budget breakdown (include electricalSpec/riggingSpec on AV/lighting/rigging equipment line items when derivable)
+5. Build an itemised budget breakdown. Include 'electricalSpec' or 'riggingSpec' on a line item ONLY when the vendor or catalog pricing tool actually returned that technical data; never estimate or guess missing electrical/rigging ratings (the engineering agent will request verified nameplate data).
 6. If over budget, state by how much and suggest one specific reduction
 
 CRITICAL: When you have finished gathering information and reasoning, you MUST call the "submit_budget_results" tool to output the final results. You MUST NOT respond with plain text.`;
@@ -231,13 +202,89 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     const output = finalExtraction;
-    const enrichedLineItems = enrichTechnicalSpecs(output.budgetBreakdown?.lineItems ?? []);
-    if (isCustomSpace && !output.selectedVenueId) {
-      output.selectedVenueId = "custom-client-space";
+    const validationErrors: string[] = [];
+
+    // Deterministic validation of LLM choices against the actual available candidates
+    let selectedVenueId: string | null = output.selectedVenueId ?? null;
+    if (isCustomSpace) {
+      if (!selectedVenueId) selectedVenueId = "custom-client-space";
+      if (selectedVenueId !== "custom-client-space") {
+        validationErrors.push(
+          `Custom space mode selected invalid venueId '${selectedVenueId}' (expected 'custom-client-space').`
+        );
+      }
+    } else if (selectedVenueId) {
+      if (!availableVenues.some((v) => v.venueId === selectedVenueId)) {
+        validationErrors.push(`selectedVenueId '${selectedVenueId}' is not in the available venue list.`);
+      }
+    } else if (availableVenues.length > 0) {
+      validationErrors.push("No venue was selected even though available venues exist.");
     }
+
+    const selectedVendorIds: string[] = Array.isArray(output.selectedVendorIds)
+      ? output.selectedVendorIds.filter((id: any) => typeof id === "string" && id.trim().length > 0)
+      : [];
+    const invalidVendorIds = selectedVendorIds.filter(
+      (id: string) => !availableVendors.some((v) => v.vendorId === id)
+    );
+    if (invalidVendorIds.length > 0) {
+      validationErrors.push(
+        `selectedVendorIds contains unavailable/unknown vendor(s): ${invalidVendorIds.join(", ")}.`
+      );
+    }
+
+    const rawLineItems = Array.isArray(output.budgetBreakdown?.lineItems)
+      ? output.budgetBreakdown.lineItems
+      : [];
+    const invalidLineItems = rawLineItems.filter(
+      (li: any) =>
+        !li ||
+        typeof li.estimatedCost !== "number" ||
+        !Number.isFinite(li.estimatedCost) ||
+        li.estimatedCost < 0
+    );
+    if (invalidLineItems.length > 0) {
+      validationErrors.push(
+        `${invalidLineItems.length} budget line item(s) have missing, non-numeric, or negative estimatedCost.`
+      );
+    }
+
+    if (validationErrors.length > 0) {
+      const errMsg = `Budget validation failed: ${validationErrors.join(" ")}`;
+      await logAgentAction(state.workflowId, "budget_agent", "validation_failed", "error", {
+        error: errMsg,
+        validationErrors,
+      });
+      return {
+        failedTasks: ["budget_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "budget_agent", stage: "budget", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+
+    // Recompute the total deterministically from line items instead of trusting the LLM sum
+    const computedTotal =
+      Math.round(rawLineItems.reduce((sum: number, li: any) => sum + li.estimatedCost, 0) * 100) / 100;
+    const parsedBudget = parseBudgetInr(state.eventRequirements?.budgetStr);
+    const withinBudget =
+      parsedBudget !== undefined ? computedTotal <= parsedBudget : Boolean(output.budgetBreakdown?.withinBudget);
+    const overageAmount =
+      parsedBudget !== undefined && computedTotal > parsedBudget
+        ? Math.round((computedTotal - parsedBudget) * 100) / 100
+        : undefined;
+    const budgetSufficient = parsedBudget !== undefined ? withinBudget : Boolean(output.budgetSufficient);
+
+    output.selectedVenueId = selectedVenueId;
+    output.selectedVendorIds = selectedVendorIds;
+    output.budgetSufficient = budgetSufficient;
     output.budgetBreakdown = {
-      ...output.budgetBreakdown,
-      lineItems: enrichedLineItems,
+      totalEstimatedCost: computedTotal,
+      lineItems: rawLineItems,
+      withinBudget,
+      ...(overageAmount !== undefined ? { overageAmount } : {}),
+      notes: output.budgetBreakdown?.notes ?? "",
     };
 
     await logAgentAction(state.workflowId, "budget_agent", "complete", "success", { total: output.budgetBreakdown.totalEstimatedCost, withinBudget: output.budgetSufficient, durationMs: Date.now() - startTime });

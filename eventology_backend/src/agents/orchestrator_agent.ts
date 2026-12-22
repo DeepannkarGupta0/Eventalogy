@@ -10,13 +10,20 @@ import type { TechnicalReviewRecord } from "../services/engineering_hold_service
  */
 function markDownstreamArtifactsStale(
   artifacts: ProductionArtifact[] = [],
-  reason: string
+  reason: string,
+  options: { includeBom?: boolean } = {}
 ): ProductionArtifact[] {
-  const staleArtifactPrefixes = ["eng-verification", "life-safety-egress", "spatial-layout", "cad-export", "equipment-bom", "equipment_bom", "schedule", "logistics"];
+  const includeBom = options.includeBom !== false;
+  const staleArtifactPrefixes = ["eng-verification", "life-safety-egress", "spatial-layout", "cad-export", "schedule", "logistics"];
   return artifacts.map((art) => {
+    const isBomArtifact =
+      art.type === "equipment_bom" ||
+      art.artifactId.includes("equipment-bom") ||
+      art.artifactId.includes("equipment_bom");
     const isTarget =
+      (includeBom && isBomArtifact) ||
       staleArtifactPrefixes.some((prefix) => art.artifactId.includes(prefix)) ||
-      ["generic_document", "spatial_layout", "cad_export", "equipment_bom", "schedule"].includes(art.type);
+      ["generic_document", "spatial_layout", "cad_export", "schedule"].includes(art.type);
     if (!isTarget) return art;
     return {
       ...art,
@@ -249,6 +256,23 @@ Rules:
              
              // Invalidate state based on invalidatedStages
              const invalidated = finalExtraction.invalidatedStages || [];
+              const stagesToClear = new Set<string>(invalidated);
+              if (stagesToClear.has("planning")) {
+                stagesToClear.add("specialist_search");
+                stagesToClear.add("availability");
+                stagesToClear.add("budget");
+              }
+              if (stagesToClear.has("specialist_search")) {
+                stagesToClear.add("availability");
+                stagesToClear.add("budget");
+              }
+              if (stagesToClear.has("availability")) {
+                stagesToClear.add("budget");
+              }
+              if (stagesToClear.has("budget")) {
+                stagesToClear.add("logistics");
+                stagesToClear.add("approval");
+              }
              let completedTasks = state.completedTasks ? [...state.completedTasks] : [];
 
              // Increment state version and append to change log
@@ -265,43 +289,48 @@ Rules:
              };
              stateUpdates.changeLog = [changeEntry];
              
-             if (invalidated.includes("intake")) {
+             if (stagesToClear.has("intake")) {
                stateUpdates.intakeComplete = false;
                completedTasks = completedTasks.filter(t => t !== "event_intake_agent");
              }
-             if (invalidated.includes("planning")) {
+             if (stagesToClear.has("planning")) {
                stateUpdates.eventPlan = null;
                stateUpdates.aiPlanId = null;
                completedTasks = completedTasks.filter(t => t !== "event_planning_agent");
              }
-             if (invalidated.includes("specialist_search")) {
+             if (stagesToClear.has("specialist_search")) {
                stateUpdates.candidateVenues = [];
                stateUpdates.candidateVendors = [];
                stateUpdates.resolvedServiceIds = [];
                completedTasks = completedTasks.filter(t => t !== "venue_agent" && t !== "vendor_agent" && t !== "service_agent");
              }
-             if (invalidated.includes("availability")) {
+             if (stagesToClear.has("availability")) {
                stateUpdates.availabilityResults = [];
                stateUpdates.vendorAvailabilityResults = [];
                stateUpdates.availableVenueIds = [];
                stateUpdates.availableVendorIds = [];
                completedTasks = completedTasks.filter(t => t !== "availability_agent");
              }
-             if (invalidated.includes("budget")) {
+             if (stagesToClear.has("budget")) {
                stateUpdates.budgetBreakdown = null;
                stateUpdates.budgetSufficient = false;
                stateUpdates.pricingResults = {};
-               completedTasks = completedTasks.filter(t => t !== "budget_agent" && t !== "engineering_verification_agent" && t !== "technical_review_agent");
+                stateUpdates.recommendations = [];
+                stateUpdates.selectedVenueId = null;
+                stateUpdates.selectedVendorIds = [];
+               completedTasks = completedTasks.filter(t => t !== "budget_agent" && t !== "engineering_verification_agent" && t !== "technical_review_agent" && t !== "logistics_agent");
+                stateUpdates.metadata = { ...(stateUpdates.metadata ?? {}), logisticsPlan: undefined, approvalBlockCount: 0 };
                stateUpdates.technicalReviewStatus = "none";
              }
-             if (invalidated.includes("approval")) {
+             if (stagesToClear.has("approval")) {
                stateUpdates.approvalStatus = "none";
                stateUpdates.pendingApprovals = [];
                completedTasks = completedTasks.filter(t => t !== "approval_agent");
+                stateUpdates.metadata = { ...(stateUpdates.metadata ?? {}), approvalBlockCount: 0 };
              }
 
              // If downstream planning/budget/availability is invalidated, mark downstream artifacts & holds stale
-             if (invalidated.includes("budget") || invalidated.includes("planning") || invalidated.includes("specialist_search") || invalidated.includes("availability")) {
+             if (["budget", "planning", "specialist_search", "availability", "logistics"].some(s => stagesToClear.has(s))) {
                if (state.artifacts && state.artifacts.length > 0) {
                  stateUpdates.artifacts = markDownstreamArtifactsStale(state.artifacts, finalExtraction.reasoning);
                  state.artifacts = stateUpdates.artifacts;
@@ -323,6 +352,7 @@ Rules:
              state.eventPlan = stateUpdates.eventPlan !== undefined ? stateUpdates.eventPlan : state.eventPlan;
              state.budgetBreakdown = stateUpdates.budgetBreakdown !== undefined ? stateUpdates.budgetBreakdown : state.budgetBreakdown;
              state.approvalStatus = stateUpdates.approvalStatus ?? state.approvalStatus;
+              state.metadata = { ...(state.metadata ?? {}), ...(stateUpdates.metadata ?? {}) };
              state.completedTasks = completedTasks;
              state.failedTasks = [];
              
@@ -426,9 +456,9 @@ Rules:
     stateUpdates.completedTasks = [RESET_LIST_SENTINEL, ...activeCompletedTasks];
     stateUpdates.technicalReviewStatus = "none";
 
-    // Mark downstream artifacts stale
+    // Mark downstream artifacts stale (the BOM itself stays valid here; only engineering outputs need refresh)
     if (state.artifacts && state.artifacts.length > 0) {
-      stateUpdates.artifacts = markDownstreamArtifactsStale(state.artifacts, staleReason);
+      stateUpdates.artifacts = markDownstreamArtifactsStale(state.artifacts, staleReason, { includeBom: false });
       state.artifacts = stateUpdates.artifacts;
     }
     // Invalidate downstream technical review holds
@@ -514,13 +544,26 @@ Rules:
     if (hasActiveTechnicalHolds) {
       next = "technical_review_agent";
       nextStage = "technical_hold";
+    } else if ((state.metadata?.approvalBlockCount ?? 0) >= 2) {
+      // Safety guard: never loop forever between orchestrator and a blocked approval gate.
+      next = "__end__";
+      nextStage = state.currentStage;
+      stateUpdates.workflowStatus = "error";
+      stateUpdates.lastError = `Approval blocked by consistency checks: ${
+        state.metadata?.curatorOversight?.blockingReason ?? "unresolved oversight conflicts"
+      }`;
     } else {
       next = "approval_agent";
       nextStage = "approval_pending";
     }
   }
 
-  const status = (next === "__end__" && nextStage === "completed") ? "completed" : "active";
+  const status =
+    stateUpdates.workflowStatus === "error"
+      ? "error"
+      : (next === "__end__" && nextStage === "completed")
+      ? "completed"
+      : "active";
 
   await logAgentAction(state.workflowId, "orchestrator_agent", "routing_decision", "success", {
     next,
@@ -532,6 +575,7 @@ Rules:
     currentAgent: next,
     currentStage: nextStage as WorkflowStage,
     workflowStatus: status as any,
+    ...(status === "active" && next !== "__end__" ? { retryCount: 0 } : {}),
     agentHistory: [{
       agent: "orchestrator_agent",
       stage: state.currentStage,

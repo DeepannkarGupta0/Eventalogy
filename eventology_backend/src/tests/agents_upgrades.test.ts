@@ -281,8 +281,9 @@ describe("Agent Upgrades: Role Routing, Forced tool_choice, CustomSpace, and Eng
       );
       expect(budgetOut.completedTasks).toContain("budget_agent");
       expect(budgetOut.selectedVenueId).toBe("custom-client-space");
-      expect(budgetOut.budgetBreakdown?.lineItems[0]?.electricalSpec).toBeDefined();
-      expect(budgetOut.budgetBreakdown?.lineItems[1]?.riggingSpec).toBeDefined();
+      // Budget agent must NOT fabricate electrical/rigging specs from keywords.
+      expect(budgetOut.budgetBreakdown?.lineItems[0]?.electricalSpec).toBeUndefined();
+      expect(budgetOut.budgetBreakdown?.lineItems[1]?.riggingSpec).toBeUndefined();
 
       // Engineering verification converts ft -> m, skips indoor wind load, runs 2D solver & 3D scene with exact dimensions
       const engOut = await engineeringVerificationAgentNode(
