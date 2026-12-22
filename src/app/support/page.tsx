@@ -7,7 +7,7 @@ export default function SupportPage() {
       title="We Are Here to Help"
       subtitle="Reach our support and production desk directly for booking help, venue/vendor onboarding, or escrow questions."
       ctaLabel="Chat on WhatsApp (8000093812)"
-      ctaHref="https://wa.me/918000093812?text=Hi%20Eventalogy%20Support!"
+      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology%20Support!"
       cards={[
         { tag: "WhatsApp Desk", title: "+91 80000 93812", body: "Fastest response for active event planning, venue availability, and vendor onboarding." },
         { tag: "Email Support", title: "info.desienterprises@gmail.com", body: "For formal documentation, grievance redressal, or partnership inquiries (response within 15 days)." },

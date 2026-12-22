@@ -66,7 +66,7 @@ export default function EventJourneyBackground() {
 
   // Paced smoothly across the entire page scroll (0% hero -> 100% footer):
   // 0.00 - 0.16: Guests stand calmly gathered in the center (zero walking on initial load)
-  // 0.16 - 0.40: Luxury EVENTALOGY coach glides into the center pickup point
+  // 0.16 - 0.40: Luxury EVENTOLOGY coach glides into the center pickup point
   // 0.40 - 0.68: Golden door opens; guests' legs walk cleanly as they board inside
   // 0.68 - 1.00: Door closes; coach rides across and arrives at Heritage Arch at bottom of site
   const coachArriveT = easeInOut((p - 0.16) / 0.24);
@@ -219,7 +219,7 @@ export default function EventJourneyBackground() {
           })}
         </g>
 
-        {/* Luxury EVENTALOGY Hospitality Coach */}
+        {/* Luxury EVENTOLOGY Hospitality Coach */}
         <g transform={`translate(${coachBaseX.toFixed(1)}, 94)`}>
           <path
             d="M14 14 H268 C286 14 294 26 296 46 L298 92 C298 98 293 102 286 102 H14 C6 102 2 96 2 88 V26 C2 19 7 14 14 14 Z"
@@ -257,7 +257,7 @@ export default function EventJourneyBackground() {
             letterSpacing="4.5"
             fill="#D4AF37"
           >
-            EVENTALOGY
+            EVENTOLOGY
           </text>
 
           <rect x="194" y="42" width="24" height="58" rx="3" fill="#0B0C0E" stroke="#D4AF37" strokeWidth="1.1" />

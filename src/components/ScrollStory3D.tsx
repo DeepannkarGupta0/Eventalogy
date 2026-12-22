@@ -20,7 +20,7 @@ const CHAPTERS: StoryChapter[] = [
     num: "01",
     eyebrow: "THE BRIEF",
     title: "One structured brief replaces weeks of back-and-forth.",
-    body: "Share your event type, city, guest count, and target budget once. Eventalogy structures your requirements into a clear production scope immediately.",
+    body: "Share your event type, city, guest count, and target budget once. Eventology structures your requirements into a clear production scope immediately.",
     accentRgb: "184, 134, 11",
     cardTitle: "Corporate Tech Summit • Bengaluru",
     cardSubtitle: "200 Guests • Indoor Convention Hall • ₹12,00,000 Target",
@@ -128,7 +128,7 @@ export default function ScrollStory3D() {
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl space-y-2 mb-10 lg:mb-14">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8860B]">
-            How Eventalogy Works
+            How Eventology Works
           </p>
           <h2 className="font-outfit text-3xl sm:text-4xl font-black tracking-tight text-[#18181B]">
             From first brief to final strike, in four clear stages.

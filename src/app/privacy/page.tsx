@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-      <Navbar />
 
       <div className="py-12 md:py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-10">
         <div className="space-y-3">
@@ -15,7 +12,7 @@ export default function PrivacyPolicyPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B8860B] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Eventalogy Home</span>
+            <span>Back to Eventology Home</span>
           </Link>
 
           <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 uppercase tracking-wider">
@@ -209,8 +206,6 @@ export default function PrivacyPolicyPage() {
           </section>
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 }

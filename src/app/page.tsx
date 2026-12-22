@@ -32,9 +32,6 @@ import {
   Laptop,
   Instagram,
 } from "lucide-react";
-
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
 import DemoPlannerChat from "@/components/DemoPlannerChat";
 import ComparisonCarousel from "@/components/ComparisonCarousel";
@@ -66,7 +63,6 @@ export default function HomePage() {
 
   return (
     <div className="relative min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit antialiased selection:bg-[#FDE68A] selection:text-[#78350F]">
-      <Navbar />
 
       {/* ── FULL-PAGE CENTERED SCROLL BACKGROUND (0% TO 100% SCROLL) ── */}
       <EventJourneyBackground />
@@ -213,7 +209,7 @@ export default function HomePage() {
             Everything You Need Under One Roof
           </h2>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            Forget coordinating between 20 separate contractors. Eventalogy International unifies verified luxury venues,
+            Forget coordinating between 20 separate contractors. Eventology International unifies verified luxury venues,
             floral designers, stage sound engineers, and royal banquets under one trusted directorate.
           </p>
         </div>
@@ -882,7 +878,7 @@ export default function HomePage() {
             </button>
 
             <a
-              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+              href="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20would%20like%20to%20plan%20an%20event."
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-7 py-3.5 font-outfit text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100 transition-all"
@@ -896,7 +892,6 @@ export default function HomePage() {
       </main>
 
       {/* ── 8. FOOTER WITH TERMS & POLICIES ────────────────────────────────── */}
-      <Footer />
     </div>
   );
 }

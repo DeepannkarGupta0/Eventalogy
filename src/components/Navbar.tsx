@@ -69,7 +69,7 @@ export default function Navbar() {
             E
           </span>
           <span className="font-outfit text-lg font-black tracking-[0.14em] text-[#18181B] uppercase">
-            Eventalogy
+            Eventology
           </span>
         </Link>
 

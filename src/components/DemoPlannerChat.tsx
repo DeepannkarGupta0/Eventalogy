@@ -397,7 +397,7 @@ export default function DemoPlannerChat() {
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
               <span>Need instant human help?</span>
               <a
-                href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20help%20planning%20my%20event."
+                href="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20would%20like%20help%20planning%20my%20event."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline"

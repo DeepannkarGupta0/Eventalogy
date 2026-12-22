@@ -56,7 +56,7 @@ export default function ComparisonCarousel() {
       <div className="mx-auto max-w-4xl space-y-8 text-center">
         <div className="space-y-2">
           <h2 className="font-outfit text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            5 Reasons to Plan with Eventalogy
+            5 Reasons to Plan with Eventology
           </h2>
           <p className="text-xs sm:text-sm text-slate-400">
             {index + 1} of {COMPARISON_REASONS.length}
@@ -86,7 +86,7 @@ export default function ComparisonCarousel() {
 
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#18181B]">
-                  Eventalogy
+                  Eventology
                 </p>
                 <p className="text-sm font-medium text-[#18181B] leading-relaxed">
                   {current.eventalogy}

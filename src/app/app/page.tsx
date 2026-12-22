@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Laptop,
@@ -14,26 +14,39 @@ import {
   Download,
   Terminal,
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 
 const APK_URL =
-  "https://github.com/DeepannkarGupta0/Eventalogy/releases/latest/download/eventology-release.apk";
+  "https://github.com/DeepannkarGupta0/Eventology/releases/latest/download/eventology-release.apk";
 
 export default function WebAppGatewayPage() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "/studio/index.html";
   const [embedActive, setEmbedActive] = useState(false);
+  const [context, setContext] = useState({ brief: "", item: "" });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setContext({
+      brief: params.get("brief") || "",
+      item: params.get("item") || "",
+    });
+  }, []);
+
+  const studioParams = new URLSearchParams();
+  if (context.brief) studioParams.set("brief", context.brief);
+  if (context.item) studioParams.set("item", context.item);
+  const studioSrc = studioParams.toString()
+    ? `${appUrl}${appUrl.includes("?") ? "&" : "?"}${studioParams.toString()}`
+    : appUrl;
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit antialiased flex flex-col selection:bg-[#FDE68A] selection:text-[#78350F]">
-      <Navbar />
 
       <main className="flex-1">
         {/* ── 1. Clean Editorial Hero ───────────────────────────────────────── */}
         <section className="border-b border-[#E8E2D5] bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white py-14 md:py-20 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl space-y-6">
             <p className="text-xs font-bold uppercase tracking-widest text-[#B8860B]">
-              Eventalogy Web Studio &amp; Android App
+              Eventology Web Studio &amp; Android App
             </p>
 
             <h1 className="font-outfit text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#18181B] leading-[1.08]">
@@ -42,12 +55,26 @@ export default function WebAppGatewayPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Open the Eventalogy workspace directly in your browser or download the Android app. Browse verified venues, send vendor RFQs, and track every booking with 25/50/25 milestone escrow.
+              Open the Eventology workspace directly in your browser or download the Android app. Browse verified venues, send vendor RFQs, and track every booking with 25/50/25 milestone escrow.
             </p>
+
+            {(context.item || context.brief) && (
+              <div className="rounded-2xl border border-[#E8E2D5] bg-white p-4 text-sm text-slate-700 shadow-sm">
+                {context.item && (
+                  <p><span className="font-bold text-[#18181B]">Selected:</span> {context.item}</p>
+                )}
+                {context.brief && (
+                  <p className="mt-1"><span className="font-bold text-[#18181B]">Your brief:</span> {context.brief}</p>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  This selection is carried into the Studio link below.
+                </p>
+              </div>
+            )}
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <a
-                href={appUrl}
+                href={studioSrc}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
@@ -95,12 +122,12 @@ export default function WebAppGatewayPage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
                     <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
                     <span className="ml-2 font-mono text-xs text-slate-500">
-                      Eventalogy Studio
+                      Eventology Studio
                     </span>
                   </div>
                   <div className="flex items-center gap-4">
                     <a
-                      href={appUrl}
+                      href={studioSrc}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#B8860B] hover:underline"
@@ -119,8 +146,8 @@ export default function WebAppGatewayPage() {
 
                 <div className="w-full h-[640px] bg-white">
                   <iframe
-                    src={appUrl}
-                    title="Eventalogy Web App"
+                    src={studioSrc}
+                    title="Eventology Web App"
                     className="w-full h-full border-0"
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                     loading="lazy"
@@ -179,7 +206,7 @@ export default function WebAppGatewayPage() {
 
                 <div className="pt-6 mt-6 border-t border-slate-100">
                   <a
-                    href={appUrl}
+                    href={studioSrc}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B8860B] hover:underline"
@@ -222,7 +249,7 @@ export default function WebAppGatewayPage() {
 
                 <div className="pt-6 mt-6 border-t border-slate-100">
                   <a
-                    href={appUrl}
+                    href={studioSrc}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline"
@@ -301,7 +328,7 @@ export default function WebAppGatewayPage() {
           <div className="mx-auto max-w-6xl rounded-2xl border border-[#E8E2D5] bg-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#18181B]">
-                Connect Eventalogy to Antigravity, Claude, Gemini CLI, Cursor &amp; more
+                Connect Eventology to Antigravity, Claude, Gemini CLI, Cursor &amp; more
               </p>
               <p className="text-xs text-slate-600">
                 Download the @eventology/mcp stdio package, eventology-planner SKILL.md, and all 7 AI client config presets.
@@ -317,8 +344,6 @@ export default function WebAppGatewayPage() {
           </div>
         </section>
       </main>
-
-      <Footer />
     </div>
   );
 }

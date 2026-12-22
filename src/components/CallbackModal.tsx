@@ -149,7 +149,7 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
               </button>
 
               <a
-                href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+                href="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20would%20like%20to%20plan%20an%20event."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 py-3 text-xs font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100 transition-colors"
@@ -173,7 +173,7 @@ export default function CallbackModal({ isOpen, onClose }: CallbackModalProps) {
 
             <div className="pt-4 flex flex-col gap-2">
               <a
-                href={`https://wa.me/918000093812?text=Hi%20Eventalogy!%20My%20name%20is%20${encodeURIComponent(
+                href={`https://wa.me/918000093812?text=Hi%20Eventology!%20My%20name%20is%20${encodeURIComponent(
                   formData.name
                 )}%20and%20I%20just%20requested%20a%20callback%20for%20a%20${encodeURIComponent(
                   formData.eventType

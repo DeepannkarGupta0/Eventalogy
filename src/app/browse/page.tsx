@@ -16,8 +16,6 @@ import {
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
 import { VENUES_CATALOG, VENDORS_CATALOG, type VenueItem, type VendorItem } from "@/data/catalog";
 
@@ -195,7 +193,6 @@ function BrowseContent() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-      <Navbar />
       <PlanWithAiModal
         isOpen={planModal.open}
         onClose={() => setPlanModal((p) => ({ ...p, open: false }))}
@@ -422,7 +419,7 @@ function BrowseContent() {
                         Plan with This Venue
                       </button>
                       <a
-                        href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'm interested in booking ${venue.name} (${venue.city}).`)}`}
+                        href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'm interested in booking ${venue.name} (${venue.city}).`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
@@ -530,7 +527,7 @@ function BrowseContent() {
                       Plan with This Vendor
                     </button>
                     <a
-                      href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'd like a quote from ${vendor.name} (${vendor.category}).`)}`}
+                      href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'd like a quote from ${vendor.name} (${vendor.category}).`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
@@ -575,8 +572,6 @@ function BrowseContent() {
           </Link>
         </div>
       </section>
-
-      <Footer />
     </div>
   );
 }

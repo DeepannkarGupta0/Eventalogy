@@ -45,7 +45,7 @@ export default function PlanWithAiModal({
 
   const contextBrief = selectedItemName
     ? `Plan an event with ${selectedItemName}${selectedCity ? ` (${selectedCity})` : ""}${eventNotes ? ` — ${eventNotes}` : ""}`
-    : eventNotes || "Plan my event with Eventalogy";
+    : eventNotes || "Plan my event with Eventology";
 
   const handleContinueToStudio = (e: React.FormEvent) => {
     e.preventDefault();

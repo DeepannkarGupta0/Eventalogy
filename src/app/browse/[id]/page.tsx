@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -16,19 +16,65 @@ import {
   Building2,
   PhoneCall,
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
-import { VENUES_CATALOG, VENDORS_CATALOG } from "@/data/catalog";
+import { VENUES_CATALOG, VENDORS_CATALOG, type VenueItem, type VendorItem } from "@/data/catalog";
+import { getPublicApiBase, mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
 
 export default function BrowseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [callbackOpen, setCallbackOpen] = useState(false);
+  const [apiListing, setApiListing] = useState<
+    { type: "venue"; item: VenueItem } | { type: "vendor"; item: VendorItem } | null
+  >(null);
+  const [lookupDone, setLookupDone] = useState(false);
 
-  const venue = VENUES_CATALOG.find((v) => v.id === id);
-  const vendor = VENDORS_CATALOG.find((v) => v.id === id);
+  const staticVenue = VENUES_CATALOG.find((v) => v.id === id);
+  const staticVendor = VENDORS_CATALOG.find((v) => v.id === id);
+
+  useEffect(() => {
+    if (staticVenue || staticVendor) {
+      setLookupDone(true);
+      return;
+    }
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(
+          `${getPublicApiBase()}/api/public/catalog/${encodeURIComponent(id)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled && data?.success) {
+            if (data.type === "venue" && data.venue) {
+              setApiListing({ type: "venue", item: mapApiVenue(data.venue) });
+            } else if (data.type === "vendor" && data.vendor) {
+              setApiListing({ type: "vendor", item: mapApiVendor(data.vendor) });
+            }
+          }
+        }
+      } catch {
+        // Handled as not found below
+      } finally {
+        if (!cancelled) setLookupDone(true);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, staticVenue, staticVendor]);
+
+  const venue = staticVenue ?? (apiListing?.type === "venue" ? apiListing.item : undefined);
+  const vendor = staticVendor ?? (apiListing?.type === "vendor" ? apiListing.item : undefined);
 
   if (!venue && !vendor) {
+    if (!lookupDone) {
+      return (
+        <div className="min-h-[60vh] flex items-center justify-center text-sm text-slate-600 font-outfit">
+          Loading listing…
+        </div>
+      );
+    }
     notFound();
   }
 
@@ -40,7 +86,6 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-      <Navbar />
       <PlanWithAiModal
         isOpen={callbackOpen}
         onClose={() => setCallbackOpen(false)}
@@ -166,7 +211,7 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
                 </p>
                 <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 pt-1">
                   <ShieldCheck className="h-4 w-4" />
-                  <span>Protected by Eventalogy Milestone Escrow</span>
+                  <span>Protected by Eventology Milestone Escrow</span>
                 </p>
               </div>
 
@@ -181,7 +226,7 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
                 </button>
 
                 <a
-                  href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I'd like to check availability and pricing for ${title} (${city}).`)}`}
+                  href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'd like to check availability and pricing for ${title} (${city}).`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-3.5 text-sm font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
@@ -198,8 +243,6 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 }

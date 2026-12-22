@@ -12,7 +12,8 @@ import {
 
 export default function TechnologyPage() {
   return (
-    <div className="py-12 md:py-20 px-6 lg:px-8 space-y-20 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-[#0B0D12] text-white">
+      <div className="py-12 md:py-20 px-6 lg:px-8 space-y-20 max-w-7xl mx-auto">
       {/* Header */}
       <div className="max-w-3xl">
         <span className="rounded-md bg-[#FFD700]/15 px-3 py-1 text-xs font-bold tracking-widest text-[#FFD700] border border-[#FFD700]/30 uppercase">
@@ -128,6 +129,7 @@ export default function TechnologyPage() {
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
+      </div>
       </div>
     </div>
   );

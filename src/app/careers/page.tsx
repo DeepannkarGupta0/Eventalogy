@@ -7,7 +7,7 @@ export default function CareersPage() {
       title="Build the Future of Event-Tech in India"
       subtitle="We're always looking for sharp engineers, production coordinators, and city partnerships leads."
       ctaLabel="Reach Out on WhatsApp"
-      ctaHref="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%27d%20like%20to%20inquire%20about%20careers."
+      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology!%20I%27d%20like%20to%20inquire%20about%20careers."
       cards={[
         { tag: "Engineering", title: "Full-Stack & Flutter Engineers", body: "Work on Next.js, TypeScript, LangGraph multi-agent pipelines, and Flutter cross-platform apps." },
         { tag: "Operations", title: "City Venue & Vendor Leads", body: "Onboard and verify premier venues, caterers, and AV production houses across Indian metros." },

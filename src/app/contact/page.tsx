@@ -4,8 +4,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Mail, Phone, MapPin, Send, CheckCircle2, Building2, ArrowLeft } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import { COMPANY_INFO } from "@/data/legacySiteData";
 
 export default function ContactPage() {
@@ -21,17 +19,27 @@ export default function ContactPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const lines = [
+      "Hi Eventology, I'd like help planning an event.",
+      `Name: ${formData.name}`,
+      `Email: ${formData.email}`,
+      `Phone: ${formData.phone}`,
+      `Event type: ${formData.eventType}`,
+      `City: ${formData.city}`,
+    ];
+    if (formData.message.trim()) lines.push(`Details: ${formData.message.trim()}`);
+    const text = encodeURIComponent(lines.join("\n"));
+    window.open(`https://wa.me/917714009000?text=${text}`, "_blank", "noopener,noreferrer");
     setSubmitted(true);
   };
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-white flex flex-col">
-      <Navbar />
       <div className="flex-1 py-12 md:py-20 px-6 lg:px-8 space-y-12 max-w-5xl mx-auto w-full">
       <div>
         <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#FFD700] hover:underline mb-4 font-mono">
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Eventalogy International Home</span>
+          <span>Back to Eventology International Home</span>
         </Link>
         <div className="flex items-center gap-2 text-xs font-bold text-[#FFD700] uppercase tracking-wider font-mono">
           <Building2 className="h-4 w-4" />
@@ -41,7 +49,7 @@ export default function ContactPage() {
           Contact & Enterprise Dispatch
         </h1>
         <p className="mt-3 text-sm sm:text-base text-slate-400 max-w-2xl">
-          Speak with our technical event architects at Eventalogy International, register your venue inventory, or request an institutional RFP proposal.
+          Speak with our technical event architects at Eventology International, register your venue inventory, or request an institutional RFP proposal.
         </p>
       </div>
 
@@ -104,9 +112,9 @@ export default function ContactPage() {
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-white">Request Received</h3>
+                <h3 className="text-2xl font-bold text-white">Almost there — press send in WhatsApp</h3>
                 <p className="text-sm text-slate-400 max-w-md mx-auto">
-                  An Eventalogy International production director has received your specification and will contact you within 2 operational hours.
+                  WhatsApp should have opened in a new tab with your details filled in. Nothing is sent automatically until you press send there.
                 </p>
                 <button
                   onClick={() => setSubmitted(false)}
@@ -218,7 +226,6 @@ export default function ContactPage() {
         </div>
       </div>
       </div>
-      <Footer />
     </div>
   );
 }

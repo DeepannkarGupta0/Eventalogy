@@ -1,35 +1,37 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Eventalogy International | Luxury Events, Grand Venues & Production Platform",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eventology.in"),
+  title: "Eventology | Event Venues, Vendors & Production Platform",
   description:
-    "Eventalogy International — The premier global platform for luxury weddings, stadium concerts, corporate galas, and celebrations. Handpicked venues, verified 5-star vendors, and an all-in-one digital planning studio.",
+    "Plan weddings, corporate galas, concerts and celebrations with verified venues, production vendors, and a digital planning studio.",
   keywords: [
-    "Eventalogy International",
-    "luxury event management",
+    "Eventology",
+    "Eventology International",
+    "luxury event planning",
     "destination wedding planners",
-    "royal wedding palaces",
-    "concert audio and lighting",
-    "event venues and banquet halls",
-    "corporate summit production",
+    "event venues India",
+    "corporate event production",
     "event planning web app",
     "event milestone escrow",
   ],
-  authors: [{ name: "Eventalogy International" }],
+  authors: [{ name: "Eventology International" }],
   openGraph: {
-    title: "Eventalogy International | Luxury Events, Grand Venues & Production Platform",
+    title: "Eventology | Event Venues, Vendors & Production Platform",
     description:
-      "Curating extraordinary celebrations, royal weddings, stadium concerts, and global summits. Handpicked venues, verified 5-star vendors, and milestone escrow.",
-    url: "https://eventology-website.vercel.app",
-    siteName: "Eventalogy International",
+      "Verified venues, production partners, and milestone escrow for weddings, corporate summits, and live events across India.",
+    url: "https://eventology.in",
+    siteName: "Eventology International",
     images: [
       {
         url: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1200&auto=format&fit=crop",
         width: 1200,
         height: 630,
-        alt: "Eventalogy International",
+        alt: "Eventology International",
       },
     ],
     locale: "en_IN",
@@ -37,9 +39,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Eventalogy International | Luxury Events, Grand Venues & Production Platform",
+    title: "Eventology | Event Venues, Vendors & Production Platform",
     description:
-      "Curating extraordinary celebrations, royal weddings, stadium concerts, and global summits. Handpicked venues, verified 5-star vendors, and milestone escrow.",
+      "Verified venues, production partners, and milestone escrow for weddings, corporate summits, and live events across India.",
     images: ["https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1200&auto=format&fit=crop"],
   },
 };
@@ -59,9 +61,11 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#FAF8F5] text-[#18181B] antialiased min-h-screen font-outfit selection:bg-[#FDE68A] selection:text-[#78350F]">
+      <body className="bg-[#FAF8F5] text-[#18181B] antialiased min-h-screen font-outfit selection:bg-[#FDE68A] selection:text-[#78350F] flex flex-col">
         <AnalyticsProvider />
-        <main>{children}</main>
+        <Navbar />
+        <main className="flex-1">{children}</main>
+        <Footer />
       </body>
     </html>
   );

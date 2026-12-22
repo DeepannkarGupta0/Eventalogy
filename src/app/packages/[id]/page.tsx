@@ -3,8 +3,6 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ShieldCheck, MessageCircle, PhoneCall } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
 import { PACKAGES_CATALOG, type PackageItem } from "@/data/catalog";
 
@@ -46,11 +44,9 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-        <Navbar />
         <div className="mx-auto max-w-4xl py-20 px-4 text-center text-sm text-slate-500">
           Loading package details...
         </div>
-        <Footer />
       </div>
     );
   }
@@ -58,21 +54,18 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
   if (!pkg) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-        <Navbar />
         <div className="mx-auto max-w-4xl py-20 px-4 text-center space-y-4">
           <h1 className="text-2xl font-bold">Package not found</h1>
           <Link href="/#packages" className="inline-block rounded-xl bg-[#18181B] px-5 py-2.5 text-xs font-bold text-white">
             Back to Packages
           </Link>
         </div>
-        <Footer />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-      <Navbar />
       <PlanWithAiModal
         isOpen={callbackOpen}
         onClose={() => setCallbackOpen(false)}
@@ -143,7 +136,7 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
                 <span>Plan with This Package</span>
               </button>
               <a
-                href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventalogy! I want details on the ${pkg.name} package.`)}`}
+                href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I want details on the ${pkg.name} package.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs font-bold text-[#18181B] hover:border-slate-300 transition-colors"
@@ -155,8 +148,6 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 }

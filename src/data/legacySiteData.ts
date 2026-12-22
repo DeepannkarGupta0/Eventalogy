@@ -30,15 +30,15 @@ export interface GalleryPhoto {
 }
 
 export const COMPANY_INFO = {
-  brandName: "Eventalogy India",
-  legalEntity: "Aavni Enterprises Pvt Ltd & Eventalogy India",
+  brandName: "Eventology India",
+  legalEntity: "Aavni Enterprises Pvt Ltd & Eventology India",
   since: "December 2024",
   address: "CCC Building, NIT Raipur, GE Road, Raipur, Chhattisgarh, India",
   bookingEmail: "info.desienterprises@gmail.com",
   businessEmail: "atanwar019.btech2022@cse.nitrr.ac.in",
   phone: "+91 771 400 9000",
   whatsappUrl:
-    "https://wa.me/917714009000?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event.",
+    "https://wa.me/917714009000?text=Hi%20Eventology!%20I%20would%20like%20to%20plan%20an%20event.",
   linkedinUrl: "https://www.linkedin.com/company/eventology-in/jobs/",
 };
 
@@ -67,7 +67,7 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = [
     date: "December 2024",
     title: "Founded in Raipur",
     description:
-      "Eventalogy India launched at NIT Raipur (Aavni Enterprises Pvt Ltd) by Ayush Tanwar & Anvik Kunala to bring verified, tech-first event execution to Chhattisgarh.",
+      "Eventology India launched at NIT Raipur (Aavni Enterprises Pvt Ltd) by Ayush Tanwar & Anvik Kunala to bring verified, tech-first event execution to Chhattisgarh.",
   },
   {
     date: "2025",
@@ -85,7 +85,7 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = [
     date: "2026",
     title: "AI Studio & 25/50/25 Escrow Platform",
     description:
-      "Rolled out the Eventalogy Digital Studio with 5,600+ venues, 3,200+ KYC-audited vendors, reverse vendor bidding, and milestone escrow protection.",
+      "Rolled out the Eventology Digital Studio with 5,600+ venues, 3,200+ KYC-audited vendors, reverse vendor bidding, and milestone escrow protection.",
   },
 ];
 

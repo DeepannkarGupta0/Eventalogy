@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
+import { COMPANY_INFO } from "@/data/legacySiteData";
 
 export default function Footer() {
   return (
@@ -9,22 +10,22 @@ export default function Footer() {
           {/* Brand */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="Eventalogy" className="h-9 w-9 rounded-lg object-contain" />
+              <img src="/logo.png" alt="Eventology" className="h-9 w-9 rounded-lg object-contain" />
               <span className="font-outfit text-lg font-bold tracking-widest text-white uppercase">
-                EVENTALOGY
+                EVENTOLOGY
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-400 max-w-sm">
               Curated luxury venues, verified production partners, and 25/50/25 milestone escrow for weddings, corporate summits, and live events across India.
             </p>
             <a
-              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event."
+              href={COMPANY_INFO.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
             >
               <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
-              <span>WhatsApp: +91 80000 93812</span>
+              <span>WhatsApp: {COMPANY_INFO.phone}</span>
             </a>
           </div>
 

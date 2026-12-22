@@ -30,9 +30,9 @@ export interface McpToolGroup {
 }
 
 export const GITHUB_RELEASE_BASE =
-  "https://github.com/DeepannkarGupta0/Eventalogy/releases/download/v1.1.0";
+  "https://github.com/DeepannkarGupta0/Eventology/releases/download/v1.1.0";
 export const GITHUB_RELEASE_PAGE =
-  "https://github.com/DeepannkarGupta0/Eventalogy/releases/tag/v1.1.0";
+  "https://github.com/DeepannkarGupta0/Eventology/releases/tag/v1.1.0";
 
 export const MCP_ENDPOINTS = {
   streamableHttp: "https://eventology-backend-kffn.onrender.com/mcp",
@@ -119,7 +119,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
   },
   {
     id: "android-apk",
-    title: "Eventalogy Android App",
+    title: "Eventology Android App",
     subtitle: "Field-ready Android companion for live venue discovery, vendor RFQs, day-of check-ins & escrow tracking.",
     badge: "Android APK",
     filename: "eventology-release.apk",
@@ -137,7 +137,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
   },
   {
     id: "web-studio",
-    title: "Eventalogy Web Studio",
+    title: "Eventology Web Studio",
     subtitle: "Browser-native corporate event planning studio, 2D layout workbench, and connector key generator.",
     badge: "Web App",
     filename: "Web Studio",

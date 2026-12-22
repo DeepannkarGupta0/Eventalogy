@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 
 interface SitemapPageProps {
   eyebrow: string;
@@ -22,7 +20,6 @@ export default function SitemapPageShell({
 }: SitemapPageProps) {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-outfit">
-      <Navbar />
 
       <section className="border-b border-[#E8E2D5] bg-white py-14 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-5xl space-y-4">
@@ -71,14 +68,12 @@ export default function SitemapPageShell({
               </div>
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 pt-2 border-t border-slate-100">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Eventalogy Verified Standard</span>
+                <span>Eventology Verified Standard</span>
               </div>
             </div>
           ))}
         </div>
       </section>
-
-      <Footer />
     </div>
   );
 }

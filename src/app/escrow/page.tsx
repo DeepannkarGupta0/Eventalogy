@@ -21,7 +21,8 @@ export default function EscrowPage() {
   };
 
   return (
-    <div className="py-12 md:py-20 px-6 lg:px-8 space-y-20 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-[#0B0D12] text-white">
+      <div className="py-12 md:py-20 px-6 lg:px-8 space-y-20 max-w-7xl mx-auto">
       {/* Header */}
       <div className="max-w-3xl">
         <span className="rounded-md bg-[#10B981]/15 px-3 py-1 text-xs font-bold tracking-widest text-[#10B981] border border-[#10B981]/30 uppercase">
@@ -212,7 +213,7 @@ export default function EscrowPage() {
         </div>
         <p className="text-sm text-slate-400 leading-relaxed max-w-3xl">
           If a technical failure occurs (e.g. line-array sound failure, missing generator backup), the client can raise a dispute in the Live Cockpit.
-          The milestone payment is automatically frozen in escrow, and an Eventalogy International technical arbitrator reviews the time-stamped cue logs within 2 hours.
+          The milestone payment is automatically frozen in escrow, and an Eventology International technical arbitrator reviews the time-stamped cue logs within 2 hours.
         </p>
         <div className="pt-2">
           <Link
@@ -223,6 +224,7 @@ export default function EscrowPage() {
             <ArrowRight className="h-3.5 w-3.5 text-[#FFD700]" />
           </Link>
         </div>
+      </div>
       </div>
     </div>
   );
