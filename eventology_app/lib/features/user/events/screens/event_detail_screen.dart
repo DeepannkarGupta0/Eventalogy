@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/responsive_web_container.dart';
 import '../../../../services/artifact_action_service.dart';
@@ -43,6 +44,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     'Run of Show',
   ];
 
+  static const List<IconData> _tabIcons = [
+    Icons.list_alt_outlined,
+    Icons.inventory_2_outlined,
+    Icons.map_outlined,
+    Icons.health_and_safety_outlined,
+    Icons.request_quote_outlined,
+    Icons.schedule_outlined,
+  ];
+
   String _formatInr(num amount) {
     return '₹${NumberFormat('#,##,###', 'en_IN').format(amount)}';
   }
@@ -55,6 +65,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void initState() {
     super.initState();
     _eventFuture = EventsRepository.getEvent(widget.eventId);
+  }
+
+  void _reloadEvent() {
+    setState(() {
+      _eventFuture = EventsRepository.getEvent(widget.eventId);
+      _workflowSnapshot = null;
+      _workflowRequested = false;
+      _workflowLoading = false;
+    });
   }
 
   Future<void> _ensureWorkflowLoaded(EventModel event) async {
@@ -100,14 +119,25 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           },
         ),
         title: const Text(
-          'Event Workspace',
+          'Event details',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
-        centerTitle: true,
+        centerTitle: false,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh event',
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.textPrimary,
+            ),
+            onPressed: _reloadEvent,
+          ),
+          const SizedBox(width: 4),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, color: AppColors.glassBorder),
@@ -118,16 +148,60 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(color: AppColors.primary),
+                  SizedBox(height: 14),
+                  Text(
+                    'Loading event...',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: _buildPanelMessage(
+                    icon: Icons.cloud_off_rounded,
+                    title: "Couldn't load this event",
+                    body: 'Check your connection and try again.',
+                    action: OutlinedButton(
+                      onPressed: _reloadEvent,
+                      child: const Text('Try again'),
+                    ),
+                  ),
+                ),
+              ),
             );
           }
 
           final event = snapshot.data;
           if (event == null) {
-            return const Center(
-              child: Text(
-                'Event not found',
-                style: TextStyle(color: AppColors.textPrimary),
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: _buildPanelMessage(
+                    icon: Icons.search_off_rounded,
+                    title: 'Event not found',
+                    body: 'This event may have been removed or is not available for this account.',
+                    action: OutlinedButton(
+                      onPressed: () => context.go('/my-events'),
+                      child: const Text('Back to events'),
+                    ),
+                  ),
+                ),
               ),
             );
           }
@@ -159,11 +233,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Widget _buildHeaderSection(EventModel event) {
-    final city = (event.locationId != null && event.locationId!.trim().isNotEmpty)
-        ? event.locationId!.toUpperCase()
-        : 'LOCATION TBD';
-    final guestsLabel = event.guestCount != null ? '${event.guestCount} guests' : 'Guests TBD';
-    final budgetLabel = event.budget != null ? '${_formatInr(event.budget!)} budget' : 'Budget TBD';
+    final cityRaw = _humanizeId(event.locationId);
+    final city = cityRaw.isEmpty ? 'Location not set' : cityRaw;
+    final guestsLabel = event.guestCount != null
+        ? '${event.guestCount} guests'
+        : 'Guests not set';
+    final budgetLabel = event.budget != null
+        ? '${_formatInr(event.budget!)} budget'
+        : 'Budget not set';
+    final statusLabel = _titleCase(event.status.replaceAll('_', ' '));
 
     return Container(
       width: double.infinity,
@@ -187,14 +265,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      event.title.isNotEmpty
-                          ? event.title
-                          : 'Event Production Workspace',
+                      event.title.isNotEmpty ? event.title : 'Event workspace',
                       style: const TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        height: 1.2,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -209,12 +286,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         border: Border.all(color: AppColors.glassBorder),
                       ),
                       child: Text(
-                        event.status.toUpperCase(),
+                        statusLabel,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 10,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
                         ),
                       ),
                     ),
@@ -231,10 +307,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                     _buildHeaderMeta(Icons.location_on_outlined, city),
                     _buildHeaderMeta(Icons.people_outline, guestsLabel),
-                    _buildHeaderMeta(
-                      Icons.payments_outlined,
-                      budgetLabel,
-                    ),
+                    _buildHeaderMeta(Icons.payments_outlined, budgetLabel),
                   ],
                 ),
               ],
@@ -242,25 +315,27 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: () => _showClientSummarySheet(context, event),
+                  icon: const Icon(Icons.description_outlined, size: 16),
+                  label: const Text(
+                    'Client summary & checkout',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.black,
                     elevation: 0,
+                    minimumSize: const Size(0, 46),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
+                      horizontal: 18,
+                      vertical: 13,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    'Client Summary & Checkout',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
@@ -276,13 +351,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: AppColors.textSecondary, size: 14),
-        const SizedBox(width: 5),
+        Icon(icon, color: AppColors.textSecondary, size: 15),
+        const SizedBox(width: 6),
         Text(
           text,
           style: const TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -291,50 +366,73 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Widget _buildStudioTabBar() {
+    final isDesktop = MediaQuery.of(context).size.width >= 960;
     return Container(
-      height: 46,
       width: double.infinity,
       decoration: const BoxDecoration(
         color: AppColors.background,
         border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
       ),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: ResponsiveWebContainer(
         maxWidth: 1120,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          itemCount: _tabs.length,
-          itemBuilder: (context, idx) {
-            final isActive = _selectedTabIndex == idx;
-            return GestureDetector(
-              onTap: () => setState(() => _selectedTabIndex = idx),
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: isActive
-                      ? const Border(
-                          bottom: BorderSide(
-                            color: AppColors.primary,
-                            width: 2,
+        padding: EdgeInsets.symmetric(horizontal: isDesktop ? 28 : 16),
+        child: SizedBox(
+          height: 40,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _tabs.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, idx) {
+              final isActive = _selectedTabIndex == idx;
+              return Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => setState(() => _selectedTabIndex = idx),
+                  borderRadius: BorderRadius.circular(10),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isActive ? AppColors.surface : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isActive
+                            ? AppColors.primary.withValues(alpha: 0.45)
+                            : AppColors.glassBorder.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _tabIcons[idx],
+                          size: 15,
+                          color: isActive
+                              ? AppColors.primary
+                              : AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          _tabs[idx],
+                          style: TextStyle(
+                            color: isActive
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                            fontWeight: isActive
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontSize: 13,
                           ),
-                        )
-                      : null,
-                ),
-                child: Text(
-                  _tabs[idx],
-                  style: TextStyle(
-                    color: isActive
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                    fontSize: 13,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -360,19 +458,24 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   Widget _buildSpecificationsTab(EventModel event) {
     final reqs = event.requirements ?? {};
-    final services = reqs['requiredServices'] as List? ??
-        [
-          'Venue & Banquet',
-          'Stage & Pro Audio',
-          'Intelligent Lighting',
-          'Floral & Staging Decor',
-        ];
+    final rawServices =
+        reqs['requiredServices'] ??
+        _workflowSnapshot?.eventPlan?['requiredServices'] ??
+        reqs['preferences'];
+    final services = rawServices is List
+        ? rawServices
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toSet()
+              .toList()
+        : <String>[];
+    final location = _humanizeId(event.locationId);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Executive Event Scope',
+          'Event overview',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 17,
@@ -384,36 +487,38 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.glassBorder),
           ),
           child: Column(
             children: [
               _buildSpecRow(
-                'Target Event Date',
+                'Event date',
                 _formatDate(event.eventDate.toDate()),
               ),
-              const Divider(color: AppColors.glassBorder, height: 22),
+              const Divider(color: AppColors.glassBorder, height: 24),
               _buildSpecRow(
-                'Expected Capacity',
-                '${event.guestCount ?? 300} Attendees',
+                'Expected guests',
+                event.guestCount != null
+                    ? '${event.guestCount} guests'
+                    : 'Not set',
               ),
-              const Divider(color: AppColors.glassBorder, height: 22),
+              const Divider(color: AppColors.glassBorder, height: 24),
               _buildSpecRow(
-                'Target Budget',
-                _formatInr(event.budget ?? 1500000),
+                'Target budget',
+                event.budget != null ? _formatInr(event.budget!) : 'Not set',
               ),
-              const Divider(color: AppColors.glassBorder, height: 22),
+              const Divider(color: AppColors.glassBorder, height: 24),
               _buildSpecRow(
-                'City / Jurisdiction',
-                (event.locationId ?? 'Raipur').toUpperCase(),
+                'City / region',
+                location.isEmpty ? 'Not set' : location,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
         const Text(
-          'Production Scope',
+          'Services & scope',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 16,
@@ -421,44 +526,63 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: services
-              .map(
-                (s) => Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.glassBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check,
-                        color: AppColors.primary,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        s.toString(),
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
+        if (services.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: const Text(
+              'No services have been listed yet. Run the Event Planner to add what this event needs.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: services
+                .map(
+                  (s) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.glassBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.primary,
+                          size: 15,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 7),
+                        Text(
+                          s,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              )
-              .toList(),
-        ),
+                )
+                .toList(),
+          ),
       ],
     );
   }
@@ -466,12 +590,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _buildBomTableTab(EventModel event) {
     final liveItems = _workflowSnapshot?.budgetBreakdown?.lineItems ?? const [];
     final bomItems = liveItems
-        .map((e) => {
-              'category': e.category,
-              'desc': e.item,
-              'qty': e.quantity != null ? '${e.quantity} ${e.unit ?? 'Units'}' : (e.unit ?? '1 Set'),
-              'cost': e.cost.round(),
-            })
+        .map(
+          (e) => {
+            'category': e.category,
+            'desc': e.item,
+            'qty': e.quantity != null
+                ? '${e.quantity} ${e.unit ?? 'Units'}'
+                : (e.unit ?? '1 Set'),
+            'cost': e.cost.round(),
+          },
+        )
         .toList();
 
     if (bomItems.isEmpty) {
@@ -497,14 +625,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             ),
             child: const Text(
               'No equipment list has been generated for this event yet. Run the Event Planner to build one.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
           ),
         ],
       );
     }
 
-    final totalBom = bomItems.fold<int>(0, (sum, i) => sum + (i['cost'] as int));
+    final totalBom = bomItems.fold<int>(
+      0,
+      (sum, i) => sum + (i['cost'] as int),
+    );
     final bomArtifact = _findArtifact(
       (a) => a.type == 'equipment_bom' || a.artifactId.startsWith('bom-'),
     );
@@ -513,29 +648,36 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
           children: [
-            const Expanded(
-              child: Text(
-                'Equipment & Production BOM',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                ),
+            const Text(
+              'Equipment & Production BOM',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
               ),
             ),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 OutlinedButton.icon(
                   onPressed: () {
-                    final csv = StringBuffer('Category,Description,Qty,EstimatedCostINR\n');
+                    final csv = StringBuffer(
+                      'Category,Description,Qty,EstimatedCostINR\n',
+                    );
                     for (final item in bomItems) {
-                      final cat = '"${item['category'].toString().replaceAll('"', '""')}"';
-                      final desc = '"${item['desc'].toString().replaceAll('"', '""')}"';
-                      final qty = '"${item['qty'].toString().replaceAll('"', '""')}"';
+                      final cat =
+                          '"${item['category'].toString().replaceAll('"', '""')}"';
+                      final desc =
+                          '"${item['desc'].toString().replaceAll('"', '""')}"';
+                      final qty =
+                          '"${item['qty'].toString().replaceAll('"', '""')}"';
                       csv.writeln('$cat,$desc,$qty,${item['cost']}');
                     }
                     ArtifactActionService.downloadTextOrBytes(
@@ -548,11 +690,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     );
                   },
                   icon: const Icon(Icons.download_rounded, size: 15),
-                  label: const Text('Export CSV', style: TextStyle(fontSize: 12.5)),
+                  label: const Text(
+                    'Export CSV',
+                    style: TextStyle(fontSize: 12.5),
+                  ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.glassBorder),
                     foregroundColor: AppColors.textPrimary,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
                 ElevatedButton.icon(
@@ -561,15 +709,25 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     workflowId: wfId,
                     artifact: bomArtifact,
                     fallbackTitle: '${event.title} — Equipment BOM',
-                    fallbackSummary: 'Itemized equipment and production budget BOM (Total: ₹$totalBom).',
+                    fallbackSummary:
+                        'Itemized equipment and production budget BOM (Total: ₹$totalBom).',
                   ),
                   icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                  label: const Text('PDF', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  label: const Text(
+                    'PDF',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.black,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ],
@@ -708,8 +866,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 ),
                 decoration: const BoxDecoration(
                   color: AppColors.surfaceLighter,
-                  borderRadius:
-                      BorderRadius.vertical(bottom: Radius.circular(12)),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(12),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -763,7 +922,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (reqArts is List) {
       for (final item in reqArts) {
         if (item is Map) {
-          list.add(ProductionArtifact.fromJson(Map<String, dynamic>.from(item)));
+          list.add(
+            ProductionArtifact.fromJson(Map<String, dynamic>.from(item)),
+          );
         }
       }
     }
@@ -780,7 +941,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return null;
   }
 
-  TechnicalFloorplanModel _resolveFloorplan(
+  TechnicalFloorplanModel? _resolveFloorplan(
     EventModel event,
     ProductionArtifact? floorplanArtifact,
   ) {
@@ -790,7 +951,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
     final reqs = event.requirements;
     if (reqs != null) {
-      for (final key in ['spatialLayout', 'floorplan', 'layout', 'spatialModel']) {
+      for (final key in [
+        'spatialLayout',
+        'floorplan',
+        'layout',
+        'spatialModel',
+      ]) {
         final rawLayout = reqs[key];
         if (rawLayout is Map) {
           final parsed = TechnicalFloorplanModel.tryParseSpatialLayoutJson(
@@ -813,29 +979,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (parsedFromReqs != null) return parsedFromReqs;
     }
 
-    return TechnicalFloorplanModel.fromArtifact(
-      ProductionArtifact(
-        artifactId: 'floorplan-${event.eventId}-fallback',
-        type: 'spatial_layout',
-        title: event.title.isNotEmpty ? event.title : 'Main Production Hall',
-        summary: 'Preliminary event parameter floorplan',
-        createdAt: '',
-        updatedAt: '',
-        metadata: {
-          'venueName': event.title.isNotEmpty ? event.title : 'Main Production Hall',
-          'evaluatedVenueId': event.venueId,
-          'workflowId': _resolvedWorkflowId(event),
-          'doorsCount': 2,
-          'substandardDoorsCount': 0,
-          'lifeSafetyStatus': 'preliminary',
-          'preliminaryScreeningPassed': true,
-        },
-      ),
-    );
+    return null;
   }
 
   Widget _buildFloorplanCadTab(EventModel event) {
-    final floorplanArtifact = _findArtifact(
+    final floorplanArtifact =
+        _findArtifact(
           (a) =>
               a.type == 'spatial_layout' &&
               !a.artifactId.startsWith('spatial-3d'),
@@ -854,28 +1003,54 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
 
     final floorplan = _resolveFloorplan(event, floorplanArtifact);
+    if (floorplan == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Floorplan & CAD',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildPanelMessage(
+            icon: Icons.map_outlined,
+            title: 'No floorplan yet',
+            body: 'Run the Event Planner to generate a spatial layout. It will appear here with CAD export options.',
+            action: OutlinedButton(
+              onPressed: () => context.go('/planner'),
+              child: const Text('Open Event Planner'),
+            ),
+          ),
+        ],
+      );
+    }
+
     final wfId = _resolvedWorkflowId(event);
 
     void triggerDxf() => ArtifactActionService.exportDxf(
-          context,
-          cadArtifact: cadArtifact,
-          floorplan: floorplan,
-        );
+      context,
+      cadArtifact: cadArtifact,
+      floorplan: floorplan,
+    );
 
     void triggerDrawio() => ArtifactActionService.openInDrawio(
-          context,
-          floorplan: floorplan,
-          artifact: floorplanArtifact,
-        );
+      context,
+      floorplan: floorplan,
+      artifact: floorplanArtifact,
+    );
 
     void triggerPdf() => ArtifactActionService.exportPdf(
-          context,
-          workflowId: wfId,
-          artifact: floorplanArtifact,
-          fallbackTitle: '${event.title} — Spatial CAD Floorplan',
-          fallbackSummary:
-              '${floorplan.roomLengthM.toStringAsFixed(1)}m × ${floorplan.roomWidthM.toStringAsFixed(1)}m floorplan with ${floorplan.exits.length} exits.',
-        );
+      context,
+      workflowId: wfId,
+      artifact: floorplanArtifact,
+      fallbackTitle: '${event.title} — Spatial CAD Floorplan',
+      fallbackSummary:
+          '${floorplan.roomLengthM.toStringAsFixed(1)}m × ${floorplan.roomWidthM.toStringAsFixed(1)}m floorplan with ${floorplan.exits.length} exits.',
+    );
 
     VoidCallback? triggerSvg;
     if (floorplanArtifact != null &&
@@ -910,32 +1085,25 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: (floorplan.isMockFallback
-                                ? const Color(0xFFF59E0B)
-                                : const Color(0xFF10B981))
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
+                        color: AppColors.success.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: (floorplan.isMockFallback
-                                  ? const Color(0xFFF59E0B)
-                                  : const Color(0xFF10B981))
-                              .withValues(alpha: 0.45),
+                          color: AppColors.success.withValues(alpha: 0.4),
                         ),
                       ),
                       child: Text(
                         _workflowLoading
                             ? 'Loading floorplan...'
-                            : (floorplan.isMockFallback
-                                ? 'PARAMETER PREVIEW (NO CAD ARTIFACT YET)'
-                                : 'Floorplan preview'),
-                        style: TextStyle(
-                          color: floorplan.isMockFallback
-                              ? const Color(0xFFB45309)
-                              : const Color(0xFF047857),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                            : 'Floorplan ready',
+                        style: const TextStyle(
+                          color: AppColors.success,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -954,17 +1122,28 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.glassBorder),
                     foregroundColor: AppColors.textPrimary,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
                 OutlinedButton.icon(
                   onPressed: triggerPdf,
                   icon: const Icon(Icons.picture_as_pdf_rounded, size: 14),
-                  label: const Text('PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'PDF',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+                    side: BorderSide(
+                      color: AppColors.primary.withValues(alpha: 0.5),
+                    ),
                     foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                   ),
                 ),
                 ElevatedButton.icon(
@@ -990,9 +1169,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 620,
+          height: MediaQuery.of(context).size.width >= 960 ? 600 : 460,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             child: InteractiveTechnicalFloorplanViewer(
               floorplan: floorplan,
               onExportDxf: triggerDxf,
@@ -1038,7 +1217,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             ),
             child: const Text(
               'No life-safety screening has been generated for this event yet. Run the Event Planner to generate a preliminary screening.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -1076,7 +1259,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           child: Row(
             children: [
               Icon(
-                passed == true ? Icons.verified_rounded : Icons.warning_amber_rounded,
+                passed == true
+                    ? Icons.verified_rounded
+                    : Icons.warning_amber_rounded,
                 color: statusColor,
                 size: 24,
               ),
@@ -1116,13 +1301,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.glassBorder),
             ),
-            child: _buildSpecRow('Declared Occupant Load', '$occupantCount Persons'),
+            child: _buildSpecRow(
+              'Declared Occupant Load',
+              '$occupantCount Persons',
+            ),
           ),
         ],
         const SizedBox(height: 14),
         const Text(
           'Preliminary screening only. A licensed fire-safety professional and local Fire NOC approval are still required.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 12,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 14),
         OutlinedButton.icon(
@@ -1152,11 +1344,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
           children: [
             const Text(
-              'Vendor Quotes & Contracts',
+              'Vendor quotes & bookings',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 17,
@@ -1171,15 +1366,22 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   extra: {'eventName': event.title},
                 );
               },
-              icon: const Icon(Icons.hub_outlined, size: 15),
-              label: const Text('Vendor Quotes', style: TextStyle(fontSize: 12.5)),
+              icon: const Icon(Icons.request_quote_outlined, size: 15),
+              label: const Text(
+                'Open quotes',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
                 elevation: 0,
+                minimumSize: const Size(0, 42),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
             ),
@@ -1189,6 +1391,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         StreamBuilder<List<BookingModel>>(
           stream: BookingsRepository.streamEventBookings(event.eventId),
           builder: (context, bookingSnapshot) {
+            if (bookingSnapshot.hasError) {
+              return _buildPanelMessage(
+                icon: Icons.cloud_off_rounded,
+                title: "Couldn't load bookings",
+                body: 'Check your connection and try again.',
+              );
+            }
+            if (bookingSnapshot.connectionState == ConnectionState.waiting) {
+              return _buildPanelMessage(
+                icon: Icons.hourglass_empty_rounded,
+                title: 'Loading bookings...',
+                body: 'Checking confirmed bookings and quotes for this event.',
+              );
+            }
             final bookings = bookingSnapshot.data ?? [];
             if (bookings.isEmpty) {
               return Container(
@@ -1333,35 +1549,45 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       (a) => a.type == 'schedule' || a.artifactId.startsWith('schedule-ros'),
       event: event,
     );
+    final isDesktop = MediaQuery.of(context).size.width >= 960;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
           children: [
             const Text(
-              'Day-of-Event Run of Show',
+              'Run of show',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            ElevatedButton.icon(
+            OutlinedButton.icon(
               onPressed: () => context.push(
                 '/operations/live-ros',
                 extra: {'eventId': event.eventId, 'eventTitle': event.title},
               ),
-              icon: const Icon(Icons.live_tv_rounded, size: 15),
-              label: const Text('Live Ops Deck', style: TextStyle(fontSize: 12.5)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.black,
-                elevation: 0,
+              icon: const Icon(Icons.live_tv_rounded, size: 16),
+              label: const Text(
+                'Open live ops deck',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.glassBorder),
+                minimumSize: const Size(0, 42),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
             ),
@@ -1369,57 +1595,118 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
         const SizedBox(height: 14),
         if (scheduleArtifact == null)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.glassBorder),
-            ),
-            child: const Text(
-              'No run of show has been generated for this event yet. Run the Event Planner to create the schedule and cue sheet.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
+          _buildPanelMessage(
+            icon: Icons.schedule_outlined,
+            title: 'No run of show yet',
+            body: 'Run the Event Planner to build the schedule and cue sheet for this event.',
           )
         else
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(isDesktop ? 24 : 18),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.glassBorder),
             ),
-            child: SelectableText(
-              scheduleArtifact.content.isNotEmpty
-                  ? scheduleArtifact.content
-                  : scheduleArtifact.summary,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12.5,
-                height: 1.5,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  scheduleArtifact.title.isNotEmpty
+                      ? scheduleArtifact.title
+                      : 'Run of show & cue sheet',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (scheduleArtifact.summary.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    scheduleArtifact.summary,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLighter,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.glassBorder),
+                  ),
+                  child: SelectableText(
+                    scheduleArtifact.content.isNotEmpty
+                        ? scheduleArtifact.content
+                        : scheduleArtifact.summary,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12.5,
+                      height: 1.55,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => ArtifactActionService.exportPdf(
+                    context,
+                    workflowId: _resolvedWorkflowId(event),
+                    artifact: scheduleArtifact,
+                    fallbackTitle: '${event.title} — Run of Show',
+                    fallbackSummary: scheduleArtifact.summary,
+                  ),
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                  label: const Text(
+                    'Download PDF',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    side: const BorderSide(color: AppColors.glassBorder),
+                    minimumSize: const Size(0, 42),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
     );
   }
+
   void _showClientSummarySheet(BuildContext context, EventModel event) {
     final reqs = event.requirements ?? {};
-    final services = (reqs['requiredServices'] as List?)
+    final services =
+        (reqs['requiredServices'] as List?)
             ?.map((e) => e.toString())
             .toList() ??
         const <String>[];
-    final liveBomItems = _workflowSnapshot?.budgetBreakdown?.lineItems ?? const [];
+    final liveBomItems =
+        _workflowSnapshot?.budgetBreakdown?.lineItems ?? const [];
     final hasBom = liveBomItems.isNotEmpty;
-    final totalBom = liveBomItems.fold<int>(0, (sum, i) => sum + i.cost.round());
+    final totalBom = liveBomItems.fold<int>(
+      0,
+      (sum, i) => sum + i.cost.round(),
+    );
     final budget = event.budget;
-    final city = (event.locationId != null && event.locationId!.trim().isNotEmpty)
+    final city =
+        (event.locationId != null && event.locationId!.trim().isNotEmpty)
         ? event.locationId!.toUpperCase()
         : 'LOCATION TBD';
     final dateStr = _formatDate(event.eventDate.toDate());
@@ -1433,8 +1720,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final lifeSafetyLabel = lifeSafetyArtifact == null
         ? 'Not generated yet'
         : (lifeSafetyArtifact.metadata['preliminaryScreeningPassed'] == true
-            ? 'Preliminary screening passed'
-            : 'Requires technical review');
+              ? 'Preliminary screening passed'
+              : 'Requires technical review');
 
     showModalBottomSheet(
       context: context,
@@ -1491,7 +1778,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    event.title.isNotEmpty ? event.title : 'Event Production Brief',
+                    event.title.isNotEmpty
+                        ? event.title
+                        : 'Event Production Brief',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 22,
@@ -1517,13 +1806,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         const Divider(color: AppColors.glassBorder, height: 20),
                         _buildSpecRow(
                           'Guest Capacity',
-                          event.guestCount != null ? '${event.guestCount} Guests' : 'Not set',
+                          event.guestCount != null
+                              ? '${event.guestCount} Guests'
+                              : 'Not set',
                         ),
                         const Divider(color: AppColors.glassBorder, height: 20),
-                        _buildSpecRow(
-                          'Life-Safety Screening',
-                          lifeSafetyLabel,
-                        ),
+                        _buildSpecRow('Life-Safety Screening', lifeSafetyLabel),
                       ],
                     ),
                   ),
@@ -1594,7 +1882,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
                   // Live Bookings / Checkout Action
                   StreamBuilder<List<BookingModel>>(
-                    stream: BookingsRepository.streamEventBookings(event.eventId),
+                    stream: BookingsRepository.streamEventBookings(
+                      event.eventId,
+                    ),
                     builder: (context, snapshot) {
                       final bookings = snapshot.data ?? [];
                       BookingModel? unpaidBooking;
@@ -1608,8 +1898,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       final primaryLabel = unpaidBooking != null
                           ? 'Proceed to Checkout (${_formatInr(unpaidBooking.totalAmount)})'
                           : bookings.isNotEmpty
-                              ? 'View Paid Receipt'
-                              : 'Review Quotes & Checkout';
+                          ? 'View Paid Receipt'
+                          : 'Review Quotes & Checkout';
 
                       return Row(
                         children: [
@@ -1620,7 +1910,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               Clipboard.setData(ClipboardData(text: summary));
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Client summary copied to clipboard.'),
+                                  content: Text(
+                                    'Client summary copied to clipboard.',
+                                  ),
                                 ),
                               );
                             },
@@ -1689,20 +1981,112 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
+  Widget _buildPanelMessage({
+    required IconData icon,
+    required String title,
+    required String body,
+    Widget? action,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 22),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 30, color: AppColors.textSecondary),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          if (action != null) ...[const SizedBox(height: 16), action],
+        ],
+      ),
+    );
+  }
+
+  String _humanizeId(String? raw) {
+    var value = (raw ?? '').trim();
+    if (value.isEmpty) return '';
+    if (!value.contains('_') && !value.contains('-') && value.length > 16) {
+      return '';
+    }
+    const prefixes = ['loc_', 'cat_', 'venue_type_', 'vt_', 'evt_'];
+    final lower = value.toLowerCase();
+    for (final prefix in prefixes) {
+      if (lower.startsWith(prefix)) {
+        value = value.substring(prefix.length);
+        break;
+      }
+    }
+    value = value
+        .replaceAll(RegExp(r'[_\-]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (value.isEmpty) return '';
+    return value
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
+  }
+
+  String _titleCase(String input) {
+    return input
+        .split(' ')
+        .where((s) => s.isNotEmpty)
+        .map(
+          (s) =>
+              '${s[0].toUpperCase()}${s.length > 1 ? s.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
+  }
+
   Widget _buildSpecRow(String label, String value) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
         ),
       ],
