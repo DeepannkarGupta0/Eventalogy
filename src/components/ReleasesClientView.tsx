@@ -531,14 +531,14 @@ export default function ReleasesClientView({
                 <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
                 <span>
                   <strong>Two-Step Checkout Guarantee:</strong> AI agents can prepare draft checkouts via{" "}
-                  <code className="font-mono">prepare_booking_checkout</code>, while final Razorpay 25/50/25 escrow payment always requires human sign-off in Eventology Studio.
+                  <code className="font-mono">prepare_booking_checkout</code>, while final payment approval always requires human sign-off in Eventology Studio.
                 </span>
               </div>
               <Link
                 href="/escrow"
                 className="text-xs font-bold text-emerald-800 hover:underline shrink-0"
               >
-                Read Escrow Policy &rarr;
+                How payments work &rarr;
               </Link>
             </div>
           </div>

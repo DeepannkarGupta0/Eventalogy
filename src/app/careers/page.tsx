@@ -3,16 +3,29 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function CareersPage() {
   return (
     <SitemapPageShell
-      eyebrow="Company • Careers"
-      title="Build the Future of Event-Tech in India"
-      subtitle="We're always looking for sharp engineers, production coordinators, and city partnerships leads."
-      ctaLabel="Reach Out on WhatsApp"
-      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology!%20I%27d%20like%20to%20inquire%20about%20careers."
+      eyebrow="Careers"
+      title="Come build Eventology with us"
+      subtitle="We are a small team building practical tools for event planners, venues and production partners across India."
+      ctaLabel="Message us on WhatsApp"
+      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology!%20I%27d%20like%20to%20talk%20about%20working%20with%20you."
       cards={[
-        { tag: "Engineering", title: "Full-Stack & Flutter Engineers", body: "Work on Next.js, TypeScript, LangGraph multi-agent pipelines, and Flutter cross-platform apps." },
-        { tag: "Operations", title: "City Venue & Vendor Leads", body: "Onboard and verify premier venues, caterers, and AV production houses across Indian metros." },
-        { tag: "Production", title: "On-Site Event Coordinators", body: "Manage load-in, soundcheck, and milestone sign-offs for flagship weddings and corporate summits." },
+        {
+          tag: "Product & engineering",
+          title: "Web and Flutter apps",
+          body: "We build the planning studio, vendor dashboards, payment flows and venue layout tools.",
+        },
+        {
+          tag: "Partnerships",
+          title: "Venue & vendor onboarding",
+          body: "We work with venues, caterers and production teams to keep listings accurate and helpful.",
+        },
+        {
+          tag: "Support",
+          title: "Customer help desk",
+          body: "We help customers and partners over WhatsApp and email when a booking or listing needs attention.",
+        },
       ]}
+      note="No specific roles are listed right now. If you'd like to introduce yourself, message us on WhatsApp with what you do and a link to your work."
     />
   );
 }

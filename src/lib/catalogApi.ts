@@ -19,29 +19,28 @@ const FALLBACK_VENDOR_IMAGES = [
 ];
 
 export function mapApiVenue(v: any, idx = 0): VenueItem {
-  const cap = Number(v.capacityPax || v.capacity || 300);
+  const rawCapacity = Number(v.capacityPax ?? v.capacity);
+  const cap = Number.isFinite(rawCapacity) && rawCapacity > 0 ? rawCapacity : 0;
   const priceFrom = typeof v.priceFrom === "number" ? v.priceFrom : null;
   return {
     id: String(v.id || `db-v-${idx}`),
-    name: String(v.name || "Verified Venue"),
+    name: String(v.name || "Event Venue"),
     city: String(v.city || "India").split(",")[0].trim(),
     fullCity: String(v.city || "India"),
-    spaceType: (["Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"].includes(v.spaceType)
-      ? v.spaceType
-      : "Convention Hall") as VenueItem["spaceType"],
+    spaceType: String(v.spaceType || "Event Venue") as VenueItem["spaceType"],
     capacityPax: cap,
-    capacityLabel: `${cap.toLocaleString("en-IN")} Guests`,
-    tariff: priceFrom ? `From ₹${priceFrom.toLocaleString("en-IN")}` : "Request Quote",
-    verified: Boolean(v.verified ?? true),
-    spacesCount: 3,
-    power: "Verified 3-Phase Feed",
-    curfew: "Standard Municipal",
-    rating: "4.90",
+    capacityLabel: cap > 0 ? `${cap.toLocaleString("en-IN")} Guests` : "Capacity on request",
+    tariff: priceFrom ? `From ₹${priceFrom.toLocaleString("en-IN")}` : "Price on request",
+    verified: Boolean(v.verified),
+    spacesCount: 0,
+    power: "",
+    curfew: "",
+    rating: v.rating ? String(v.rating) : "",
     image: v.image || FALLBACK_VENUE_IMAGES[idx % FALLBACK_VENUE_IMAGES.length],
     tags:
       Array.isArray(v.amenities) && v.amenities.length > 0
-        ? v.amenities.slice(0, 3)
-        : [String(v.spaceType || "Event Space")],
+        ? v.amenities.slice(0, 3).map(String)
+        : [],
   };
 }
 
@@ -55,17 +54,24 @@ export function mapApiVendor(v: any, idx = 0): VendorItem {
   else if (lower.includes("power") || lower.includes("dg")) key = "Power";
   else if (lower.includes("photo") || lower.includes("video") || lower.includes("film")) key = "Photography";
 
+  const pricingModel = v.pricingModel ? String(v.pricingModel) : "";
+  const pricingLabel =
+    pricingModel && pricingModel.toLowerCase() !== "quote"
+      ? pricingModel.replaceAll("_", " ")
+      : "Custom quote";
+  const tier = v.verified ? "Verified partner" : "Listed partner";
+
   return {
     id: String(v.id || `db-vnd-${idx}`),
-    name: String(v.name || "Verified Partner"),
+    name: String(v.name || "Production Partner"),
     city: String(v.city || "Pan-India"),
     category: cat,
     categoryKey: key,
-    tier: v.verified ? "KYC VERIFIED" : "LISTED PARTNER",
-    rating: String(v.rating || "4.9"),
-    pricing: v.priceRange ? String(v.priceRange) : "Custom Quote",
-    manifest: `${cat} • ${v.pricingModel && String(v.pricingModel).toLowerCase() !== "quote" ? v.pricingModel : "Custom Quote"} • Verified Partner`,
-    crewCount: "Verified Production Team",
+    tier,
+    rating: v.rating ? String(v.rating) : "",
+    pricing: v.priceRange ? String(v.priceRange) : "Price on request",
+    manifest: `${cat} · ${pricingLabel} · ${tier}`,
+    crewCount: "",
     image: v.image || FALLBACK_VENDOR_IMAGES[idx % FALLBACK_VENDOR_IMAGES.length],
   };
 }

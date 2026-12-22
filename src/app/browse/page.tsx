@@ -17,7 +17,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
-import { VENUES_CATALOG, VENDORS_CATALOG, type VenueItem, type VendorItem } from "@/data/catalog";
+import { mapApiVenue, mapApiVendor, getPublicApiBase } from "@/lib/catalogApi";
+import type { VenueItem, VendorItem } from "@/data/catalog";
 
 const VENUE_TYPES = ["All", "Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"] as const;
 const VENDOR_CATEGORIES = ["All", "Audio", "Lighting", "Catering", "Power", "Decor", "Photography"] as const;
@@ -39,55 +40,6 @@ const FALLBACK_VENDOR_IMAGES = [
   "https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=800&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=800&auto=format&fit=crop",
 ];
-
-function mapApiVenue(v: any, idx: number): VenueItem {
-  const cap = Number(v.capacityPax || v.capacity || 300);
-  const priceFrom = typeof v.priceFrom === "number" ? v.priceFrom : null;
-  return {
-    id: String(v.id || `db-v-${idx}`),
-    name: String(v.name || "Verified Venue"),
-    city: String(v.city || "India").split(",")[0].trim(),
-    fullCity: String(v.city || "India"),
-    spaceType: (["Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"].includes(v.spaceType)
-      ? v.spaceType
-      : "Convention Hall") as VenueItem["spaceType"],
-    capacityPax: cap,
-    capacityLabel: `${cap.toLocaleString("en-IN")} Guests`,
-    tariff: priceFrom ? `From ₹${priceFrom.toLocaleString("en-IN")}` : "Request Quote",
-    verified: Boolean(v.verified ?? true),
-    spacesCount: 3,
-    power: "Verified 3-Phase Feed",
-    curfew: "Standard Municipal",
-    rating: "4.90",
-    image: v.image || FALLBACK_VENUE_IMAGES[idx % FALLBACK_VENUE_IMAGES.length],
-    tags: Array.isArray(v.amenities) && v.amenities.length > 0 ? v.amenities.slice(0, 3) : [String(v.spaceType || "Event Space")],
-  };
-}
-
-function mapApiVendor(v: any, idx: number): VendorItem {
-  const cat = String(v.category || "Event Production");
-  const lower = cat.toLowerCase();
-  let key: VendorItem["categoryKey"] = "Decor";
-  if (lower.includes("audio") || lower.includes("sound") || lower.includes("dj")) key = "Audio";
-  else if (lower.includes("light") || lower.includes("truss")) key = "Lighting";
-  else if (lower.includes("cater") || lower.includes("food")) key = "Catering";
-  else if (lower.includes("power") || lower.includes("dg")) key = "Power";
-  else if (lower.includes("photo") || lower.includes("video") || lower.includes("film")) key = "Photography";
-
-  return {
-    id: String(v.id || `db-vnd-${idx}`),
-    name: String(v.name || "Verified Partner"),
-    city: String(v.city || "Pan-India"),
-    category: cat,
-    categoryKey: key,
-    tier: v.verified ? "KYC VERIFIED" : "LISTED PARTNER",
-    rating: String(v.rating || "4.9"),
-    pricing: v.priceRange ? String(v.priceRange) : "Custom Quote",
-    manifest: `${cat} • ${v.pricingModel && String(v.pricingModel).toLowerCase() !== "quote" ? v.pricingModel : "Custom Quote"} • Verified Partner`,
-    crewCount: "Verified Production Team",
-    image: v.image || FALLBACK_VENDOR_IMAGES[idx % FALLBACK_VENDOR_IMAGES.length],
-  };
-}
 
 function BrowseContent() {
   const searchParams = useSearchParams();
@@ -111,44 +63,56 @@ function BrowseContent() {
     city: "",
   });
 
-  const [venues, setVenues] = useState<VenueItem[]>(VENUES_CATALOG);
-  const [vendors, setVendors] = useState<VendorItem[]>(VENDORS_CATALOG);
-  const [totalCounts, setTotalCounts] = useState({ venues: 5600, vendors: 3248 });
+  const [venues, setVenues] = useState<VenueItem[]>([]);
+  const [vendors, setVendors] = useState<VendorItem[]>([]);
+  const [totalCounts, setTotalCounts] = useState({ venues: 0, vendors: 0 });
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "https://eventology-backend-kffn.onrender.com";
+    const apiBase = getPublicApiBase();
     const qParam = searchQuery.trim() ? `&q=${encodeURIComponent(searchQuery.trim())}` : "";
 
     const load = async () => {
-      if (page === 1) setLoading(true);
-      else setLoadingMore(true);
+      if (page === 1) {
+        setLoading(true);
+        setLoadError(null);
+      } else {
+        setLoadingMore(true);
+      }
 
       try {
         const res = await fetch(`${apiBase}/api/public/catalog?tab=${activeTab}&page=${page}&limit=12${qParam}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled && data?.success) {
-            if (data.counts) {
-              setTotalCounts({
-                venues: Number(data.counts.venues || 5600),
-                vendors: Number(data.counts.vendors || 3248),
-              });
-            }
-            if (activeTab === "venues" && Array.isArray(data.venues) && data.venues.length > 0) {
-              const mapped = data.venues.map(mapApiVenue);
-              setVenues((prev) => (page === 1 ? mapped : [...prev, ...mapped]));
-            }
-            if (activeTab === "vendors" && Array.isArray(data.vendors) && data.vendors.length > 0) {
-              const mapped = data.vendors.map(mapApiVendor);
-              setVendors((prev) => (page === 1 ? mapped : [...prev, ...mapped]));
-            }
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          throw new Error("Catalog request failed");
+        }
+        if (!cancelled) {
+          if (data.counts) {
+            setTotalCounts({
+              venues: Number(data.counts.venues || 0),
+              vendors: Number(data.counts.vendors || 0),
+            });
+          }
+          if (activeTab === "venues") {
+            const mapped = Array.isArray(data.venues) ? data.venues.map(mapApiVenue) : [];
+            setVenues((prev) => (page === 1 ? mapped : [...prev, ...mapped]));
+          }
+          if (activeTab === "vendors") {
+            const mapped = Array.isArray(data.vendors) ? data.vendors.map(mapApiVendor) : [];
+            setVendors((prev) => (page === 1 ? mapped : [...prev, ...mapped]));
           }
         }
       } catch {
+        if (!cancelled && page === 1) {
+          setVenues([]);
+          setVendors([]);
+          setLoadError("We couldn't load the catalog right now. Check your connection and try again.");
+        }
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -162,7 +126,7 @@ function BrowseContent() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeTab, page, searchQuery]);
+  }, [activeTab, page, searchQuery, reloadKey]);
 
   const handleTabChange = (tab: "venues" | "vendors") => {
     setActiveTab(tab);
@@ -213,7 +177,9 @@ function BrowseContent() {
                 Browse Verified {activeTab === "venues" ? "Venues" : "Vendors"}
               </h1>
               <p className="text-sm text-slate-600 max-w-2xl">
-                {totalCounts.venues.toLocaleString("en-IN")} venues &amp; {totalCounts.vendors.toLocaleString("en-IN")} production vendors organized cleanly into two dedicated pillars.
+                {totalCounts.venues > 0 || totalCounts.vendors > 0
+                  ? `${totalCounts.venues.toLocaleString("en-IN")} venues and ${totalCounts.vendors.toLocaleString("en-IN")} production vendors listed on Eventology.`
+                  : "Browse listed venues and production vendors, or ask the planning assistant for a shortlist."}
               </p>
             </div>
 
@@ -229,7 +195,9 @@ function BrowseContent() {
                 }`}
               >
                 <Building2 className="h-4 w-4" />
-                <span>Venues ({totalCounts.venues.toLocaleString("en-IN")})</span>
+                <span>
+                  Venues{totalCounts.venues > 0 ? ` (${totalCounts.venues.toLocaleString("en-IN")})` : ""}
+                </span>
               </button>
               <button
                 type="button"
@@ -241,7 +209,9 @@ function BrowseContent() {
                 }`}
               >
                 <Users className="h-4 w-4" />
-                <span>Vendors ({totalCounts.vendors.toLocaleString("en-IN")})</span>
+                <span>
+                  Vendors{totalCounts.vendors > 0 ? ` (${totalCounts.vendors.toLocaleString("en-IN")})` : ""}
+                </span>
               </button>
             </div>
           </div>
@@ -331,6 +301,18 @@ function BrowseContent() {
               </div>
             ))}
           </div>
+        ) : loadError ? (
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
+            <p className="text-base font-bold text-[#18181B]">Couldn&apos;t load the catalog</p>
+            <p className="text-sm text-slate-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white"
+            >
+              Try again
+            </button>
+          </div>
         ) : activeTab === "venues" ? (
           filteredVenues.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
@@ -370,10 +352,12 @@ function BrowseContent() {
                         <span className="absolute top-3 left-3 rounded-full bg-white/95 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-[#18181B] shadow-sm">
                           {venue.spaceType}
                         </span>
-                        <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
-                          <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                          {venue.rating}
-                        </span>
+                        {venue.rating && (
+                          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
+                            <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                            {venue.rating}
+                          </span>
+                        )}
                       </Link>
 
                       <div className="p-5 space-y-3">
@@ -398,14 +382,18 @@ function BrowseContent() {
                             <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Tariff</span>
                             <span className="font-bold text-[#B8860B]">{venue.tariff}</span>
                           </div>
-                          <div className="flex items-center gap-1 text-slate-600 pt-1">
-                            <Zap className="h-3 w-3 text-amber-600" />
-                            <span className="truncate">{venue.power}</span>
-                          </div>
-                          <div className="flex items-center gap-1 text-slate-600 pt-1">
-                            <Volume2 className="h-3 w-3 text-slate-500" />
-                            <span className="truncate">{venue.curfew}</span>
-                          </div>
+                          {venue.power && (
+                            <div className="flex items-center gap-1 text-slate-600 pt-1">
+                              <Zap className="h-3 w-3 text-amber-600" />
+                              <span className="truncate">{venue.power}</span>
+                            </div>
+                          )}
+                          {venue.curfew && (
+                            <div className="flex items-center gap-1 text-slate-600 pt-1">
+                              <Volume2 className="h-3 w-3 text-slate-500" />
+                              <span className="truncate">{venue.curfew}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -432,16 +420,20 @@ function BrowseContent() {
                 ))}
               </div>
 
-              <div className="mt-10 text-center">
-                <button
-                  type="button"
-                  disabled={loadingMore}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-xl border border-[#E8E2D5] bg-white px-6 py-3 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors disabled:opacity-50"
-                >
-                  {loadingMore ? "Loading more venues..." : `Load More Venues (Showing ${filteredVenues.length} of ${totalCounts.venues.toLocaleString("en-IN")})`}
-                </button>
-              </div>
+              {venues.length >= page * 12 && (
+                <div className="mt-10 text-center">
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="rounded-xl border border-[#E8E2D5] bg-white px-6 py-3 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors disabled:opacity-50"
+                  >
+                    {loadingMore
+                      ? "Loading more venues..."
+                      : `Load more venues (showing ${venues.length}${totalCounts.venues > 0 ? ` of ${totalCounts.venues.toLocaleString("en-IN")}` : ""})`}
+                  </button>
+                </div>
+              )}
             </>
           )
         ) : filteredVendors.length === 0 ? (
@@ -482,10 +474,12 @@ function BrowseContent() {
                         <CheckCircle2 className="h-3 w-3" />
                         {vendor.tier}
                       </span>
-                      <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
-                        <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                        {vendor.rating}
-                      </span>
+                      {vendor.rating && (
+                        <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-700 shadow-sm">
+                          <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                          {vendor.rating}
+                        </span>
+                      )}
                     </Link>
 
                     <div className="p-5 space-y-3">
@@ -540,16 +534,20 @@ function BrowseContent() {
               ))}
             </div>
 
-            <div className="mt-10 text-center">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded-xl border border-[#E8E2D5] bg-white px-6 py-3 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors disabled:opacity-50"
-              >
-                {loadingMore ? "Loading more vendors..." : `Load More Vendors (Showing ${filteredVendors.length} of ${totalCounts.vendors.toLocaleString("en-IN")})`}
-              </button>
-            </div>
+            {vendors.length >= page * 12 && (
+              <div className="mt-10 text-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-xl border border-[#E8E2D5] bg-white px-6 py-3 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors disabled:opacity-50"
+                >
+                  {loadingMore
+                    ? "Loading more vendors..."
+                    : `Load more vendors (showing ${vendors.length}${totalCounts.vendors > 0 ? ` of ${totalCounts.vendors.toLocaleString("en-IN")}` : ""})`}
+                </button>
+              </div>
+            )}
           </>
         )}
 
@@ -564,10 +562,10 @@ function BrowseContent() {
             </p>
           </div>
           <Link
-            href="/#demo-planner"
+            href="/app"
             className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shrink-0"
           >
-            <span>Start Event Brief</span>
+            <span>Open the planning studio</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

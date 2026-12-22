@@ -3,16 +3,42 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function SupportPage() {
   return (
     <SitemapPageShell
-      eyebrow="Support • Helpdesk"
-      title="We Are Here to Help"
-      subtitle="Reach our support and production desk directly for booking help, venue/vendor onboarding, or escrow questions."
-      ctaLabel="Chat on WhatsApp (8000093812)"
-      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology%20Support!"
+      eyebrow="Support"
+      title="Get help from the Eventology team"
+      subtitle="Tell us what is going on and we will help. WhatsApp is the fastest way to reach us."
+      ctaLabel="Chat on WhatsApp"
+      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20need%20help."
       cards={[
-        { tag: "WhatsApp Desk", title: "+91 80000 93812", body: "Fastest response for active event planning, venue availability, and vendor onboarding." },
-        { tag: "Email Support", title: "info.desienterprises@gmail.com", body: "For formal documentation, grievance redressal, or partnership inquiries (response within 15 days)." },
-        { tag: "Legal & Policies", title: "Privacy, Terms & Escrow", body: "Review our Indian IT Act Privacy Policy, Terms of Service, and 25/50/25 Escrow Governance." },
+        {
+          tag: "WhatsApp",
+          title: "+91 80000 93812",
+          body: "For help with an event plan, a booking, or listing your business. Include your booking or event reference if you have one.",
+          href: "https://wa.me/918000093812?text=Hi%20Eventology!%20I%20need%20help.",
+          cta: "Open WhatsApp",
+        },
+        {
+          tag: "Data & privacy",
+          title: "privacy@eventology.in",
+          body: "To request a copy or correction of your personal data, or for any privacy question.",
+          href: "mailto:privacy@eventology.in",
+          cta: "Send an email",
+        },
+        {
+          tag: "Policies",
+          title: "Privacy & terms",
+          body: "Read how we handle personal data, the rules for using Eventology, and how payments and milestones work.",
+          href: "/privacy",
+          cta: "Read privacy policy",
+        },
+        {
+          tag: "Payments",
+          title: "Milestones & settlement",
+          body: "Understand when a booking is marked paid, how completion is reviewed and how vendor settlements are recorded.",
+          href: "/escrow",
+          cta: "Read payment guide",
+        },
       ]}
+      note="We do not provide a 24/7 phone line. Messages sent on WhatsApp are answered in order during working hours."
     />
   );
 }

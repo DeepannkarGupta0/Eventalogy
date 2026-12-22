@@ -3,14 +3,27 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function BlogPage() {
   return (
     <SitemapPageShell
-      eyebrow="Resources • Blog & Newsroom"
-      title="Event Engineering Guides & Insights"
-      subtitle="Practical playbooks on venue power checks, NBC 2016 crowd safety, acoustic curfews, and transparent event budgeting across India."
+      eyebrow="Planning notes"
+      title="Event planning notes"
+      subtitle="Practical things worth checking before you book a venue, accept a vendor quote or finalise a schedule."
       cards={[
-        { tag: "Technical Guide", title: "How to Check Venue 3-Phase Power Before Booking", body: "Avoid last-minute generator surprises by verifying kVA capacity and ATS changeover specs upfront." },
-        { tag: "Safety", title: "NBC 2016 Egress Rules for 500+ Guest Events", body: "Why clear aisle widths and dual emergency exits matter for every indoor convention and banquet." },
-        { tag: "Finance", title: "Why 25/50/25 Milestone Escrow Beats Cash Advances", body: "Protect your event budget with verified delivery gates at booking, load-in, and clean strike." },
+        {
+          tag: "Budget",
+          title: "Three questions before you accept a quote",
+          body: "What is included, what is charged extra, and when is each payment due? Compare the itemised total, not just the headline price.",
+        },
+        {
+          tag: "Venues",
+          title: "Check power and access for large setups",
+          body: "Ask the venue about available power load, load-in times and lift or ramp access for your audio, lighting and staging plan.",
+        },
+        {
+          tag: "Schedule",
+          title: "Build a run of show you can actually follow",
+          body: "List load-in, soundcheck, doors, main programme and pack-down with times and owners, then share it with every vendor.",
+        },
       ]}
+      note="These notes are general guidance, not a substitute for advice from your venue or a qualified professional."
     />
   );
 }

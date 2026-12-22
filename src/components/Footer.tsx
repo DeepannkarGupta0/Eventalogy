@@ -16,7 +16,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-400 max-w-sm">
-              Curated luxury venues, verified production partners, and 25/50/25 milestone escrow for weddings, corporate summits, and live events across India.
+              Venues, production partners and event planning tools for weddings, corporate summits and live events across India.
             </p>
             <a
               href={COMPANY_INFO.whatsappUrl}
@@ -48,8 +48,8 @@ export default function Footer() {
               <li><Link href="/resources/blog" className="hover:text-white">Blog &amp; Newsroom</Link></li>
               <li><Link href="/resources/case-studies" className="hover:text-white">Case Studies</Link></li>
               <li><Link href="/resources/templates" className="hover:text-white">Event Templates</Link></li>
-              <li><Link href="/escrow" className="hover:text-white">Escrow Info</Link></li>
-              <li><Link href="/releases" className="hover:text-white">Releases &amp; MCP</Link></li>
+              <li><Link href="/escrow" className="hover:text-white">How payments work</Link></li>
+              <li><Link href="/releases" className="hover:text-white">Releases &amp; developer tools</Link></li>
               <li><Link href="/app" className="hover:text-white">Download App</Link></li>
             </ul>
           </div>

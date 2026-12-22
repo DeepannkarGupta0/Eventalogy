@@ -1,61 +1,123 @@
 import Link from "next/link";
-import { Scale, ShieldCheck, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export default function TermsOfServicePage() {
   return (
-    <div className="min-h-screen bg-[#0B0D12] text-white">
-      <div className="py-12 md:py-20 px-6 lg:px-8 space-y-12 max-w-4xl mx-auto">
-      <div>
-        <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#FFD700] hover:underline mb-4 font-mono">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Eventology International Home</span>
+    <div className="bg-background text-textPrimary">
+      <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-brand-goldDark hover:text-textPrimary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to home</span>
         </Link>
-        <div className="flex items-center gap-2 text-xs font-bold text-[#FFD700] uppercase tracking-wider font-mono">
-          <Scale className="h-4 w-4" />
-          <span>Institutional Contractual Framework</span>
-        </div>
-        <h1 className="font-syne text-3xl sm:text-5xl font-black text-white tracking-tight mt-2">
-          Terms of Service & Escrow Rules
-        </h1>
-        <p className="text-xs text-slate-400 font-mono mt-2">
-          Applicable Jurisdiction: Raipur, Chhattisgarh, India • Eventology International Directorate
+
+        <p className="mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-brand-goldDark">
+          Legal
         </p>
-      </div>
+        <h1 className="mt-3 font-playfair text-4xl font-bold tracking-tight text-textPrimary sm:text-5xl">
+          Terms of Service
+        </h1>
+        <p className="mt-3 text-sm text-textSecondary">
+          Last updated: 22 December 2026 · Jurisdiction: Raipur, Chhattisgarh, India
+        </p>
 
-      <div className="space-y-8 text-sm text-slate-300 leading-relaxed border-t border-white/10 pt-8">
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold text-white">1. Contractual Parties & Scope</h2>
-          <p>
-            By accessing or using the Eventology International web platform, mobile studio, or reverse auction tenders, you agree to be bound by these Terms of Service. These terms govern the relationship between Event Organizers (&ldquo;Clients&rdquo;), Technical Service Providers (&ldquo;Contractors&rdquo;), Property Owners (&ldquo;Venues&rdquo;), and Eventology International Solutions Pvt. Ltd.
-          </p>
-        </section>
+        <div className="mt-10 space-y-9 border-t border-borderLight pt-10 text-sm leading-relaxed text-textSecondary">
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">1. Using Eventology</h2>
+            <p>
+              By using the Eventology website, planning studio or mobile app, you agree to these
+              terms. The platform connects event organizers (&ldquo;customers&rdquo;), venues and
+              production partners (&ldquo;vendors&rdquo;). Venue and vendor services are provided by
+              those businesses, not by Eventology.
+            </p>
+          </section>
 
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold text-white">2. NBC 2016 Life Safety Compliance Guarantee</h2>
-          <p>
-            All spatial floorplans generated using Eventology International&apos;s Draw.io integration must strictly adhere to the National Building Code of India (NBC 2016 Part 4). Organizers agree not to obstruct designated egress corridors, emergency fire hose reels, or electrical switchgear zones. Any floorplan flagged with a structural or life-safety violation cannot proceed to milestone contract signing.
-          </p>
-        </section>
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">2. Planning output and safety checks</h2>
+            <p>
+              Floorplans, budgets, schedules and other planning files generated in the studio are
+              planning aids. They are not a guarantee of compliance with building, fire or electrical
+              rules. Customers and vendors must confirm layout, load-in, power, rigging and safety
+              requirements with the venue and qualified professionals before the event.
+            </p>
+            <p>
+              Floorplans that flag an issue, such as a narrow exit or an overlapping layout, should
+              be reviewed and corrected before booking or production starts.
+            </p>
+          </section>
 
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold text-white">3. 25/50/25 Milestone Escrow Governance</h2>
-          <p>
-            Production budgets tendered via Eventology International are locked in escrow and disbursed strictly according to verified operational milestones:
-          </p>
-          <ul className="space-y-2 pl-4">
-            <li>• <strong className="text-white">Milestone 1 (25% Advance):</strong> Disbursed upon mutual digital signature and KYC confirmation.</li>
-            <li>• <strong className="text-white">Milestone 2 (50% Handover):</strong> Disbursed upon loading dock QR scan, equipment inventory match, and soundcheck approval.</li>
-            <li>• <strong className="text-white">Milestone 3 (25% Strike):</strong> Disbursed upon clean stage strike or 48-hour automated release.</li>
-          </ul>
-        </section>
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">3. Quotes and payments</h2>
+            <p>
+              Vendor quotes are set by the vendor. When you accept a quote, a payment milestone is
+              recorded for that booking. Payments are collected through our payment partner
+              (Razorpay) and a booking is marked paid only after verification.
+            </p>
+            <p>
+              Vendor settlements are recorded on the platform after the event team reviews the
+              completion details for a booking. Actual bank transfers depend on the payout details
+              the vendor has provided and on bank processing times.
+            </p>
+          </section>
 
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold text-white">4. Arbitration & Jurisdiction</h2>
-          <p>
-            Any dispute arising out of or in connection with milestone releases or technical gear non-performance shall first be submitted to Eventology International Technical Arbitration. Legal proceedings shall fall under the exclusive jurisdiction of the courts of Raipur, Chhattisgarh, India.
-          </p>
-        </section>
-      </div>
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">4. Cancellations and disputes</h2>
+            <p>
+              Cancellation and refund requests are reviewed against the vendor&apos;s policy and the
+              payments already recorded for the booking. Disputes should first be raised with the
+              other party through the booking. If they are not resolved, contact Eventology with the
+              booking reference and supporting details so the event team can review the record.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">5. Accounts and acceptable use</h2>
+            <p>
+              Keep your login details private and give accurate information when creating an event
+              brief or a vendor profile. Do not misuse the platform, upload unlawful content, or
+              attempt to access accounts or records that are not yours.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">6. Governing law</h2>
+            <p>
+              These terms are governed by the laws of India. Disputes are subject to the exclusive
+              jurisdiction of the courts of Raipur, Chhattisgarh, India.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-textPrimary">7. Contact</h2>
+            <p>
+              Questions about these terms can be sent on WhatsApp at{" "}
+              <a
+                href="https://wa.me/918000093812"
+                className="font-semibold text-brand-goldDark hover:underline"
+              >
+                +91 80000 93812
+              </a>{" "}
+              or by email to{" "}
+              <a
+                href="mailto:privacy@eventology.in"
+                className="font-semibold text-brand-goldDark hover:underline"
+              >
+                privacy@eventology.in
+              </a>
+              . See also our{" "}
+              <Link href="/privacy" className="font-semibold text-brand-goldDark hover:underline">
+                privacy policy
+              </Link>{" "}
+              and{" "}
+              <Link href="/escrow" className="font-semibold text-brand-goldDark hover:underline">
+                how payments work
+              </Link>
+              .
+            </p>
+          </section>
+        </div>
       </div>
     </div>
   );

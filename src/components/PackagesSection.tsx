@@ -1,98 +1,107 @@
-"use client";
-
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { PACKAGES_CATALOG, type PackageItem } from "@/data/catalog";
 
-interface PackagesSectionProps {
-  livePackages?: PackageItem[];
+export interface PublicPackageItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number | null;
+  discount: number;
+  servicesCount: number;
 }
 
-export default function PackagesSection({ livePackages }: PackagesSectionProps) {
-  const packages = livePackages && livePackages.length > 0 ? livePackages.slice(0, 3) : PACKAGES_CATALOG;
+interface PackagesSectionProps {
+  packages: PublicPackageItem[];
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
+}
 
-  const getThemeClasses = (theme: PackageItem["theme"], idx: number) => {
-    const resolved = theme || (idx === 0 ? "ebony" : idx === 1 ? "ivory" : "jade");
-    if (resolved === "ebony") {
-      return "bg-[#111215] text-white border-[#27272A]";
-    }
-    if (resolved === "jade") {
-      return "bg-[#133C38] text-white border-[#1E524D]";
-    }
-    return "bg-[#F4EFE6] text-[#18181B] border-[#E5DEC9]";
-  };
-
+export default function PackagesSection({
+  packages,
+  loading = false,
+  error = false,
+  onRetry,
+}: PackagesSectionProps) {
   return (
-    <section id="packages" className="relative z-10 bg-white py-16 lg:py-20 px-4 sm:px-6 lg:px-8 border-b border-[#E8E2D5]">
-      <div className="mx-auto max-w-6xl space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="font-outfit text-2xl sm:text-4xl font-bold tracking-tight text-[#18181B]">
-            Your Key to Seamless Celebrations
-          </h2>
-          <p className="text-sm text-slate-600">
-            Select a curated production tier to inspect full inclusions, deliverables, and pricing.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {packages.map((pkg, idx) => {
-            const isLight = (pkg.theme || (idx === 1 ? "ivory" : "ebony")) === "ivory";
-            return (
+    <section className="bg-surface px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        {loading ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="animate-pulse rounded-2xl border border-borderLight bg-background p-6"
+              >
+                <div className="h-5 w-1/2 rounded bg-surfaceElevated" />
+                <div className="mt-4 h-16 rounded bg-surfaceElevated" />
+                <div className="mt-6 h-4 w-1/3 rounded bg-surfaceElevated" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-dashed border-borderLight bg-background p-10 text-center">
+            <p className="text-base font-semibold text-textPrimary">
+              Couldn&apos;t load packages right now
+            </p>
+            <p className="mt-1 text-sm text-textSecondary">
+              Check your connection and try again.
+            </p>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="mt-4 rounded-xl bg-textPrimary px-5 py-2.5 text-sm font-semibold text-white"
+              >
+                Try again
+              </button>
+            )}
+          </div>
+        ) : packages.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-borderLight bg-background p-10 text-center">
+            <p className="text-base font-semibold text-textPrimary">No packages listed yet</p>
+            <p className="mt-1 text-sm text-textSecondary">
+              Packages appear here once venues or partners publish them. You can still start a
+              custom event brief in the planning studio.
+            </p>
+            <Link
+              href="/app"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-textPrimary px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              <span>Start a custom plan</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {packages.map((pkg) => (
               <Link
                 key={pkg.id}
                 href={`/packages/${pkg.id}`}
-                style={{
-                  boxShadow:
-                    idx === 1
-                      ? "0 4px 12px rgba(24,24,27,0.06), 0 24px 50px -20px rgba(184,134,11,0.22)"
-                      : "0 2px 6px rgba(24,24,27,0.06), 0 20px 44px -20px rgba(24,24,27,0.18)",
-                }}
-                className={`relative group rounded-2xl border p-7 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 ${getThemeClasses(
-                  pkg.theme,
-                  idx
-                )}`}
+                className="group flex flex-col rounded-2xl border border-borderLight bg-background p-6 transition-colors hover:border-brand-gold"
               >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-6 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#D4AF37]/75 to-transparent"
-                />
-                <div className="space-y-5">
-                  <div className="border-b border-current/15 pb-4">
-                    <p className="text-xl font-bold tracking-wide uppercase">
-                      {pkg.name}
-                    </p>
-                    <p className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-white/70"}`}>
-                      {pkg.tierLabel}
-                    </p>
-                  </div>
-
-                  <p className={`text-sm leading-relaxed ${isLight ? "text-slate-700" : "text-white/85"}`}>
-                    {pkg.summary}
-                  </p>
-
-                  <div className="space-y-2">
-                    <p className={`text-xs font-bold uppercase tracking-wider ${isLight ? "text-slate-500" : "text-white/60"}`}>
-                      Includes:
-                    </p>
-                    <ul className={`space-y-1.5 text-xs leading-relaxed ${isLight ? "text-slate-700" : "text-white/85"}`}>
-                      {pkg.benefits.slice(0, 4).map((b, i) => (
-                        <li key={i}>• {b}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="pt-6 mt-6 border-t border-current/15 flex items-center justify-between">
-                  <span className="text-sm font-bold">{pkg.priceLabel}</span>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold group-hover:translate-x-0.5 transition-transform">
-                    <span>View Details</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                <p className="text-xs font-semibold text-brand-goldDark">
+                  {pkg.servicesCount > 0
+                    ? `${pkg.servicesCount} ${pkg.servicesCount === 1 ? "service" : "services"} included`
+                    : "Event package"}
+                </p>
+                <h2 className="mt-2 text-xl font-bold text-textPrimary">{pkg.name}</h2>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-textSecondary">
+                  {pkg.description || "Details are listed on the package page."}
+                </p>
+                <div className="mt-5 flex items-center justify-between border-t border-borderLight pt-4">
+                  <span className="text-sm font-bold text-textPrimary">
+                    {pkg.price ? `From ₹${pkg.price.toLocaleString("en-IN")}` : "Price on request"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-goldDark">
+                    <span>View package</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
               </Link>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

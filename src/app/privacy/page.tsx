@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy &ndash; Eventology
           </h1>
           <p className="text-xs text-slate-500 font-medium">
-            Last updated: 5th March 2025 &bull; Eventology India
+            Last updated: 22 December 2026 &bull; Eventology
           </p>
         </div>
 
@@ -32,13 +32,13 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-[#18181B]">1. Introduction</h2>
             <p>
-              <strong>1.1</strong> This Privacy Policy, effective as of 1st March 2025, is established by &ldquo;Eventology India&rdquo; to outline the collection, use, disclosure, protection, and management of personal data related to its event-tech services, including but not limited to event loaning, setup, and management services. This policy complies with the &ldquo;Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011&rdquo; and other relevant Indian data protection laws and regulations.
+              <strong>1.1</strong> This Privacy Policy, effective as of 1st March 2025, is established by &ldquo;Eventology India&rdquo; to outline the collection, use, disclosure, protection, and management of personal data related to its event-tech services, including event planning, setup, and management services. This policy complies with the &ldquo;Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011&rdquo; and other relevant Indian data protection laws and regulations.
             </p>
             <p>
               WHEREAS, &ldquo;Eventology India&rdquo; serves a wide range of events such as weddings, college fests, private parties, childbirth celebrations, and more, catering to both individual users and businesses;
             </p>
             <p>
-              WHEREAS, &ldquo;Eventology India&rdquo; is committed to protecting the integrity and confidentiality of its users&apos; data. Its policy is designed to minimize data sharing with third-party service providers and prevent data storage or transfer outside India.
+              WHEREAS, &ldquo;Eventology India&rdquo; is committed to protecting the integrity and confidentiality of its users&apos; data. Its policy is designed to limit data sharing with third-party service providers and to use reputable providers bound by appropriate safeguards.
             </p>
             <p>
               NOW, THEREFORE, &ldquo;Eventology India&rdquo; outlines through this Privacy Policy the principles and procedures governing the collection, use, disclosure, protection, and management of personal data to ensure compliance, transparency, and user trust.
@@ -176,8 +176,8 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-lg font-bold text-[#18181B]">11. Grievance Redressal</h2>
             <p><strong>11.1</strong> In compliance with Indian law, we have appointed a Grievance Officer:</p>
             <ul className="pl-5 list-disc space-y-1">
-              <li>Name: Eventology India</li>
-              <li>Email: <a href="mailto:info.desienterprises@gmail.com" className="text-[#B8860B] font-semibold hover:underline">info.desienterprises@gmail.com</a></li>
+              <li>Grievance Officer, Eventology</li>
+              <li>Email: <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a></li>
               <li>Response Time: Within 15 days</li>
             </ul>
           </section>
@@ -197,11 +197,11 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-lg font-bold text-[#18181B]">14. Contact Information</h2>
             <p>
               <strong>14.1</strong> For any queries, contact us at:{" "}
-              <a href="mailto:info.desienterprises@gmail.com" className="text-[#B8860B] font-semibold hover:underline">info.desienterprises@gmail.com</a>{" "}
+              <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a>{" "}
               or{" "}
-              <a href="mailto:atanwar019.btech2022@cse.nitrr.ac.in" className="text-[#B8860B] font-semibold hover:underline">atanwar019.btech2022@cse.nitrr.ac.in</a>
+              <a href="https://wa.me/918000093812" className="text-[#B8860B] font-semibold hover:underline">WhatsApp +91 80000 93812</a>
               <br />
-              Phone: <span className="font-semibold text-[#18181B]">+91 7217895106</span>
+              Phone: <span className="font-semibold text-[#18181B]">+91 80000 93812</span>
             </p>
           </section>
         </div>

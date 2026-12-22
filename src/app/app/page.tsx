@@ -55,7 +55,7 @@ export default function WebAppGatewayPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Open the Eventology workspace directly in your browser or download the Android app. Browse verified venues, send vendor RFQs, and track every booking with 25/50/25 milestone escrow.
+              Open the Eventology workspace directly in your browser or download the Android app. Browse verified venues, request quotes from production partners, and track every booking and payment milestone.
             </p>
 
             {(context.item || context.brief) && (
@@ -89,7 +89,7 @@ export default function WebAppGatewayPage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
               >
                 <Download className="h-4 w-4 text-[#B8860B]" />
-                <span>Android APK (61.3 MB)</span>
+                <span>Download Android app</span>
               </a>
 
               <Link
@@ -97,7 +97,7 @@ export default function WebAppGatewayPage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
               >
                 <Terminal className="h-4 w-4 text-[#B8860B]" />
-                <span>MCP, Skills &amp; Releases</span>
+                <span>Releases &amp; developer tools</span>
               </Link>
 
               <button
@@ -191,7 +191,7 @@ export default function WebAppGatewayPage() {
                   <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Browse 5,600+ venues &amp; 3,200+ vendors across India</span>
+                      <span>Browse listed venues and production partners across India</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -199,7 +199,7 @@ export default function WebAppGatewayPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Pay safely via 25/50/25 milestone escrow</span>
+                      <span>Track payments by milestone as work is completed</span>
                     </li>
                   </ul>
                 </div>
@@ -234,7 +234,7 @@ export default function WebAppGatewayPage() {
                   <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Receive matched RFQs and client enquiries directly</span>
+                      <span>Receive matching quote requests and client enquiries directly</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -285,7 +285,7 @@ export default function WebAppGatewayPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Approve milestone escrow payouts transparently</span>
+                      <span>Approve milestone payments with a clear record</span>
                     </li>
                   </ul>
                 </div>
@@ -295,7 +295,7 @@ export default function WebAppGatewayPage() {
                     href="/escrow"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#18181B] hover:text-[#B8860B] transition-colors"
                   >
-                    <span>Read Escrow Policy</span>
+                    <span>Read how payments work</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -321,7 +321,7 @@ export default function WebAppGatewayPage() {
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37] bg-[#FFF8E7] px-5 py-2.5 text-xs font-bold text-[#78350F] hover:bg-[#FEF0C7] transition-colors shrink-0"
             >
               <Smartphone className="h-4 w-4 text-[#B8860B]" />
-              <span>Download Android APK (v1.1.0)</span>
+              <span>Download Android app</span>
             </a>
           </div>
 

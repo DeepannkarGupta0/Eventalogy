@@ -3,14 +3,27 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function CaseStudiesPage() {
   return (
     <SitemapPageShell
-      eyebrow="Resources • Case Studies"
-      title="Verified Events Delivered Across India"
-      subtitle="See how planners, families, and corporate teams use Eventology to source venues, coordinate vendors, and execute without surprises."
+      eyebrow="How teams plan"
+      title="Ways teams plan with Eventology"
+      subtitle="Examples of how the workspace fits different kinds of events. We publish verified customer stories only when the customer approves them."
       cards={[
-        { tag: "Bengaluru • 200 Pax", title: "Corporate Tech Summit & Keynote", body: "Pillarless ballroom, 16ft LED stage, line-array audio, and itemized GST billing delivered under ₹12L." },
-        { tag: "Jaipur • 650 Pax", title: "Heritage Courtyard Wedding & Sangeet", body: "Multi-day palace hospitality, custom mandap architecture, and FSSAI-certified banquet fleet." },
-        { tag: "Raipur • 2,000 Pax", title: "Outdoor Live Concert & Arena Setup", body: "250A main power feed, ballasted truss rigging, and acoustic perimeter curfew compliance." },
+        {
+          tag: "Corporate events",
+          title: "Summits and launches",
+          body: "Collect venue options, stage and AV quotes and a clear budget in one brief before confirming anything.",
+        },
+        {
+          tag: "Weddings & sangeets",
+          title: "Multi-day celebrations",
+          body: "Keep venue, catering, decor and production quotes together, with dates and guest counts in one place.",
+        },
+        {
+          tag: "Concerts & fests",
+          title: "Stages, sound and power",
+          body: "Put stage, audio, lighting and power requirements in a shared plan that vendors can quote against.",
+        },
       ]}
+      note="We do not publish customer names or budgets without permission. Have a story you would like to share? Message us on WhatsApp."
     />
   );
 }

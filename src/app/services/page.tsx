@@ -3,13 +3,31 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function ServicesPage() {
   return (
     <SitemapPageShell
-      eyebrow="Product • Our Services"
-      title="Every Event Format, Engineered End-to-End"
-      subtitle="From intimate birthdays and royal weddings to corporate summits and college fests, Eventology unifies venue sourcing, production, and milestone escrow."
+      eyebrow="What you can plan"
+      title="Plan the whole event, or just the part you need quotes for"
+      subtitle="Eventology is built around real venue and vendor listings and quotes. Start with a short brief and add to it as you go."
       cards={[
-        { tag: "Weddings & Social", title: "Royal Weddings & Sangeets", body: "Heritage palaces, mandap architecture, hospitality fleets, and full multi-day celebration management." },
-        { tag: "Corporate & MICE", title: "Summits, Launches & Offsites", body: "Pillarless convention halls, 4K LED stages, breakout coordination, and GST-compliant billing." },
-        { tag: "Live & Campus", title: "Concerts & College Fests", body: "Line-array audio, trussing with wind-load ballast checks, silent DG power, and crowd egress planning." },
+        {
+          tag: "Weddings & celebrations",
+          title: "Venues, catering, decor & production",
+          body: "Plan venues, catering, decor, photography and production for weddings, sangeets and receptions.",
+          href: "/browse?tab=venues",
+          cta: "Browse venues",
+        },
+        {
+          tag: "Corporate events",
+          title: "Summits, launches & award nights",
+          body: "Find convention halls and production teams and compare their quotes against the same brief.",
+          href: "/browse?tab=vendors",
+          cta: "Browse vendors",
+        },
+        {
+          tag: "Concerts & shows",
+          title: "Stage, audio, lighting & power",
+          body: "Put stage, audio, lighting and power requirements in one brief so vendors quote on the same scope.",
+          href: "/app",
+          cta: "Start a plan",
+        },
       ]}
     />
   );

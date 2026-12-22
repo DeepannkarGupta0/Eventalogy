@@ -1,10 +1,18 @@
 "use client";
 
-
 import { useState } from "react";
 import Link from "next/link";
-import { Mail, Phone, MapPin, Send, CheckCircle2, Building2, ArrowLeft } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
 import { COMPANY_INFO } from "@/data/legacySiteData";
+
+const WHATSAPP_NUMBER = "918000093812";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -12,220 +20,247 @@ export default function ContactPage() {
     name: "",
     email: "",
     phone: "",
-    eventType: "Luxury Wedding",
-    city: "Raipur",
+    eventType: "Wedding",
+    city: "",
     message: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     const lines = [
-      "Hi Eventology, I'd like help planning an event.",
+      "Hi Eventology! I'd like help planning an event.",
       `Name: ${formData.name}`,
-      `Email: ${formData.email}`,
-      `Phone: ${formData.phone}`,
+      formData.email.trim() ? `Email: ${formData.email}` : "",
+      formData.phone.trim() ? `Phone: ${formData.phone}` : "",
       `Event type: ${formData.eventType}`,
-      `City: ${formData.city}`,
-    ];
-    if (formData.message.trim()) lines.push(`Details: ${formData.message.trim()}`);
+      formData.city.trim() ? `City: ${formData.city}` : "",
+      formData.message.trim() ? `Details: ${formData.message.trim()}` : "",
+    ].filter(Boolean);
     const text = encodeURIComponent(lines.join("\n"));
-    window.open(`https://wa.me/917714009000?text=${text}`, "_blank", "noopener,noreferrer");
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, "_blank", "noopener,noreferrer");
     setSubmitted(true);
   };
 
-  return (
-    <div className="min-h-screen bg-[#0B0D12] text-white flex flex-col">
-      <div className="flex-1 py-12 md:py-20 px-6 lg:px-8 space-y-12 max-w-5xl mx-auto w-full">
-      <div>
-        <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#FFD700] hover:underline mb-4 font-mono">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Eventology International Home</span>
-        </Link>
-        <div className="flex items-center gap-2 text-xs font-bold text-[#FFD700] uppercase tracking-wider font-mono">
-          <Building2 className="h-4 w-4" />
-          <span>Corporate & Dispatch Headquarters</span>
-        </div>
-        <h1 className="font-syne text-3xl sm:text-5xl font-black text-white tracking-tight mt-2">
-          Contact & Enterprise Dispatch
-        </h1>
-        <p className="mt-3 text-sm sm:text-base text-slate-400 max-w-2xl">
-          Speak with our technical event architects at Eventology International, register your venue inventory, or request an institutional RFP proposal.
-        </p>
-      </div>
+  const inputClass =
+    "w-full rounded-xl border border-borderLight bg-background px-3.5 py-2.5 text-sm text-textPrimary placeholder:text-textMuted focus:border-brand-gold focus:bg-surface focus:outline-none";
+  const labelClass = "mb-1.5 block text-sm font-semibold text-textPrimary";
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 border-t border-white/10 pt-10">
-        {/* Contact Info */}
-        <div className="lg:col-span-5 space-y-8">
-          <div className="rounded-2xl border border-white/10 bg-[#10131E] p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">Central Operations Center</h3>
-            <div className="space-y-4 text-xs text-slate-300">
+  return (
+    <div className="bg-background text-textPrimary">
+      <section className="border-b border-borderLight bg-surfaceWarm">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-goldDark">
+            Contact
+          </p>
+          <h1 className="mt-3 font-playfair text-4xl font-bold tracking-tight text-textPrimary sm:text-5xl">
+            Talk to the Eventology team
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-textSecondary">
+            Planning an event, listing a venue, or already have a booking? Send us a message on
+            WhatsApp and we&apos;ll reply there.
+          </p>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
+        <div className="space-y-5 lg:col-span-5">
+          <div className="rounded-2xl border border-borderLight bg-surface p-6">
+            <h2 className="text-lg font-bold text-textPrimary">Eventology</h2>
+            <div className="mt-4 space-y-4 text-sm text-textSecondary">
               <div className="flex items-start gap-3">
-                <MapPin className="h-4 w-4 text-[#FFD700] shrink-0 mt-0.5" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-goldDark" />
                 <span>{COMPANY_INFO.address}</span>
               </div>
               <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-[#10B981] shrink-0" />
-                <span className="font-mono text-sm">+91 80000 93812</span>
+                <Phone className="h-4 w-4 shrink-0 text-brand-goldDark" />
+                <a
+                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-textPrimary hover:text-brand-goldDark"
+                >
+                  +91 80000 93812 (WhatsApp)
+                </a>
               </div>
-              <div className="flex items-start gap-3">
-                <Mail className="h-4 w-4 text-[#3B82F6] shrink-0 mt-0.5" />
-                <div className="flex flex-col space-y-1 font-mono">
-                  <a href={`mailto:${COMPANY_INFO.bookingEmail}`} className="hover:text-white transition-colors">
-                    {COMPANY_INFO.bookingEmail}
-                  </a>
-                  <a href={`mailto:${COMPANY_INFO.businessEmail}`} className="hover:text-white transition-colors text-slate-400">
-                    {COMPANY_INFO.businessEmail}
-                  </a>
-                </div>
+              <div className="flex items-center gap-3">
+                <Mail className="h-4 w-4 shrink-0 text-brand-goldDark" />
+                <a
+                  href="mailto:privacy@eventology.in"
+                  className="font-semibold text-textPrimary hover:text-brand-goldDark"
+                >
+                  privacy@eventology.in
+                </a>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#10131E] p-6 space-y-2">
-            <h4 className="text-sm font-bold text-white">24/7 Field Logistics Hotline</h4>
-            <p className="text-xs text-slate-400">
-              Active production teams, truck loading dock dispatchers, and stage sound engineers can reach technical arbitration 24/7.
+          <div className="rounded-2xl border border-borderLight bg-surface p-6">
+            <h2 className="text-base font-bold text-textPrimary">Prefer to start planning now?</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-textSecondary">
+              Open the planning studio, set up your event brief, and review venue and vendor options
+              at your own pace.
             </p>
+            <Link
+              href="/app"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-textPrimary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-goldDark"
+            >
+              <span>Open the planning studio</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
-          <div className="rounded-2xl border border-[#FFD700]/30 bg-[#FFD700]/5 p-6 space-y-2">
-            <h4 className="text-sm font-bold text-[#FFD700]">Direct Web App Access</h4>
-            <p className="text-xs text-slate-300">
-              Looking to design a CAD seating layout or calculate egress right away? Launch the live studio.
-            </p>
-            <div className="pt-2">
-              <Link
-                href="/app"
-                className="inline-block rounded-lg bg-[#FFD700] px-4 py-2 text-xs font-bold text-black hover:brightness-110 transition-all"
-              >
-                Open Web Studio →
-              </Link>
-            </div>
+          <div className="rounded-2xl border border-borderLight bg-surface p-6 text-sm leading-relaxed text-textSecondary">
+            We use your details only to reply to this enquiry. See our{" "}
+            <Link href="/privacy" className="font-semibold text-brand-goldDark hover:underline">
+              privacy policy
+            </Link>
+            .
           </div>
         </div>
 
-        {/* Contact Form */}
         <div className="lg:col-span-7">
-          <div className="rounded-3xl border border-white/10 bg-[#121624] p-8 shadow-2xl">
+          <div className="rounded-2xl border border-borderLight bg-surface p-6 shadow-sm sm:p-8">
             {submitted ? (
-              <div className="text-center py-12 space-y-4">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                  <CheckCircle2 className="h-8 w-8" />
+              <div className="space-y-4 py-10 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                  <CheckCircle2 className="h-7 w-7" />
                 </div>
-                <h3 className="text-2xl font-bold text-white">Almost there — press send in WhatsApp</h3>
-                <p className="text-sm text-slate-400 max-w-md mx-auto">
-                  WhatsApp should have opened in a new tab with your details filled in. Nothing is sent automatically until you press send there.
+                <h2 className="font-playfair text-2xl font-bold text-textPrimary">
+                  Almost there — press send in WhatsApp
+                </h2>
+                <p className="mx-auto max-w-md text-sm leading-relaxed text-textSecondary">
+                  WhatsApp should have opened in a new tab with your details filled in. Nothing is
+                  sent until you press send there.
                 </p>
                 <button
+                  type="button"
                   onClick={() => setSubmitted(false)}
-                  className="rounded-lg bg-white/10 px-5 py-2 text-xs font-bold text-white hover:bg-white/15"
+                  className="rounded-xl border border-borderLight bg-background px-5 py-2.5 text-sm font-semibold text-textPrimary hover:border-brand-gold"
                 >
-                  Send another inquiry
+                  Write another message
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
-                <h3 className="text-xl font-bold text-white">Submit an Event Specification</h3>
-
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
-                    Your Name / Organization
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Vikram Singhania"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFD700]"
-                  />
+                  <h2 className="text-xl font-bold text-textPrimary">Send us a message</h2>
+                  <p className="mt-1 text-sm text-textSecondary">
+                    We&apos;ll open WhatsApp with your message ready to send.
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
-                      Email Address
+                    <label htmlFor="contact-name" className={labelClass}>
+                      Your name
                     </label>
                     <input
-                      type="email"
+                      id="contact-name"
+                      type="text"
                       required
-                      placeholder="vikram@example.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFD700]"
+                      placeholder="e.g. Rohan Sharma"
+                      value={formData.name}
+                      onChange={(event) =>
+                        setFormData({ ...formData, name: event.target.value })
+                      }
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
-                      Phone (WhatsApp)
+                    <label htmlFor="contact-phone" className={labelClass}>
+                      Phone / WhatsApp
                     </label>
                     <input
+                      id="contact-phone"
                       type="tel"
-                      required
                       placeholder="+91 98765 43210"
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFD700]"
+                      onChange={(event) =>
+                        setFormData({ ...formData, phone: event.target.value })
+                      }
+                      className={inputClass}
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
-                      Event Format
+                    <label htmlFor="contact-email" className={labelClass}>
+                      Email
                     </label>
-                    <select
-                      value={formData.eventType}
-                      onChange={(e) => setFormData({ ...formData, eventType: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-[#0E121E] px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFD700]"
-                    >
-                      <option value="Luxury Wedding">Luxury Wedding</option>
-                      <option value="Stadium Concert">Stadium Concert</option>
-                      <option value="Corporate Summit">Corporate Summit</option>
-                      <option value="Exhibition / Expo">Exhibition / Expo</option>
-                    </select>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={formData.email}
+                      onChange={(event) =>
+                        setFormData({ ...formData, email: event.target.value })
+                      }
+                      className={inputClass}
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
+                    <label htmlFor="contact-city" className={labelClass}>
                       City
                     </label>
                     <input
+                      id="contact-city"
                       type="text"
-                      placeholder="e.g. Raipur, Bilaspur, Delhi"
+                      placeholder="e.g. Raipur"
                       value={formData.city}
-                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFD700]"
+                      onChange={(event) =>
+                        setFormData({ ...formData, city: event.target.value })
+                      }
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
-                    Production Scope & Guest Count
+                  <label htmlFor="contact-event-type" className={labelClass}>
+                    Event type
+                  </label>
+                  <select
+                    id="contact-event-type"
+                    value={formData.eventType}
+                    onChange={(event) =>
+                      setFormData({ ...formData, eventType: event.target.value })
+                    }
+                    className={inputClass}
+                  >
+                    <option>Wedding</option>
+                    <option>Corporate event</option>
+                    <option>Concert or show</option>
+                    <option>Birthday or private party</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="contact-message" className={labelClass}>
+                    Tell us about your event
                   </label>
                   <textarea
+                    id="contact-message"
                     rows={4}
-                    placeholder="Describe expected attendance, stage dimensions, sound/lighting requirements, and dates..."
+                    placeholder="Date, number of guests, budget range, and anything else we should know."
                     value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFD700]"
-                  ></textarea>
+                    onChange={(event) =>
+                      setFormData({ ...formData, message: event.target.value })
+                    }
+                    className={inputClass}
+                  />
                 </div>
 
                 <button
                   type="submit"
-                  className="flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-[#FFD700] to-[#E6B800] py-3.5 text-xs font-bold text-black shadow-lg hover:brightness-110 transition-all"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-textPrimary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-goldDark"
                 >
-                  <Send className="h-4 w-4" />
-                  <span>Submit Specification</span>
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Continue in WhatsApp</span>
                 </button>
               </form>
             )}
           </div>
         </div>
-      </div>
-      </div>
+      </section>
     </div>
   );
 }

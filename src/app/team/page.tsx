@@ -3,14 +3,27 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function TeamPage() {
   return (
     <SitemapPageShell
-      eyebrow="Company • Our Team"
-      title="Built by Engineers & Event Directors"
-      subtitle="Originated at NIT Raipur, our team unites full-stack systems engineering with real-world event production and hospitality operations."
+      eyebrow="About the team"
+      title="How Eventology is built"
+      subtitle="Eventology is built by a small team at NIT Raipur, combining product engineering with event operations."
       cards={[
-        { tag: "Operations & Strategy", title: "Eventology India Directorate", body: "Leading venue partnerships, vendor KYC verification, and live celebration execution across India." },
-        { tag: "Platform Engineering", title: "Spatial & Planning Systems", body: "Building practical safety checks, 2D floor plans, and reliable cross-platform planning tools." },
-        { tag: "Concierge Desk", title: "WhatsApp & Studio Support", body: "Direct human and digital coordination from initial brief through final event wrap-up." },
+        {
+          tag: "Product & engineering",
+          title: "Planning tools and apps",
+          body: "We design and build the planning studio, vendor dashboards, payment tracking and venue layout tools.",
+        },
+        {
+          tag: "Partnerships",
+          title: "Venues and production partners",
+          body: "We work with venues and production teams across India to keep listings accurate and useful.",
+        },
+        {
+          tag: "Support",
+          title: "Customer help desk",
+          body: "We help customers and partners over WhatsApp and email when something needs a person.",
+        },
       ]}
+      note="Want to work or partner with us? Message us on WhatsApp and tell us what you do."
     />
   );
 }

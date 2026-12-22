@@ -1,136 +1,104 @@
 import Link from "next/link";
 import {
-  FileCode2,
-  ShieldCheck,
-  Cpu,
-  Layers,
   ArrowRight,
   CheckCircle2,
-  AlertTriangle,
-  Scale,
+  FileCode2,
+  Layers,
+  Ruler,
+  Wallet,
 } from "lucide-react";
+
+const FEATURES = [
+  {
+    icon: Ruler,
+    title: "2D floor planning",
+    body: "Set room dimensions, doors, stage, seating zones and equipment areas so everyone works from the same layout.",
+  },
+  {
+    icon: Layers,
+    title: "Layout checks that flag issues",
+    body: "The studio highlights things worth a second look, such as narrow exits, overlapping zones or equipment that does not fit. These checks are a planning aid, not a safety certificate.",
+  },
+  {
+    icon: FileCode2,
+    title: "Shareable drawings",
+    body: "Floorplans can be exported as PDF, vector files and DXF for CAD tools, so venues and production crews can review the same plan.",
+  },
+  {
+    icon: Wallet,
+    title: "Itemised budgets and quotes",
+    body: "Costs are grouped by category, and vendor quotes are recorded against the same brief so you can compare them fairly.",
+  },
+];
 
 export default function TechnologyPage() {
   return (
-    <div className="min-h-screen bg-[#0B0D12] text-white">
-      <div className="py-12 md:py-20 px-6 lg:px-8 space-y-20 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="max-w-3xl">
-        <span className="rounded-md bg-[#FFD700]/15 px-3 py-1 text-xs font-bold tracking-widest text-[#FFD700] border border-[#FFD700]/30 uppercase">
-          Planning &amp; Safety Standards
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight mt-4">
-          Layout Planning, Safety Checks &amp; Transparent Bidding
-        </h1>
-        <p className="mt-4 text-base sm:text-lg text-slate-400 leading-relaxed">
-          Eventology pairs practical 2D floor planning with National Building Code (NBC 2016 Part 4) space and exit
-          checks, itemized equipment lists, and structured vendor bidding.
-        </p>
-      </div>
-
-      {/* 4 Pillars Deep-Dive */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Pillar 1 */}
-        <div className="rounded-3xl border border-white/10 bg-[#10131E] p-8 md:p-10 space-y-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFD700]/15 text-[#FFD700]">
-            <FileCode2 className="h-6 w-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-white">
-            1. Blueprint &amp; Site Plan Digitizer
-          </h2>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            Our layout tools convert venue floor plans, PDFs, and site maps into scaled 2D diagrams so planners and
-            crews work from the same dimensions:
+    <div className="bg-background text-textPrimary">
+      <section className="border-b border-borderLight bg-surfaceWarm">
+        <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <p className="text-sm font-semibold text-brand-goldDark">Inside the studio</p>
+          <h1 className="mt-3 font-playfair text-4xl font-bold leading-tight tracking-tight text-textPrimary sm:text-5xl">
+            Planning tools that show their working
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-textSecondary">
+            Eventology combines floor planning, budget estimates and vendor quotes in one workspace.
+            Here is what the tools do — and what they do not.
           </p>
-          <ul className="space-y-2 text-sm text-slate-300">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#10B981] mt-0.5 shrink-0" />
-              <span>Outer structural perimeter contours and load-bearing pillars</span>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {FEATURES.map((feature) => (
+            <div
+              key={feature.title}
+              className="rounded-2xl border border-borderLight bg-surface p-6"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surfaceElevated text-brand-goldDark">
+                <feature.icon className="h-5 w-5" />
+              </span>
+              <h2 className="mt-4 text-xl font-bold text-textPrimary">{feature.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-textSecondary">{feature.body}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 rounded-2xl border border-borderLight bg-surfaceWarm p-6">
+          <h2 className="text-lg font-bold text-textPrimary">What the checks are not</h2>
+          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-textSecondary">
+            <li className="flex gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <span>
+                They are not a structural, fire or electrical certification. A qualified professional
+                and the venue must approve the final layout, rigging and power setup.
+              </span>
             </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#10B981] mt-0.5 shrink-0" />
-              <span>Doorway and fire egress openings with physical pixel-to-meter scaling</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#10B981] mt-0.5 shrink-0" />
-              <span>Direct synthesis of standardized XML diagrams for Draw.io and AutoCAD DXF</span>
+            <li className="flex gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <span>
+                Budget figures are estimates until a vendor confirms them in a quote. Final amounts
+                appear on the booking and its payment milestones.
+              </span>
             </li>
           </ul>
         </div>
 
-        {/* Pillar 2 */}
-        <div className="rounded-3xl border border-white/10 bg-[#10131E] p-8 md:p-10 space-y-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#10B981]/15 text-[#10B981]">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-white">
-            2. NBC 2016 Part 4 Space &amp; Exit Checks
-          </h2>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            Every proposed stage layout and guest seating configuration is checked against the National Building Code
-            of India (NBC 2016 Part 4 - Fire &amp; Life Safety):
-          </p>
-          <div className="rounded-2xl bg-black/40 p-4 border border-white/5 font-mono text-xs text-slate-300 space-y-2">
-            <div>• Occupant Load = Net Usable Floor Area / 1.5 m² per person</div>
-            <div>• Required Exit Units = Total Occupancy / 50 persons per unit width (0.5m)</div>
-            <div>• Maximum Travel Distance ≤ 30.0 meters from any point to nearest exit</div>
-            <div>• Diagonal Remoteness Rule ≥ 50% of hall diagonal</div>
-          </div>
-        </div>
-
-        {/* Pillar 3 */}
-        <div className="rounded-3xl border border-white/10 bg-[#10131E] p-8 md:p-10 space-y-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3B82F6]/15 text-[#3B82F6]">
-            <Cpu className="h-6 w-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-white">
-            3. Stage &amp; Seating Clearance Checks
-          </h2>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            Layout geometry checks physical boundaries for stages, trusses, seating, and audio consoles to prevent
-            clearance clashes, sightline obstructions, and guest walkway bottlenecks.
-          </p>
-        </div>
-
-        {/* Pillar 4 */}
-        <div className="rounded-3xl border border-white/10 bg-[#10131E] p-8 md:p-10 space-y-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFD700]/15 text-[#FFD700]">
-            <Scale className="h-6 w-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-white">
-            4. Transparent Vendor Bid Scoring
-          </h2>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            Bids submitted by vetted technical contractors are compared across four clear criteria:
-          </p>
-          <div className="rounded-2xl bg-black/40 p-4 border border-white/5 font-mono text-xs text-slate-300">
-            Score = (0.40 × Price) + (0.30 × SpecMatch) + (0.20 × Rating) + (0.10 × Proximity)
-          </div>
-          <p className="text-xs text-slate-400 mt-2">
-            All amounts are calculated in exact paise to avoid rounding discrepancies across budgets.
-          </p>
-        </div>
-      </div>
-
-      {/* CTA */}
-      <div className="rounded-3xl border border-white/10 bg-[#141824] p-8 md:p-12 text-center space-y-4">
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-          Experience the Production Studio in Action
-        </h2>
-        <p className="text-sm text-slate-400 max-w-xl mx-auto">
-          Upload your venue floor plan or start an event brief to preview your layout and itemized budget.
-        </p>
-        <div className="pt-2">
+        <div className="mt-10 flex flex-wrap gap-3">
           <Link
             href="/app"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#FFD700] px-6 py-3.5 text-sm font-bold text-black hover:brightness-110 transition-all shadow-[0_0_25px_rgba(255,215,0,0.3)]"
+            className="inline-flex items-center gap-2 rounded-xl bg-textPrimary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-goldDark"
           >
-            <span>Open Web Studio</span>
+            <span>Open the planning studio</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
+          <Link
+            href="/escrow"
+            className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-surface px-6 py-3 text-sm font-semibold text-textPrimary hover:border-brand-gold"
+          >
+            <span>How payments work</span>
+          </Link>
         </div>
-      </div>
-      </div>
+      </section>
     </div>
   );
 }

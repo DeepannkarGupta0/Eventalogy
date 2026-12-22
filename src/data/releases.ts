@@ -120,7 +120,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
   {
     id: "android-apk",
     title: "Eventology Android App",
-    subtitle: "Field-ready Android companion for live venue discovery, vendor RFQs, day-of check-ins & escrow tracking.",
+    subtitle: "Android companion for venue discovery, quote requests, day-of check-ins and payment tracking.",
     badge: "Android APK",
     filename: "eventology-release.apk",
     sizeLabel: "61.3 MB",
@@ -132,7 +132,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
     highlights: [
       "Signed release APK synced in real time with Web Studio",
       "5-step AI Production Planner & cascading State/City search",
-      "25/50/25 milestone escrow status & vendor notifications",
+      "Payment milestone status & vendor notifications",
     ],
   },
   {
@@ -148,9 +148,9 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
     secondaryHref: "/studio/connectors",
     secondaryLabel: "Manage MCP Keys",
     highlights: [
-      "Instant access to 5,600+ venues & 3,248+ vetted crews",
+      "Venue and vendor catalog access",
       "Generate scoped evt_mcp_... API keys in Studio Connectors",
-      "5-Step Planner, AI Workspace streaming & Razorpay escrow",
+      "5-step planner, AI workspace streaming and Razorpay payments",
     ],
   },
 ];

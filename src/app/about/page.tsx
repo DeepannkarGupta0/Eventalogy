@@ -3,14 +3,29 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function AboutPage() {
   return (
     <SitemapPageShell
-      eyebrow="Company • About Us"
-      title="Bringing Engineering Rigor to Indian Events"
-      subtitle="Eventology India combines curated venue and vendor discovery with thorough safety screening and milestone escrow so every celebration runs smoothly."
+      eyebrow="About Eventology"
+      title="Event planning without the guesswork"
+      subtitle="Eventology brings venues, production partners and planning tools together so you can compare real options and keep every decision in one place."
       cards={[
-        { tag: "Curated Venues", title: "Verified Space Inventory", body: "From heritage palaces and resorts to pillarless convention halls across major Indian cities." },
-        { tag: "Vetted Partners", title: "KYC-Verified Production", body: "Audio, lighting, trussing, catering, and power teams verified for reliability and compliance." },
-        { tag: "Zero Hidden Risk", title: "25/50/25 Milestone Escrow", body: "Funds are held securely and released only as booking, load-in, and strike milestones are met." },
+        {
+          tag: "For customers",
+          title: "Plan and compare in one workspace",
+          body: "Describe your event, review matching venues and vendor quotes, and see the itemised budget before you commit.",
+        },
+        {
+          tag: "For venues & vendors",
+          title: "Clear briefs, fewer calls",
+          body: "Partners receive structured requests with dates, guest counts and requirements, and can send quotes from their dashboard.",
+        },
+        {
+          tag: "How we work",
+          title: "Plain records, no surprises",
+          body: "Quotes, approvals and payment milestones are recorded on each booking so both sides know what is confirmed.",
+          href: "/escrow",
+          cta: "See how payments work",
+        },
       ]}
+      note="Eventology is based in Raipur, Chhattisgarh and works with venues and production partners across India."
     />
   );
 }
