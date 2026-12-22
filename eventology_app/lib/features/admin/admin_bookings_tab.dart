@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'admin_widgets.dart';
 import '../../models/bookings_model.dart';
 import '../../services/firestore/bookings_repository.dart';
 
@@ -25,7 +26,8 @@ class AdminBookingsTab extends StatefulWidget {
 }
 
 class _AdminBookingsTabState extends State<AdminBookingsTab> {
-  int _selectedTabIndex = 0; // 0 = All Bookings, 1 = Cancellation & Refund Queue
+  int _selectedTabIndex =
+      0; // 0 = All Bookings, 1 = Cancellation & Refund Queue
   String _searchQuery = '';
   String _statusFilter = 'All';
 
@@ -41,160 +43,179 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
               stream: BookingsRepository.stream(),
               builder: (context, snapshot) {
                 if (snapshot.hasError)
-                  return Center(child: Text('Error: ${snapshot.error}'));
-              if (!snapshot.hasData)
-                return const Center(child: CircularProgressIndicator());
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        "Couldn't load this list. Check your connection and try again.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  );
+                if (!snapshot.hasData)
+                  return const Center(child: CircularProgressIndicator());
 
-              var items = snapshot.data!;
+                var items = snapshot.data!;
 
-              if (_searchQuery.isNotEmpty) {
-                items = items
-                    .where(
-                      (i) =>
-                          i.customerId.toLowerCase().contains(
-                            _searchQuery.toLowerCase(),
-                          ) ||
-                          i.bookingId.toLowerCase().contains(
-                            _searchQuery.toLowerCase(),
-                          ),
-                    )
-                    .toList();
-              }
+                if (_searchQuery.isNotEmpty) {
+                  items = items
+                      .where(
+                        (i) =>
+                            i.customerId.toLowerCase().contains(
+                              _searchQuery.toLowerCase(),
+                            ) ||
+                            i.bookingId.toLowerCase().contains(
+                              _searchQuery.toLowerCase(),
+                            ),
+                      )
+                      .toList();
+                }
 
-              if (_statusFilter != 'All') {
-                items = items
-                    .where(
-                      (i) =>
-                          i.status.toLowerCase() == _statusFilter.toLowerCase(),
-                    )
-                    .toList();
-              }
+                if (_statusFilter != 'All') {
+                  items = items
+                      .where(
+                        (i) =>
+                            i.status.toLowerCase() ==
+                            _statusFilter.toLowerCase(),
+                      )
+                      .toList();
+                }
 
-              if (items.isEmpty)
-                return const Center(child: Text('No bookings found.'));
+                if (items.isEmpty)
+                  return const Center(child: Text('No bookings found.'));
 
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: items.length,
-                itemBuilder: (context, index) {
-                  final item = items[index];
-                  return _buildCard(item);
-                },
-              );
-            },
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return _buildCard(item);
+                  },
+                );
+              },
+            ),
           ),
-        ),
-      ] else ...[
-        Expanded(
-          child: AdminCancellationQueueView(
-            apiService: widget.cancellationApiService,
+        ] else ...[
+          Expanded(
+            child: AdminCancellationQueueView(
+              apiService: widget.cancellationApiService,
+            ),
           ),
-        ),
+        ],
       ],
-    ],
-  );
-}
+    );
+  }
 
-Widget _buildViewModeToggle() {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-    decoration: const BoxDecoration(
-      color: AppColors.surface,
-      border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('tab_all_bookings'),
-            icon: Icon(
-              Icons.book_online_outlined,
-              size: 16,
-              color: _selectedTabIndex == 0 ? AppColors.primary : AppColors.textSecondary,
-            ),
-            label: Text(
-              'All Bookings',
-              style: TextStyle(
-                fontWeight: _selectedTabIndex == 0 ? FontWeight.bold : FontWeight.normal,
-                color: _selectedTabIndex == 0 ? AppColors.primary : AppColors.textSecondary,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: _selectedTabIndex == 0
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              side: BorderSide(
-                color: _selectedTabIndex == 0 ? AppColors.primary : AppColors.glassBorder,
-                width: _selectedTabIndex == 0 ? 1.5 : 1.0,
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-            ),
-            onPressed: () => setState(() => _selectedTabIndex = 0),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('tab_cancellation_queue'),
-            icon: Icon(
-              Icons.cancel_schedule_send_rounded,
-              size: 16,
-              color: _selectedTabIndex == 1 ? AppColors.accentBlue : AppColors.textSecondary,
-            ),
-            label: Text(
-              'Cancellations & Refunds',
-              style: TextStyle(
-                fontWeight: _selectedTabIndex == 1 ? FontWeight.bold : FontWeight.normal,
-                color: _selectedTabIndex == 1 ? AppColors.accentBlue : AppColors.textSecondary,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: _selectedTabIndex == 1
-                  ? AppColors.accentBlue.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              side: BorderSide(
-                color: _selectedTabIndex == 1 ? AppColors.accentBlue : AppColors.glassBorder,
-                width: _selectedTabIndex == 1 ? 1.5 : 1.0,
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-            ),
-            onPressed: () => setState(() => _selectedTabIndex = 1),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-  Widget _buildFilters() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
+  Widget _buildViewModeToggle() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
+      ),
       child: Row(
         children: [
           Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search by Customer ID or Booking ID...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+            child: OutlinedButton.icon(
+              key: const Key('tab_all_bookings'),
+              icon: Icon(
+                Icons.book_online_outlined,
+                size: 16,
+                color: _selectedTabIndex == 0
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
               ),
-              onChanged: (val) => setState(() => _searchQuery = val),
+              label: Text(
+                'All Bookings',
+                style: TextStyle(
+                  fontWeight: _selectedTabIndex == 0
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: _selectedTabIndex == 0
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: _selectedTabIndex == 0
+                    ? AppColors.primary.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                side: BorderSide(
+                  color: _selectedTabIndex == 0
+                      ? AppColors.primary
+                      : AppColors.glassBorder,
+                  width: _selectedTabIndex == 0 ? 1.5 : 1.0,
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+              onPressed: () => setState(() => _selectedTabIndex = 0),
             ),
           ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _statusFilter,
-            items: [
-              'All',
-              'Pending',
-              'Confirmed',
-              'Completed',
-              'Cancelled',
-            ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-            onChanged: (val) => setState(() => _statusFilter = val!),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('tab_cancellation_queue'),
+              icon: Icon(
+                Icons.cancel_schedule_send_rounded,
+                size: 16,
+                color: _selectedTabIndex == 1
+                    ? AppColors.info
+                    : AppColors.textSecondary,
+              ),
+              label: Text(
+                'Cancellations & Refunds',
+                style: TextStyle(
+                  fontWeight: _selectedTabIndex == 1
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: _selectedTabIndex == 1
+                      ? AppColors.info
+                      : AppColors.textSecondary,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: _selectedTabIndex == 1
+                    ? AppColors.info.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                side: BorderSide(
+                  color: _selectedTabIndex == 1
+                      ? AppColors.info
+                      : AppColors.glassBorder,
+                  width: _selectedTabIndex == 1 ? 1.5 : 1.0,
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+              onPressed: () => setState(() => _selectedTabIndex = 1),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFilters() {
+    return AdminFilterBar(
+      search: adminSearchField(
+        hintText: 'Search by customer or booking ID',
+        onChanged: (val) => setState(() => _searchQuery = val),
+      ),
+      controls: [
+        adminDropdown<String>(
+          value: _statusFilter,
+          items: [
+            'All',
+            'Pending',
+            'Confirmed',
+            'Completed',
+            'Cancelled',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _statusFilter = val!),
+        ),
+      ],
     );
   }
 
@@ -208,7 +229,7 @@ Widget _buildViewModeToggle() {
         border: Border.all(color: AppColors.glassBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -227,7 +248,7 @@ Widget _buildViewModeToggle() {
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               Container(
@@ -237,27 +258,27 @@ Widget _buildViewModeToggle() {
                 ),
                 decoration: BoxDecoration(
                   color: isPaid
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
+                      ? AppColors.success.withValues(alpha: 0.1)
+                      : AppColors.warning.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isPaid
-                        ? Colors.green.withOpacity(0.3)
-                        : Colors.orange.withOpacity(0.3),
+                        ? AppColors.success.withValues(alpha: 0.3)
+                        : AppColors.warning.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       isPaid ? Icons.check_circle : Icons.pending,
-                      color: isPaid ? Colors.green : Colors.orange,
+                      color: isPaid ? AppColors.success : AppColors.warning,
                       size: 14,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       isPaid ? 'PAID' : 'PENDING PAYMENT',
                       style: TextStyle(
-                        color: isPaid ? Colors.green : Colors.orange,
+                        color: isPaid ? AppColors.success : AppColors.warning,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -270,16 +291,19 @@ Widget _buildViewModeToggle() {
           const SizedBox(height: 16),
           // Details
           Text(
-            'Event ID: ${item.eventId}   •   Customer: ${item.customerId}',
+            'Event ${adminShortRef(item.eventId)} · Customer ${adminShortRef(item.customerId)}',
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 14,
+              fontSize: 13.5,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             'Date: ${DateFormat.yMMMd().format(item.bookingDate.toDate())}',
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
+            ),
           ),
           const SizedBox(height: 20),
 
@@ -314,7 +338,7 @@ Widget _buildViewModeToggle() {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Vendor ID',
+                      'Vendor',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
@@ -322,9 +346,9 @@ Widget _buildViewModeToggle() {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      item.vendorId,
+                      adminShortRef(item.vendorId),
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -339,84 +363,115 @@ Widget _buildViewModeToggle() {
           const SizedBox(height: 24),
 
           // Footer Actions
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  item.status.toUpperCase(),
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
+              AdminStatusPill(
+                label: item.status.toUpperCase(),
+                color: item.status.toLowerCase() == 'cancelled'
+                    ? AppColors.error
+                    : item.status.toLowerCase() == 'completed'
+                    ? AppColors.success
+                    : AppColors.primary,
               ),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (item.fulfillmentStatus == 'review_pending') ...[
-                    TextButton.icon(
-                      icon: const Icon(Icons.verified_outlined, color: Colors.greenAccent, size: 18),
-                      label: const Text('Approve', style: TextStyle(color: Colors.greenAccent, fontSize: 12)),
-                      onPressed: () async {
-                        try {
-                          await FulfillmentApiService().reviewCompletion(
-                            bookingId: item.bookingId,
-                            approved: true,
-                          );
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Completion approved — settlement unlocked.')),
-                            );
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Review failed: $e')),
-                            );
-                          }
-                        }
-                      },
+                    OutlinedButton.icon(
+                      icon: const Icon(
+                        Icons.verified_outlined,
+                        color: AppColors.success,
+                        size: 17,
+                      ),
+                      label: const Text(
+                        'Approve completion',
+                        style: TextStyle(
+                          color: AppColors.success,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.glassBorder),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => _reviewCompletion(item, true),
                     ),
-                    TextButton(
-                      onPressed: () async {
-                        try {
-                          await FulfillmentApiService().reviewCompletion(
-                            bookingId: item.bookingId,
-                            approved: false,
-                            reason: 'Rejected by admin during completion review',
-                          );
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Completion rejected.')),
-                            );
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Review failed: $e')),
-                            );
-                          }
-                        }
-                      },
-                      child: const Text('Reject', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.warning,
+                        side: const BorderSide(color: AppColors.glassBorder),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => _reviewCompletion(item, false),
+                      child: const Text(
+                        'Reject completion',
+                        style: TextStyle(fontSize: 12.5),
+                      ),
                     ),
                   ],
-                  IconButton(
-                    icon: const Icon(Icons.edit, color: Colors.white70),
-                    onPressed: () => _showDialog(item),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.redAccent),
-                    onPressed: () => BookingsRepository.delete(item.bookingId),
+                  PopupMenuButton<String>(
+                    tooltip: 'Booking actions',
+                    color: AppColors.surface,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: AppColors.glassBorder),
+                    ),
+                    constraints: const BoxConstraints(minWidth: 190),
+                    onSelected: (action) {
+                      if (action == 'edit') {
+                        _showDialog(item);
+                      } else if (action == 'delete') {
+                        _confirmDelete(item);
+                      }
+                    },
+                    itemBuilder: (menuCtx) => const [
+                      PopupMenuItem(
+                        value: 'edit',
+                        height: 44,
+                        child: AdminMenuItem(
+                          icon: Icons.edit_outlined,
+                          label: 'Edit booking',
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        height: 44,
+                        child: AdminMenuItem(
+                          icon: Icons.delete_outline_rounded,
+                          label: 'Delete booking',
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ],
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.glassBorder),
+                      ),
+                      child: const Icon(
+                        Icons.more_horiz_rounded,
+                        color: AppColors.textSecondary,
+                        size: 20,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -425,6 +480,71 @@ Widget _buildViewModeToggle() {
         ],
       ),
     );
+  }
+
+  Future<void> _reviewCompletion(BookingModel item, bool approve) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: approve ? 'Approve completion?' : 'Reject completion?',
+      message: approve
+          ? 'Approving confirms the vendor finished the work and unlocks settlement for this booking.'
+          : 'Rejecting sends the completion back for follow-up. The vendor will need to resolve it before settlement.',
+      confirmLabel: approve ? 'Approve' : 'Reject',
+      destructive: !approve,
+    );
+    if (!confirmed) return;
+    try {
+      await FulfillmentApiService().reviewCompletion(
+        bookingId: item.bookingId,
+        approved: approve,
+        reason: approve ? null : 'Rejected by admin during completion review',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            approve
+                ? 'Completion approved — settlement unlocked.'
+                : 'Completion rejected.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't update completion. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDelete(BookingModel item) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Delete this booking?',
+      message: 'The booking record will be removed from the list. Related payments and settlements are not deleted automatically.',
+      confirmLabel: 'Delete booking',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await BookingsRepository.delete(item.bookingId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Booking deleted.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't delete this booking. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
   }
 
   void _showDialog(BookingModel? item) {
@@ -510,9 +630,15 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
         if (_events.any((e) => e['id'] == widget.item!.eventId))
           _selectedEvent = widget.item!.eventId;
         if (!_vendors.any((e) => e['id'] == widget.item!.vendorId)) {
-          final vDoc = await db.collection(Collections.vendors).doc(widget.item!.vendorId).get();
+          final vDoc = await db
+              .collection(Collections.vendors)
+              .doc(widget.item!.vendorId)
+              .get();
           if (vDoc.exists) {
-            _vendors.add({'id': vDoc.id, 'name': vDoc.data()?['businessName'] ?? vDoc.id});
+            _vendors.add({
+              'id': vDoc.id,
+              'name': vDoc.data()?['businessName'] ?? vDoc.id,
+            });
           }
         }
         if (_vendors.any((e) => e['id'] == widget.item!.vendorId))
@@ -521,9 +647,15 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
           _selectedService = widget.item!.serviceId;
         if (widget.item!.venueId != null) {
           if (!_venues.any((e) => e['id'] == widget.item!.venueId)) {
-            final vnDoc = await db.collection(Collections.venues).doc(widget.item!.venueId).get();
+            final vnDoc = await db
+                .collection(Collections.venues)
+                .doc(widget.item!.venueId)
+                .get();
             if (vnDoc.exists) {
-              _venues.add({'id': vnDoc.id, 'name': vnDoc.data()?['name'] ?? vnDoc.id});
+              _venues.add({
+                'id': vnDoc.id,
+                'name': vnDoc.data()?['name'] ?? vnDoc.id,
+              });
             }
           }
           if (_venues.any((e) => e['id'] == widget.item!.venueId))
@@ -554,7 +686,9 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
     if (widget.item == null) {
       return AlertDialog(
         title: const Text('New Booking'),
-        content: const Text('Bookings are created automatically via Quotation or RFQ acceptance.'),
+        content: const Text(
+          'Bookings are created automatically via Quotation or RFQ acceptance.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -740,7 +874,11 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
       if (widget.item == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Bookings must be created via Quotation/RFQ acceptance.')),
+            const SnackBar(
+              content: Text(
+                'Bookings must be created via Quotation/RFQ acceptance.',
+              ),
+            ),
           );
         }
         return;
@@ -750,8 +888,13 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't save changes. Check your connection and try again.",
+            ),
+          ),
+        );
     }
   }
 }

@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/database/collections.dart';
 import '../../core/firebase/firestore_config.dart';
+import '../../core/theme/app_colors.dart';
+import 'admin_widgets.dart';
 
 class AdminUsersTab extends StatefulWidget {
   const AdminUsersTab({super.key});
@@ -14,226 +17,363 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   String _searchQuery = '';
   String _roleFilter = 'all';
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _updateUserRole(String uid, String newRole) async {
     try {
-      await FirestoreConfig.instance
-          .collection(Collections.users)
-          .doc(uid)
-          .set({
-        'role': newRole,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Updated role to ${newRole.toUpperCase()}'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update role: $e')),
-        );
-      }
+      await FirestoreConfig.instance.collection(Collections.users).doc(uid).set(
+        {'role': newRole, 'updatedAt': FieldValue.serverTimestamp()},
+        SetOptions(merge: true),
+      );
+      _showMessage('Role updated to ${_roleLabel(newRole)}.');
+    } catch (_) {
+      _showMessage(
+        "Couldn't update this role. Check your connection and try again.",
+      );
     }
   }
 
   Future<void> _toggleActive(String uid, bool currentActive) async {
     try {
-      await FirestoreConfig.instance
-          .collection(Collections.users)
-          .doc(uid)
-          .set({
-        'isActive': !currentActive,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error updating status: $e')),
-        );
-      }
+      await FirestoreConfig.instance.collection(Collections.users).doc(uid).set(
+        {'isActive': !currentActive, 'updatedAt': FieldValue.serverTimestamp()},
+        SetOptions(merge: true),
+      );
+      _showMessage(currentActive ? 'User disabled.' : 'User enabled.');
+    } catch (_) {
+      _showMessage(
+        "Couldn't update this user. Check your connection and try again.",
+      );
+    }
+  }
+
+  Future<void> _confirmRoleChange({
+    required String uid,
+    required String name,
+    required String newRole,
+  }) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: newRole == 'admin'
+          ? 'Make $name an admin?'
+          : 'Change role to ${_roleLabel(newRole)}?',
+      message: newRole == 'admin'
+          ? 'Admins can open this console, manage vendors, approve settlements and change other users. Only continue if this person needs full access.'
+          : 'This changes what $name can see and do in Eventology immediately.',
+      confirmLabel: 'Change role',
+      destructive: newRole == 'admin',
+    );
+    if (confirmed) await _updateUserRole(uid, newRole);
+  }
+
+  Future<void> _confirmToggleActive({
+    required String uid,
+    required String name,
+    required bool isActive,
+  }) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: isActive ? 'Disable $name?' : 'Enable $name?',
+      message: isActive
+          ? 'The account stays on record but this person will not be able to sign in or use Eventology until re-enabled.'
+          : 'This person will be able to sign in and use Eventology again.',
+      confirmLabel: isActive ? 'Disable user' : 'Enable user',
+      destructive: isActive,
+    );
+    if (confirmed) await _toggleActive(uid, isActive);
+  }
+
+  String _roleLabel(String role) {
+    switch (role.toLowerCase()) {
+      case 'admin':
+        return 'Admin';
+      case 'vendor':
+        return 'Vendor';
+      default:
+        return 'Customer';
+    }
+  }
+
+  Color _roleColor(String role) {
+    switch (role.toLowerCase()) {
+      case 'admin':
+        return AppColors.warning;
+      case 'vendor':
+        return AppColors.success;
+      default:
+        return AppColors.info;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
-                    decoration: InputDecoration(
-                      hintText: 'Search users by name, email, or UID...',
-                      hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4)),
-                      prefixIcon: const Icon(Icons.search, color: Colors.white54, size: 18),
-                      filled: true,
-                      fillColor: const Color(0xFF141824),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-                      ),
-                    ),
-                    onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                DropdownButton<String>(
-                  value: _roleFilter,
-                  dropdownColor: const Color(0xFF141824),
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('All Roles')),
-                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                    DropdownMenuItem(value: 'vendor', child: Text('Vendor')),
-                    DropdownMenuItem(value: 'user', child: Text('User')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => _roleFilter = v);
-                  },
-                ),
-              ],
-            ),
+    return Column(
+      children: [
+        AdminFilterBar(
+          search: adminSearchField(
+            hintText: 'Search by name, email or user ID',
+            onChanged: (v) =>
+                setState(() => _searchQuery = v.trim().toLowerCase()),
           ),
-          Expanded(
-            child: StreamBuilder<QuerySnapshot>(
-              stream: FirestoreConfig.instance
-                  .collection(Collections.users)
-                  .limit(100)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Error loading users: ${snapshot.error}',
-                        style: const TextStyle(color: Colors.redAccent),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  );
-                }
-                final docs = snapshot.data?.docs ?? [];
-                final filtered = docs.where((doc) {
-                  final data = doc.data() as Map<String, dynamic>? ?? {};
-                  final role = (data['role'] as String? ?? 'user').toLowerCase();
-                  if (_roleFilter != 'all' && role != _roleFilter) return false;
-                  if (_searchQuery.isEmpty) return true;
-                  final name = (data['name'] as String? ?? '').toLowerCase();
-                  final email = (data['email'] as String? ?? '').toLowerCase();
-                  return doc.id.toLowerCase().contains(_searchQuery) ||
-                      name.contains(_searchQuery) ||
-                      email.contains(_searchQuery);
-                }).toList();
-
-                if (filtered.isEmpty) {
-                  return const Center(
+          controls: [
+            adminDropdown<String>(
+              value: _roleFilter,
+              items: const [
+                DropdownMenuItem(value: 'all', child: Text('All roles')),
+                DropdownMenuItem(value: 'admin', child: Text('Admins')),
+                DropdownMenuItem(value: 'vendor', child: Text('Vendors')),
+                DropdownMenuItem(value: 'user', child: Text('Customers')),
+              ],
+              onChanged: (v) {
+                if (v != null) setState(() => _roleFilter = v);
+              },
+            ),
+          ],
+        ),
+        Expanded(
+          child: StreamBuilder<QuerySnapshot>(
+            stream: FirestoreConfig.instance
+                .collection(Collections.users)
+                .limit(100)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                );
+              }
+              if (snapshot.hasError) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
                     child: Text(
-                      'No user documents found in Firestore.',
-                      style: TextStyle(color: Colors.white54),
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final doc = filtered[index];
-                    final data = doc.data() as Map<String, dynamic>? ?? {};
-                    final name = data['name'] as String? ?? 'Unnamed User';
-                    final email = data['email'] as String? ?? 'No email';
-                    final role = data['role'] as String? ?? 'user';
-                    final isActive = data['isActive'] as bool? ?? true;
-
-                    return Card(
-                      color: const Color(0xFF141824),
-                      margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                      "Couldn't load users. Check your connection and try again.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
                       ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: role == 'admin'
-                              ? Colors.amber.withValues(alpha: 0.2)
-                              : role == 'vendor'
-                                  ? Colors.green.withValues(alpha: 0.2)
-                                  : Colors.blue.withValues(alpha: 0.2),
+                    ),
+                  ),
+                );
+              }
+              final docs = snapshot.data?.docs ?? [];
+              final filtered = docs.where((doc) {
+                final data = doc.data() as Map<String, dynamic>? ?? {};
+                final role = (data['role'] as String? ?? 'user').toLowerCase();
+                if (_roleFilter != 'all' && role != _roleFilter) return false;
+                if (_searchQuery.isEmpty) return true;
+                final name = (data['name'] as String? ?? '').toLowerCase();
+                final email = (data['email'] as String? ?? '').toLowerCase();
+                return doc.id.toLowerCase().contains(_searchQuery) ||
+                    name.contains(_searchQuery) ||
+                    email.contains(_searchQuery);
+              }).toList();
+
+              if (filtered.isEmpty) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'No users match these filters.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final doc = filtered[index];
+                  final data = doc.data() as Map<String, dynamic>? ?? {};
+                  final name = data['name'] as String? ?? 'Unnamed user';
+                  final email = data['email'] as String? ?? 'No email on file';
+                  final role = (data['role'] as String? ?? 'user')
+                      .toLowerCase();
+                  final isActive = data['isActive'] as bool? ?? true;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.glassBorder),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceLighter,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.glassBorder),
+                          ),
                           child: Icon(
                             role == 'admin'
-                                ? Icons.admin_panel_settings
+                                ? Icons.admin_panel_settings_outlined
                                 : role == 'vendor'
-                                    ? Icons.storefront
-                                    : Icons.person,
-                            color: role == 'admin'
-                                ? Colors.amber
-                                : role == 'vendor'
-                                    ? Colors.greenAccent
-                                    : Colors.lightBlueAccent,
-                            size: 20,
+                                ? Icons.storefront_outlined
+                                : Icons.person_outline_rounded,
+                            color: _roleColor(role),
+                            size: 19,
                           ),
                         ),
-                        title: Text(
-                          name,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                email,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  AdminStatusPill(
+                                    label: _roleLabel(role),
+                                    color: _roleColor(role),
+                                  ),
+                                  AdminStatusPill(
+                                    label: isActive ? 'Active' : 'Disabled',
+                                    color: isActive
+                                        ? AppColors.success
+                                        : AppColors.textSecondary,
+                                  ),
+                                  Text(
+                                    'ID ${adminShortRef(doc.id)}',
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(email, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                            Text(
-                              'UID: ${doc.id} • Role: ${role.toUpperCase()} • ${isActive ? 'ACTIVE' : 'DISABLED'}',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11),
+                        PopupMenuButton<String>(
+                          tooltip: 'User actions',
+                          color: AppColors.surface,
+                          surfaceTintColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: const BorderSide(
+                              color: AppColors.glassBorder,
                             ),
-                          ],
-                        ),
-                        trailing: PopupMenuButton<String>(
-                          icon: const Icon(Icons.more_vert, color: Colors.white70),
-                          color: const Color(0xFF1B2030),
+                          ),
+                          constraints: const BoxConstraints(minWidth: 210),
                           onSelected: (action) {
                             if (action.startsWith('role:')) {
-                              _updateUserRole(doc.id, action.substring(5));
+                              final newRole = action.substring(5);
+                              if (newRole == role) return;
+                              _confirmRoleChange(
+                                uid: doc.id,
+                                name: name,
+                                newRole: newRole,
+                              );
                             } else if (action == 'toggle_active') {
-                              _toggleActive(doc.id, isActive);
+                              _confirmToggleActive(
+                                uid: doc.id,
+                                name: name,
+                                isActive: isActive,
+                              );
                             }
                           },
-                          itemBuilder: (context) => [
-                            const PopupMenuItem(value: 'role:admin', child: Text('Set Role: Admin', style: TextStyle(color: Colors.amber))),
-                            const PopupMenuItem(value: 'role:vendor', child: Text('Set Role: Vendor', style: TextStyle(color: Colors.greenAccent))),
-                            const PopupMenuItem(value: 'role:user', child: Text('Set Role: User', style: TextStyle(color: Colors.white))),
+                          itemBuilder: (menuCtx) => [
+                            if (role != 'admin')
+                              const PopupMenuItem(
+                                value: 'role:admin',
+                                height: 44,
+                                child: AdminMenuItem(
+                                  icon: Icons.admin_panel_settings_outlined,
+                                  label: 'Make admin',
+                                  color: AppColors.warning,
+                                ),
+                              ),
+                            if (role != 'vendor')
+                              const PopupMenuItem(
+                                value: 'role:vendor',
+                                height: 44,
+                                child: AdminMenuItem(
+                                  icon: Icons.storefront_outlined,
+                                  label: 'Change to vendor',
+                                  color: AppColors.success,
+                                ),
+                              ),
+                            if (role != 'user')
+                              const PopupMenuItem(
+                                value: 'role:user',
+                                height: 44,
+                                child: AdminMenuItem(
+                                  icon: Icons.person_outline_rounded,
+                                  label: 'Change to customer',
+                                ),
+                              ),
                             PopupMenuItem(
                               value: 'toggle_active',
-                              child: Text(
-                                isActive ? 'Disable User' : 'Enable User',
-                                style: TextStyle(color: isActive ? Colors.redAccent : Colors.greenAccent),
+                              height: 44,
+                              child: AdminMenuItem(
+                                icon: isActive
+                                    ? Icons.block_rounded
+                                    : Icons.check_circle_outline_rounded,
+                                label: isActive
+                                    ? 'Disable account'
+                                    : 'Enable account',
+                                color: isActive
+                                    ? AppColors.error
+                                    : AppColors.success,
                               ),
                             ),
                           ],
+                          child: const SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Icon(
+                              Icons.more_vert_rounded,
+                              color: AppColors.textSecondary,
+                              size: 20,
+                            ),
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

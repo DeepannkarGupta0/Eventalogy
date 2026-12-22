@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
+import 'admin_widgets.dart';
 import '../../models/package_model.dart';
 import '../../services/firestore/package_repository.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../core/database/collections.dart';
 import '../../core/firebase/firestore_config.dart';
 
@@ -26,15 +30,34 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> {
           child: StreamBuilder<List<PackageModel>>(
             stream: PackageRepository.streamPackages(),
             builder: (context, snapshot) {
-              if (snapshot.hasError) return Center(child: Text('Error: ${snapshot.error}'));
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError)
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      "Couldn't load this list. Check your connection and try again.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                );
+              if (!snapshot.hasData)
+                return const Center(child: CircularProgressIndicator());
 
               var packages = snapshot.data!;
 
               // Apply Search
               if (_searchQuery.isNotEmpty) {
-                packages = packages.where((p) =>
-                  p.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+                packages = packages
+                    .where(
+                      (p) => p.name.toLowerCase().contains(
+                        _searchQuery.toLowerCase(),
+                      ),
+                    )
+                    .toList();
               }
 
               // Apply Active Filter
@@ -59,37 +82,27 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> {
   }
 
   Widget _buildFilters() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search packages...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _activeFilter,
-            items: ['All', 'Active', 'Inactive']
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (val) => setState(() => _activeFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: AppColors.background),
-            label: const Text('New Package', style: TextStyle(color: AppColors.background)),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => _showPackageDialog(null),
-          ),
-        ],
+    return AdminFilterBar(
+      search: adminSearchField(
+        hintText: 'Search packages',
+        onChanged: (val) => setState(() => _searchQuery = val),
       ),
+      controls: [
+        adminDropdown<String>(
+          value: _activeFilter,
+          items: [
+            'All',
+            'Active',
+            'Inactive',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _activeFilter = val!),
+        ),
+        adminPrimaryAction(
+          label: 'New package',
+          icon: Icons.add_rounded,
+          onPressed: () => _showPackageDialog(null),
+        ),
+      ],
     );
   }
 
@@ -98,12 +111,17 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> {
       margin: const EdgeInsets.only(bottom: 16),
       color: AppColors.surfaceLighter,
       child: ListTile(
-        title: Text(pkg.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          pkg.name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Services: ${pkg.serviceIds.length}'),
-            Text("Price: ₹${pkg.price} | Discount: ${pkg.discount != null ? '₹${pkg.discount}' : 'None'}"),
+            Text(
+              "Price: ₹${pkg.price} | Discount: ${pkg.discount != null ? '₹${pkg.discount}' : 'None'}",
+            ),
             Text("Status: ${pkg.active ? 'ACTIVE' : 'INACTIVE'}"),
           ],
         ),
@@ -112,22 +130,25 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> {
           children: [
             if (!pkg.active)
               IconButton(
-                icon: const Icon(Icons.play_arrow, color: Colors.green),
+                icon: const Icon(Icons.play_arrow, color: AppColors.success),
                 tooltip: 'Activate',
-                onPressed: () => PackageRepository.updatePackage(pkg.copyWith(active: true)),
+                onPressed: () =>
+                    PackageRepository.updatePackage(pkg.copyWith(active: true)),
               ),
             if (pkg.active)
               IconButton(
-                icon: const Icon(Icons.pause, color: Colors.orange),
+                icon: const Icon(Icons.pause, color: AppColors.warning),
                 tooltip: 'Deactivate',
-                onPressed: () => PackageRepository.updatePackage(pkg.copyWith(active: false)),
+                onPressed: () => PackageRepository.updatePackage(
+                  pkg.copyWith(active: false),
+                ),
               ),
             IconButton(
-              icon: const Icon(Icons.edit, color: Colors.white70),
+              icon: const Icon(Icons.edit, color: AppColors.textSecondary),
               onPressed: () => _showPackageDialog(pkg),
             ),
             IconButton(
-              icon: const Icon(Icons.delete, color: Colors.redAccent),
+              icon: const Icon(Icons.delete, color: AppColors.error),
               onPressed: () => PackageRepository.deletePackage(pkg.packageId),
             ),
           ],
@@ -158,7 +179,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
   final _descCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
   final _discountCtrl = TextEditingController();
-  
+
   bool _active = true;
   List<String> _selectedServices = [];
 
@@ -182,10 +203,11 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
   Future<void> _fetchMasterData() async {
     try {
       final db = FirestoreConfig.instance;
-      
-      final srvSnap = await db.collection(Collections.services).get();
-      _allServices = srvSnap.docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
 
+      final srvSnap = await db.collection(Collections.services).get();
+      _allServices = srvSnap.docs
+          .map((d) => {'id': d.id, 'name': d.data()['name']})
+          .toList();
     } catch (e) {
       debugPrint("Error fetching master data: \$e");
     } finally {
@@ -196,7 +218,12 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
   @override
   Widget build(BuildContext context) {
     if (_isLoadingData) {
-      return const AlertDialog(content: SizedBox(height: 100, child: Center(child: CircularProgressIndicator())));
+      return const AlertDialog(
+        content: SizedBox(
+          height: 100,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
     }
 
     return AlertDialog(
@@ -221,11 +248,15 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                 controller: _priceCtrl,
                 decoration: const InputDecoration(labelText: 'Price'),
                 keyboardType: TextInputType.number,
-                validator: (v) => double.tryParse(v!) == null ? 'Valid number required' : null,
+                validator: (v) => double.tryParse(v!) == null
+                    ? 'Valid number required'
+                    : null,
               ),
               TextFormField(
                 controller: _discountCtrl,
-                decoration: const InputDecoration(labelText: 'Discount (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Discount (Optional)',
+                ),
                 keyboardType: TextInputType.number,
                 validator: (v) {
                   if (v != null && v.isNotEmpty && double.tryParse(v) == null) {
@@ -239,9 +270,12 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                 value: _active,
                 onChanged: (v) => setState(() => _active = v!),
               ),
-              
+
               const Divider(),
-              const Text('Services (Select multiple)', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Services (Select multiple)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               Wrap(
                 spacing: 8,
                 children: _allServices.map((srv) {
@@ -270,10 +304,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
@@ -281,7 +312,9 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
   void _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedServices.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('At least one service is required')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('At least one service is required')),
+      );
       return;
     }
 
@@ -291,7 +324,9 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
       serviceIds: _selectedServices,
       price: double.parse(_priceCtrl.text.trim()),
-      discount: _discountCtrl.text.trim().isEmpty ? null : double.parse(_discountCtrl.text.trim()),
+      discount: _discountCtrl.text.trim().isEmpty
+          ? null
+          : double.parse(_discountCtrl.text.trim()),
       active: _active,
       createdAt: widget.pkg?.createdAt ?? Timestamp.now(),
     );
@@ -305,7 +340,13 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: \$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't save changes. Check your connection and try again.",
+            ),
+          ),
+        );
       }
     }
   }

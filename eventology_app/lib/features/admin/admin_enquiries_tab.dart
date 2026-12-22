@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'admin_widgets.dart';
 import '../../models/enquiries_model.dart';
 import '../../services/firestore/enquiries_repository.dart';
 
@@ -32,7 +33,19 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
             stream: EnquiriesRepository.stream(),
             builder: (context, snapshot) {
               if (snapshot.hasError)
-                return Center(child: Text('Error: ${snapshot.error}'));
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      "Couldn't load this list. Check your connection and try again.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                );
               if (!snapshot.hasData)
                 return const Center(child: CircularProgressIndicator());
 
@@ -80,45 +93,40 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
   }
 
   Widget _buildFilters() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search by message or ID...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _statusFilter,
-            items: [
-              'All',
-              'pending',
-              'vendor_accepted',
-              'declined',
-              'sent',
-              'cancelled',
-            ].map((e) => DropdownMenuItem(value: e, child: Text(e == 'All' ? 'All' : e.replaceAll('_', ' ').toUpperCase()))).toList(),
-            onChanged: (val) => setState(() => _statusFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: AppColors.background),
-            label: const Text(
-              'New Enquiry',
-              style: TextStyle(color: AppColors.background),
-            ),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => _showDialog(null),
-          ),
-        ],
+    return AdminFilterBar(
+      search: adminSearchField(
+        hintText: 'Search by message',
+        onChanged: (val) => setState(() => _searchQuery = val),
       ),
+      controls: [
+        adminDropdown<String>(
+          value: _statusFilter,
+          items:
+              [
+                    'All',
+                    'pending',
+                    'vendor_accepted',
+                    'declined',
+                    'sent',
+                    'cancelled',
+                  ]
+                  .map(
+                    (e) => DropdownMenuItem(
+                      value: e,
+                      child: Text(
+                        e == 'All' ? 'All statuses' : e.replaceAll('_', ' '),
+                      ),
+                    ),
+                  )
+                  .toList(),
+          onChanged: (val) => setState(() => _statusFilter = val!),
+        ),
+        adminPrimaryAction(
+          label: 'New enquiry',
+          icon: Icons.add_rounded,
+          onPressed: () => _showDialog(null),
+        ),
+      ],
     );
   }
 
@@ -131,7 +139,7 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
         border: Border.all(color: AppColors.glassBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -142,127 +150,115 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               Text(
-                'ENQ-${item.enquiryId.length >= 5 ? item.enquiryId.substring(0, 5).toUpperCase() : item.enquiryId.toUpperCase()}',
+                'Enquiry ${adminShortRef(item.enquiryId)}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  color: AppColors.textPrimary,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.timer, color: AppColors.primary, size: 14),
-                    const SizedBox(width: 6),
-                    Text(
-                      '2d 04h 12m Grace Period',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
+              AdminStatusPill(
+                label: item.status.replaceAll('_', ' '),
+                color: item.status.toLowerCase() == 'pending'
+                    ? AppColors.warning
+                    : AppColors.success,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           // Details
           Text(
-            'Event ID: ${item.eventId}   •   Customer: ${item.customerId}',
+            'Event ${adminShortRef(item.eventId)} · Customer ${adminShortRef(item.customerId)}',
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 14,
+              fontSize: 13,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             'Message: "${item.message}"',
-            maxLines: 2,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
               fontStyle: FontStyle.italic,
             ),
           ),
-          const SizedBox(height: 20),
-
-          // Checklist Simulation
-          const Text(
-            'Requirements Checklist',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
+          const SizedBox(height: 14),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              _buildCheckItem(
-                item.serviceId == 'venue' || item.status == 'accepted',
-                'Venue Confirmed',
-              ),
-              const SizedBox(width: 16),
-              _buildCheckItem(item.status == 'accepted', 'Photography'),
-              const SizedBox(width: 16),
-              _buildCheckItem(false, 'Catering'),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Footer Actions
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: item.status.toLowerCase() == 'pending'
-                      ? Colors.orange.withOpacity(0.2)
-                      : Colors.green.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  item.status.toUpperCase(),
-                  style: TextStyle(
-                    color: item.status.toLowerCase() == 'pending'
-                        ? Colors.orange
-                        : Colors.green,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+              if ((item.requirements?['notes']?.toString().trim() ?? '')
+                  .isNotEmpty)
+                Text(
+                  'Notes: ${item.requirements!['notes']}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
                   ),
+                )
+              else
+                const SizedBox.shrink(),
+              PopupMenuButton<String>(
+                tooltip: 'Enquiry actions',
+                color: AppColors.surface,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppColors.glassBorder),
                 ),
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.edit, color: Colors.white70),
-                    onPressed: () => _showDialog(item),
+                constraints: const BoxConstraints(minWidth: 190),
+                onSelected: (action) {
+                  if (action == 'edit') {
+                    _showDialog(item);
+                  } else if (action == 'delete') {
+                    _confirmDelete(item);
+                  }
+                },
+                itemBuilder: (menuCtx) => const [
+                  PopupMenuItem(
+                    value: 'edit',
+                    height: 44,
+                    child: AdminMenuItem(
+                      icon: Icons.edit_outlined,
+                      label: 'Edit enquiry',
+                    ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.redAccent),
-                    onPressed: () => EnquiriesRepository.delete(item.enquiryId),
+                  PopupMenuItem(
+                    value: 'delete',
+                    height: 44,
+                    child: AdminMenuItem(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Delete enquiry',
+                      color: AppColors.error,
+                    ),
                   ),
                 ],
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.glassBorder),
+                  ),
+                  child: const Icon(
+                    Icons.more_horiz_rounded,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
+                ),
               ),
             ],
           ),
@@ -271,24 +267,30 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
     );
   }
 
-  Widget _buildCheckItem(bool isChecked, String label) {
-    return Row(
-      children: [
-        Icon(
-          isChecked ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: isChecked ? Colors.green : AppColors.textSecondary,
-          size: 16,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(
-            color: isChecked ? Colors.white : AppColors.textSecondary,
-            fontSize: 12,
+  Future<void> _confirmDelete(EnquiryModel item) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Delete this enquiry?',
+      message: 'The enquiry will be removed from the list. Related quotes and chats are not deleted.',
+      confirmLabel: 'Delete enquiry',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await EnquiriesRepository.delete(item.enquiryId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Enquiry deleted.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't delete this enquiry. Check your connection and try again.",
           ),
         ),
-      ],
-    );
+      );
+    }
   }
 
   void _showDialog(EnquiryModel? item) {
@@ -402,9 +404,15 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
           .toList();
       if (widget.item?.vendorId != null &&
           !_vendors.any((e) => e['id'] == widget.item!.vendorId)) {
-        final vDoc = await db.collection(Collections.vendors).doc(widget.item!.vendorId).get();
+        final vDoc = await db
+            .collection(Collections.vendors)
+            .doc(widget.item!.vendorId)
+            .get();
         if (vDoc.exists) {
-          _vendors.add({'id': vDoc.id, 'name': vDoc.data()?['businessName'] ?? vDoc.id});
+          _vendors.add({
+            'id': vDoc.id,
+            'name': vDoc.data()?['businessName'] ?? vDoc.id,
+          });
         }
       }
       _services = snaps[2].docs
@@ -453,13 +461,19 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.12),
+                    color: AppColors.warning.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.location_city, color: Colors.amber, size: 22),
+                      const Icon(
+                        Icons.location_city,
+                        color: AppColors.warning,
+                        size: 22,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -469,12 +483,19 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                               widget.item?.requirements?['venueName'] ??
                                   widget.item?.requirements?['venueId'] ??
                                   'Venue Enquiry',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
                             ),
-                            if (widget.item?.requirements?['guestCount'] != null)
+                            if (widget.item?.requirements?['guestCount'] !=
+                                null)
                               Text(
                                 'Guests: ${widget.item!.requirements!["guestCount"]}',
-                                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
                               ),
                           ],
                         ),
@@ -488,13 +509,16 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Customer ID (User ID)',
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
               ),
               DropdownButtonFormField<String>(
                 key: const Key('enquiry_event_dropdown'),
                 value: _selectedEvent,
                 decoration: InputDecoration(
-                  labelText: _isVenueEnquiry ? 'Event (Optional for Venue)' : 'Event',
+                  labelText: _isVenueEnquiry
+                      ? 'Event (Optional for Venue)'
+                      : 'Event',
                 ),
                 items: _events
                     .map(
@@ -514,7 +538,9 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                 key: const Key('enquiry_vendor_dropdown'),
                 value: _selectedVendor,
                 decoration: InputDecoration(
-                  labelText: _isVenueEnquiry ? 'Vendor (N/A for Venue)' : 'Vendor',
+                  labelText: _isVenueEnquiry
+                      ? 'Vendor (N/A for Venue)'
+                      : 'Vendor',
                 ),
                 items: _vendors
                     .map(
@@ -524,7 +550,9 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                       ),
                     )
                     .toList(),
-                onChanged: _isVenueEnquiry ? null : (v) => setState(() => _selectedVendor = v),
+                onChanged: _isVenueEnquiry
+                    ? null
+                    : (v) => setState(() => _selectedVendor = v),
                 validator: (v) {
                   if (_isVenueEnquiry) return null;
                   return (v == null || v.isEmpty) ? 'Required' : null;
@@ -534,7 +562,9 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                 key: const Key('enquiry_service_dropdown'),
                 value: _selectedService,
                 decoration: InputDecoration(
-                  labelText: _isVenueEnquiry ? 'Service (N/A for Venue)' : 'Service',
+                  labelText: _isVenueEnquiry
+                      ? 'Service (N/A for Venue)'
+                      : 'Service',
                 ),
                 items: _services
                     .map(
@@ -544,7 +574,9 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                       ),
                     )
                     .toList(),
-                onChanged: _isVenueEnquiry ? null : (v) => setState(() => _selectedService = v),
+                onChanged: _isVenueEnquiry
+                    ? null
+                    : (v) => setState(() => _selectedService = v),
                 validator: (v) {
                   if (_isVenueEnquiry) return null;
                   return (v == null || v.isEmpty) ? 'Required' : null;
@@ -570,28 +602,30 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
                 controller: _msgCtrl,
                 decoration: const InputDecoration(labelText: 'Message'),
                 maxLines: 3,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
               ),
               DropdownButtonFormField<String>(
                 key: const Key('enquiry_status_dropdown'),
                 value: _status,
                 decoration: const InputDecoration(labelText: 'Status'),
-                items: [
-                  'pending',
-                  'sent',
-                  'responded',
-                  'quoted',
-                  'accepted',
-                  'rejected',
-                  'cancelled',
-                ]
-                    .map(
-                      (e) => DropdownMenuItem(
-                        value: e,
-                        child: Text(e.toUpperCase()),
-                      ),
-                    )
-                    .toList(),
+                items:
+                    [
+                          'pending',
+                          'sent',
+                          'responded',
+                          'quoted',
+                          'accepted',
+                          'rejected',
+                          'cancelled',
+                        ]
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e,
+                            child: Text(e.toUpperCase()),
+                          ),
+                        )
+                        .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _status = v);
                 },
@@ -625,8 +659,9 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
   void _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final Map<String, dynamic> updatedRequirements =
-        Map<String, dynamic>.from(widget.item?.requirements ?? {});
+    final Map<String, dynamic> updatedRequirements = Map<String, dynamic>.from(
+      widget.item?.requirements ?? {},
+    );
     final notes = _reqsCtrl.text.trim();
     if (notes.isNotEmpty) {
       updatedRequirements['notes'] = notes;
@@ -636,10 +671,16 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
 
     final item = EnquiryModel(
       enquiryId: widget.item?.enquiryId ?? '',
-      eventId: _selectedEvent ?? (_isVenueEnquiry ? (widget.item?.eventId ?? '') : ''),
+      eventId:
+          _selectedEvent ??
+          (_isVenueEnquiry ? (widget.item?.eventId ?? '') : ''),
       customerId: _customerCtrl.text.trim(),
-      vendorId: _selectedVendor ?? (_isVenueEnquiry ? (widget.item?.vendorId ?? '') : ''),
-      serviceId: _selectedService ?? (_isVenueEnquiry ? (widget.item?.serviceId ?? '') : ''),
+      vendorId:
+          _selectedVendor ??
+          (_isVenueEnquiry ? (widget.item?.vendorId ?? '') : ''),
+      serviceId:
+          _selectedService ??
+          (_isVenueEnquiry ? (widget.item?.serviceId ?? '') : ''),
       message: _msgCtrl.text.trim(),
       requirements: updatedRequirements.isEmpty ? null : updatedRequirements,
       requestedDate: Timestamp.fromDate(_reqDate),
@@ -658,8 +699,13 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't save changes. Check your connection and try again.",
+            ),
+          ),
+        );
       }
     }
   }

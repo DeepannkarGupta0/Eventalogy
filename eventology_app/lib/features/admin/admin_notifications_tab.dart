@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
+import 'admin_widgets.dart';
 import '../../models/notifications_model.dart';
 import '../../services/firestore/notifications_repository.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
@@ -25,16 +28,40 @@ class _AdminNotificationsTabState extends State<AdminNotificationsTab> {
           child: StreamBuilder<List<NotificationModel>>(
             stream: NotificationsRepository.stream(),
             builder: (context, snapshot) {
-              if (snapshot.hasError) return Center(child: Text('Error: ${snapshot.error}'));
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError)
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      "Couldn't load this list. Check your connection and try again.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                );
+              if (!snapshot.hasData)
+                return const Center(child: CircularProgressIndicator());
 
               var items = snapshot.data!;
 
               if (_searchQuery.isNotEmpty) {
-                items = items.where((i) =>
-                  i.notificationId.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                  i.userId.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                  i.title.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+                items = items
+                    .where(
+                      (i) =>
+                          i.notificationId.toLowerCase().contains(
+                            _searchQuery.toLowerCase(),
+                          ) ||
+                          i.userId.toLowerCase().contains(
+                            _searchQuery.toLowerCase(),
+                          ) ||
+                          i.title.toLowerCase().contains(
+                            _searchQuery.toLowerCase(),
+                          ),
+                    )
+                    .toList();
               }
 
               if (_statusFilter != 'All') {
@@ -42,7 +69,8 @@ class _AdminNotificationsTabState extends State<AdminNotificationsTab> {
                 items = items.where((i) => i.read == isRead).toList();
               }
 
-              if (items.isEmpty) return const Center(child: Text('No notifications found.'));
+              if (items.isEmpty)
+                return const Center(child: Text('No notifications found.'));
 
               return ListView.builder(
                 padding: const EdgeInsets.all(16),
@@ -60,37 +88,27 @@ class _AdminNotificationsTabState extends State<AdminNotificationsTab> {
   }
 
   Widget _buildFilters() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search by User ID, Title, or ID...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _statusFilter,
-            items: ['All', 'Read', 'Unread']
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (val) => setState(() => _statusFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: AppColors.background),
-            label: const Text('New Notification', style: TextStyle(color: AppColors.background)),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => _showDialog(null),
-          ),
-        ],
+    return AdminFilterBar(
+      search: adminSearchField(
+        hintText: 'Search by user, title or ID',
+        onChanged: (val) => setState(() => _searchQuery = val),
       ),
+      controls: [
+        adminDropdown<String>(
+          value: _statusFilter,
+          items: [
+            'All',
+            'Read',
+            'Unread',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _statusFilter = val!),
+        ),
+        adminPrimaryAction(
+          label: 'New notification',
+          icon: Icons.add_rounded,
+          onPressed: () => _showDialog(null),
+        ),
+      ],
     );
   }
 
@@ -99,26 +117,40 @@ class _AdminNotificationsTabState extends State<AdminNotificationsTab> {
       margin: const EdgeInsets.only(bottom: 16),
       color: AppColors.surfaceLighter,
       child: ListTile(
-        title: Text('${item.title} (ID: ${item.notificationId})', style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          '${item.title} (ID: ${item.notificationId})',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('User: ${item.userId} | Event: ${item.eventId ?? "N/A"}'),
-            Text('Type: ${item.type.toUpperCase()} | Status: ${item.read ? "Read" : "Unread"}'),
-            Text('Date: ${DateFormat.yMd().add_Hm().format(item.createdAt.toDate())}'),
+            Text(
+              'Type: ${item.type.toUpperCase()} | Status: ${item.read ? "Read" : "Unread"}',
+            ),
+            Text(
+              'Date: ${DateFormat.yMd().add_Hm().format(item.createdAt.toDate())}',
+            ),
             const SizedBox(height: 4),
-            Text('Message: ${item.message}', maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              'Message: ${item.message}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: Icon(item.read ? Icons.mark_email_unread : Icons.mark_email_read, color: Colors.blueAccent),
+              icon: Icon(
+                item.read ? Icons.mark_email_unread : Icons.mark_email_read,
+                color: AppColors.info,
+              ),
               onPressed: () => _toggleReadStatus(item),
             ),
             IconButton(
-              icon: const Icon(Icons.delete, color: Colors.redAccent),
+              icon: const Icon(Icons.delete, color: AppColors.error),
               onPressed: () => _confirmDelete(item.notificationId),
             ),
           ],
@@ -137,11 +169,16 @@ class _AdminNotificationsTabState extends State<AdminNotificationsTab> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Notification'),
-        content: const Text('Are you sure you want to delete this notification?'),
+        content: const Text(
+          'Are you sure you want to delete this notification?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
               NotificationsRepository.delete(id);
               Navigator.pop(context);
@@ -166,7 +203,8 @@ class _NotificationFormDialog extends StatefulWidget {
   const _NotificationFormDialog({this.item});
 
   @override
-  State<_NotificationFormDialog> createState() => _NotificationFormDialogState();
+  State<_NotificationFormDialog> createState() =>
+      _NotificationFormDialogState();
 }
 
 class _NotificationFormDialogState extends State<_NotificationFormDialog> {
@@ -175,7 +213,7 @@ class _NotificationFormDialogState extends State<_NotificationFormDialog> {
   final _titleCtrl = TextEditingController();
   final _msgCtrl = TextEditingController();
   final _eventCtrl = TextEditingController();
-  
+
   String _type = 'system';
   bool _isRead = false;
 
@@ -195,7 +233,9 @@ class _NotificationFormDialogState extends State<_NotificationFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.item == null ? 'New Notification' : 'Edit Notification'),
+      title: Text(
+        widget.item == null ? 'New Notification' : 'Edit Notification',
+      ),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -211,7 +251,12 @@ class _NotificationFormDialogState extends State<_NotificationFormDialog> {
                 value: _type,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: ['system', 'alert', 'reminder', 'update']
-                    .map((e) => DropdownMenuItem(value: e, child: Text(e.toUpperCase())))
+                    .map(
+                      (e) => DropdownMenuItem(
+                        value: e,
+                        child: Text(e.toUpperCase()),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => setState(() => _type = v!),
               ),
@@ -228,7 +273,9 @@ class _NotificationFormDialogState extends State<_NotificationFormDialog> {
               ),
               TextFormField(
                 controller: _eventCtrl,
-                decoration: const InputDecoration(labelText: 'Event ID (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Event ID (Optional)',
+                ),
               ),
               SwitchListTile(
                 title: const Text('Read Status'),
@@ -244,10 +291,7 @@ class _NotificationFormDialogState extends State<_NotificationFormDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
@@ -274,8 +318,14 @@ class _NotificationFormDialogState extends State<_NotificationFormDialog> {
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't save changes. Check your connection and try again.",
+            ),
+          ),
+        );
     }
   }
 }
-

@@ -15,17 +15,24 @@ class AppColors {
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFFF4C4C);
+  static const Color info = Color(0xFF60A5FA);
 
   // Typography
   static const Color textPrimary = Color(0xFFF9FAFB); // --text-primary
   static const Color textSecondary = Color(0xFF9CA3AF); // --text-secondary
 
   // Hairline borders & subtle glass fills
-  static const Color glassBorder = Color(0x1AFFFFFF); // 1px rgba(255,255,255,0.10)
-  static const Color glassBackground = Color(0x0AFFFFFF); // rgba(255,255,255,0.04)
+  static const Color glassBorder = Color(
+    0x1AFFFFFF,
+  ); // 1px rgba(255,255,255,0.10)
+  static const Color glassBackground = Color(
+    0x0AFFFFFF,
+  ); // rgba(255,255,255,0.04)
 
   // Legacy muted aliases kept only for non-studio admin/vendor ledger compatibility
-  @Deprecated('Avoid neon accents in studio UI; use AppColors.textSecondary or AppColors.primary.')
+  @Deprecated(
+    'Avoid neon accents in studio UI; use AppColors.textSecondary or AppColors.primary.',
+  )
   static const Color accentBlue = Color(0xFF64748B);
   @Deprecated('Avoid neon accents in studio UI; use AppColors.surfaceLighter.')
   static const Color accentPurple = Color(0xFF71717A);

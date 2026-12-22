@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../models/vendor_model.dart';
 import '../../services/firestore/vendor_repository.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../core/database/collections.dart';
 import '../../core/firebase/firestore_config.dart';
 import '../../services/admin_api_service.dart';
+import 'admin_widgets.dart';
 
 class AdminVendorsTab extends StatefulWidget {
   const AdminVendorsTab({super.key});
@@ -28,21 +32,79 @@ class _AdminVendorsTabState extends State<AdminVendorsTab> {
           child: StreamBuilder<List<VendorModel>>(
             stream: VendorRepository.streamVendors(),
             builder: (context, snapshot) {
-              if (snapshot.hasError) return Center(child: Text('Error: ${snapshot.error}'));
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.cloud_off_rounded,
+                          color: AppColors.textSecondary,
+                          size: 28,
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          "Couldn't load vendors",
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Check your connection and try again.',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: () => setState(() {}),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(
+                              color: AppColors.glassBorder,
+                            ),
+                          ),
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                );
+              }
 
               var vendors = snapshot.data!;
 
               // Apply Search
               if (_searchQuery.isNotEmpty) {
-                vendors = vendors.where((v) =>
-                  v.businessName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                  v.ownerName.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+                vendors = vendors
+                    .where(
+                      (v) =>
+                          v.businessName.toLowerCase().contains(
+                            _searchQuery.toLowerCase(),
+                          ) ||
+                          v.ownerName.toLowerCase().contains(
+                            _searchQuery.toLowerCase(),
+                          ),
+                    )
+                    .toList();
               }
 
               // Apply Status Filter
               if (_statusFilter != 'All') {
-                vendors = vendors.where((v) => v.status == _statusFilter.toLowerCase()).toList();
+                vendors = vendors
+                    .where((v) => v.status == _statusFilter.toLowerCase())
+                    .toList();
               }
 
               // Apply Verified Filter
@@ -51,13 +113,27 @@ class _AdminVendorsTabState extends State<AdminVendorsTab> {
                 vendors = vendors.where((v) => v.verified == isVer).toList();
               }
 
+              if (vendors.isEmpty) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'No vendors match these filters.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                );
+              }
+
               return ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: vendors.length,
-                itemBuilder: (context, index) {
-                  final vendor = vendors[index];
-                  return _buildVendorCard(vendor);
-                },
+                itemBuilder: (context, index) =>
+                    _buildVendorCard(vendors[index]),
               );
             },
           ),
@@ -67,171 +143,292 @@ class _AdminVendorsTabState extends State<AdminVendorsTab> {
   }
 
   Widget _buildFilters() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
+    return AdminFilterBar(
+      search: adminSearchField(
+        hintText: 'Search business or owner',
+        onChanged: (val) => setState(() => _searchQuery = val),
+      ),
+      controls: [
+        adminDropdown<String>(
+          value: _statusFilter,
+          items: [
+            'All',
+            'Pending',
+            'Active',
+            'Suspended',
+            'Inactive',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _statusFilter = val!),
+        ),
+        adminDropdown<String>(
+          value: _verifiedFilter,
+          items: [
+            'All',
+            'Verified',
+            'Unverified',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _verifiedFilter = val!),
+        ),
+        adminPrimaryAction(
+          label: 'New vendor',
+          icon: Icons.add_rounded,
+          onPressed: () => _showVendorDialog(null),
+        ),
+      ],
+    );
+  }
+
+  String _titleCase(String value) {
+    return value
+        .split(RegExp(r'[_\s]+'))
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
+  }
+
+  Widget _buildVendorCard(VendorModel vendor) {
+    final isVerified = vendor.verified;
+    final statusColor = vendor.status == 'active'
+        ? AppColors.success
+        : vendor.status == 'suspended'
+        ? AppColors.error
+        : AppColors.warning;
+    final details = <String>[
+      '${vendor.categoryIds.length} ${vendor.categoryIds.length == 1 ? 'category' : 'categories'}',
+      '${vendor.serviceIds?.length ?? 0} ${(vendor.serviceIds?.length ?? 0) == 1 ? 'service' : 'services'}',
+      if (vendor.basePrice != null)
+        'Day rate ₹${vendor.basePrice!.toStringAsFixed(0)}',
+    ];
+    final canActivate = vendor.status != 'active';
+    final canSuspend = vendor.status == 'active';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search business or owner...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (val) => setState(() => _searchQuery = val),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  vendor.businessName,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Owner: ${vendor.ownerName}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    AdminStatusPill(
+                      label: _titleCase(vendor.status),
+                      color: statusColor,
+                    ),
+                    AdminStatusPill(
+                      label: isVerified ? 'Verified' : 'Not verified',
+                      color: isVerified
+                          ? AppColors.success
+                          : AppColors.textSecondary,
+                      icon: isVerified
+                          ? Icons.verified_outlined
+                          : Icons.help_outline_rounded,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  details.join(' · '),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _statusFilter,
-            items: ['All', 'Pending', 'Active', 'Suspended', 'Inactive']
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (val) => setState(() => _statusFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _verifiedFilter,
-            items: ['All', 'Verified', 'Unverified']
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (val) => setState(() => _verifiedFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: AppColors.background),
-            label: const Text('New Vendor', style: TextStyle(color: AppColors.background)),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => _showVendorDialog(null),
+          PopupMenuButton<String>(
+            tooltip: 'Vendor actions',
+            color: AppColors.surface,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: AppColors.glassBorder),
+            ),
+            constraints: const BoxConstraints(minWidth: 200),
+            onSelected: (action) {
+              switch (action) {
+                case 'edit':
+                  _showVendorDialog(vendor);
+                  break;
+                case 'verify':
+                  _verifyVendor(vendor);
+                  break;
+                case 'activate':
+                  _changeStatus(vendor, 'active');
+                  break;
+                case 'suspend':
+                  _confirmStatusChange(vendor, 'suspended');
+                  break;
+                case 'delete':
+                  _confirmDelete(vendor);
+                  break;
+              }
+            },
+            itemBuilder: (menuCtx) => [
+              const PopupMenuItem(
+                value: 'edit',
+                height: 44,
+                child: AdminMenuItem(
+                  icon: Icons.edit_outlined,
+                  label: 'Edit details',
+                ),
+              ),
+              if (!isVerified)
+                const PopupMenuItem(
+                  value: 'verify',
+                  height: 44,
+                  child: AdminMenuItem(
+                    icon: Icons.verified_outlined,
+                    label: 'Verify vendor',
+                    color: AppColors.success,
+                  ),
+                ),
+              if (canActivate)
+                const PopupMenuItem(
+                  value: 'activate',
+                  height: 44,
+                  child: AdminMenuItem(
+                    icon: Icons.play_arrow_rounded,
+                    label: 'Activate vendor',
+                  ),
+                ),
+              if (canSuspend)
+                const PopupMenuItem(
+                  value: 'suspend',
+                  height: 44,
+                  child: AdminMenuItem(
+                    icon: Icons.pause_rounded,
+                    label: 'Suspend vendor',
+                    color: AppColors.warning,
+                  ),
+                ),
+              const PopupMenuItem(
+                value: 'delete',
+                height: 44,
+                child: AdminMenuItem(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Delete vendor',
+                  color: AppColors.error,
+                ),
+              ),
+            ],
+            child: const SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                Icons.more_vert_rounded,
+                color: AppColors.textSecondary,
+                size: 20,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildVendorCard(VendorModel vendor) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      color: AppColors.surfaceLighter,
-      child: ListTile(
-        title: Text(vendor.businessName, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Owner: ${vendor.ownerName} | UserId: ${vendor.userId}'),
-            Text('Categories: ${vendor.categoryIds.length} | Services: ${vendor.serviceIds?.length ?? 0}'),
-            Text('GSTIN: ${vendor.gstNumber ?? 'Not Provided'} | PAN: ${vendor.panNumber ?? 'Not Provided'}'),
-            Text('Bank: ${vendor.bankName ?? 'Not Configured'} (${vendor.ifscCode ?? 'No IFSC'}) | Payout: ${vendor.payoutStatus.toUpperCase()}'),
-            Text("Status: ${vendor.status.toUpperCase()} | ${vendor.verified ? 'VERIFIED' : 'UNVERIFIED'} | Day Rate: ₹${(vendor.basePrice ?? 0).toStringAsFixed(0)}"),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (vendor.status == 'pending' || !vendor.verified)
-              IconButton(
-                icon: const Icon(Icons.check_circle_outline, color: Colors.greenAccent),
-                tooltip: 'Approve & Activate Vendor',
-                onPressed: () async {
-                  try {
-                    try {
-                      await AdminApiService.verifyVendor(vendor.vendorId);
-                    } catch (_) {
-                      await VendorRepository.updateVendor(vendor.copyWith(
-                        verified: true,
-                        status: 'active',
-                      ));
-                    }
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Vendor approved and activated!'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-                    }
-                  }
-                },
-              ),
-            if (!vendor.verified)
-              IconButton(
-                icon: const Icon(Icons.verified, color: Colors.green),
-                tooltip: 'Verify Vendor',
-                onPressed: () async {
-                  try {
-                    try {
-                      await AdminApiService.verifyVendor(vendor.vendorId);
-                    } catch (_) {
-                      await VendorRepository.updateVendor(vendor.copyWith(verified: true));
-                    }
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vendor verified')));
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                    }
-                  }
-                },
-              ),
-            if (vendor.status != 'active')
-              IconButton(
-                icon: const Icon(Icons.play_arrow, color: Colors.blue),
-                tooltip: 'Activate',
-                onPressed: () async {
-                  try {
-                    try {
-                      await AdminApiService.changeVendorStatus(vendor.vendorId, 'active');
-                    } catch (_) {
-                      await VendorRepository.updateVendor(vendor.copyWith(status: 'active'));
-                    }
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vendor activated')));
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                    }
-                  }
-                },
-              ),
-            if (vendor.status == 'active')
-              IconButton(
-                icon: const Icon(Icons.pause, color: Colors.orange),
-                tooltip: 'Suspend',
-                onPressed: () async {
-                  try {
-                    try {
-                      await AdminApiService.changeVendorStatus(vendor.vendorId, 'suspended');
-                    } catch (_) {
-                      await VendorRepository.updateVendor(vendor.copyWith(status: 'suspended'));
-                    }
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vendor suspended')));
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                    }
-                  }
-                },
-              ),
-            IconButton(
-              icon: const Icon(Icons.edit, color: Colors.white70),
-              onPressed: () => _showVendorDialog(vendor),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: Colors.redAccent),
-              onPressed: () => VendorRepository.deleteVendor(vendor.vendorId),
-            ),
-          ],
-        ),
-      ),
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _verifyVendor(VendorModel vendor) async {
+    try {
+      try {
+        await AdminApiService.verifyVendor(vendor.vendorId);
+      } catch (_) {
+        await VendorRepository.updateVendor(vendor.copyWith(verified: true));
+      }
+      _showMessage('${vendor.businessName} verified.');
+    } catch (_) {
+      _showMessage(
+        "Couldn't verify this vendor. Check your connection and try again.",
+      );
+    }
+  }
+
+  Future<void> _changeStatus(VendorModel vendor, String status) async {
+    try {
+      try {
+        await AdminApiService.changeVendorStatus(vendor.vendorId, status);
+      } catch (_) {
+        await VendorRepository.updateVendor(vendor.copyWith(status: status));
+      }
+      _showMessage(
+        status == 'active'
+            ? '${vendor.businessName} activated.'
+            : '${vendor.businessName} suspended.',
+      );
+    } catch (_) {
+      _showMessage(
+        "Couldn't update this vendor. Check your connection and try again.",
+      );
+    }
+  }
+
+  Future<void> _confirmStatusChange(VendorModel vendor, String status) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Suspend ${vendor.businessName}?',
+      message: 'Suspended vendors are hidden from customers and cannot receive new enquiries until they are activated again.',
+      confirmLabel: 'Suspend vendor',
+      destructive: true,
     );
+    if (confirmed) await _changeStatus(vendor, status);
+  }
+
+  Future<void> _confirmDelete(VendorModel vendor) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Delete ${vendor.businessName}?',
+      message: 'This removes the vendor profile from the platform. Existing bookings and records are not deleted.',
+      confirmLabel: 'Delete vendor',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await VendorRepository.deleteVendor(vendor.vendorId);
+      _showMessage('${vendor.businessName} deleted.');
+    } catch (_) {
+      _showMessage(
+        "Couldn't delete this vendor. Check your connection and try again.",
+      );
+    }
   }
 
   void _showVendorDialog(VendorModel? vendor) {
@@ -259,7 +456,7 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
   final _phoneCtrl = TextEditingController();
   final _gstCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
-  
+
   String _status = 'pending';
   String? _pricingModel;
   bool _verified = false;
@@ -289,7 +486,9 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
       _pricingModel = widget.vendor!.pricingModel;
       _verified = widget.vendor!.verified;
       _selectedCategories = List.from(widget.vendor!.categoryIds);
-      _selectedServices = widget.vendor!.serviceIds != null ? List.from(widget.vendor!.serviceIds!) : [];
+      _selectedServices = widget.vendor!.serviceIds != null
+          ? List.from(widget.vendor!.serviceIds!)
+          : [];
       _selectedLocation = widget.vendor!.locationId;
     }
     _fetchMasterData();
@@ -305,10 +504,15 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
         db.collection(Collections.locations).limit(1000).get(),
       ]);
 
-      _allCategories = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
-      _allServices = snaps[1].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
-      _allLocations = snaps[2].docs.map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id}).toList();
-
+      _allCategories = snaps[0].docs
+          .map((d) => {'id': d.id, 'name': d.data()['name']})
+          .toList();
+      _allServices = snaps[1].docs
+          .map((d) => {'id': d.id, 'name': d.data()['name']})
+          .toList();
+      _allLocations = snaps[2].docs
+          .map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id})
+          .toList();
     } catch (e) {
       debugPrint("Error fetching master data: \$e");
     } finally {
@@ -319,7 +523,12 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
   @override
   Widget build(BuildContext context) {
     if (_isLoadingData) {
-      return const AlertDialog(content: SizedBox(height: 100, child: Center(child: CircularProgressIndicator())));
+      return const AlertDialog(
+        content: SizedBox(
+          height: 100,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
     }
 
     return AlertDialog(
@@ -347,20 +556,28 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
               ),
               TextFormField(
                 controller: _emailCtrl,
-                decoration: const InputDecoration(labelText: 'Email (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Email (Optional)',
+                ),
               ),
               TextFormField(
                 controller: _descriptionCtrl,
-                decoration: const InputDecoration(labelText: 'Description (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Description (Optional)',
+                ),
                 maxLines: 2,
               ),
               TextFormField(
                 controller: _phoneCtrl,
-                decoration: const InputDecoration(labelText: 'Phone (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Phone (Optional)',
+                ),
               ),
               TextFormField(
                 controller: _gstCtrl,
-                decoration: const InputDecoration(labelText: 'GST Number (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'GST Number (Optional)',
+                ),
               ),
               DropdownButtonFormField<String>(
                 value: _status,
@@ -375,8 +592,13 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
                 decoration: const InputDecoration(labelText: 'Pricing Model'),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('None')),
-                  ...['fixed', 'per_person', 'hourly', 'custom', 'package']
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                  ...[
+                    'fixed',
+                    'per_person',
+                    'hourly',
+                    'custom',
+                    'package',
+                  ].map((s) => DropdownMenuItem(value: s, child: Text(s))),
                 ],
                 onChanged: (v) => setState(() => _pricingModel = v),
               ),
@@ -385,21 +607,32 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
                 value: _verified,
                 onChanged: (v) => setState(() => _verified = v!),
               ),
-              
+
               const Divider(),
-              const Text('Location', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Location',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               DropdownButtonFormField<String?>(
                 value: _selectedLocation,
                 hint: const Text('Select Location'),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('None')),
-                  ..._allLocations.map((l) => DropdownMenuItem<String>(value: l['id'], child: Text(l['name'])))
+                  ..._allLocations.map(
+                    (l) => DropdownMenuItem<String>(
+                      value: l['id'],
+                      child: Text(l['name']),
+                    ),
+                  ),
                 ],
                 onChanged: (v) => setState(() => _selectedLocation = v),
               ),
 
               const Divider(),
-              const Text('Categories (Select multiple)', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Categories (Select multiple)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               Wrap(
                 spacing: 8,
                 children: _allCategories.map((cat) {
@@ -421,7 +654,10 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
               ),
 
               const Divider(),
-              const Text('Services (Select multiple)', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Services (Select multiple)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               Wrap(
                 spacing: 8,
                 children: _allServices.map((srv) {
@@ -450,10 +686,7 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
@@ -461,7 +694,9 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
   void _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCategories.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('At least one category is required')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('At least one category is required')),
+      );
       return;
     }
 
@@ -470,7 +705,9 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
       userId: _userIdCtrl.text.trim(),
       businessName: _businessNameCtrl.text.trim(),
       ownerName: _ownerNameCtrl.text.trim(),
-      description: _descriptionCtrl.text.trim().isEmpty ? null : _descriptionCtrl.text.trim(),
+      description: _descriptionCtrl.text.trim().isEmpty
+          ? null
+          : _descriptionCtrl.text.trim(),
       email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
       phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
       status: _status,
@@ -492,7 +729,13 @@ class _VendorFormDialogState extends State<_VendorFormDialog> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: \$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't save changes. Check your connection and try again.",
+            ),
+          ),
+        );
       }
     }
   }

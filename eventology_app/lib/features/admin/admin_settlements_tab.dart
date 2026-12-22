@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../models/settlements_model.dart';
 import '../../services/settlement_api_service.dart';
@@ -106,7 +107,9 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
       }).toList();
     }
     if (_statusFilter != 'All') {
-      list = list.where((s) => s.status.toLowerCase() == _statusFilter.toLowerCase()).toList();
+      list = list
+          .where((s) => s.status.toLowerCase() == _statusFilter.toLowerCase())
+          .toList();
     }
     return list;
   }
@@ -161,13 +164,19 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
               icon: Icon(
                 Icons.receipt_long,
                 size: 18,
-                color: _selectedTabIndex == 0 ? AppColors.primary : AppColors.textSecondary,
+                color: _selectedTabIndex == 0
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
               ),
               label: Text(
                 'Proposals Ledger (${_settlements.length})',
                 style: TextStyle(
-                  fontWeight: _selectedTabIndex == 0 ? FontWeight.bold : FontWeight.normal,
-                  color: _selectedTabIndex == 0 ? AppColors.primary : AppColors.textSecondary,
+                  fontWeight: _selectedTabIndex == 0
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: _selectedTabIndex == 0
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
                 ),
               ),
               style: OutlinedButton.styleFrom(
@@ -175,7 +184,9 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     ? AppColors.primary.withValues(alpha: 0.12)
                     : Colors.transparent,
                 side: BorderSide(
-                  color: _selectedTabIndex == 0 ? AppColors.primary : AppColors.glassBorder,
+                  color: _selectedTabIndex == 0
+                      ? AppColors.primary
+                      : AppColors.glassBorder,
                   width: _selectedTabIndex == 0 ? 1.5 : 1.0,
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -190,21 +201,29 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
               icon: Icon(
                 Icons.rule_folder_outlined,
                 size: 18,
-                color: _selectedTabIndex == 1 ? AppColors.accentBlue : AppColors.textSecondary,
+                color: _selectedTabIndex == 1
+                    ? AppColors.info
+                    : AppColors.textSecondary,
               ),
               label: Text(
                 'Eligibility Queue ($readyCount Ready)',
                 style: TextStyle(
-                  fontWeight: _selectedTabIndex == 1 ? FontWeight.bold : FontWeight.normal,
-                  color: _selectedTabIndex == 1 ? AppColors.accentBlue : AppColors.textSecondary,
+                  fontWeight: _selectedTabIndex == 1
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: _selectedTabIndex == 1
+                      ? AppColors.info
+                      : AppColors.textSecondary,
                 ),
               ),
               style: OutlinedButton.styleFrom(
                 backgroundColor: _selectedTabIndex == 1
-                    ? AppColors.accentBlue.withValues(alpha: 0.12)
+                    ? AppColors.info.withValues(alpha: 0.12)
                     : Colors.transparent,
                 side: BorderSide(
-                  color: _selectedTabIndex == 1 ? AppColors.accentBlue : AppColors.glassBorder,
+                  color: _selectedTabIndex == 1
+                      ? AppColors.info
+                      : AppColors.glassBorder,
                   width: _selectedTabIndex == 1 ? 1.5 : 1.0,
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -230,10 +249,14 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   child: TextField(
                     key: const Key('settlements_search_field'),
                     decoration: const InputDecoration(
-                      hintText: 'Search by Settlement ID, Vendor, Event, Ref...',
+                      hintText:
+                          'Search by Settlement ID, Vendor, Event, Ref...',
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                     onChanged: (val) => setState(() => _searchQuery = val),
                   ),
@@ -247,25 +270,33 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     decoration: const InputDecoration(
                       labelText: 'Status Filter',
                       border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
-                    items: [
-                      'All',
-                      'pending_approval',
-                      'approved',
-                      'paid',
-                      'rejected',
-                      'reversed',
-                      'cancelled'
-                    ]
-                        .map((e) => DropdownMenuItem(
-                              value: e,
-                              child: Text(
-                                e == 'All' ? 'All Statuses' : e.toUpperCase().replaceAll('_', ' '),
-                                overflow: TextOverflow.ellipsis,
+                    items:
+                        [
+                              'All',
+                              'pending_approval',
+                              'approved',
+                              'paid',
+                              'rejected',
+                              'reversed',
+                              'cancelled',
+                            ]
+                            .map(
+                              (e) => DropdownMenuItem(
+                                value: e,
+                                child: Text(
+                                  e == 'All'
+                                      ? 'All Statuses'
+                                      : e.toUpperCase().replaceAll('_', ' '),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ))
-                        .toList(),
+                            )
+                            .toList(),
                     onChanged: (val) {
                       if (val != null) {
                         setState(() => _statusFilter = val);
@@ -293,12 +324,17 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   child: TextField(
                     key: const Key('allocations_search_field'),
                     decoration: const InputDecoration(
-                      hintText: 'Search by Allocation ID, Event, Vendor, Booking...',
+                      hintText:
+                          'Search by Allocation ID, Event, Vendor, Booking...',
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
-                    onChanged: (val) => setState(() => _allocationSearchQuery = val),
+                    onChanged: (val) =>
+                        setState(() => _allocationSearchQuery = val),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -310,18 +346,25 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     decoration: const InputDecoration(
                       labelText: 'Review Filter',
                       border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                     items: ['All', 'Eligible', 'Blocked']
-                        .map((e) => DropdownMenuItem(
-                              value: e,
-                              child: Text(
-                                e == 'All'
-                                    ? 'All Allocations'
-                                    : (e == 'Eligible' ? 'Eligible For Review' : 'Blocked / Pending'),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ))
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e,
+                            child: Text(
+                              e == 'All'
+                                  ? 'All Allocations'
+                                  : (e == 'Eligible'
+                                        ? 'Eligible For Review'
+                                        : 'Blocked / Pending'),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
                         .toList(),
                     onChanged: (val) {
                       if (val != null) {
@@ -333,9 +376,11 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 const SizedBox(width: 12),
                 IconButton(
                   key: const Key('allocations_refresh_button'),
-                  icon: const Icon(Icons.refresh, color: AppColors.accentBlue),
+                  icon: const Icon(Icons.refresh, color: AppColors.info),
                   tooltip: 'Refresh Queue',
-                  onPressed: _isLoadingAllocations ? null : _loadEligibleAllocations,
+                  onPressed: _isLoadingAllocations
+                      ? null
+                      : _loadEligibleAllocations,
                 ),
               ],
             ),
@@ -353,16 +398,16 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, color: Colors.amber, size: 20),
+          const Icon(Icons.info_outline, color: AppColors.warning, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'DISBURSEMENT NOTICE: Automated real-money transfers are strictly disabled (payout_not_configured). Approval reserves accounting balances on the ledger; "PAID" status requires explicit manual reconciliation.',
-              style: TextStyle(color: Colors.amber.shade200, fontSize: 12),
+              style: TextStyle(color: AppColors.primaryLight, fontSize: 12),
             ),
           ),
         ],
@@ -376,16 +421,20 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.accentBlue.withValues(alpha: 0.4)),
+        border: Border.all(color: AppColors.info.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.verified_user_outlined, color: AppColors.accentBlue, size: 20),
+          const Icon(
+            Icons.verified_user_outlined,
+            color: AppColors.info,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'ELIGIBILITY QUEUE: Allocations require administrative service delivery completion approval and confirmed customer payment before a settlement proposal can be drafted.',
-              style: TextStyle(color: Colors.lightBlue.shade200, fontSize: 12),
+              style: TextStyle(color: AppColors.info, fontSize: 12),
             ),
           ),
         ],
@@ -398,45 +447,73 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
     final approvedItems = _settlements.where((s) => s.isApproved);
     final paidItems = _settlements.where((s) => s.isPaid);
 
-    final pendingGross = pendingItems.fold<int>(0, (sum, s) => sum + s.grossAmountPaise);
-    final approvedNet = approvedItems.fold<int>(0, (sum, s) => sum + s.netAmountPaise);
+    final pendingGross = pendingItems.fold<int>(
+      0,
+      (sum, s) => sum + s.grossAmountPaise,
+    );
+    final approvedNet = approvedItems.fold<int>(
+      0,
+      (sum, s) => sum + s.netAmountPaise,
+    );
     final paidNet = paidItems.fold<int>(0, (sum, s) => sum + s.netAmountPaise);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4),
-      child: LayoutBuilder(builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 700;
-        final cards = [
-          _buildKpiCard('Total Proposals', '${_settlements.length}', Colors.grey),
-          _buildKpiCard(
-            'Pending Approval',
-            '${pendingItems.length} (₹${(pendingGross / 100).toStringAsFixed(0)})',
-            Colors.amber,
-          ),
-          _buildKpiCard(
-            'Approved (Payout Blocked)',
-            '${approvedItems.length} (₹${(approvedNet / 100).toStringAsFixed(0)})',
-            AppColors.accentBlue,
-          ),
-          _buildKpiCard(
-            'Reconciled Paid',
-            '${paidItems.length} (₹${(paidNet / 100).toStringAsFixed(0)})',
-            Colors.green,
-          ),
-        ];
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth > 700;
+          final cards = [
+            _buildKpiCard(
+              'Total Proposals',
+              '${_settlements.length}',
+              AppColors.textSecondary,
+            ),
+            _buildKpiCard(
+              'Pending Approval',
+              '${pendingItems.length} (₹${(pendingGross / 100).toStringAsFixed(0)})',
+              AppColors.warning,
+            ),
+            _buildKpiCard(
+              'Approved (Payout Blocked)',
+              '${approvedItems.length} (₹${(approvedNet / 100).toStringAsFixed(0)})',
+              AppColors.info,
+            ),
+            _buildKpiCard(
+              'Reconciled Paid',
+              '${paidItems.length} (₹${(paidNet / 100).toStringAsFixed(0)})',
+              AppColors.success,
+            ),
+          ];
 
-        if (isWide) {
-          return Row(
-            children: cards.map((c) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: c))).toList(),
-          );
-        } else {
-          return Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: cards.map((c) => SizedBox(width: (constraints.maxWidth - 24) / 2, child: c)).toList(),
-          );
-        }
-      }),
+          if (isWide) {
+            return Row(
+              children: cards
+                  .map(
+                    (c) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: c,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            );
+          } else {
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: cards
+                  .map(
+                    (c) => SizedBox(
+                      width: (constraints.maxWidth - 24) / 2,
+                      child: c,
+                    ),
+                  )
+                  .toList(),
+            );
+          }
+        },
+      ),
     );
   }
 
@@ -451,11 +528,21 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -572,7 +659,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
   }
 
   Widget _buildAllocationCard(EligibleAllocationModel item) {
-    final statusColor = item.isEligible ? Colors.green : Colors.amber;
+    final statusColor = item.isEligible ? AppColors.success : AppColors.warning;
 
     return Card(
       key: Key('eligible_allocation_card_${item.allocationId}'),
@@ -596,22 +683,36 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     children: [
                       Text(
                         'Allocation: ${item.allocationId}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Container(
-                        key: Key(item.isEligible
-                            ? 'eligibility_badge_eligible_${item.allocationId}'
-                            : 'eligibility_badge_blocked_${item.allocationId}'),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        key: Key(
+                          item.isEligible
+                              ? 'eligibility_badge_eligible_${item.allocationId}'
+                              : 'eligibility_badge_blocked_${item.allocationId}',
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: statusColor.withValues(alpha: 0.6)),
+                          border: Border.all(
+                            color: statusColor.withValues(alpha: 0.6),
+                          ),
                         ),
                         child: Text(
                           item.isEligible ? 'ELIGIBLE FOR REVIEW' : 'BLOCKED',
-                          style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -619,19 +720,30 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 ),
                 Text(
                   item.formattedRemaining,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: AppColors.primary,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               'Vendor: ${item.vendorName ?? item.vendorId}  |  Event: ${item.eventTitle ?? item.eventId}',
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w500),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'Contracted: ${item.formattedContracted}  |  Committed: ${item.formattedCommitted}  |  Booking: ${item.bookingId ?? "Direct"}',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -640,31 +752,45 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
               children: [
                 _buildMiniBadge(
                   'Fulfillment: ${item.fulfillmentStatus.toUpperCase()}',
-                  item.isFulfillmentCompleted ? Colors.green : Colors.amber,
+                  item.isFulfillmentCompleted
+                      ? AppColors.success
+                      : AppColors.warning,
                 ),
                 _buildMiniBadge(
                   'Payment: ${item.paymentStatus.toUpperCase()}',
-                  item.isPaymentPaid ? Colors.green : Colors.red,
+                  item.isPaymentPaid ? AppColors.success : AppColors.error,
                 ),
               ],
             ),
             if (!item.isEligible && item.blockedReason != null) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
+                  color: AppColors.error.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.lock_clock, color: Colors.amber, size: 16),
+                    const Icon(
+                      Icons.lock_clock,
+                      color: AppColors.warning,
+                      size: 16,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Reason: ${item.blockedReason!}',
-                        style: const TextStyle(color: Colors.amber, fontSize: 11),
+                        style: const TextStyle(
+                          color: AppColors.warning,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -684,12 +810,18 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.black,
                     ),
-                    onPressed: _isSubmitting ? null : () => _showProposeSettlementDialog(item),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => _showProposeSettlementDialog(item),
                   ),
                 ] else ...[
                   Text(
                     'Requires completion approval & captured payment',
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 11, fontStyle: FontStyle.italic),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
               ],
@@ -710,7 +842,11 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
       ),
       child: Text(
         text,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -719,10 +855,10 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
     Color statusColor;
     switch (item.status.toLowerCase()) {
       case 'approved':
-        statusColor = AppColors.accentBlue;
+        statusColor = AppColors.info;
         break;
       case 'paid':
-        statusColor = Colors.green;
+        statusColor = AppColors.success;
         break;
       case 'rejected':
       case 'cancelled':
@@ -733,7 +869,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
         break;
       case 'pending_approval':
       default:
-        statusColor = Colors.amber;
+        statusColor = AppColors.warning;
     }
 
     return Card(
@@ -758,19 +894,31 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     children: [
                       Text(
                         'ID: ${item.settlementId}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: statusColor.withValues(alpha: 0.6)),
+                          border: Border.all(
+                            color: statusColor.withValues(alpha: 0.6),
+                          ),
                         ),
                         child: Text(
                           item.statusDisplayLabel.toUpperCase(),
-                          style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -778,7 +926,11 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 ),
                 Text(
                   item.formattedNet,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppColors.primary),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: AppColors.primary,
+                  ),
                 ),
               ],
             ),
@@ -788,18 +940,23 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.12),
+                  color: AppColors.error.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.block, color: Colors.redAccent, size: 14),
+                    const Icon(Icons.block, color: AppColors.error, size: 14),
                     const SizedBox(width: 6),
                     Text(
                       'Disbursement Blocked: ${item.disbursementBlockedReason ?? "Payout provider unconfigured"}',
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -807,18 +964,24 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
             ],
             Text(
               'Gross Contracted: ${item.formattedGross}  |  Platform Fee: ${item.formattedPlatformFee}  |  Deductions: ${item.formattedDeductions}',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'Vendor: ${item.vendorId}  |  Event: ${item.eventId}  |  Ref: ${item.proposalReference}',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
             ),
             if (item.payoutReference != null) ...[
               const SizedBox(height: 4),
               Text(
                 'Manual UTR/Ref: ${item.payoutReference} (Evidence: ${item.reconciliationEvidence ?? "Recorded"})',
-                style: const TextStyle(color: Colors.greenAccent, fontSize: 12),
+                style: const TextStyle(color: AppColors.success, fontSize: 12),
               ),
             ],
             if (item.rejectionReason != null) ...[
@@ -841,17 +1004,31 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     key: Key('reject_button_${item.settlementId}'),
-                    icon: const Icon(Icons.close, color: AppColors.error, size: 16),
-                    label: const Text('Reject', style: TextStyle(color: AppColors.error)),
-                    onPressed: _isSubmitting ? null : () => _showRejectDialog(item),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.error,
+                      size: 16,
+                    ),
+                    label: const Text(
+                      'Reject',
+                      style: TextStyle(color: AppColors.error),
+                    ),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => _showRejectDialog(item),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
                     key: Key('approve_button_${item.settlementId}'),
                     icon: const Icon(Icons.check, size: 16),
                     label: const Text('Approve'),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
-                    onPressed: _isSubmitting ? null : () => _confirmApproval(item),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => _confirmApproval(item),
                   ),
                 ],
                 if (item.isApproved) ...[
@@ -860,8 +1037,13 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     key: Key('reconcile_button_${item.settlementId}'),
                     icon: const Icon(Icons.verified_outlined, size: 16),
                     label: const Text('Manual Reconcile'),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
-                    onPressed: _isSubmitting ? null : () => _showReconcileDialog(item),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.success,
+                      foregroundColor: AppColors.textPrimary,
+                    ),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => _showReconcileDialog(item),
                   ),
                 ],
               ],
@@ -886,23 +1068,49 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 children: [
                   _detailSection('Financial Breakdown', [
                     _detailRow('Gross Contracted Amount', item.formattedGross),
-                    _detailRow('Platform Fee BPS', '${item.calculationInputs.platformFeeBps} bps (${(item.calculationInputs.platformFeeBps / 100.0).toStringAsFixed(1)}%)'),
-                    _detailRow('Platform Fee Amount', item.formattedPlatformFee),
-                    _detailRow('Withholding Tax BPS', '${item.calculationInputs.withholdingTaxBps} bps (${(item.calculationInputs.withholdingTaxBps / 100.0).toStringAsFixed(1)}%)'),
-                    _detailRow('Withholding Tax Amount', item.formattedWithholdingTax),
+                    _detailRow(
+                      'Platform Fee BPS',
+                      '${item.calculationInputs.platformFeeBps} bps (${(item.calculationInputs.platformFeeBps / 100.0).toStringAsFixed(1)}%)',
+                    ),
+                    _detailRow(
+                      'Platform Fee Amount',
+                      item.formattedPlatformFee,
+                    ),
+                    _detailRow(
+                      'Withholding Tax BPS',
+                      '${item.calculationInputs.withholdingTaxBps} bps (${(item.calculationInputs.withholdingTaxBps / 100.0).toStringAsFixed(1)}%)',
+                    ),
+                    _detailRow(
+                      'Withholding Tax Amount',
+                      item.formattedWithholdingTax,
+                    ),
                     _detailRow('Total Deductions', item.formattedDeductions),
-                    _detailRow('Net Proposed Payable', item.formattedNet, isBold: true, color: AppColors.primary),
+                    _detailRow(
+                      'Net Proposed Payable',
+                      item.formattedNet,
+                      isBold: true,
+                      color: AppColors.primary,
+                    ),
                   ]),
                   const SizedBox(height: 12),
                   _detailSection('Disbursement Rail & Policy', [
-                    _detailRow('Disbursement Status', item.disbursementStatus ?? 'payout_not_configured'),
+                    _detailRow(
+                      'Disbursement Status',
+                      item.disbursementStatus ?? 'payout_not_configured',
+                    ),
                     if (item.disbursementBlockedReason != null)
-                      _detailRow('Disbursement Blocked Reason', item.disbursementBlockedReason!),
+                      _detailRow(
+                        'Disbursement Blocked Reason',
+                        item.disbursementBlockedReason!,
+                      ),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 4.0),
                       child: Text(
                         'Policy Boundary: Real money disbursement is blocked. The platform operates an internal accounting ledger; approvals do not initiate external bank wire transfers.',
-                        style: TextStyle(color: Colors.amber, fontSize: 11),
+                        style: TextStyle(
+                          color: AppColors.warning,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ]),
@@ -910,37 +1118,72 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   _detailSection('Entity Provenance', [
                     _detailRow('Vendor ID', item.vendorId),
                     _detailRow('Event ID', item.eventId),
-                    if (item.bookingId != null) _detailRow('Booking ID', item.bookingId!),
+                    if (item.bookingId != null)
+                      _detailRow('Booking ID', item.bookingId!),
                     _detailRow('Payment ID', item.paymentId),
                     _detailRow('Proposal Reference', item.proposalReference),
                     if (item.resubmittedFromSettlementId != null)
-                      _detailRow('Resubmitted From', item.resubmittedFromSettlementId!),
+                      _detailRow(
+                        'Resubmitted From',
+                        item.resubmittedFromSettlementId!,
+                      ),
                     _detailRow('Proposed By', item.proposedBy),
                     if (item.proposedAt != null)
-                      _detailRow('Proposed At', DateFormat.yMd().add_Hms().format(item.proposedAt!)),
-                    if (item.approvedBy != null) _detailRow('Approved By', item.approvedBy!),
+                      _detailRow(
+                        'Proposed At',
+                        DateFormat.yMd().add_Hms().format(item.proposedAt!),
+                      ),
+                    if (item.approvedBy != null)
+                      _detailRow('Approved By', item.approvedBy!),
                     if (item.approvedAt != null)
-                      _detailRow('Approved At', DateFormat.yMd().add_Hms().format(item.approvedAt!)),
-                    if (item.rejectedBy != null) _detailRow('Rejected By', item.rejectedBy!),
+                      _detailRow(
+                        'Approved At',
+                        DateFormat.yMd().add_Hms().format(item.approvedAt!),
+                      ),
+                    if (item.rejectedBy != null)
+                      _detailRow('Rejected By', item.rejectedBy!),
                     if (item.rejectedAt != null)
-                      _detailRow('Rejected At', DateFormat.yMd().add_Hms().format(item.rejectedAt!)),
+                      _detailRow(
+                        'Rejected At',
+                        DateFormat.yMd().add_Hms().format(item.rejectedAt!),
+                      ),
                     if (item.rejectionReason != null)
-                      _detailRow('Rejection Reason', item.rejectionReason!, color: AppColors.error),
+                      _detailRow(
+                        'Rejection Reason',
+                        item.rejectionReason!,
+                        color: AppColors.error,
+                      ),
                   ]),
                   if (item.payoutReference != null) ...[
                     const SizedBox(height: 12),
                     _detailSection('Reconciliation Evidence', [
-                      _detailRow('Payout Reference (UTR)', item.payoutReference!),
-                      _detailRow('Reconciliation Evidence', item.reconciliationEvidence ?? 'None'),
-                      _detailRow('Reconciliation Type', item.reconciliationType ?? 'manual_ledger'),
-                      if (item.reconciledBy != null) _detailRow('Reconciled By', item.reconciledBy!),
+                      _detailRow(
+                        'Payout Reference (UTR)',
+                        item.payoutReference!,
+                      ),
+                      _detailRow(
+                        'Reconciliation Evidence',
+                        item.reconciliationEvidence ?? 'None',
+                      ),
+                      _detailRow(
+                        'Reconciliation Type',
+                        item.reconciliationType ?? 'manual_ledger',
+                      ),
+                      if (item.reconciledBy != null)
+                        _detailRow('Reconciled By', item.reconciledBy!),
                       if (item.reconciledAt != null)
-                        _detailRow('Reconciled At', DateFormat.yMd().add_Hms().format(item.reconciledAt!)),
+                        _detailRow(
+                          'Reconciled At',
+                          DateFormat.yMd().add_Hms().format(item.reconciledAt!),
+                        ),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 4.0),
                         child: Text(
                           'Disclaimer: Manual ledger reconciliation record logged by administrator. Does not represent automated partner banking validation.',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                     ]),
@@ -970,7 +1213,14 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryLight)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+              color: AppColors.primaryLight,
+            ),
+          ),
           const Divider(color: AppColors.glassBorder),
           ...rows,
         ],
@@ -978,13 +1228,24 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
     );
   }
 
-  Widget _detailRow(String label, String value, {bool isBold = false, Color? color}) {
+  Widget _detailRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? color,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
@@ -1015,263 +1276,389 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
     );
     final customFeeController = TextEditingController(text: '1000');
     final customTaxController = TextEditingController(text: '0');
-    final notesController = TextEditingController(text: 'STANDARD_PLATFORM_FEE_10_PERCENT');
+    final notesController = TextEditingController(
+      text: 'STANDARD_PLATFORM_FEE_10_PERCENT',
+    );
 
     showDialog(
       context: context,
       builder: (context) {
-        return StatefulBuilder(builder: (context, setDialogState) {
-          final grossRupees = double.tryParse(grossController.text) ?? 0.0;
-          final grossPaise = (grossRupees * 100).round();
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final grossRupees = double.tryParse(grossController.text) ?? 0.0;
+            final grossPaise = (grossRupees * 100).round();
 
-          final effectiveFeeBps = isCustomFee
-              ? (int.tryParse(customFeeController.text) ?? 0)
-              : selectedFeeBps;
-          final effectiveTaxBps = isCustomTax
-              ? (int.tryParse(customTaxController.text) ?? 0)
-              : selectedTaxBps;
+            final effectiveFeeBps = isCustomFee
+                ? (int.tryParse(customFeeController.text) ?? 0)
+                : selectedFeeBps;
+            final effectiveTaxBps = isCustomTax
+                ? (int.tryParse(customTaxController.text) ?? 0)
+                : selectedTaxBps;
 
-          final platformFeePaise = ((grossPaise * effectiveFeeBps) / 10000).round();
-          final withholdingTaxPaise = ((grossPaise * effectiveTaxBps) / 10000).round();
-          final deductionsPaise = platformFeePaise + withholdingTaxPaise;
-          final netAmountPaise = grossPaise - deductionsPaise;
+            final platformFeePaise = ((grossPaise * effectiveFeeBps) / 10000)
+                .round();
+            final withholdingTaxPaise = ((grossPaise * effectiveTaxBps) / 10000)
+                .round();
+            final deductionsPaise = platformFeePaise + withholdingTaxPaise;
+            final netAmountPaise = grossPaise - deductionsPaise;
 
-          final isValidAmount = grossPaise > 0 && grossPaise <= allocation.remainingEligiblePaise;
-          final isValidFee = effectiveFeeBps >= 0 && effectiveFeeBps <= 10000;
-          final isValidTax = effectiveTaxBps >= 0 && effectiveTaxBps <= 10000;
-          final canSubmit = policyConfirmed && isValidAmount && isValidFee && isValidTax && netAmountPaise >= 0;
+            final isValidAmount =
+                grossPaise > 0 &&
+                grossPaise <= allocation.remainingEligiblePaise;
+            final isValidFee = effectiveFeeBps >= 0 && effectiveFeeBps <= 10000;
+            final isValidTax = effectiveTaxBps >= 0 && effectiveTaxBps <= 10000;
+            final canSubmit =
+                policyConfirmed &&
+                isValidAmount &&
+                isValidFee &&
+                isValidTax &&
+                netAmountPaise >= 0;
 
-          return AlertDialog(
-            title: Text('Propose Settlement: ${allocation.allocationId}'),
-            content: SizedBox(
-              width: 520,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Vendor: ${allocation.vendorName ?? allocation.vendorId}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('Event: ${allocation.eventTitle ?? allocation.eventId}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                          Text('Remaining Eligible Balance: ${allocation.formattedRemaining}', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      key: const Key('propose_gross_amount_input'),
-                      controller: grossController,
-                      decoration: const InputDecoration(
-                        labelText: 'Proposed Gross Amount (₹) *',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      onChanged: (_) => setDialogState(() {}),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<int>(
-                      key: const Key('propose_platform_fee_dropdown'),
-                      isExpanded: true,
-                      initialValue: isCustomFee ? -1 : selectedFeeBps,
-                      decoration: const InputDecoration(
-                        labelText: 'Platform Fee Policy *',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 1000, child: Text('Standard Platform Rate: 10% (1000 bps)')),
-                        DropdownMenuItem(value: 500, child: Text('Early Partner Rate: 5% (500 bps)')),
-                        DropdownMenuItem(value: 800, child: Text('Preferred Vendor Tier: 8% (800 bps)')),
-                        DropdownMenuItem(value: -1, child: Text('Custom Basis Points (bps)')),
-                      ],
-                      onChanged: (val) {
-                        setDialogState(() {
-                          if (val == -1) {
-                            isCustomFee = true;
-                          } else {
-                            isCustomFee = false;
-                            selectedFeeBps = val ?? 1000;
-                            notesController.text = val == 1000
-                                ? 'STANDARD_PLATFORM_FEE_10_PERCENT'
-                                : (val == 500 ? 'EARLY_PARTNER_FEE_5_PERCENT' : 'PREFERRED_VENDOR_FEE_8_PERCENT');
-                          }
-                        });
-                      },
-                    ),
-                    if (isCustomFee) ...[
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        key: const Key('propose_custom_fee_input'),
-                        controller: customFeeController,
-                        decoration: const InputDecoration(
-                          labelText: 'Custom Platform Fee (bps: 0 - 10000) *',
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            return AlertDialog(
+              title: Text('Propose Settlement: ${allocation.allocationId}'),
+              content: SizedBox(
+                width: 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setDialogState(() {}),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<int>(
-                      key: const Key('propose_withholding_tax_dropdown'),
-                      isExpanded: true,
-                      initialValue: isCustomTax ? -1 : selectedTaxBps,
-                      decoration: const InputDecoration(
-                        labelText: 'Withholding Tax / Deductions *',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 0, child: Text('No Withholding: 0% (0 bps)')),
-                        DropdownMenuItem(value: 100, child: Text('Standard TDS: 1% (100 bps)')),
-                        DropdownMenuItem(value: 200, child: Text('Standard TDS: 2% (200 bps)')),
-                        DropdownMenuItem(value: -1, child: Text('Custom Basis Points (bps)')),
-                      ],
-                      onChanged: (val) {
-                        setDialogState(() {
-                          if (val == -1) {
-                            isCustomTax = true;
-                          } else {
-                            isCustomTax = false;
-                            selectedTaxBps = val ?? 0;
-                          }
-                        });
-                      },
-                    ),
-                    if (isCustomTax) ...[
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        key: const Key('propose_custom_tax_input'),
-                        controller: customTaxController,
-                        decoration: const InputDecoration(
-                          labelText: 'Custom Withholding Tax (bps: 0 - 10000) *',
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        ),
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setDialogState(() {}),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const Key('propose_notes_input'),
-                      controller: notesController,
-                      decoration: const InputDecoration(
-                        labelText: 'Policy Reference & Commercial Notes',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    // Live Calculation Preview
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.glassBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Calculation Breakdown Preview', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryLight)),
-                          const Divider(color: AppColors.glassBorder),
-                          _calcRow('Gross Amount', '₹${(grossPaise / 100).toStringAsFixed(2)}'),
-                          _calcRow('Platform Fee ($effectiveFeeBps bps)', '₹${(platformFeePaise / 100).toStringAsFixed(2)}'),
-                          _calcRow('Withholding Tax ($effectiveTaxBps bps)', '₹${(withholdingTaxPaise / 100).toStringAsFixed(2)}'),
-                          _calcRow('Total Deductions', '₹${(deductionsPaise / 100).toStringAsFixed(2)}'),
-                          const Divider(color: AppColors.glassBorder),
-                          _calcRow('Net Amount Payable', '₹${(netAmountPaise / 100).toStringAsFixed(2)}', isBold: true, color: AppColors.primary),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    CheckboxListTile(
-                      key: const Key('confirm_policy_checkbox'),
-                      contentPadding: EdgeInsets.zero,
-                      value: policyConfirmed,
-                      title: const Text(
-                        'I confirm this proposal adheres to verified commercial platform contracts and integer paise financial invariants.',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      onChanged: (val) => setDialogState(() => policyConfirmed = val ?? false),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                key: const Key('confirm_propose_dialog_button'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.black,
-                ),
-                onPressed: canSubmit
-                    ? () async {
-                        Navigator.of(context).pop();
-                        setState(() => _isSubmitting = true);
-                        try {
-                          await _api.proposeSettlement(
-                            paymentId: allocation.paymentId ?? 'pay_auto_${allocation.eventId}',
-                            allocationId: allocation.allocationId,
-                            platformFeeBps: effectiveFeeBps,
-                            withholdingTaxBps: effectiveTaxBps,
-                            proposedAmountPaise: grossPaise,
-                            notes: notesController.text.trim(),
-                          );
-                          if (mounted) {
-                            messenger.showSnackBar(
-                              SnackBar(content: Text('Settlement proposal created successfully for allocation ${allocation.allocationId}.')),
-                            );
-                          }
-                          await _loadSettlements();
-                          await _loadEligibleAllocations();
-                          if (mounted) setState(() => _selectedTabIndex = 0);
-                        } catch (e) {
-                          if (mounted) {
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: Text('Proposal failed: ${e.toString().replaceAll("Exception: ", "")}'),
-                                backgroundColor: AppColors.error,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Vendor: ${allocation.vendorName ?? allocation.vendorId}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
                               ),
-                            );
-                          }
-                        } finally {
-                          if (mounted) setState(() => _isSubmitting = false);
-                        }
-                      }
-                    : null,
-                child: const Text('Submit Proposal'),
+                            ),
+                            Text(
+                              'Event: ${allocation.eventTitle ?? allocation.eventId}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              'Remaining Eligible Balance: ${allocation.formattedRemaining}',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const Key('propose_gross_amount_input'),
+                        controller: grossController,
+                        decoration: const InputDecoration(
+                          labelText: 'Proposed Gross Amount (₹) *',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (_) => setDialogState(() {}),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<int>(
+                        key: const Key('propose_platform_fee_dropdown'),
+                        isExpanded: true,
+                        initialValue: isCustomFee ? -1 : selectedFeeBps,
+                        decoration: const InputDecoration(
+                          labelText: 'Platform Fee Policy *',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 1000,
+                            child: Text(
+                              'Standard Platform Rate: 10% (1000 bps)',
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 500,
+                            child: Text('Early Partner Rate: 5% (500 bps)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 800,
+                            child: Text('Preferred Vendor Tier: 8% (800 bps)'),
+                          ),
+                          DropdownMenuItem(
+                            value: -1,
+                            child: Text('Custom Basis Points (bps)'),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          setDialogState(() {
+                            if (val == -1) {
+                              isCustomFee = true;
+                            } else {
+                              isCustomFee = false;
+                              selectedFeeBps = val ?? 1000;
+                              notesController.text = val == 1000
+                                  ? 'STANDARD_PLATFORM_FEE_10_PERCENT'
+                                  : (val == 500
+                                        ? 'EARLY_PARTNER_FEE_5_PERCENT'
+                                        : 'PREFERRED_VENDOR_FEE_8_PERCENT');
+                            }
+                          });
+                        },
+                      ),
+                      if (isCustomFee) ...[
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          key: const Key('propose_custom_fee_input'),
+                          controller: customFeeController,
+                          decoration: const InputDecoration(
+                            labelText: 'Custom Platform Fee (bps: 0 - 10000) *',
+                            border: OutlineInputBorder(),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setDialogState(() {}),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<int>(
+                        key: const Key('propose_withholding_tax_dropdown'),
+                        isExpanded: true,
+                        initialValue: isCustomTax ? -1 : selectedTaxBps,
+                        decoration: const InputDecoration(
+                          labelText: 'Withholding Tax / Deductions *',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 0,
+                            child: Text('No Withholding: 0% (0 bps)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 100,
+                            child: Text('Standard TDS: 1% (100 bps)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 200,
+                            child: Text('Standard TDS: 2% (200 bps)'),
+                          ),
+                          DropdownMenuItem(
+                            value: -1,
+                            child: Text('Custom Basis Points (bps)'),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          setDialogState(() {
+                            if (val == -1) {
+                              isCustomTax = true;
+                            } else {
+                              isCustomTax = false;
+                              selectedTaxBps = val ?? 0;
+                            }
+                          });
+                        },
+                      ),
+                      if (isCustomTax) ...[
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          key: const Key('propose_custom_tax_input'),
+                          controller: customTaxController,
+                          decoration: const InputDecoration(
+                            labelText:
+                                'Custom Withholding Tax (bps: 0 - 10000) *',
+                            border: OutlineInputBorder(),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setDialogState(() {}),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('propose_notes_input'),
+                        controller: notesController,
+                        decoration: const InputDecoration(
+                          labelText: 'Policy Reference & Commercial Notes',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Live Calculation Preview
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.glassBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Calculation Breakdown Preview',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: AppColors.primaryLight,
+                              ),
+                            ),
+                            const Divider(color: AppColors.glassBorder),
+                            _calcRow(
+                              'Gross Amount',
+                              '₹${(grossPaise / 100).toStringAsFixed(2)}',
+                            ),
+                            _calcRow(
+                              'Platform Fee ($effectiveFeeBps bps)',
+                              '₹${(platformFeePaise / 100).toStringAsFixed(2)}',
+                            ),
+                            _calcRow(
+                              'Withholding Tax ($effectiveTaxBps bps)',
+                              '₹${(withholdingTaxPaise / 100).toStringAsFixed(2)}',
+                            ),
+                            _calcRow(
+                              'Total Deductions',
+                              '₹${(deductionsPaise / 100).toStringAsFixed(2)}',
+                            ),
+                            const Divider(color: AppColors.glassBorder),
+                            _calcRow(
+                              'Net Amount Payable',
+                              '₹${(netAmountPaise / 100).toStringAsFixed(2)}',
+                              isBold: true,
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CheckboxListTile(
+                        key: const Key('confirm_policy_checkbox'),
+                        contentPadding: EdgeInsets.zero,
+                        value: policyConfirmed,
+                        title: const Text(
+                          'I confirm this proposal adheres to verified commercial platform contracts and integer paise financial invariants.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        onChanged: (val) => setDialogState(
+                          () => policyConfirmed = val ?? false,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
-          );
-        });
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  key: const Key('confirm_propose_dialog_button'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                  ),
+                  onPressed: canSubmit
+                      ? () async {
+                          Navigator.of(context).pop();
+                          setState(() => _isSubmitting = true);
+                          try {
+                            await _api.proposeSettlement(
+                              paymentId:
+                                  allocation.paymentId ??
+                                  'pay_auto_${allocation.eventId}',
+                              allocationId: allocation.allocationId,
+                              platformFeeBps: effectiveFeeBps,
+                              withholdingTaxBps: effectiveTaxBps,
+                              proposedAmountPaise: grossPaise,
+                              notes: notesController.text.trim(),
+                            );
+                            if (mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Settlement proposal created successfully for allocation ${allocation.allocationId}.',
+                                  ),
+                                ),
+                              );
+                            }
+                            await _loadSettlements();
+                            await _loadEligibleAllocations();
+                            if (mounted) setState(() => _selectedTabIndex = 0);
+                          } catch (e) {
+                            if (mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Proposal failed: ${e.toString().replaceAll("Exception: ", "")}',
+                                  ),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _isSubmitting = false);
+                          }
+                        }
+                      : null,
+                  child: const Text('Submit Proposal'),
+                ),
+              ],
+            );
+          },
+        );
       },
     );
   }
 
-  Widget _calcRow(String label, String value, {bool isBold = false, Color? color}) {
+  Widget _calcRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? color,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+            ),
+          ),
           Text(
             value,
             style: TextStyle(
@@ -1303,7 +1690,10 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
             ),
             ElevatedButton(
               key: const Key('confirm_approval_dialog_button'),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+              ),
               onPressed: () async {
                 Navigator.of(context).pop();
                 setState(() => _isSubmitting = true);
@@ -1311,7 +1701,11 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   await _api.approveSettlement(item.settlementId);
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Settlement ${item.settlementId} successfully approved.')),
+                      SnackBar(
+                        content: Text(
+                          'Settlement ${item.settlementId} successfully approved.',
+                        ),
+                      ),
                     );
                   }
                   _loadSettlements();
@@ -1319,7 +1713,12 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 } catch (e) {
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Approval failed: ${e.toString().replaceAll("Exception: ", "")}'), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(
+                          'Approval failed: ${e.toString().replaceAll("Exception: ", "")}',
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   }
                 } finally {
@@ -1350,7 +1749,9 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Rejecting proposal ${item.settlementId} will release reserved balance back to allocation ${item.allocationId}.'),
+                Text(
+                  'Rejecting proposal ${item.settlementId} will release reserved balance back to allocation ${item.allocationId}.',
+                ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('reject_reason_input'),
@@ -1378,7 +1779,10 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
             ),
             ElevatedButton(
               key: const Key('confirm_reject_dialog_button'),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: AppColors.textPrimary,
+              ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
                 final reason = reasonController.text.trim();
@@ -1388,7 +1792,11 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   await _api.rejectSettlement(item.settlementId, reason);
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Settlement ${item.settlementId} rejected and balance released.')),
+                      SnackBar(
+                        content: Text(
+                          'Settlement ${item.settlementId} rejected and balance released.',
+                        ),
+                      ),
                     );
                   }
                   _loadSettlements();
@@ -1396,7 +1804,12 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 } catch (e) {
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Rejection failed: ${e.toString().replaceAll("Exception: ", "")}'), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(
+                          'Rejection failed: ${e.toString().replaceAll("Exception: ", "")}',
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   }
                 } finally {
@@ -1434,13 +1847,18 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.amber.withValues(alpha: 0.12),
+                        color: AppColors.warning.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                        border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.4),
+                        ),
                       ),
                       child: const Text(
                         'Notice: Entering external payout confirmation marks funds as "Manual Ledger Reconciliation Recorded" on Eventology internal ledger. This is an administrative manual reconciliation and does NOT constitute independent gateway verification or bank transfer proof.',
-                        style: TextStyle(color: Colors.amber, fontSize: 11),
+                        style: TextStyle(
+                          color: AppColors.warning,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1448,7 +1866,8 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                       key: const Key('reconcile_reference_input'),
                       controller: refController,
                       decoration: const InputDecoration(
-                        labelText: 'External Payout Reference (UTR / Trans ID) *',
+                        labelText:
+                            'External Payout Reference (UTR / Trans ID) *',
                         hintText: 'e.g. UTR_HDFC_20261028_123456',
                         border: OutlineInputBorder(),
                       ),
@@ -1488,7 +1907,10 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
             ),
             ElevatedButton(
               key: const Key('confirm_reconcile_dialog_button'),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.success,
+                foregroundColor: AppColors.textPrimary,
+              ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
                 final ref = refController.text.trim();
@@ -1503,7 +1925,11 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                   );
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Settlement ${item.settlementId} reconciled to PAID (Manual Ledger Reconciliation Recorded).')),
+                      SnackBar(
+                        content: Text(
+                          'Settlement ${item.settlementId} reconciled to PAID (Manual Ledger Reconciliation Recorded).',
+                        ),
+                      ),
                     );
                   }
                   _loadSettlements();
@@ -1511,7 +1937,12 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 } catch (e) {
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Reconciliation failed: ${e.toString().replaceAll("Exception: ", "")}'), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(
+                          'Reconciliation failed: ${e.toString().replaceAll("Exception: ", "")}',
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   }
                 } finally {

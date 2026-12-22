@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
+import 'admin_widgets.dart';
 import '../../models/venue_model.dart';
 import '../../services/firestore/venue_repository.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../core/database/collections.dart';
 import '../../core/firebase/firestore_config.dart';
 
@@ -27,20 +31,41 @@ class _AdminVenuesTabState extends State<AdminVenuesTab> {
           child: StreamBuilder<List<VenueModel>>(
             stream: VenueRepository.streamVenues(),
             builder: (context, snapshot) {
-              if (snapshot.hasError) return Center(child: Text('Error: ${snapshot.error}'));
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError)
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      "Couldn't load this list. Check your connection and try again.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                );
+              if (!snapshot.hasData)
+                return const Center(child: CircularProgressIndicator());
 
               var venues = snapshot.data!;
 
               // Apply Search
               if (_searchQuery.isNotEmpty) {
-                venues = venues.where((v) =>
-                  v.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+                venues = venues
+                    .where(
+                      (v) => v.name.toLowerCase().contains(
+                        _searchQuery.toLowerCase(),
+                      ),
+                    )
+                    .toList();
               }
 
               // Apply Status Filter
               if (_statusFilter != 'All') {
-                venues = venues.where((v) => v.status == _statusFilter.toLowerCase()).toList();
+                venues = venues
+                    .where((v) => v.status == _statusFilter.toLowerCase())
+                    .toList();
               }
 
               // Apply Verified Filter
@@ -65,45 +90,38 @@ class _AdminVenuesTabState extends State<AdminVenuesTab> {
   }
 
   Widget _buildFilters() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Search venues...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _statusFilter,
-            items: ['All', 'Pending', 'Active', 'Suspended', 'Inactive']
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (val) => setState(() => _statusFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: _verifiedFilter,
-            items: ['All', 'Verified', 'Unverified']
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (val) => setState(() => _verifiedFilter = val!),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: AppColors.background),
-            label: const Text('New Venue', style: TextStyle(color: AppColors.background)),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => _showVenueDialog(null),
-          ),
-        ],
+    return AdminFilterBar(
+      search: adminSearchField(
+        hintText: 'Search venues',
+        onChanged: (val) => setState(() => _searchQuery = val),
       ),
+      controls: [
+        adminDropdown<String>(
+          value: _statusFilter,
+          items: [
+            'All',
+            'Pending',
+            'Active',
+            'Suspended',
+            'Inactive',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _statusFilter = val!),
+        ),
+        adminDropdown<String>(
+          value: _verifiedFilter,
+          items: [
+            'All',
+            'Verified',
+            'Unverified',
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (val) => setState(() => _verifiedFilter = val!),
+        ),
+        adminPrimaryAction(
+          label: 'New venue',
+          icon: Icons.add_rounded,
+          onPressed: () => _showVenueDialog(null),
+        ),
+      ],
     );
   }
 
@@ -112,13 +130,22 @@ class _AdminVenuesTabState extends State<AdminVenuesTab> {
       margin: const EdgeInsets.only(bottom: 16),
       color: AppColors.surfaceLighter,
       child: ListTile(
-        title: Text(venue.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          venue.name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Contact: ${venue.contactName ?? 'N/A'} (${venue.contactPhone ?? 'N/A'})"),
-            Text('Capacity: ${venue.capacity} | Price: ₹${venue.priceFrom ?? 0} - ₹${venue.priceTo ?? 0}'),
-            Text("Status: ${venue.status.toUpperCase()} | ${venue.verified ? 'VERIFIED' : 'UNVERIFIED'}"),
+            Text(
+              "Contact: ${venue.contactName ?? 'N/A'} (${venue.contactPhone ?? 'N/A'})",
+            ),
+            Text(
+              'Capacity: ${venue.capacity} | Price: ₹${venue.priceFrom ?? 0} - ₹${venue.priceTo ?? 0}',
+            ),
+            Text(
+              "Status: ${venue.status.toUpperCase()} | ${venue.verified ? 'VERIFIED' : 'UNVERIFIED'}",
+            ),
           ],
         ),
         trailing: Row(
@@ -126,28 +153,33 @@ class _AdminVenuesTabState extends State<AdminVenuesTab> {
           children: [
             if (!venue.verified)
               IconButton(
-                icon: const Icon(Icons.verified, color: Colors.green),
+                icon: const Icon(Icons.verified, color: AppColors.success),
                 tooltip: 'Verify Venue',
-                onPressed: () => VenueRepository.updateVenue(venue.copyWith(verified: true)),
+                onPressed: () =>
+                    VenueRepository.updateVenue(venue.copyWith(verified: true)),
               ),
             if (venue.status != 'active')
               IconButton(
-                icon: const Icon(Icons.play_arrow, color: Colors.blue),
+                icon: const Icon(Icons.play_arrow, color: AppColors.info),
                 tooltip: 'Activate',
-                onPressed: () => VenueRepository.updateVenue(venue.copyWith(status: 'active')),
+                onPressed: () => VenueRepository.updateVenue(
+                  venue.copyWith(status: 'active'),
+                ),
               ),
             if (venue.status == 'active')
               IconButton(
-                icon: const Icon(Icons.pause, color: Colors.orange),
+                icon: const Icon(Icons.pause, color: AppColors.warning),
                 tooltip: 'Suspend',
-                onPressed: () => VenueRepository.updateVenue(venue.copyWith(status: 'suspended')),
+                onPressed: () => VenueRepository.updateVenue(
+                  venue.copyWith(status: 'suspended'),
+                ),
               ),
             IconButton(
-              icon: const Icon(Icons.edit, color: Colors.white70),
+              icon: const Icon(Icons.edit, color: AppColors.textSecondary),
               onPressed: () => _showVenueDialog(venue),
             ),
             IconButton(
-              icon: const Icon(Icons.delete, color: Colors.redAccent),
+              icon: const Icon(Icons.delete, color: AppColors.error),
               onPressed: () => VenueRepository.deleteVenue(venue.venueId),
             ),
           ],
@@ -181,13 +213,13 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
   final _priceToCtrl = TextEditingController();
   final _contactNameCtrl = TextEditingController();
   final _contactPhoneCtrl = TextEditingController();
-  
+
   String _status = 'pending';
   bool _verified = false;
 
   String? _selectedLocation;
   String? _selectedVenueType;
-  
+
   List<String> _amenities = [];
   final _amenityCtrl = TextEditingController();
 
@@ -225,9 +257,12 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
         db.collection(Collections.venueTypes).limit(100).get(),
       ]);
 
-      _allLocations = snaps[0].docs.map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id}).toList();
-      _allVenueTypes = snaps[1].docs.map((d) => {'id': d.id, 'name': d.data()['name']}).toList();
-
+      _allLocations = snaps[0].docs
+          .map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id})
+          .toList();
+      _allVenueTypes = snaps[1].docs
+          .map((d) => {'id': d.id, 'name': d.data()['name']})
+          .toList();
     } catch (e) {
       debugPrint("Error fetching master data: \$e");
     } finally {
@@ -238,7 +273,12 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
   @override
   Widget build(BuildContext context) {
     if (_isLoadingData) {
-      return const AlertDialog(content: SizedBox(height: 100, child: Center(child: CircularProgressIndicator())));
+      return const AlertDialog(
+        content: SizedBox(
+          height: 100,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
     }
 
     return AlertDialog(
@@ -262,29 +302,48 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
               DropdownButtonFormField<String?>(
                 value: _selectedVenueType,
                 decoration: const InputDecoration(labelText: 'Venue Type'),
-                items: _allVenueTypes.map((vt) => DropdownMenuItem<String>(value: vt['id'], child: Text(vt['name']))).toList(),
+                items: _allVenueTypes
+                    .map(
+                      (vt) => DropdownMenuItem<String>(
+                        value: vt['id'],
+                        child: Text(vt['name']),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (v) => setState(() => _selectedVenueType = v),
                 validator: (v) => v == null ? 'Required' : null,
               ),
               DropdownButtonFormField<String?>(
                 value: _selectedLocation,
                 decoration: const InputDecoration(labelText: 'Location'),
-                items: _allLocations.map((l) => DropdownMenuItem<String>(value: l['id'], child: Text(l['name']))).toList(),
+                items: _allLocations
+                    .map(
+                      (l) => DropdownMenuItem<String>(
+                        value: l['id'],
+                        child: Text(l['name']),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (v) => setState(() => _selectedLocation = v),
                 validator: (v) => v == null ? 'Required' : null,
               ),
               TextFormField(
                 controller: _capacityCtrl,
-                decoration: const InputDecoration(labelText: 'Capacity (Number)'),
+                decoration: const InputDecoration(
+                  labelText: 'Capacity (Number)',
+                ),
                 keyboardType: TextInputType.number,
-                validator: (v) => int.tryParse(v!) == null ? 'Valid number required' : null,
+                validator: (v) =>
+                    int.tryParse(v!) == null ? 'Valid number required' : null,
               ),
               Row(
                 children: [
                   Expanded(
                     child: TextFormField(
                       controller: _priceFromCtrl,
-                      decoration: const InputDecoration(labelText: 'Price From'),
+                      decoration: const InputDecoration(
+                        labelText: 'Price From',
+                      ),
                       keyboardType: TextInputType.number,
                     ),
                   ),
@@ -319,15 +378,20 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
                 value: _verified,
                 onChanged: (v) => setState(() => _verified = v!),
               ),
-              
+
               const Divider(),
-              const Text('Amenities', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Amenities',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _amenityCtrl,
-                      decoration: const InputDecoration(hintText: 'Add amenity'),
+                      decoration: const InputDecoration(
+                        hintText: 'Add amenity',
+                      ),
                     ),
                   ),
                   IconButton(
@@ -340,15 +404,19 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
                         });
                       }
                     },
-                  )
+                  ),
                 ],
               ),
               Wrap(
                 spacing: 8,
-                children: _amenities.map((a) => Chip(
-                  label: Text(a),
-                  onDeleted: () => setState(() => _amenities.remove(a)),
-                )).toList(),
+                children: _amenities
+                    .map(
+                      (a) => Chip(
+                        label: Text(a),
+                        onDeleted: () => setState(() => _amenities.remove(a)),
+                      ),
+                    )
+                    .toList(),
               ),
             ],
           ),
@@ -359,17 +427,14 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
 
   void _save() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     final venue = VenueModel(
       venueId: widget.venue?.venueId ?? '',
       name: _nameCtrl.text.trim(),
@@ -381,8 +446,12 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
       priceTo: double.tryParse(_priceToCtrl.text.trim()),
       amenities: _amenities,
       images: widget.venue?.images ?? [],
-      contactName: _contactNameCtrl.text.trim().isEmpty ? null : _contactNameCtrl.text.trim(),
-      contactPhone: _contactPhoneCtrl.text.trim().isEmpty ? null : _contactPhoneCtrl.text.trim(),
+      contactName: _contactNameCtrl.text.trim().isEmpty
+          ? null
+          : _contactNameCtrl.text.trim(),
+      contactPhone: _contactPhoneCtrl.text.trim().isEmpty
+          ? null
+          : _contactPhoneCtrl.text.trim(),
       status: _status,
       verified: _verified,
       createdAt: widget.venue?.createdAt ?? Timestamp.now(),
@@ -397,7 +466,13 @@ class _VenueFormDialogState extends State<_VenueFormDialog> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: \$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't save changes. Check your connection and try again.",
+            ),
+          ),
+        );
       }
     }
   }

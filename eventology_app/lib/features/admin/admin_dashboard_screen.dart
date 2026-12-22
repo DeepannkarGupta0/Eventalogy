@@ -33,16 +33,15 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> with SingleTickerProviderStateMixin {
-  int _selectedConsoleIndex = 0; // 0 = Overview, 1 = Catalog & KYC, 2 = Escrow & Finance, 3 = Live Ops, 4 = Security
-  int _catalogSubIndex = 0;      // 0 = Vendors, 1 = Venues, 2 = Services, 3 = Packages, 4 = Locations
-  int _financeSubIndex = 0;      // 0 = Settlements, 1 = Bookings & Refund Queue, 2 = Payments, 3 = Allocations
-  int _opsSubIndex = 0;          // 0 = Live Events, 1 = Enquiries, 2 = Reviews
-  int _securitySubIndex = 0;     // 0 = Audit Logs, 1 = Notifications, 2 = Settings
-
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  int _selectedConsoleIndex = 0;
+  int _catalogSubIndex = 0;
+  int _financeSubIndex = 0;
+  int _opsSubIndex = 0;
+  int _securitySubIndex = 0;
 
   bool _loadingMetrics = true;
+  bool _metricsFailed = false;
   int _venuesCount = 0;
   int _vendorsCount = 0;
   int _pendingKycCount = 0;
@@ -52,6 +51,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   int _usersCount = 0;
   int _auditLogsCount = 0;
 
+  static const List<String> _consoleTitles = [
+    'Overview',
+    'Catalog & KYC',
+    'Finance',
+    'Live operations',
+    'Security & audit',
+  ];
+
+  static const List<IconData> _consoleIcons = [
+    Icons.dashboard_outlined,
+    Icons.storefront_outlined,
+    Icons.account_balance_wallet_outlined,
+    Icons.live_tv_outlined,
+    Icons.security_outlined,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -59,13 +74,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   }
 
   Future<void> _loadLiveMetrics() async {
-    setState(() => _loadingMetrics = true);
+    if (!mounted) return;
+    setState(() {
+      _loadingMetrics = true;
+      _metricsFailed = false;
+    });
     try {
       final db = FirestoreConfig.instance;
       final results = await Future.wait([
         db.collection(Collections.venues).count().get(),
         db.collection(Collections.vendors).count().get(),
-        db.collection(Collections.vendors).where('verified', isEqualTo: false).count().get(),
+        db
+            .collection(Collections.vendors)
+            .where('verified', isEqualTo: false)
+            .count()
+            .get(),
         db.collection(Collections.bookings).count().get(),
         db.collection(Collections.events).count().get(),
         db.collection(Collections.disputes).count().get(),
@@ -85,89 +108,275 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
         _loadingMetrics = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loadingMetrics = false);
+      if (!mounted) return;
+      setState(() {
+        _loadingMetrics = false;
+        _metricsFailed = true;
+      });
     }
   }
 
-  final List<String> _consoleTitles = [
-    'Command Center',
-    'Catalog & KYC',
-    'Escrow & Finance',
-    'Live Operations',
-    'Security & Audit',
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final isDesktop = MediaQuery.of(context).size.width >= 1024;
+
     return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: const Color(0xFF0B0E14),
-      drawer: _buildDrawer(),
+      backgroundColor: AppColors.background,
+      drawer: isDesktop ? null : _buildDrawer(),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF10141E),
+        backgroundColor: AppColors.background,
         elevation: 0,
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
-              ),
-              child: const Text(
-                'OPS CONSOLE',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        leading: isDesktop
+            ? null
+            : Builder(
+                builder: (drawerCtx) => IconButton(
+                  tooltip: 'Open admin menu',
+                  icon: const Icon(
+                    Icons.menu_rounded,
+                    color: AppColors.textPrimary,
+                  ),
+                  onPressed: () => Scaffold.of(drawerCtx).openDrawer(),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              _consoleTitles[_selectedConsoleIndex],
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ],
+        title: Text(
+          _consoleTitles[_selectedConsoleIndex],
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         actions: [
+          if (_selectedConsoleIndex == 0)
+            IconButton(
+              tooltip: 'Refresh metrics',
+              onPressed: _loadingMetrics ? null : _loadLiveMetrics,
+              icon: _loadingMetrics
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.refresh_rounded,
+                      color: AppColors.textPrimary,
+                      size: 21,
+                    ),
+            ),
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 20),
-            tooltip: 'Sign Out',
-            onPressed: () async {
-              final router = GoRouter.of(context);
-              await FirebaseAuth.instance.signOut();
-              if (context.mounted) {
-                router.go('/login');
-              }
-            },
+            tooltip: 'Sign out',
+            onPressed: () => _confirmSignOut(context),
+            icon: const Icon(
+              Icons.logout_rounded,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+        ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.glassBorder),
+        ),
+      ),
+      body: isDesktop
+          ? Row(
+              children: [
+                _buildSideRail(),
+                Expanded(child: _buildCurrentConsoleBody()),
+              ],
+            )
+          : _buildCurrentConsoleBody(),
+      bottomNavigationBar: isDesktop ? null : _buildBottomNav(),
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final router = GoRouter.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Sign out?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: const Text(
+          'You will need to sign in again to open the admin console.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text(
+              'Stay signed in',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              minimumSize: const Size(0, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Sign out',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
-      body: _buildCurrentConsoleBody(),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF10141E),
-          border: Border(top: BorderSide(color: Color(0xFF1E2638), width: 1)),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+    );
+    if (confirmed != true) return;
+    await FirebaseAuth.instance.signOut();
+    if (mounted) {
+      router.go('/login');
+    }
+  }
+
+  Widget _buildSideRail() {
+    return Container(
+      width: 236,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(right: BorderSide(color: AppColors.glassBorder)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 22, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildBottomNavItem(0, Icons.dashboard_rounded, 'Command'),
-                _buildBottomNavItem(1, Icons.verified_user_rounded, 'Catalog & KYC'),
-                _buildBottomNavItem(2, Icons.account_balance_wallet_rounded, 'Finance'),
-                _buildBottomNavItem(3, Icons.live_tv_rounded, 'Live Ops'),
-                _buildBottomNavItem(4, Icons.security_rounded, 'Security'),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Eventology',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Admin console',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.glassBorder),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              children: [
+                for (var i = 0; i < _consoleTitles.length; i++)
+                  _buildRailItem(i),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.glassBorder),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: _buildSideAction(
+              icon: Icons.language_rounded,
+              label: 'Back to website',
+              onTap: () => context.go('/home'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+            child: _buildSideAction(
+              icon: Icons.logout_rounded,
+              label: 'Sign out',
+              onTap: () => _confirmSignOut(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRailItem(int index) {
+    final isSelected = _selectedConsoleIndex == index;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: isSelected
+            ? AppColors.primary.withValues(alpha: 0.12)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: () => setState(() => _selectedConsoleIndex = index),
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  _consoleIcons[index],
+                  size: 19,
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    _consoleTitles[index],
+                    style: TextStyle(
+                      color: isSelected
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                      fontSize: 13.5,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (isSelected)
+                  Container(
+                    width: 4,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -176,28 +385,186 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     );
   }
 
-  Widget _buildBottomNavItem(int index, IconData icon, String label) {
+  Widget _buildSideAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 17, color: AppColors.textSecondary),
+              const SizedBox(width: 10),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNav() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.glassBorder)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            children: [
+              for (var i = 0; i < _consoleTitles.length; i++)
+                Expanded(child: _buildBottomNavItem(i)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavItem(int index) {
     final isSelected = _selectedConsoleIndex == index;
-    return InkWell(
-      onTap: () => setState(() => _selectedConsoleIndex = index),
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-              size: 20,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
+    final shortLabels = const [
+      'Overview',
+      'Catalog',
+      'Finance',
+      'Live',
+      'Security',
+    ];
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      label: _consoleTitles[index],
+      child: InkWell(
+        onTap: () => setState(() => _selectedConsoleIndex = index),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                _consoleIcons[index],
                 color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                size: 20,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                shortLabels[index],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isSelected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontSize: 11.5,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      backgroundColor: AppColors.surface,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 22, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.admin_panel_settings_outlined,
+                        color: AppColors.primary,
+                        size: 24,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Eventology Admin',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Operations, finance and security tools',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.glassBorder),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(10),
+                children: [
+                  for (var i = 0; i < _consoleTitles.length; i++)
+                    _buildRailItem(i),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.glassBorder),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                children: [
+                  _buildSideAction(
+                    icon: Icons.language_rounded,
+                    label: 'Back to website',
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.go('/home');
+                    },
+                  ),
+                  _buildSideAction(
+                    icon: Icons.logout_rounded,
+                    label: 'Sign out',
+                    onTap: () {
+                      Navigator.pop(context);
+                      _confirmSignOut(context);
+                    },
+                  ),
+                ],
               ),
             ),
           ],
@@ -209,7 +576,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   Widget _buildCurrentConsoleBody() {
     switch (_selectedConsoleIndex) {
       case 0:
-        return _buildCommandCenter();
+        return _buildOverview();
       case 1:
         return _buildCatalogConsole();
       case 2:
@@ -219,224 +586,391 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       case 4:
         return _buildSecurityConsole();
       default:
-        return _buildCommandCenter();
+        return _buildOverview();
     }
   }
 
-  // ── Console 0: Executive Command Center Overview ────────────────────────
-  Widget _buildCommandCenter() {
+  // ── Overview ──────────────────────────────────────────────────────────
+
+  Widget _buildOverview() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // KPI Metric Ribbon (Live Firestore Counts)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Live Platform Metrics',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                'Platform overview',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
               ),
-              IconButton(
-                icon: _loadingMetrics
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.amber),
-                      )
-                    : const Icon(Icons.refresh, color: Colors.white70, size: 18),
-                tooltip: 'Refresh Live Metrics',
-                onPressed: _loadLiveMetrics,
+              const SizedBox(height: 4),
+              const Text(
+                'Live counts from the platform database.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (_metricsFailed) _buildMetricsError() else _buildMetricsGrid(),
+              const SizedBox(height: 28),
+              const Text(
+                'Jump to a console',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 860 ? 2 : 1;
+                  final spacing = 12.0;
+                  final tileWidth = columns == 2
+                      ? (constraints.maxWidth - spacing) / 2
+                      : constraints.maxWidth;
+                  final tiles = _buildConsoleTiles();
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final tile in tiles)
+                        SizedBox(width: tileWidth, child: tile),
+                    ],
+                  );
+                },
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildKpiCard('Verified Venues', '$_venuesCount', Icons.apartment_rounded, const Color(0xFF10B981)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildKpiCard('Total Vendors', '$_vendorsCount', Icons.storefront_rounded, AppColors.primary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildKpiCard('Events & Bookings', '$_eventsCount / $_bookingsCount', Icons.event_available_rounded, Colors.purpleAccent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildKpiCard('Pending KYC', '$_pendingKycCount', Icons.pending_actions_rounded, Colors.orangeAccent),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Operational Quick Action Tiles
-          const Text(
-            'Operational Consoles',
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          _buildConsoleAccessTile(
-            title: 'Catalog & KYC Governance',
-            subtitle: 'Review pending vendor KYC, $_venuesCount venues & $_vendorsCount vendors',
-            icon: Icons.verified_user_rounded,
-            badge: '$_pendingKycCount Pending KYC',
-            badgeColor: Colors.orangeAccent,
-            onTap: () => setState(() => _selectedConsoleIndex = 1),
-          ),
-          const SizedBox(height: 12),
-          _buildConsoleAccessTile(
-            title: 'Escrow & Financial Operations',
-            subtitle: 'Authorize milestone releases, inspect bookings & allocations',
-            icon: Icons.account_balance_wallet_rounded,
-            badge: '$_bookingsCount Bookings',
-            badgeColor: const Color(0xFF10B981),
-            onTap: () => setState(() => _selectedConsoleIndex = 2),
-          ),
-          const SizedBox(height: 12),
-          _buildConsoleAccessTile(
-            title: 'Live Event Production Oversight',
-            subtitle: 'Monitor active events, enquiries, disputes & client reviews',
-            icon: Icons.live_tv_rounded,
-            badge: '$_disputesCount Disputes',
-            badgeColor: Colors.purpleAccent,
-            onTap: () => setState(() => _selectedConsoleIndex = 3),
-          ),
-          const SizedBox(height: 12),
-          _buildConsoleAccessTile(
-            title: 'Users, Security & Audit Trails',
-            subtitle: 'Manage user roles, tamper-proof audit logs & AI plans',
-            icon: Icons.security_rounded,
-            badge: '$_usersCount Users • $_auditLogsCount Logs',
-            badgeColor: Colors.blueAccent,
-            onTap: () => setState(() => _selectedConsoleIndex = 4),
-          ),
-          const SizedBox(height: 40),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildKpiCard(String title, String value, IconData icon, Color color) {
+  Widget _buildMetricsError() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF141824),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const Icon(Icons.cloud_off_rounded, color: AppColors.error, size: 24),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: color, size: 22),
               Text(
-                value,
+                "Couldn't load platform metrics",
                 style: TextStyle(
-                  color: color,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Check your connection and try again.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+          OutlinedButton.icon(
+            onPressed: _loadLiveMetrics,
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Try again'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              side: const BorderSide(color: AppColors.glassBorder),
+              minimumSize: const Size(0, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildMetricsGrid() {
+    final metrics = <_AdminMetric>[
+      _AdminMetric(
+        label: 'Venues',
+        value: '$_venuesCount',
+        icon: Icons.apartment_outlined,
+      ),
+      _AdminMetric(
+        label: 'Vendors',
+        value: '$_vendorsCount',
+        icon: Icons.storefront_outlined,
+      ),
+      _AdminMetric(
+        label: 'Vendors awaiting verification',
+        value: '$_pendingKycCount',
+        icon: Icons.pending_actions_outlined,
+        accent: AppColors.warning,
+      ),
+      _AdminMetric(
+        label: 'Events',
+        value: '$_eventsCount',
+        icon: Icons.event_outlined,
+      ),
+      _AdminMetric(
+        label: 'Bookings',
+        value: '$_bookingsCount',
+        icon: Icons.receipt_long_outlined,
+      ),
+      _AdminMetric(
+        label: 'Open disputes',
+        value: '$_disputesCount',
+        icon: Icons.gavel_outlined,
+        accent: _disputesCount > 0 ? AppColors.warning : null,
+      ),
+      _AdminMetric(
+        label: 'User accounts',
+        value: '$_usersCount',
+        icon: Icons.people_outline_rounded,
+      ),
+      _AdminMetric(
+        label: 'Audit log entries',
+        value: '$_auditLogsCount',
+        icon: Icons.history_rounded,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width >= 960
+            ? 4
+            : width >= 560
+            ? 2
+            : 1;
+        const spacing = 12.0;
+        final cardWidth = (width - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final metric in metrics)
+              SizedBox(width: cardWidth, child: _buildKpiCard(metric)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildKpiCard(_AdminMetric metric) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLighter,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: Icon(
+              metric.icon,
+              size: 19,
+              color: metric.accent ?? AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _loadingMetrics ? '—' : metric.value,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  metric.label,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildConsoleTiles() {
+    return [
+      _buildConsoleAccessTile(
+        title: 'Catalog & KYC',
+        subtitle: 'Review vendor verification and manage venues, services, packages and locations.',
+        icon: Icons.storefront_outlined,
+        meta: _loadingMetrics
+            ? 'Vendor verification queue'
+            : '$_pendingKycCount vendors awaiting verification',
+        onTap: () => setState(() => _selectedConsoleIndex = 1),
+      ),
+      _buildConsoleAccessTile(
+        title: 'Finance',
+        subtitle: 'Approve settlement releases and inspect bookings, payments and allocations.',
+        icon: Icons.account_balance_wallet_outlined,
+        meta: _loadingMetrics
+            ? 'Settlements & bookings'
+            : '$_bookingsCount bookings',
+        onTap: () => setState(() => _selectedConsoleIndex = 2),
+      ),
+      _buildConsoleAccessTile(
+        title: 'Live operations',
+        subtitle:
+            'Monitor active events, enquiries, disputes and client reviews.',
+        icon: Icons.live_tv_outlined,
+        meta: _loadingMetrics
+            ? 'Events & enquiries'
+            : '$_disputesCount open disputes',
+        onTap: () => setState(() => _selectedConsoleIndex = 3),
+      ),
+      _buildConsoleAccessTile(
+        title: 'Security & audit',
+        subtitle: 'Manage user roles, audit logs, AI plans, notifications and platform settings.',
+        icon: Icons.security_outlined,
+        meta: _loadingMetrics
+            ? 'Users & audit logs'
+            : '$_usersCount users · $_auditLogsCount log entries',
+        onTap: () => setState(() => _selectedConsoleIndex = 4),
+      ),
+    ];
   }
 
   Widget _buildConsoleAccessTile({
     required String title,
     required String subtitle,
     required IconData icon,
-    required String badge,
-    required Color badgeColor,
+    required String meta,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFF141824),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLighter,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: AppColors.glassBorder),
+                ),
+                child: Icon(icon, color: AppColors.primary, size: 21),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 24),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: badgeColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          badge,
-                          style: TextStyle(color: badgeColor, fontSize: 9, fontWeight: FontWeight.bold),
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        height: 1.4,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      meta,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-          ],
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ── Console 1: Catalog & KYC Governance ─────────────────────────────────
+  // ── Console 1: Catalog & KYC ──────────────────────────────────────────
+
   Widget _buildCatalogConsole() {
-    final subTabs = ['Vendors (KYC)', 'Venues (Audits)', 'Services', 'Packages', 'Locations'];
+    final subTabs = [
+      'Vendors (KYC)',
+      'Venues',
+      'Services',
+      'Packages',
+      'Locations',
+    ];
     return Column(
       children: [
-        _buildSubTabSelector(subTabs, _catalogSubIndex, (i) => setState(() => _catalogSubIndex = i)),
+        _buildSubTabSelector(
+          subTabs,
+          _catalogSubIndex,
+          (i) => setState(() => _catalogSubIndex = i),
+        ),
         Expanded(
           child: switch (_catalogSubIndex) {
             0 => const AdminVendorsTab(),
@@ -450,12 +984,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     );
   }
 
-  // ── Console 2: Escrow & Financial Operations ────────────────────────────
+  // ── Console 2: Finance ────────────────────────────────────────────────
+
   Widget _buildFinanceConsole() {
-    final subTabs = ['Settlements Ledger', 'Bookings & Refunds', 'Payments Vault', 'Allocations'];
+    final subTabs = [
+      'Settlements',
+      'Bookings & refunds',
+      'Payments',
+      'Allocations',
+    ];
     return Column(
       children: [
-        _buildSubTabSelector(subTabs, _financeSubIndex, (i) => setState(() => _financeSubIndex = i)),
+        _buildSubTabSelector(
+          subTabs,
+          _financeSubIndex,
+          (i) => setState(() => _financeSubIndex = i),
+        ),
         Expanded(
           child: switch (_financeSubIndex) {
             0 => const AdminSettlementsTab(),
@@ -468,12 +1012,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     );
   }
 
-  // ── Console 3: Live Event Production Oversight ──────────────────────────
+  // ── Console 3: Live operations ────────────────────────────────────────
+
   Widget _buildLiveOpsConsole() {
-    final subTabs = ['Live Events', 'Enquiries & RFQs', 'Disputes', 'Client Reviews'];
+    final subTabs = ['Events', 'Enquiries', 'Disputes', 'Client reviews'];
     return Column(
       children: [
-        _buildSubTabSelector(subTabs, _opsSubIndex, (i) => setState(() => _opsSubIndex = i)),
+        _buildSubTabSelector(
+          subTabs,
+          _opsSubIndex,
+          (i) => setState(() => _opsSubIndex = i),
+        ),
         Expanded(
           child: switch (_opsSubIndex) {
             0 => const AdminEventsTab(),
@@ -486,19 +1035,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     );
   }
 
-  // ── Console 4: Platform Security & Audit Trails ─────────────────────────
+  // ── Console 4: Security & audit ───────────────────────────────────────
+
   Widget _buildSecurityConsole() {
     final subTabs = [
-      'Users & Roles',
-      'System Audit Logs',
-      'AI Plans',
-      'Agent Logs',
+      'Users & roles',
+      'Audit logs',
+      'AI plans',
+      'Agent logs',
       'Notifications',
-      'Platform Settings',
+      'Settings',
     ];
     return Column(
       children: [
-        _buildSubTabSelector(subTabs, _securitySubIndex, (i) => setState(() => _securitySubIndex = i)),
+        _buildSubTabSelector(
+          subTabs,
+          _securitySubIndex,
+          (i) => setState(() => _securitySubIndex = i),
+        ),
         Expanded(
           child: switch (_securitySubIndex) {
             0 => const AdminUsersTab(),
@@ -513,136 +1067,81 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     );
   }
 
-  Widget _buildSubTabSelector(List<String> tabs, int activeIndex, ValueChanged<int> onSelect) {
+  Widget _buildSubTabSelector(
+    List<String> tabs,
+    int activeIndex,
+    ValueChanged<int> onSelect,
+  ) {
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      width: double.infinity,
       decoration: const BoxDecoration(
-        color: Color(0xFF141824),
-        border: Border(bottom: BorderSide(color: Color(0xFF1E2638), width: 1)),
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
       ),
-      child: ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        itemCount: tabs.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final isSelected = activeIndex == index;
-          return InkWell(
-            onTap: () => onSelect(index),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isSelected ? AppColors.primary : Colors.white.withValues(alpha: 0.1),
-                ),
+        child: Row(
+          children: [
+            for (var index = 0; index < tabs.length; index++) ...[
+              if (index > 0) const SizedBox(width: 6),
+              _buildSubTabPill(
+                label: tabs[index],
+                isSelected: activeIndex == index,
+                onTap: () => onSelect(index),
               ),
-              child: Center(
-                child: Text(
-                  tabs[index],
-                  style: TextStyle(
-                    color: isSelected ? Colors.black : Colors.white70,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildDrawer() {
-    return Drawer(
-      backgroundColor: const Color(0xFF0B0E14),
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          const DrawerHeader(
-            decoration: BoxDecoration(color: Color(0xFF141824)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Icon(
-                  Icons.admin_panel_settings_rounded,
-                  color: AppColors.primary,
-                  size: 40,
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'EVENTOLOGY ADMIN',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                Text(
-                  'Operations & Escrow Command Center',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                ),
-              ],
+  Widget _buildSubTabPill({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: isSelected ? AppColors.primary : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.glassBorder,
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.dashboard_rounded, color: AppColors.primary),
-            title: const Text('Command Center', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            onTap: () {
-              Navigator.pop(context);
-              setState(() => _selectedConsoleIndex = 0);
-            },
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.black : AppColors.textSecondary,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              fontSize: 13,
+            ),
           ),
-          ListTile(
-            leading: const Icon(Icons.verified_user_rounded, color: AppColors.primary),
-            title: const Text('Catalog & KYC Governance', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.pop(context);
-              setState(() => _selectedConsoleIndex = 1);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary),
-            title: const Text('Escrow & Financial Operations', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.pop(context);
-              setState(() => _selectedConsoleIndex = 2);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.live_tv_rounded, color: AppColors.primary),
-            title: const Text('Live Production Oversight', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.pop(context);
-              setState(() => _selectedConsoleIndex = 3);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.security_rounded, color: AppColors.primary),
-            title: const Text('Platform Security & Audit', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.pop(context);
-              setState(() => _selectedConsoleIndex = 4);
-            },
-          ),
-          const Divider(color: Color(0xFF1E2638)),
-          ListTile(
-            leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-            title: const Text('Sign Out', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-            onTap: () async {
-              final router = GoRouter.of(context);
-              Navigator.pop(context);
-              await FirebaseAuth.instance.signOut();
-              router.go('/login');
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _AdminMetric {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? accent;
+
+  const _AdminMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.accent,
+  });
 }
