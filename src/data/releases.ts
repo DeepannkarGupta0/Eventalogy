@@ -30,9 +30,11 @@ export interface McpToolGroup {
 }
 
 export const GITHUB_RELEASE_BASE =
-  "https://github.com/DeepannkarGupta0/Eventology/releases/download/v1.1.0";
+  "https://github.com/DeepannkarGupta0/Eventalogy/releases/download/v1.1.0";
 export const GITHUB_RELEASE_PAGE =
-  "https://github.com/DeepannkarGupta0/Eventology/releases/tag/v1.1.0";
+  "https://github.com/DeepannkarGupta0/Eventalogy/releases/tag/v1.1.0";
+export const GITHUB_LATEST_RELEASE_BASE =
+  "https://github.com/DeepannkarGupta0/Eventalogy/releases/latest/download";
 
 export const MCP_ENDPOINTS = {
   streamableHttp: "https://eventology-backend-kffn.onrender.com/mcp",
@@ -125,7 +127,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
     filename: "eventology-release.apk",
     sizeLabel: "61.3 MB",
     version: "v1.1.0",
-    downloadUrl: `${GITHUB_RELEASE_BASE}/eventology-release.apk`,
+    downloadUrl: `${GITHUB_LATEST_RELEASE_BASE}/eventology-release.apk`,
     isExternal: true,
     secondaryHref: "/app",
     secondaryLabel: "App Gateway",

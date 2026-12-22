@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 const APK_URL =
-  "https://github.com/DeepannkarGupta0/Eventology/releases/latest/download/eventology-release.apk";
+  "https://github.com/DeepannkarGupta0/Eventalogy/releases/latest/download/eventology-release.apk";
 
 export default function WebAppGatewayPage() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "/studio/index.html";

@@ -161,12 +161,12 @@ export default function ReleasesClientView({
             </a>
 
             <a
-              href={`${GITHUB_RELEASE_PAGE.replace("/tag/v1.1.0", "/download/v1.1.0/eventology-release.apk")}`}
+              href="https://github.com/DeepannkarGupta0/Eventalogy/releases/latest/download/eventology-release.apk"
               download="eventology-release.apk"
               className="inline-flex items-center gap-2 rounded-xl border border-[#E8E2D5] bg-white px-5 py-3 text-sm font-semibold text-[#18181B] hover:border-[#D4AF37] transition-colors"
             >
               <Smartphone className="h-4 w-4 text-[#B8860B]" />
-              <span>Android APK v1.1.0 (61.3 MB)</span>
+              <span>Download Android app</span>
             </a>
 
             <Link
@@ -203,7 +203,7 @@ export default function ReleasesClientView({
               </h2>
             </div>
             <p className="text-xs text-slate-500 font-mono">
-              Tag: DeepannkarGupta0/Eventology@v1.1.0
+              Tag: DeepannkarGupta0/Eventalogy@v1.1.0
             </p>
           </div>
 
