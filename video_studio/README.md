@@ -125,13 +125,17 @@ Opens on `http://localhost:8502` with tabs for:
 All tools below are installed locally in `video_studio\`:
 
 - **[STYLE.md](STYLE.md)** — Locked to Eventology's dark-luxury minimalist palette (`#070709`, `#141416`, `#F9FAFB`, `#9CA3AF`, `#FFD700`).
-- **`hyperframes`** (CLI installed globally + repo at `video_studio\hyperframes`) — HTML/CSS/GSAP → MP4 motion graphics & promo cards.
-- **`video-use`** (`video_studio\video-use\.venv`) — Conversational rough-cut, silence/filler removal, minimalist color grade, and captioning (`SKILL.md` + `helpers\`).
-- **`ComfyUI`** (`video_studio\ComfyUI\.venv` with CUDA PyTorch + `ComfyUI-GGUF` + `ComfyUI-VideoHelperSuite`) — Launch with:
-  ```powershell
-  cd d:\Projects\Eventology\video_studio\ComfyUI
-  .\.venv\Scripts\python.exe main.py --highvram
-  ```
-  Recommended 8 GB VRAM models: `flux1-schnell-q4_k_m.gguf` (images) + `wan2.1_t2v_1.3B_Q4_K_M.gguf` (480×832 B-roll).
+- **3D LUTs & Color Grades (`presets\`)** — 5 minimalist FFmpeg presets (`presets\color_grades.json`) and pre-baked `25×25×25` `.cube` LUTs (`presets\luts\*.cube`, regenerable via `presets\generate_luts.py`).
+- **`hyperframes`** (`0.9.107` CLI installed globally + repo at `video_studio\hyperframes`) — HTML/CSS/GSAP → MP4 motion graphics & promo cards.
+- **`video-use`** (`video_studio\video-use\.venv`) — Conversational rough-cut, silence/filler removal, minimalist color grade, and captioning (`SKILL.md` + `helpers\`), with automatic offline `faster-whisper` fallback (`helpers\local_whisper_scribe.py`) when `ELEVENLABS_API_KEY` is unset.
+- **`ComfyUI`** (`video_studio\ComfyUI\.venv` with CUDA PyTorch 2.6 + `ComfyUI-GGUF` + `ComfyUI-VideoHelperSuite`) — Launch with `.\run-pipeline.ps1 -Mode comfyui` (or `.\.venv\Scripts\python.exe main.py --highvram`).
+  - **Installed 8 GB VRAM RTX 4060 models:** `unet\flux1-schnell-Q4_K_S.gguf` (`720×1280` images via `presets\comfy_flux_schnell_api.json`) and `diffusion_models\wan2.1_t2v_1.3B_bf16.safetensors` (`480×832` B-roll via `presets\comfy_wan_1.3b_api.json`).
+  - **Generate minimalist B-roll via CLI or Studio UI:**
+    ```powershell
+    .\MoneyPrinterTurbo\.venv\Scripts\python.exe .\presets\comfy_broll.py --type image --prompt "Luxury outdoor wedding mandap at twilight"
+    ```
+- **Sequential Pipeline & Docker Publishing (`run-pipeline.ps1` + `docker-compose.automation.yml`)**:
+  - Run stages sequentially to stay within 15 GB RAM: `-Mode ai-reel`, `-Mode raw-edit`, `-Mode hyperframes`, `-Mode comfyui`, `-Mode automation`.
+  - **n8n** (`http://localhost:5678`) + **Postiz** (`http://localhost:5000`) run via Docker Compose with `Exported Videos` mounted at `/data/exported_videos`.
 - **`AI-B-roll`** (`video_studio\AI-B-roll`) — Whisper + LLM + Pexels automated B-roll reference notebook.
 
