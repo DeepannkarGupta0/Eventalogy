@@ -55,16 +55,7 @@ class _SignupScreenState extends State<SignupScreen> {
     } catch (e) {
       debugPrint('Error fetching categories: $e');
       // Fallback categories if Firestore fails (e.g., due to auth rules before login)
-      if (mounted) {
-        setState(() {
-          _categories = [
-            {'id': 'cat_catering', 'name': 'Elite Catering'},
-            {'id': 'cat_photography', 'name': 'Photography'},
-            {'id': 'cat_decoration', 'name': 'Luxury Decoration'},
-            {'id': 'cat_venue', 'name': 'Venue & Accommodation'},
-          ];
-        });
-      }
+      // Categories load from the live catalog; no placeholder list is shown.
     } finally {
       if (mounted) {
         setState(() {
@@ -135,8 +126,10 @@ class _SignupScreenState extends State<SignupScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Partner Account Created! Pending Admin Approval.'),
-              backgroundColor: Colors.green,
+              content: Text(
+                'Partner application received. The event team will review it before your profile goes live.',
+              ),
+              backgroundColor: AppColors.success,
             ),
           );
         }
@@ -145,7 +138,7 @@ class _SignupScreenState extends State<SignupScreen> {
       // The auth state listener will automatically redirect to home/dashboard.
     } catch (e) {
       if (mounted) {
-        _showError(e.toString().replaceAll('Exception: ', ''));
+        _showError(_friendlySignupError(e));
       }
     } finally {
       if (mounted) {
@@ -154,17 +147,34 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
+  String _friendlySignupError(Object error) {
+    final text = error.toString().toLowerCase();
+    if (text.contains('email-already-in-use')) {
+      return 'An account with this email already exists. Try signing in instead.';
+    }
+    if (text.contains('weak-password')) {
+      return 'Use a password with at least 6 characters.';
+    }
+    if (text.contains('invalid-email')) {
+      return 'Enter a valid email address.';
+    }
+    if (text.contains('network') || text.contains('unavailable')) {
+      return "Couldn't reach the server. Check your connection and try again.";
+    }
+    return "Couldn't create your account. Check your details and try again.";
+  }
+
   void _showError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D0F),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -176,7 +186,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
+                    color: AppColors.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -190,7 +200,7 @@ class _SignupScreenState extends State<SignupScreen> {
               Text(
                 'Join Eventology',
                 style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
@@ -207,7 +217,7 @@ class _SignupScreenState extends State<SignupScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
+                  color: AppColors.textPrimary.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.glassBorder),
                 ),
@@ -229,7 +239,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: !_isVendor ? Colors.black : Colors.white,
+                              color: !_isVendor
+                                  ? Colors.black
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -251,7 +263,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: _isVendor ? Colors.black : Colors.white,
+                              color: _isVendor
+                                  ? Colors.black
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -290,7 +304,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 const Text(
                   'Partner Details',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -318,7 +332,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 const Text(
                   'Expertise / Category',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
@@ -326,6 +340,15 @@ class _SignupScreenState extends State<SignupScreen> {
                 const SizedBox(height: 12),
                 if (_categoriesLoading)
                   const Center(child: CircularProgressIndicator())
+                else if (_categories.isEmpty)
+                  const Text(
+                    "Categories couldn't be loaded right now. Check your connection and reopen this screen, or sign up as a customer and apply later.",
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  )
                 else
                   GridView.builder(
                     shrinkWrap: true,
@@ -356,8 +379,8 @@ class _SignupScreenState extends State<SignupScreen> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.primary.withOpacity(0.15)
-                                : Colors.white.withOpacity(0.03),
+                                ? AppColors.primary.withValues(alpha: 0.15)
+                                : AppColors.textPrimary.withValues(alpha: 0.03),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: isSelected
@@ -382,7 +405,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   cat['name'],
                                   style: TextStyle(
                                     color: isSelected
-                                        ? Colors.white
+                                        ? AppColors.textPrimary
                                         : AppColors.textSecondary,
                                     fontWeight: isSelected
                                         ? FontWeight.bold
@@ -402,41 +425,36 @@ class _SignupScreenState extends State<SignupScreen> {
               ],
 
               // Submit
-              GestureDetector(
-                onTap: _isLoading ? null : _handleSignup,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
-                        blurRadius: 20,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _handleSignup,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                    disabledBackgroundColor: AppColors.surfaceLighter,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                  child: Center(
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.black,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(
-                            _isVendor ? 'Apply as Partner' : 'Create Account',
-                            style: const TextStyle(
-                              color: AppColors.background,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.black,
+                            strokeWidth: 2,
                           ),
-                  ),
+                        )
+                      : Text(
+                          _isVendor ? 'Apply as partner' : 'Create account',
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -487,7 +505,7 @@ class _SignupScreenState extends State<SignupScreen> {
         Text(
           label,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppColors.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.bold,
           ),
@@ -495,14 +513,14 @@ class _SignupScreenState extends State<SignupScreen> {
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.glassBorder),
           ),
           child: TextField(
             controller: controller,
             obscureText: isPassword,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: const TextStyle(color: AppColors.textSecondary),

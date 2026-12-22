@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../models/settlements_model.dart';
 import '../../../services/settlement_api_service.dart';
@@ -7,20 +8,20 @@ import '../../../services/settlement_api_service.dart';
 class VendorSettlementsLedgerView extends StatefulWidget {
   final SettlementApiService? apiService;
 
-  const VendorSettlementsLedgerView({
-    super.key,
-    this.apiService,
-  });
+  const VendorSettlementsLedgerView({super.key, this.apiService});
 
   @override
-  State<VendorSettlementsLedgerView> createState() => _VendorSettlementsLedgerViewState();
+  State<VendorSettlementsLedgerView> createState() =>
+      _VendorSettlementsLedgerViewState();
 }
 
-class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerView> {
+class _VendorSettlementsLedgerViewState
+    extends State<VendorSettlementsLedgerView> {
   late final SettlementApiService _apiService;
   late Future<VendorSettlementHistoryResponseModel> _futureHistory;
 
-  String _selectedFilter = 'all'; // 'all', 'pending_approval', 'approved', 'paid', 'rejected'
+  String _selectedFilter =
+      'all'; // 'all', 'pending_approval', 'approved', 'paid', 'rejected'
 
   @override
   void initState() {
@@ -66,10 +67,7 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             ),
             Text(
               'Internal Vendor Financial Statements',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -94,7 +92,10 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                   SizedBox(height: 16),
                   Text(
                     'Loading settlement ledger...',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
@@ -108,7 +109,11 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 48,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'Failed to load settlement statement',
@@ -122,7 +127,10 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                     const SizedBox(height: 8),
                     Text(
                       snapshot.error.toString().replaceAll('Exception: ', ''),
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
@@ -131,12 +139,20 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       onPressed: _loadHistory,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold)),
+                      label: const Text(
+                        'Retry',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),
@@ -155,7 +171,9 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
               children: [
-                _buildSystemLimitationDisclaimer(summary.systemLimitationNotice),
+                _buildSystemLimitationDisclaimer(
+                  summary.systemLimitationNotice,
+                ),
                 const SizedBox(height: 16),
                 _buildOverviewCards(summary),
                 const SizedBox(height: 16),
@@ -183,7 +201,11 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.primary,
+            size: 20,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -235,7 +257,7 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                 title: 'Pending Review',
                 subtitle: 'Under admin review',
                 amount: summary.formattedPendingApproval,
-                accentColor: const Color(0xFFF59E0B), // Amber
+                accentColor: AppColors.warning, // Amber
                 icon: Icons.hourglass_top_rounded,
               ),
             ),
@@ -259,7 +281,7 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                 title: 'Reconciled Paid',
                 subtitle: 'Manual ledger recorded',
                 amount: summary.formattedReconciledPaid,
-                accentColor: const Color(0xFF10B981), // Emerald Green
+                accentColor: AppColors.success, // Emerald Green
                 icon: Icons.check_circle_rounded,
               ),
             ),
@@ -332,7 +354,9 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
     );
   }
 
-  Widget _buildDeductionsTransparencyCard(VendorSettlementSummaryModel summary) {
+  Widget _buildDeductionsTransparencyCard(
+    VendorSettlementSummaryModel summary,
+  ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -345,7 +369,11 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
         children: [
           const Row(
             children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 16, color: AppColors.primary),
+              Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
               SizedBox(width: 8),
               Text(
                 'Commercial Deduction Transparency',
@@ -358,13 +386,30 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             ],
           ),
           const SizedBox(height: 12),
-          _buildBreakdownRow('Total Proposed Gross', summary.formattedTotalGross, isBold: true),
+          _buildBreakdownRow(
+            'Total Proposed Gross',
+            summary.formattedTotalGross,
+            isBold: true,
+          ),
           const Divider(color: AppColors.glassBorder, height: 16),
-          _buildBreakdownRow('Platform Service Fee', '- ${summary.formattedTotalPlatformFee}', isDeduction: true),
+          _buildBreakdownRow(
+            'Platform Service Fee',
+            '- ${summary.formattedTotalPlatformFee}',
+            isDeduction: true,
+          ),
           const SizedBox(height: 6),
-          _buildBreakdownRow('Withholding Tax (TDS)', '- ${summary.formattedTotalWithholdingTax}', isDeduction: true),
+          _buildBreakdownRow(
+            'Withholding Tax (TDS)',
+            '- ${summary.formattedTotalWithholdingTax}',
+            isDeduction: true,
+          ),
           const SizedBox(height: 6),
-          _buildBreakdownRow('Total Recorded Deductions', '- ${summary.formattedTotalDeductions}', isDeduction: true, isBold: true),
+          _buildBreakdownRow(
+            'Total Recorded Deductions',
+            '- ${summary.formattedTotalDeductions}',
+            isDeduction: true,
+            isBold: true,
+          ),
           const Divider(color: AppColors.glassBorder, height: 16),
           _buildBreakdownRow(
             'Net Disbursable Balance',
@@ -393,7 +438,9 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             style: TextStyle(
               fontSize: 12,
               fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
-              color: isDeduction ? AppColors.textSecondary : AppColors.textPrimary,
+              color: isDeduction
+                  ? AppColors.textSecondary
+                  : AppColors.textPrimary,
             ),
           ),
         ),
@@ -403,7 +450,9 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
           style: TextStyle(
             fontSize: 12,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            color: highlightColor ?? (isDeduction ? const Color(0xFFF87171) : AppColors.textPrimary),
+            color:
+                highlightColor ??
+                (isDeduction ? AppColors.error : AppColors.textPrimary),
           ),
         ),
       ],
@@ -459,7 +508,11 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
         alignment: Alignment.center,
         child: Column(
           children: [
-            Icon(Icons.receipt_long_rounded, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.4)),
+            Icon(
+              Icons.receipt_long_rounded,
+              size: 56,
+              color: AppColors.textSecondary.withValues(alpha: 0.4),
+            ),
             const SizedBox(height: 16),
             const Text(
               'No Settlement Statements Found',
@@ -474,7 +527,10 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
               _selectedFilter == 'all'
                   ? 'Settlement proposals created for completed services will appear in this ledger.'
                   : 'No statements found with status "${_selectedFilter.replaceAll('_', ' ')}".',
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -499,7 +555,10 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             ),
             Text(
               '${settlements.length} items',
-              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -536,7 +595,9 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                   runSpacing: 6,
                   children: [
                     Text(
-                      item.proposalReference.isNotEmpty ? item.proposalReference : item.settlementId,
+                      item.proposalReference.isNotEmpty
+                          ? item.proposalReference
+                          : item.settlementId,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -544,11 +605,16 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: statusColor.withValues(alpha: 0.4)),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.4),
+                        ),
                       ),
                       child: Text(
                         item.statusDisplayLabel,
@@ -575,7 +641,10 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                 if (item.serviceId != null && item.serviceId!.isNotEmpty)
                   Text(
                     'Service: ${item.serviceId}',
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
 
                 const SizedBox(height: 10),
@@ -592,21 +661,51 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Gross Proposed', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-                        Text(item.formattedGross, style: const TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+                        const Text(
+                          'Gross Proposed',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          item.formattedGross,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Deductions', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-                        Text('- ${item.formattedDeductions}', style: const TextStyle(fontSize: 12, color: Color(0xFFF87171))),
+                        const Text(
+                          'Deductions',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          '- ${item.formattedDeductions}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.error,
+                          ),
+                        ),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Text('Net Statement', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                        const Text(
+                          'Net Statement',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                         Text(
                           item.formattedNet,
                           style: const TextStyle(
@@ -628,13 +727,27 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                       item.proposedAt != null
                           ? 'Date: ${DateFormat('dd MMM yyyy, hh:mm a').format(item.proposedAt!)}'
                           : '',
-                      style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     const Row(
                       children: [
-                        Text('Details', style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                        Text(
+                          'Details',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         SizedBox(width: 2),
-                        Icon(Icons.chevron_right_rounded, size: 14, color: AppColors.primary),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 14,
+                          color: AppColors.primary,
+                        ),
                       ],
                     ),
                   ],
@@ -671,14 +784,17 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                 height: 4,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.glassBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
 
               // Title
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -696,13 +812,19 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                           ),
                           Text(
                             item.eventTitle ?? 'Event #${item.eventId}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                      ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -775,14 +897,21 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
                 SizedBox(width: 8),
                 Text(
                   'Proposal Rejected / Adjustment Required',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.error),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.error,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
               item.rejectionReason ?? 'No rejection reason specified.',
-              style: const TextStyle(fontSize: 11, color: AppColors.textPrimary),
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textPrimary,
+              ),
             ),
           ],
         ),
@@ -793,20 +922,28 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFF10B981).withValues(alpha: 0.1),
+          color: AppColors.success.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+          border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Row(
               children: [
-                Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF10B981)),
+                Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 16,
+                  color: AppColors.success,
+                ),
                 SizedBox(width: 8),
                 Text(
                   'Manual Ledger Reconciliation Recorded',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.success,
+                  ),
                 ),
               ],
             ),
@@ -814,20 +951,31 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             if (item.payoutReference != null)
               Text(
                 'Accounting Reference: ${item.payoutReference}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
               ),
             if (item.reconciliationEvidence != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4.0),
                 child: Text(
                   'Evidence: ${item.reconciliationEvidence}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             const SizedBox(height: 6),
             const Text(
               'Notice: This entry confirms internal ledger reconciliation. It does not represent an automated electronic bank transfer.',
-              style: TextStyle(fontSize: 10, color: AppColors.textSecondary, fontStyle: FontStyle.italic),
+              style: TextStyle(
+                fontSize: 10,
+                color: AppColors.textSecondary,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ],
         ),
@@ -840,18 +988,28 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
         decoration: BoxDecoration(
           color: AppColors.accentBlue.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.accentBlue.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: AppColors.accentBlue.withValues(alpha: 0.4),
+          ),
         ),
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.verified_user_rounded, size: 16, color: AppColors.accentBlue),
+                Icon(
+                  Icons.verified_user_rounded,
+                  size: 16,
+                  color: AppColors.accentBlue,
+                ),
                 SizedBox(width: 8),
                 Text(
                   'Approved — Disbursement Gateway Unconfigured',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.accentBlue),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.accentBlue,
+                  ),
                 ),
               ],
             ),
@@ -893,12 +1051,19 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
           children: [
             const Row(
               children: [
-                Icon(Icons.info_outline, size: 14, color: AppColors.textSecondary),
+                Icon(
+                  Icons.info_outline,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
                 SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Detailed calculation breakdown unavailable for this record.',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -906,7 +1071,11 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
             const SizedBox(height: 8),
             _buildModalRow('Gross Amount', item.formattedGross),
             const SizedBox(height: 4),
-            _buildModalRow('Net Statement Amount', item.formattedNet, isBold: true),
+            _buildModalRow(
+              'Net Statement Amount',
+              item.formattedNet,
+              isBold: true,
+            ),
           ],
         ),
       );
@@ -922,9 +1091,17 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
         children: [
           _buildModalRow('Gross Proposed', breakdown.formattedGross),
           const Divider(color: AppColors.glassBorder, height: 14),
-          _buildModalRow('Platform Service Fee', '- ${breakdown.formattedPlatformFee}', isDeduction: true),
+          _buildModalRow(
+            'Platform Service Fee',
+            '- ${breakdown.formattedPlatformFee}',
+            isDeduction: true,
+          ),
           const SizedBox(height: 6),
-          _buildModalRow('Withholding Tax (TDS)', '- ${breakdown.formattedWithholdingTax}', isDeduction: true),
+          _buildModalRow(
+            'Withholding Tax (TDS)',
+            '- ${breakdown.formattedWithholdingTax}',
+            isDeduction: true,
+          ),
           const Divider(color: AppColors.glassBorder, height: 14),
           _buildModalRow(
             'Net Payable Amount',
@@ -946,7 +1123,10 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
       ),
       child: Column(
         children: [
-          _buildModalRow('Proposal Reference', item.proposalReference.isNotEmpty ? item.proposalReference : 'N/A'),
+          _buildModalRow(
+            'Proposal Reference',
+            item.proposalReference.isNotEmpty ? item.proposalReference : 'N/A',
+          ),
           const SizedBox(height: 6),
           _buildModalRow('Settlement ID', item.settlementId),
           const SizedBox(height: 6),
@@ -960,19 +1140,30 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
           const SizedBox(height: 6),
           _buildModalRow(
             'Proposed Timestamp',
-            item.proposedAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(item.proposedAt!) : 'N/A',
+            item.proposedAt != null
+                ? DateFormat('dd MMM yyyy, hh:mm a').format(item.proposedAt!)
+                : 'N/A',
           ),
           if (item.approvedAt != null) ...[
             const SizedBox(height: 6),
-            _buildModalRow('Approved Timestamp', DateFormat('dd MMM yyyy, hh:mm a').format(item.approvedAt!)),
+            _buildModalRow(
+              'Approved Timestamp',
+              DateFormat('dd MMM yyyy, hh:mm a').format(item.approvedAt!),
+            ),
           ],
           if (item.reconciledAt != null) ...[
             const SizedBox(height: 6),
-            _buildModalRow('Reconciled Timestamp', DateFormat('dd MMM yyyy, hh:mm a').format(item.reconciledAt!)),
+            _buildModalRow(
+              'Reconciled Timestamp',
+              DateFormat('dd MMM yyyy, hh:mm a').format(item.reconciledAt!),
+            ),
           ],
           if (item.rejectedAt != null) ...[
             const SizedBox(height: 6),
-            _buildModalRow('Rejected Timestamp', DateFormat('dd MMM yyyy, hh:mm a').format(item.rejectedAt!)),
+            _buildModalRow(
+              'Rejected Timestamp',
+              DateFormat('dd MMM yyyy, hh:mm a').format(item.rejectedAt!),
+            ),
           ],
         ],
       ),
@@ -1005,7 +1196,9 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
           style: TextStyle(
             fontSize: 11,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            color: highlightColor ?? (isDeduction ? const Color(0xFFF87171) : AppColors.textPrimary),
+            color:
+                highlightColor ??
+                (isDeduction ? AppColors.error : AppColors.textPrimary),
           ),
         ),
       ],
@@ -1015,11 +1208,11 @@ class _VendorSettlementsLedgerViewState extends State<VendorSettlementsLedgerVie
   Color _resolveStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'pending_approval':
-        return const Color(0xFFF59E0B); // Amber
+        return AppColors.warning; // Amber
       case 'approved':
         return AppColors.accentBlue;
       case 'paid':
-        return const Color(0xFF10B981); // Emerald
+        return AppColors.success; // Emerald
       case 'rejected':
       case 'cancelled':
         return AppColors.error;

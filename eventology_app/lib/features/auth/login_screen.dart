@@ -39,14 +39,20 @@ class _LoginScreenState extends State<LoginScreen> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF14161D),
+              backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                side: BorderSide(
+                  color: AppColors.textPrimary.withValues(alpha: 0.08),
+                ),
               ),
               title: const Text(
-                'Reset Password',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                'Reset password',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               content: SizedBox(
                 width: 340,
@@ -55,7 +61,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const Text(
                       'Enter your account email and we will send a password reset link.',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _buildTextField(
@@ -68,8 +77,13 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: sending ? null : () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+                  onPressed: sending
+                      ? null
+                      : () => Navigator.of(dialogCtx).pop(),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -84,28 +98,31 @@ class _LoginScreenState extends State<LoginScreen> {
                           setDialogState(() => sending = true);
                           try {
                             await FirebaseAuthService.resetPassword(email);
-                            if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                            if (dialogCtx.mounted)
+                              Navigator.of(dialogCtx).pop();
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Password reset link sent to $email'),
-                                  backgroundColor: Colors.green.shade700,
+                                  content: Text(
+                                    'Password reset link sent to $email',
+                                  ),
                                 ),
                               );
                             }
-                          } catch (e) {
+                          } catch (_) {
                             setDialogState(() => sending = false);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(e.toString().replaceAll('Exception: ', '')),
-                                  backgroundColor: Colors.red,
+                                const SnackBar(
+                                  content: Text(
+                                    "Couldn't send a reset link. Check the email address and try again.",
+                                  ),
                                 ),
                               );
                             }
                           }
                         },
-                  child: const Text('Send Reset Link'),
+                  child: const Text('Send reset link'),
                 ),
               ],
             );
@@ -133,22 +150,38 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red,
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_friendlyAuthError(e))));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  String _friendlyAuthError(Object error) {
+    final text = error.toString().toLowerCase();
+    if (text.contains('user-not-found') ||
+        text.contains('wrong-password') ||
+        text.contains('invalid-credential') ||
+        text.contains('invalid login')) {
+      return 'Email or password is incorrect.';
+    }
+    if (text.contains('invalid-email')) {
+      return 'Enter a valid email address.';
+    }
+    if (text.contains('too-many-requests')) {
+      return 'Too many attempts. Try again in a few minutes.';
+    }
+    if (text.contains('network') || text.contains('unavailable')) {
+      return "Couldn't reach the server. Check your connection and try again.";
+    }
+    return "Couldn't sign in. Check your details and try again.";
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0C),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // Background Image
@@ -167,9 +200,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withOpacity(0.3),
-                    const Color(0xFF0A0A0C).withOpacity(0.8),
-                    const Color(0xFF0A0A0C),
+                    Colors.black.withValues(alpha: 0.3),
+                    AppColors.background.withValues(alpha: 0.8),
+                    AppColors.background,
                   ],
                   stops: const [0.0, 0.5, 1.0],
                 ),
@@ -197,139 +230,150 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 24),
-                          // Logo & Title
-                          const Icon(
-                            Icons.diamond_outlined,
-                            color: AppColors.primary,
-                            size: 48,
-                          ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'EVENTOLOGY',
-                            style: TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 4.0,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'THE ART OF EXQUISITE CELEBRATIONS',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                          const SizedBox(height: 48),
-
-                          // Glassmorphic Login Form
-                          Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.03),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.1),
+                            children: [
+                              const SizedBox(height: 24),
+                              // Logo & Title
+                              const Icon(
+                                Icons.diamond_outlined,
+                                color: AppColors.primary,
+                                size: 48,
                               ),
-                            ),
-                            child: Column(
-                              children: [
-                                _buildTextField(
-                                  controller: _emailController,
-                                  icon: Icons.email_outlined,
-                                  hint: 'Email Address',
+                              const SizedBox(height: 24),
+                              const Text(
+                                'EVENTOLOGY',
+                                style: TextStyle(
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.textPrimary,
+                                  letterSpacing: 4.0,
                                 ),
-                                const SizedBox(height: 16),
-                                _buildTextField(
-                                  controller: _passwordController,
-                                  icon: Icons.lock_outline,
-                                  hint: 'Password',
-                                  isPassword: true,
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'The art of exquisite celebrations',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                  letterSpacing: 2.0,
                                 ),
-                                const SizedBox(height: 24),
+                              ),
+                              const SizedBox(height: 48),
 
-                                // Login Button
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: _isLoading ? null : _handleLogin,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.black,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      elevation: 0,
+                              // Glassmorphic Login Form
+                              Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: AppColors.textPrimary.withValues(
+                                    alpha: 0.03,
+                                  ),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: AppColors.textPrimary.withValues(
+                                      alpha: 0.1,
                                     ),
-                                    child: _isLoading
-                                        ? const SizedBox(
-                                            width: 24,
-                                            height: 24,
-                                            child: CircularProgressIndicator(
-                                              color: Colors.black,
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Text(
-                                            'Sign In',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing: 1,
-                                            ),
-                                          ),
                                   ),
                                 ),
-                                const SizedBox(height: 16),
-
-                                // Firebase Multi-Provider Auth Buttons
-                                AuthProviderButtons(
-                                  isBusy: _isLoading,
-                                  onBusyChanged: (val) => setState(() => _isLoading = val),
-                                ),
-                                const SizedBox(height: 12),
-
-                                // Signup & Forgot Password Links
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                child: Column(
                                   children: [
-                                    TextButton(
-                                      onPressed: _openForgotPasswordDialog,
-                                      child: const Text(
-                                        'Forgot Password?',
-                                        style: TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12,
+                                    _buildTextField(
+                                      controller: _emailController,
+                                      icon: Icons.email_outlined,
+                                      hint: 'Email Address',
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _buildTextField(
+                                      controller: _passwordController,
+                                      icon: Icons.lock_outline,
+                                      hint: 'Password',
+                                      isPassword: true,
+                                    ),
+                                    const SizedBox(height: 24),
+
+                                    // Login Button
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 56,
+                                      child: ElevatedButton(
+                                        onPressed: _isLoading
+                                            ? null
+                                            : _handleLogin,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.primary,
+                                          foregroundColor: Colors.black,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          elevation: 0,
                                         ),
+                                        child: _isLoading
+                                            ? const SizedBox(
+                                                width: 24,
+                                                height: 24,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      color: Colors.black,
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : const Text(
+                                                'Sign In',
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                  letterSpacing: 1,
+                                                ),
+                                              ),
                                       ),
                                     ),
-                                    TextButton(
-                                      onPressed: () => context.go('/signup'),
-                                      child: const Text(
-                                        'Sign Up',
-                                        style: TextStyle(
-                                          color: AppColors.primary,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
+                                    const SizedBox(height: 16),
+
+                                    // Firebase Multi-Provider Auth Buttons
+                                    AuthProviderButtons(
+                                      isBusy: _isLoading,
+                                      onBusyChanged: (val) =>
+                                          setState(() => _isLoading = val),
+                                    ),
+                                    const SizedBox(height: 12),
+
+                                    // Signup & Forgot Password Links
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        TextButton(
+                                          onPressed: _openForgotPasswordDialog,
+                                          child: const Text(
+                                            'Forgot password?',
+                                            style: TextStyle(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 12,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              context.go('/signup'),
+                                          child: const Text(
+                                            'Create account',
+                                            style: TextStyle(
+                                              color: AppColors.primary,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 24),
+                            ],
                           ),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    ),
+                        ),
                       ),
                     ),
                   ),
@@ -351,20 +395,22 @@ class _LoginScreenState extends State<LoginScreen> {
     return TextField(
       controller: controller,
       obscureText: isPassword,
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: AppColors.textPrimary),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: AppColors.textSecondary),
-        prefixIcon: Icon(icon, color: AppColors.primary.withOpacity(0.5)),
+        prefixIcon: Icon(icon, color: AppColors.primary.withValues(alpha: 0.5)),
         filled: true,
-        fillColor: Colors.black.withOpacity(0.3),
+        fillColor: Colors.black.withValues(alpha: 0.3),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.05)),
+          borderSide: BorderSide(
+            color: AppColors.textPrimary.withValues(alpha: 0.05),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

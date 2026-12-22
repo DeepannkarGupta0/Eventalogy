@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../models/rfq_model.dart';
 import '../../../user/procurement/widgets/rfq_category_badge.dart';
@@ -36,10 +37,10 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: pkg.isAccepted
-              ? const Color(0xFF10B981).withValues(alpha: 0.6)
+              ? AppColors.success.withValues(alpha: 0.6)
               : pkg.isQuoted
-                  ? AppColors.primary.withValues(alpha: 0.4)
-                  : AppColors.glassBorder,
+              ? AppColors.primary.withValues(alpha: 0.4)
+              : AppColors.glassBorder,
           width: pkg.isAccepted ? 1.5 : 1.0,
         ),
         boxShadow: [
@@ -70,7 +71,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                 Text(
                   pkg.title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -137,14 +138,14 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                       const Icon(
                         Icons.local_shipping_outlined,
                         size: 13,
-                        color: Color(0xFF10B981),
+                        color: AppColors.success,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           pkg.deliveryCommitment!,
                           style: const TextStyle(
-                            color: Color(0xFF10B981),
+                            color: AppColors.success,
                             fontSize: 12,
                           ),
                         ),
@@ -226,7 +227,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                                 Text(
                                   item.name,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -250,7 +251,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                               Text(
                                 '${item.quantity} ${item.unit}',
                                 style: const TextStyle(
-                                  color: Colors.white70,
+                                  color: AppColors.textSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -291,7 +292,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                         icon: const Icon(Icons.done_all_rounded, size: 16),
                         label: const Text('Acknowledge'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.textPrimary,
                           side: const BorderSide(color: AppColors.glassBorder),
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           shape: RoundedRectangleBorder(
@@ -363,7 +364,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
               Text(
                 '₹${pkg.estimatedTotalInr.toStringAsFixed(0)}',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -398,12 +399,12 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white10,
+                color: AppColors.glassBorder,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: const Text(
                 'Awaiting Quote',
-                style: TextStyle(color: Colors.white70, fontSize: 11),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
               ),
             ),
         ],
@@ -415,23 +416,21 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: 0.15),
+        color: AppColors.success.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFF10B981).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.verified, size: 16, color: Color(0xFF10B981)),
+              Icon(Icons.verified, size: 16, color: AppColors.success),
               SizedBox(width: 6),
               Text(
                 'AWARDED TO YOU • ESCROW LINKED',
                 style: TextStyle(
-                  color: Color(0xFF10B981),
+                  color: AppColors.success,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
@@ -444,7 +443,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
             Text(
               'Escrow Milestone: ${pkg.paymentMilestoneId}',
               style: const TextStyle(
-                color: Colors.white70,
+                color: AppColors.textSecondary,
                 fontSize: 11,
                 fontFamily: 'monospace',
               ),

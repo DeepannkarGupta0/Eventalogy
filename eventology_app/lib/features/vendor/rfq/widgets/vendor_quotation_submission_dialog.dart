@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../models/rfq_model.dart';
 import '../../../user/procurement/widgets/rfq_category_badge.dart';
@@ -14,7 +15,8 @@ class VendorQuotationSubmissionDialog extends StatefulWidget {
     String? notes,
     int? quoteValidityDays,
     String? deliveryCommitment,
-  }) onSubmit;
+  })
+  onSubmit;
 
   const VendorQuotationSubmissionDialog({
     super.key,
@@ -56,8 +58,9 @@ class _VendorQuotationSubmissionDialogState
     _counterBidController = TextEditingController(text: initialCounterInr);
 
     _notesController = TextEditingController(text: widget.package.notes ?? '');
-    _deliveryCommitmentController =
-        TextEditingController(text: widget.package.deliveryCommitment ?? '');
+    _deliveryCommitmentController = TextEditingController(
+      text: widget.package.deliveryCommitment ?? '',
+    );
 
     if (widget.package.quoteValidityDays != null) {
       _quoteValidityDays = widget.package.quoteValidityDays!;
@@ -77,8 +80,9 @@ class _VendorQuotationSubmissionDialogState
           ? (existingItemPrice.quotedRatePaise / 100.0).toStringAsFixed(0)
           : (item.estimatedRatePaise / 100.0).toStringAsFixed(0);
 
-      _itemPriceControllers[item.name] =
-          TextEditingController(text: initialItemRateInr);
+      _itemPriceControllers[item.name] = TextEditingController(
+        text: initialItemRateInr,
+      );
     }
   }
 
@@ -114,7 +118,9 @@ class _VendorQuotationSubmissionDialogState
 
     final quoteInr = double.tryParse(_totalQuoteController.text.trim());
     if (quoteInr == null || quoteInr <= 0) {
-      setState(() => _errorMessage = 'Please enter a valid quoted total amount.');
+      setState(
+        () => _errorMessage = 'Please enter a valid quoted total amount.',
+      );
       return;
     }
 
@@ -226,7 +232,7 @@ class _VendorQuotationSubmissionDialogState
                           Text(
                             pkg.title,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -237,7 +243,10 @@ class _VendorQuotationSubmissionDialogState
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                      ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -251,16 +260,25 @@ class _VendorQuotationSubmissionDialogState
                     decoration: BoxDecoration(
                       color: AppColors.error.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, color: AppColors.error, size: 16),
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.error,
+                          size: 16,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(color: AppColors.error, fontSize: 12),
+                            style: const TextStyle(
+                              color: AppColors.error,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
@@ -289,7 +307,10 @@ class _VendorQuotationSubmissionDialogState
                             ),
                             TextButton.icon(
                               onPressed: _recalculateTotalFromItems,
-                              icon: const Icon(Icons.calculate_outlined, size: 14),
+                              icon: const Icon(
+                                Icons.calculate_outlined,
+                                size: 14,
+                              ),
                               label: const Text(
                                 'Sum to Total',
                                 style: TextStyle(fontSize: 11),
@@ -310,7 +331,9 @@ class _VendorQuotationSubmissionDialogState
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.6),
+                              color: AppColors.background.withValues(
+                                alpha: 0.6,
+                              ),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(color: AppColors.glassBorder),
                             ),
@@ -319,12 +342,13 @@ class _VendorQuotationSubmissionDialogState
                                 Expanded(
                                   flex: 3,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         item.name,
                                         style: const TextStyle(
-                                          color: Colors.white,
+                                          color: AppColors.textPrimary,
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -351,7 +375,7 @@ class _VendorQuotationSubmissionDialogState
                                       FilteringTextInputFormatter.digitsOnly,
                                     ],
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                       fontSize: 13,
                                     ),
                                     decoration: InputDecoration(
@@ -361,17 +385,20 @@ class _VendorQuotationSubmissionDialogState
                                         fontSize: 13,
                                       ),
                                       isDense: true,
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 8,
-                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 8,
+                                          ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
                                         borderSide: const BorderSide(
-                                            color: AppColors.glassBorder),
+                                          color: AppColors.glassBorder,
+                                        ),
                                       ),
                                     ),
-                                    onChanged: (_) => _recalculateTotalFromItems(),
+                                    onChanged: (_) =>
+                                        _recalculateTotalFromItems(),
                                   ),
                                 ),
                               ],
@@ -398,7 +425,7 @@ class _VendorQuotationSubmissionDialogState
                             FilteringTextInputFormatter.digitsOnly,
                           ],
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -413,13 +440,15 @@ class _VendorQuotationSubmissionDialogState
                             hintText: 'e.g. 52000',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.glassBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.glassBorder,
+                              ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.primary),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                              ),
                             ),
                           ),
                           validator: (value) {
@@ -453,28 +482,30 @@ class _VendorQuotationSubmissionDialogState
                             FilteringTextInputFormatter.digitsOnly,
                           ],
                           style: const TextStyle(
-                            color: Color(0xFFF59E0B),
+                            color: AppColors.warning,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(
                               Icons.swap_horiz_rounded,
-                              color: Color(0xFFF59E0B),
+                              color: AppColors.warning,
                               size: 18,
                             ),
                             filled: true,
                             fillColor: AppColors.background,
                             hintText: 'Enter alternate package rate if adjusting scope',
                             hintStyle: TextStyle(
-                              color:
-                                  AppColors.textSecondary.withValues(alpha: 0.5),
+                              color: AppColors.textSecondary.withValues(
+                                alpha: 0.5,
+                              ),
                               fontSize: 12,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.glassBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.glassBorder,
+                              ),
                             ),
                           ),
                         ),
@@ -499,12 +530,14 @@ class _VendorQuotationSubmissionDialogState
                                   const SizedBox(height: 6),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 12),
+                                      horizontal: 12,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: AppColors.background,
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                          color: AppColors.glassBorder),
+                                        color: AppColors.glassBorder,
+                                      ),
                                     ),
                                     child: DropdownButtonHideUnderline(
                                       child: DropdownButton<int>(
@@ -512,7 +545,9 @@ class _VendorQuotationSubmissionDialogState
                                         isExpanded: true,
                                         dropdownColor: AppColors.surface,
                                         style: const TextStyle(
-                                            color: Colors.white, fontSize: 13),
+                                          color: AppColors.textPrimary,
+                                          fontSize: 13,
+                                        ),
                                         items: const [
                                           DropdownMenuItem(
                                             value: 3,
@@ -534,7 +569,8 @@ class _VendorQuotationSubmissionDialogState
                                         onChanged: (val) {
                                           if (val != null) {
                                             setState(
-                                                () => _quoteValidityDays = val);
+                                              () => _quoteValidityDays = val,
+                                            );
                                           }
                                         },
                                       ),
@@ -561,21 +597,24 @@ class _VendorQuotationSubmissionDialogState
                         TextFormField(
                           controller: _deliveryCommitmentController,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 13),
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                          ),
                           decoration: InputDecoration(
-                            hintText:
-                                'e.g. Guaranteed on-site delivery 4 hours prior to soundcheck.',
+                            hintText: 'e.g. Guaranteed on-site delivery 4 hours prior to soundcheck.',
                             hintStyle: TextStyle(
-                              color:
-                                  AppColors.textSecondary.withValues(alpha: 0.5),
+                              color: AppColors.textSecondary.withValues(
+                                alpha: 0.5,
+                              ),
                               fontSize: 12,
                             ),
                             filled: true,
                             fillColor: AppColors.background,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.glassBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.glassBorder,
+                              ),
                             ),
                           ),
                         ),
@@ -596,21 +635,24 @@ class _VendorQuotationSubmissionDialogState
                           controller: _notesController,
                           maxLines: 2,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 13),
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                          ),
                           decoration: InputDecoration(
-                            hintText:
-                                'e.g. Includes setup, teardown & 2 dedicated audio technicians.',
+                            hintText: 'e.g. Includes setup, teardown & 2 dedicated audio technicians.',
                             hintStyle: TextStyle(
-                              color:
-                                  AppColors.textSecondary.withValues(alpha: 0.5),
+                              color: AppColors.textSecondary.withValues(
+                                alpha: 0.5,
+                              ),
                               fontSize: 12,
                             ),
                             filled: true,
                             fillColor: AppColors.background,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.glassBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.glassBorder,
+                              ),
                             ),
                           ),
                         ),

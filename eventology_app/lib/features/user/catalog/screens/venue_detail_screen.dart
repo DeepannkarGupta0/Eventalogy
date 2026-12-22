@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../../services/firestore/catalog_repository.dart';
 import '../../../../models/venue_model.dart';
 import '../../../../core/theme/app_colors.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../../../services/auth_state_notifier.dart';
 import '../widgets/manual_enquiry_sheet.dart';
+
 import 'package:go_router/go_router.dart';
 
 class VenueDetailScreen extends StatefulWidget {
@@ -23,7 +27,9 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Please sign in to enquire about venue availability.'),
+          content: const Text(
+            'Please sign in to enquire about venue availability.',
+          ),
           backgroundColor: AppColors.surfaceHighlight,
           action: SnackBarAction(
             label: 'Sign In',
@@ -62,7 +68,19 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
         if (snapshot.hasError) {
           return Scaffold(
             backgroundColor: const Color(0xFF0D0D0F),
-            body: Center(child: Text('Error: ${snapshot.error}')),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  "Couldn't load this venue. Check your connection and try again.",
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+            ),
           );
         }
 
@@ -120,7 +138,10 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                       icon: const Icon(Icons.calendar_month_rounded, size: 20),
                       label: const Text(
                         'Enquire Date Availability & Quote',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -160,7 +181,12 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
                 border: isActive
-                    ? const Border(bottom: BorderSide(color: AppColors.primary, width: 2.5))
+                    ? const Border(
+                        bottom: BorderSide(
+                          color: AppColors.primary,
+                          width: 2.5,
+                        ),
+                      )
                     : null,
               ),
               child: Text(
@@ -202,35 +228,64 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
             _buildStatColumn(Icons.group, '${venue.capacity}', 'Max Capacity'),
             _buildStatColumn(Icons.star, '4.9', 'Rating'),
             if (venue.priceFrom != null)
-              _buildStatColumn(Icons.currency_rupee, '${(venue.priceFrom! / 100000).toStringAsFixed(1)}L', 'Starting Price'),
+              _buildStatColumn(
+                Icons.currency_rupee,
+                '${(venue.priceFrom! / 100000).toStringAsFixed(1)}L',
+                'Starting Price',
+              ),
           ],
         ),
         const SizedBox(height: 28),
         const Text(
           'Venue Story & Atmosphere',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
         ),
         const SizedBox(height: 12),
         Text(
           venue.description ?? 'An exclusive luxury venue designed to host the most magnificent celebrations with grand architectural backdrops.',
-          style: const TextStyle(color: AppColors.textSecondary, height: 1.6, fontSize: 14),
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            height: 1.6,
+            fontSize: 14,
+          ),
         ),
         const SizedBox(height: 24),
         if (venue.amenities.isNotEmpty) ...[
-          const Text('Curated Services & Amenities', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+          const Text(
+            'Curated Services & Amenities',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: venue.amenities.map((a) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.glassBorder),
                 ),
-                child: Text(a, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                child: Text(
+                  a,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               );
             }).toList(),
           ),
@@ -243,11 +298,22 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Experience Spaces & Lawns', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+        const Text(
+          'Experience Spaces & Lawns',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
         const SizedBox(height: 8),
         const Text(
           'Breakdown of individual halls and open lawn areas available for staging, ceremonies, and dining.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 20),
         _buildExperienceAreasGrid(),
@@ -256,16 +322,41 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
   }
 
   Widget _buildPricingTab(VenueModel venue) {
-    final startPrice = venue.priceFrom != null ? '₹${(venue.priceFrom! / 100000).toStringAsFixed(1)} Lakhs' : 'On Request';
+    final startPrice = venue.priceFrom != null
+        ? '₹${(venue.priceFrom! / 100000).toStringAsFixed(1)} Lakhs'
+        : 'On Request';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Transparent Pricing & Policies', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+        const Text(
+          'Transparent Pricing & Policies',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
         const SizedBox(height: 14),
-        _buildPricingRow('Base Venue Rental', startPrice, 'Includes 24-hour venue access, green rooms, and basic power'),
-        _buildPricingRow('Dining / Per Plate Rate', '₹2,500 - ₹4,000 / guest', 'Varies by chosen catering package (Royal Marwari / Pan-Asian)'),
-        _buildPricingRow('Municipal Noise Curfew', '10:00 PM (Strict)', 'Open lawns must transition amplified sound indoors by 10 PM'),
-        _buildPricingRow('Platform Escrow Guarantee', '100% Protected', 'Security deposit held in escrow until load-out inspection'),
+        _buildPricingRow(
+          'Base Venue Rental',
+          startPrice,
+          'Includes 24-hour venue access, green rooms, and basic power',
+        ),
+        _buildPricingRow(
+          'Dining / Per Plate Rate',
+          '₹2,500 - ₹4,000 / guest',
+          'Varies by chosen catering package (Royal Marwari / Pan-Asian)',
+        ),
+        _buildPricingRow(
+          'Municipal Noise Curfew',
+          '10:00 PM (Strict)',
+          'Open lawns must transition amplified sound indoors by 10 PM',
+        ),
+        _buildPricingRow(
+          'Platform Escrow Guarantee',
+          '100% Protected',
+          'Security deposit held in escrow until load-out inspection',
+        ),
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(14),
@@ -281,7 +372,11 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
               Expanded(
                 child: Text(
                   'Cancellation: 100% refund for cancellations > 60 days before event date.',
-                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -297,7 +392,10 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(32.0),
-          child: Text('No gallery images available.', style: TextStyle(color: AppColors.textSecondary)),
+          child: Text(
+            'No gallery images available.',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
         ),
       );
     }
@@ -307,8 +405,22 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Venue Architecture Gallery', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-            Text('${images.length} Photos', style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              'Venue Architecture Gallery',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              '${images.length} Photos',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -348,12 +460,33 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-              Text(cost, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              Text(
+                cost,
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, height: 1.4)),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              height: 1.4,
+            ),
+          ),
         ],
       ),
     );
@@ -364,9 +497,23 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
       children: [
         Icon(icon, color: AppColors.primary, size: 26),
         const SizedBox(height: 6),
-        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ],
     );
   }
@@ -415,7 +562,11 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white24),
                 ),
-                child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                child: const Icon(
+                  Icons.arrow_back,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -473,11 +624,19 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.location_on, color: AppColors.textSecondary, size: 14),
+                    Icon(
+                      Icons.location_on,
+                      color: AppColors.textSecondary,
+                      size: 14,
+                    ),
                     SizedBox(width: 4),
                     Text(
                       'Raipur, India',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -494,7 +653,11 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
       {'name': 'Grand Ballroom', 'icon': Icons.business, 'capacity': '800 Pax'},
       {'name': 'Poolside Terrace', 'icon': Icons.pool, 'capacity': '200 Pax'},
       {'name': 'Royal Lawns', 'icon': Icons.park, 'capacity': '1500 Pax'},
-      {'name': 'Banquet Dining Hall', 'icon': Icons.restaurant, 'capacity': '400 Pax'},
+      {
+        'name': 'Banquet Dining Hall',
+        'icon': Icons.restaurant,
+        'capacity': '400 Pax',
+      },
     ];
 
     return GridView.builder(
@@ -521,16 +684,27 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(area['icon'] as IconData, color: AppColors.primary, size: 28),
+              Icon(
+                area['icon'] as IconData,
+                color: AppColors.primary,
+                size: 28,
+              ),
               const Spacer(),
               Text(
                 area['name'] as String,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 area['capacity'] as String,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),

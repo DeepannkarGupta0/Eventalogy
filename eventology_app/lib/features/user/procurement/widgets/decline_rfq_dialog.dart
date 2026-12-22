@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
+
+/// Result returned when the user confirms declining a quote. Cancel returns null.
+class DeclineRfqResult {
+  final String? reason;
+  const DeclineRfqResult(this.reason);
+}
 
 class DeclineRfqDialog extends StatefulWidget {
   final String packageTitle;
@@ -50,9 +57,9 @@ class _DeclineRfqDialogState extends State<DeclineRfqDialog> {
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
-                    'Decline Quotation',
+                    'Decline quote',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -62,7 +69,7 @@ class _DeclineRfqDialogState extends State<DeclineRfqDialog> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Are you sure you want to decline the vendor quotation for "${widget.packageTitle}"?',
+              'Decline the vendor quote for "${widget.packageTitle}"? The vendor will see your note if you add one.',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -71,7 +78,7 @@ class _DeclineRfqDialogState extends State<DeclineRfqDialog> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'REASON (OPTIONAL)',
+              'Reason (optional)',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 11,
@@ -83,9 +90,13 @@ class _DeclineRfqDialogState extends State<DeclineRfqDialog> {
             TextField(
               controller: _reasonController,
               maxLines: 3,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+              ),
               decoration: InputDecoration(
-                hintText: 'e.g., Exceeds budget, changed event specifications...',
+                hintText:
+                    'e.g., Exceeds budget, changed event specifications...',
                 hintStyle: TextStyle(
                   color: AppColors.textSecondary.withValues(alpha: 0.6),
                   fontSize: 12,
@@ -122,11 +133,13 @@ class _DeclineRfqDialogState extends State<DeclineRfqDialog> {
                 ElevatedButton(
                   onPressed: () {
                     final reason = _reasonController.text.trim();
-                    Navigator.of(context).pop(reason.isNotEmpty ? reason : null);
+                    Navigator.of(
+                      context,
+                    ).pop(DeclineRfqResult(reason.isNotEmpty ? reason : null));
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.error,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -136,7 +149,7 @@ class _DeclineRfqDialogState extends State<DeclineRfqDialog> {
                     ),
                   ),
                   child: const Text(
-                    'Decline Quotation',
+                    'Decline quote',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),

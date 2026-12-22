@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../services/firestore/catalog_repository.dart';
 import '../../../../models/vendor_model.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -56,7 +57,9 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
               padding: EdgeInsets.symmetric(vertical: isDesktop ? 36 : 20),
               decoration: const BoxDecoration(
                 color: AppColors.background,
-                border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.glassBorder),
+                ),
               ),
               child: ResponsiveWebContainer(
                 maxWidth: 1240,
@@ -119,7 +122,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
         if (snapshot.hasError) {
           return Center(
             child: Text(
-              'Error: ${snapshot.error}',
+              "Couldn't load vendors. Check your connection and try again.",
               style: const TextStyle(color: AppColors.textSecondary),
             ),
           );
@@ -147,7 +150,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
         if (snapshot.hasError) {
           return Center(
             child: Text(
-              'Error: ${snapshot.error}',
+              "Couldn't load vendors. Check your connection and try again.",
               style: const TextStyle(color: AppColors.textSecondary),
             ),
           );
@@ -185,10 +188,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
               SizedBox(height: 6),
               Text(
                 'Try exploring a different category or adjusting your filters.',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ],
           ),
@@ -243,12 +243,12 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
   Widget _buildVendorCard(BuildContext context, VendorModel vendor) {
     final image =
         (vendor.portfolioImages != null && vendor.portfolioImages!.isNotEmpty)
-            ? vendor.portfolioImages!.first
-            : null;
+        ? vendor.portfolioImages!.first
+        : null;
     final categoryLabel = vendor.categoryIds.isNotEmpty
         ? vendor.categoryIds.first.replaceAll('_', ' ').toUpperCase()
         : 'PRODUCTION';
-      final rateLabel = vendor.baseDayRatePaise != null
+    final rateLabel = vendor.baseDayRatePaise != null
         ? 'From ₹${NumberFormat('#,##,###', 'en_IN').format(vendor.baseDayRatePaise! / 100)} / day'
         : 'Line-item quote';
 

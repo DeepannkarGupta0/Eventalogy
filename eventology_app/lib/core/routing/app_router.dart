@@ -64,7 +64,8 @@ final appRouter = GoRouter(
         state.matchedLocation == '/login' || state.matchedLocation == '/signup';
 
     // 1. Public Routes that do NOT require authentication
-    final isPublicRoute = isGoingToLoginOrSignup ||
+    final isPublicRoute =
+        isGoingToLoginOrSignup ||
         state.matchedLocation == '/loading' ||
         state.matchedLocation == '/' ||
         state.matchedLocation == '/home' ||
@@ -196,10 +197,7 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final vendorId = state.uri.queryParameters['vendorId'];
         final vendorName = state.uri.queryParameters['vendorName'];
-        return VendorRfqInboxView(
-          vendorId: vendorId,
-          vendorName: vendorName,
-        );
+        return VendorRfqInboxView(vendorId: vendorId, vendorName: vendorName);
       },
     ),
     GoRoute(
@@ -209,9 +207,11 @@ final appRouter = GoRouter(
         final rawReqs = extra?['initialRequirements'];
         return AiWorkspaceScreen(
           initialMessage: extra?['initialMessage'] as String?,
-          conversationId: extra?['conversationId'] as String? ??
+          conversationId:
+              extra?['conversationId'] as String? ??
               state.uri.queryParameters['conversationId'],
-          eventId: extra?['eventId'] as String? ??
+          eventId:
+              extra?['eventId'] as String? ??
               state.uri.queryParameters['eventId'],
           initialRequirements: rawReqs is Map
               ? Map<String, dynamic>.from(rawReqs)
@@ -247,10 +247,7 @@ final appRouter = GoRouter(
         final extra = state.extra as Map<String, dynamic>?;
         final eventId = extra?['eventId'] as String? ?? 'live-event-current';
         final eventTitle = extra?['eventTitle'] as String?;
-        return LiveRunOfShowScreen(
-          eventId: eventId,
-          eventTitle: eventTitle,
-        );
+        return LiveRunOfShowScreen(eventId: eventId, eventTitle: eventTitle);
       },
     ),
     GoRoute(
@@ -286,7 +283,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/connectors',
-      builder: (context, state) => const WhatsAppLinkScreen(),
+      redirect: (context, state) => '/link-whatsapp',
     ),
     GoRoute(
       path: '/become-vendor',

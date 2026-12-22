@@ -1,7 +1,9 @@
 import '../../services/auth_state_notifier.dart';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../models/vendor_model.dart';
 import '../../services/firestore/vendor_repository.dart';
@@ -9,11 +11,7 @@ import '../../services/firestore/vendor_repository.dart';
 class VendorSession extends InheritedWidget {
   final VendorModel vendor;
 
-  const VendorSession({
-    super.key,
-    required this.vendor,
-    required super.child,
-  });
+  const VendorSession({super.key, required this.vendor, required super.child});
 
   static VendorModel of(BuildContext context) {
     final session = context.dependOnInheritedWidgetOfExactType<VendorSession>();
@@ -88,7 +86,7 @@ class MissingVendorProfileView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -111,7 +109,7 @@ class MissingVendorProfileView extends StatelessWidget {
                   label: const Text('Create Business Profile'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.textPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -131,7 +129,11 @@ class MissingVendorProfileView extends StatelessWidget {
               const SizedBox(height: 12),
               TextButton.icon(
                 key: const Key('refresh_vendor_profile_button'),
-                icon: const Icon(Icons.refresh, color: AppColors.textSecondary, size: 18),
+                icon: const Icon(
+                  Icons.refresh,
+                  color: AppColors.textSecondary,
+                  size: 18,
+                ),
                 label: const Text(
                   'Refresh Status',
                   style: TextStyle(color: AppColors.textSecondary),
@@ -171,8 +173,12 @@ class _VendorAuthWrapperState extends State<VendorAuthWrapper> {
     });
   }
 
-  Widget _buildContent(BuildContext context, AsyncSnapshot<VendorModel?> snapshot) {
-    if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+  Widget _buildContent(
+    BuildContext context,
+    AsyncSnapshot<VendorModel?> snapshot,
+  ) {
+    if (snapshot.connectionState == ConnectionState.waiting &&
+        !snapshot.hasData) {
       return const Scaffold(
         backgroundColor: AppColors.background,
         body: Center(child: CircularProgressIndicator()),
@@ -188,18 +194,19 @@ class _VendorAuthWrapperState extends State<VendorAuthWrapper> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+                const Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: AppColors.error,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   "Error loading vendor profile: ${snapshot.error}",
-                  style: const TextStyle(color: Colors.redAccent),
+                  style: const TextStyle(color: AppColors.error),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _retry,
-                  child: const Text("Retry"),
-                ),
+                ElevatedButton(onPressed: _retry, child: const Text("Retry")),
               ],
             ),
           ),
@@ -216,16 +223,10 @@ class _VendorAuthWrapperState extends State<VendorAuthWrapper> {
     }
 
     if (vendor.status != 'active' || !vendor.verified) {
-      return VendorPendingApprovalView(
-        vendor: vendor,
-        onRefresh: _retry,
-      );
+      return VendorPendingApprovalView(vendor: vendor, onRefresh: _retry);
     }
 
-    return VendorSession(
-      vendor: vendor,
-      child: widget.child,
-    );
+    return VendorSession(vendor: vendor, child: widget.child);
   }
 
   @override
@@ -246,17 +247,18 @@ class _VendorAuthWrapperState extends State<VendorAuthWrapper> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock_outline, size: 48, color: AppColors.textSecondary),
+              const Icon(
+                Icons.lock_outline,
+                size: 48,
+                color: AppColors.textSecondary,
+              ),
               const SizedBox(height: 16),
               const Text(
                 "Authentication required.",
-                style: TextStyle(color: Colors.white, fontSize: 16),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
               ),
               const SizedBox(height: 16),
-              TextButton(
-                onPressed: _retry,
-                child: const Text("Retry"),
-              ),
+              TextButton(onPressed: _retry, child: const Text("Retry")),
             ],
           ),
         ),
@@ -271,7 +273,6 @@ class _VendorAuthWrapperState extends State<VendorAuthWrapper> {
   }
 }
 
-
 class VendorPendingApprovalView extends StatefulWidget {
   final VendorModel vendor;
   final VoidCallback onRefresh;
@@ -283,7 +284,8 @@ class VendorPendingApprovalView extends StatefulWidget {
   });
 
   @override
-  State<VendorPendingApprovalView> createState() => _VendorPendingApprovalViewState();
+  State<VendorPendingApprovalView> createState() =>
+      _VendorPendingApprovalViewState();
 }
 
 class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
@@ -298,7 +300,8 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
     await Future.delayed(const Duration(milliseconds: 600));
     if (mounted) {
       setState(() => _isChecking = false);
-      final isNowApproved = widget.vendor.status == 'active' && widget.vendor.verified;
+      final isNowApproved =
+          widget.vendor.status == 'active' && widget.vendor.verified;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -307,7 +310,9 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                 : 'Application status: ${widget.vendor.status.toUpperCase()} (Under review by administrator)',
           ),
           duration: const Duration(seconds: 3),
-          backgroundColor: isNowApproved ? Colors.green.shade800 : AppColors.surfaceLighter,
+          backgroundColor: isNowApproved
+              ? AppColors.success
+              : AppColors.surfaceLighter,
         ),
       );
     }
@@ -348,7 +353,10 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
             tooltip: 'Refresh Status',
           ),
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.textSecondary),
+            icon: const Icon(
+              Icons.logout_rounded,
+              color: AppColors.textSecondary,
+            ),
             onPressed: () {
               try {
                 FirebaseAuth.instance.signOut();
@@ -371,14 +379,14 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                 height: 88,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primary.withOpacity(0.08),
+                  color: AppColors.primary.withValues(alpha: 0.08),
                   border: Border.all(
-                    color: AppColors.primary.withOpacity(0.4),
+                    color: AppColors.primary.withValues(alpha: 0.4),
                     width: 2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.18),
+                      color: AppColors.primary.withValues(alpha: 0.18),
                       blurRadius: 24,
                       spreadRadius: 2,
                     ),
@@ -398,24 +406,26 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
               Builder(
                 builder: (context) {
                   final isRejected = vendor.status == 'rejected';
-                  final isSuspended = vendor.status == 'suspended' || vendor.status == 'inactive';
+                  final isSuspended =
+                      vendor.status == 'suspended' ||
+                      vendor.status == 'inactive';
                   final statusColor = isRejected
-                      ? Colors.redAccent
+                      ? AppColors.error
                       : isSuspended
-                          ? Colors.orangeAccent
-                          : AppColors.primary;
+                      ? AppColors.warning
+                      : AppColors.primary;
 
                   final title = isRejected
                       ? 'Application Needs Attention / Rejected'
                       : isSuspended
-                          ? 'Account Suspended or Inactive'
-                          : 'Registration Pending Approval';
+                      ? 'Account Suspended or Inactive'
+                      : 'Registration Pending Approval';
 
                   final subtitle = isRejected
                       ? 'Your vendor partner application could not be approved with the current details. Please review your business credentials or reach out to partner support.'
                       : isSuspended
-                          ? 'Your vendor account is temporarily suspended or inactive. Please contact the administrator team to restore full operational access.'
-                          : 'Welcome, ${vendor.businessName.isNotEmpty ? vendor.businessName : "Partner"}. Your vendor application has been submitted and is currently being reviewed by the Eventology Administration team.';
+                      ? 'Your vendor account is temporarily suspended or inactive. Please contact the administrator team to restore full operational access.'
+                      : 'Welcome, ${vendor.businessName.isNotEmpty ? vendor.businessName : "Partner"}. Your vendor application has been submitted and is currently being reviewed by the Eventology Administration team.';
 
                   return Column(
                     children: [
@@ -424,7 +434,7 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           letterSpacing: 0.3,
                         ),
                         textAlign: TextAlign.center,
@@ -441,11 +451,16 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                       ),
                       const SizedBox(height: 20),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+                          border: Border.all(
+                            color: statusColor.withValues(alpha: 0.5),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -491,14 +506,18 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                   children: [
                     Row(
                       children: const [
-                        Icon(Icons.storefront_outlined, size: 20, color: AppColors.primary),
+                        Icon(
+                          Icons.storefront_outlined,
+                          size: 20,
+                          color: AppColors.primary,
+                        ),
                         SizedBox(width: 10),
                         Text(
                           'Business Details',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ],
@@ -517,7 +536,8 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                       const SizedBox(height: 12),
                       _buildDetailRow('Phone', vendor.phone!),
                     ],
-                    if (vendor.gstNumber != null && vendor.gstNumber!.isNotEmpty) ...[
+                    if (vendor.gstNumber != null &&
+                        vendor.gstNumber!.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       _buildDetailRow('GST Number', vendor.gstNumber!),
                     ],
@@ -525,7 +545,9 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                     _buildDetailRow(
                       'Verification Status',
                       vendor.verified ? 'Verified' : 'Pending Verification',
-                      valueColor: vendor.verified ? Colors.greenAccent : AppColors.primary,
+                      valueColor: vendor.verified
+                          ? AppColors.success
+                          : AppColors.primary,
                     ),
                   ],
                 ),
@@ -549,13 +571,13 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 16),
                     _buildStepRow(
                       icon: Icons.check_circle_rounded,
-                      iconColor: Colors.greenAccent,
+                      iconColor: AppColors.success,
                       title: '1. Profile Submitted',
                       subtitle: 'Your partner registration details have been securely recorded.',
                     ),
@@ -617,7 +639,11 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                 width: double.infinity,
                 height: 52,
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.logout_rounded, color: AppColors.textSecondary, size: 18),
+                  icon: const Icon(
+                    Icons.logout_rounded,
+                    color: AppColors.textSecondary,
+                    size: 18,
+                  ),
                   label: const Text(
                     'Sign In With Another Account',
                     style: TextStyle(
@@ -656,10 +682,7 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         const SizedBox(width: 12),
         Flexible(
@@ -668,7 +691,7 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: valueColor ?? Colors.white,
+              color: valueColor ?? AppColors.textPrimary,
             ),
             textAlign: TextAlign.end,
           ),
@@ -697,7 +720,7 @@ class _VendorPendingApprovalViewState extends State<VendorPendingApprovalView> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),

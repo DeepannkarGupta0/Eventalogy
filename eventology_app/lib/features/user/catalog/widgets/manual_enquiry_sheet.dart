@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
@@ -28,7 +28,10 @@ class ManualEnquirySheet extends StatefulWidget {
     this.venue,
     this.onSubmit,
     this.currentUser,
-  }) : assert(vendor != null || venue != null, 'Either vendor or venue must be provided');
+  }) : assert(
+         vendor != null || venue != null,
+         'Either vendor or venue must be provided',
+       );
 
   factory ManualEnquirySheet.forVendor({
     Key? key,
@@ -93,7 +96,8 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
   String? _errorMessage;
 
   bool get _isVenue => widget.venue != null;
-  String get _targetName => _isVenue ? widget.venue!.name : widget.vendor!.businessName;
+  String get _targetName =>
+      _isVenue ? widget.venue!.name : widget.vendor!.businessName;
 
   @override
   void dispose() {
@@ -217,7 +221,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = 'Failed to submit enquiry: ${e.toString()}';
+          _errorMessage = "Couldn't send your enquiry. Check your connection and try again.";
         });
       }
     }
@@ -286,7 +290,9 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _isVenue ? 'Enquire Availability' : 'Send Enquiry',
+                                _isVenue
+                                    ? 'Enquire Availability'
+                                    : 'Send Enquiry',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 18,
@@ -308,7 +314,10 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                          icon: const Icon(
+                            Icons.close,
+                            color: AppColors.textSecondary,
+                          ),
                           onPressed: () => Navigator.of(context).pop(false),
                         ),
                       ],
@@ -317,7 +326,10 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                     const SizedBox(height: 8),
                     const Text(
                       'This sends an enquiry directly for review. No payment or booking is charged at this stage.',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
 
                     if (user == null) ...[
@@ -327,16 +339,25 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                         decoration: BoxDecoration(
                           color: AppColors.error.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+                          border: Border.all(
+                            color: AppColors.error.withValues(alpha: 0.4),
+                          ),
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.lock_outline, color: AppColors.error, size: 20),
+                            Icon(
+                              Icons.lock_outline,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 'You must be signed in to submit an enquiry.',
-                                style: TextStyle(color: AppColors.error, fontSize: 13),
+                                style: TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
                           ],
@@ -355,7 +376,10 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                         ),
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(color: AppColors.error, fontSize: 13),
+                          style: const TextStyle(
+                            color: AppColors.error,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],
@@ -376,31 +400,48 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                       onTap: _isSubmitting ? null : _pickDate,
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceLighter,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _dateError != null ? AppColors.error : AppColors.glassBorder,
+                            color: _dateError != null
+                                ? AppColors.error
+                                : AppColors.glassBorder,
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.calendar_today, color: AppColors.primary, size: 20),
+                            const Icon(
+                              Icons.calendar_today,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 _selectedDate == null
                                     ? 'Select requested date'
-                                    : DateFormat('EEE, MMM d, yyyy').format(_selectedDate!),
+                                    : DateFormat('EEE, MMM d, yyyy')
+                                          .format(_selectedDate!),
                                 style: TextStyle(
-                                  color: _selectedDate == null ? AppColors.textSecondary : Colors.white,
+                                  color: _selectedDate == null
+                                      ? AppColors.textSecondary
+                                      : Colors.white,
                                   fontSize: 14,
-                                  fontWeight: _selectedDate == null ? FontWeight.normal : FontWeight.w600,
+                                  fontWeight: _selectedDate == null
+                                      ? FontWeight.normal
+                                      : FontWeight.w600,
                                 ),
                               ),
                             ),
-                            const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+                            const Icon(
+                              Icons.arrow_drop_down,
+                              color: AppColors.textSecondary,
+                            ),
                           ],
                         ),
                       ),
@@ -409,7 +450,10 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                       const SizedBox(height: 6),
                       Text(
                         _dateError!,
-                        style: const TextStyle(color: AppColors.error, fontSize: 12),
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
 
@@ -434,19 +478,35 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                         hintText: _isVenue && widget.venue!.capacity > 0
                             ? 'Max capacity: ${widget.venue!.capacity} guests'
                             : 'e.g. 150',
-                        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
-                        prefixIcon: const Icon(Icons.people_outline, color: AppColors.primary, size: 20),
+                        hintStyle: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.3),
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.people_outline,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
                         filled: true,
                         fillColor: AppColors.surfaceLighter,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.glassBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.glassBorder,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.primary),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
                       validator: (val) {
@@ -481,18 +541,30 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                         hintText: _isVenue
                             ? 'Specify event type, required hours, or specific questions...'
                             : 'Specify required services, timing, or package preferences...',
-                        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+                        hintStyle: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.3),
+                        ),
                         filled: true,
                         fillColor: AppColors.surfaceLighter,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.glassBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.glassBorder,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.primary),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                          ),
                         ),
                         errorBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -519,10 +591,14 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.black,
-                        disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.3),
+                        disabledBackgroundColor: AppColors.primary.withValues(
+                          alpha: 0.3,
+                        ),
                         disabledForegroundColor: Colors.black38,
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 0,
                       ),
                       child: _isSubmitting
@@ -535,7 +611,9 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                               ),
                             )
                           : Text(
-                              _isVenue ? 'Submit Availability Enquiry' : 'Submit Vendor Enquiry',
+                              _isVenue
+                                  ? 'Submit Availability Enquiry'
+                                  : 'Submit Vendor Enquiry',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
@@ -553,5 +631,3 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
     );
   }
 }
-
-

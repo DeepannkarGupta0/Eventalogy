@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -12,12 +13,9 @@ class AgentApiService {
   final String _baseUrl;
   final Future<String?> Function()? tokenProvider;
 
-  AgentApiService({
-    http.Client? client,
-    String? baseUrl,
-    this.tokenProvider,
-  })  : _client = client ?? http.Client(),
-        _baseUrl = baseUrl ?? '${ApiConfig.baseUrl}/api/agent';
+  AgentApiService({http.Client? client, String? baseUrl, this.tokenProvider})
+    : _client = client ?? http.Client(),
+      _baseUrl = baseUrl ?? '${ApiConfig.baseUrl}/api/agent';
 
   Future<String?> _getToken() async {
     if (tokenProvider != null) {
@@ -96,9 +94,10 @@ class AgentApiService {
     String currentEventName = 'message';
     final dataBuffer = StringBuffer();
 
-    await for (final line in streamed.stream
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())) {
+    await for (final line
+        in streamed.stream
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())) {
       if (line.isEmpty) {
         if (dataBuffer.isNotEmpty) {
           final parsed = _parseSsePayload(
@@ -201,7 +200,7 @@ class AgentSessionController extends ChangeNotifier {
   final AgentApiService _api;
 
   AgentSessionController({AgentApiService? api})
-      : _api = api ?? AgentApiService();
+    : _api = api ?? AgentApiService();
 
   String? _conversationId;
   String? _eventId;
@@ -302,17 +301,14 @@ class AgentSessionController extends ChangeNotifier {
         ),
       );
     } catch (e) {
-      _error = e.toString().replaceFirst('Exception: ', '');
+      _error = "Couldn't reach the planning service. Check your connection and try again.";
       _isStreaming = false;
       _activeNode = null;
       notifyListeners();
     }
   }
 
-  Future<void> approvePlan({
-    required bool approved,
-    String? note,
-  }) async {
+  Future<void> approvePlan({required bool approved, String? note}) async {
     if (_conversationId == null || _isStreaming) return;
 
     _error = null;
@@ -330,7 +326,7 @@ class AgentSessionController extends ChangeNotifier {
         ),
       );
     } catch (e) {
-      _error = e.toString().replaceFirst('Exception: ', '');
+      _error = "Couldn't reach the planning service. Check your connection and try again.";
       _isStreaming = false;
       _activeNode = null;
       notifyListeners();
@@ -350,7 +346,8 @@ class AgentSessionController extends ChangeNotifier {
         _executedNodes
           ..clear()
           ..addAll(snap.completedTasks);
-        _interrupted = snap.workflowStatus == 'pending_user' ||
+        _interrupted =
+            snap.workflowStatus == 'pending_user' ||
             snap.approvalStatus == 'pending' ||
             snap.hasActiveTechnicalHolds;
         notifyListeners();
@@ -402,7 +399,8 @@ class AgentSessionController extends ChangeNotifier {
             _snapshot = evt.state;
             _executedNodes.addAll(evt.state!.completedTasks);
           }
-          _interrupted = evt.interrupted ||
+          _interrupted =
+              evt.interrupted ||
               (_snapshot?.approvalStatus == 'pending') ||
               (_snapshot?.hasActiveTechnicalHolds ?? false);
           _isStreaming = false;

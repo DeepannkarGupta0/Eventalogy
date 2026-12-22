@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../services/firebase_auth_service.dart';
 
@@ -59,14 +60,19 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF14161D),
+              backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                side: BorderSide(
+                  color: AppColors.textPrimary.withValues(alpha: 0.12),
+                ),
               ),
               title: const Text(
                 'Phone OTP Sign-In',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               content: SizedBox(
                 width: 360,
@@ -78,18 +84,26 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                       session == null
                           ? 'Enter your mobile number (10-digit Indian numbers default to +91).'
                           : 'Enter the 6-digit SMS code sent to ${phoneCtrl.text.trim()}.',
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: phoneCtrl,
                       enabled: session == null && !sending,
                       keyboardType: TextInputType.phone,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: '+91 9876543210',
-                        hintStyle: const TextStyle(color: AppColors.textSecondary),
-                        prefixIcon: const Icon(Icons.phone_outlined, color: AppColors.primary),
+                        hintStyle: const TextStyle(
+                          color: AppColors.textSecondary,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.phone_outlined,
+                          color: AppColors.primary,
+                        ),
                         filled: true,
                         fillColor: Colors.black.withValues(alpha: 0.35),
                         border: OutlineInputBorder(
@@ -104,11 +118,20 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                         controller: otpCtrl,
                         enabled: !sending,
                         keyboardType: TextInputType.number,
-                        style: const TextStyle(color: Colors.white, letterSpacing: 4),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          letterSpacing: 4,
+                        ),
                         decoration: InputDecoration(
                           hintText: '6-digit OTP',
-                          hintStyle: const TextStyle(color: AppColors.textSecondary, letterSpacing: 0),
-                          prefixIcon: const Icon(Icons.sms_outlined, color: AppColors.primary),
+                          hintStyle: const TextStyle(
+                            color: AppColors.textSecondary,
+                            letterSpacing: 0,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.sms_outlined,
+                            color: AppColors.primary,
+                          ),
                           filled: true,
                           fillColor: Colors.black.withValues(alpha: 0.35),
                           border: OutlineInputBorder(
@@ -122,7 +145,10 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                       const SizedBox(height: 10),
                       Text(
                         inlineError!,
-                        style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ],
@@ -130,8 +156,13 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
               ),
               actions: [
                 TextButton(
-                  onPressed: sending ? null : () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+                  onPressed: sending
+                      ? null
+                      : () => Navigator.of(dialogCtx).pop(),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -147,9 +178,10 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                           });
                           try {
                             if (session == null) {
-                              final started = await FirebaseAuthService.startPhoneSignIn(
-                                phoneCtrl.text,
-                              );
+                              final started =
+                                  await FirebaseAuthService.startPhoneSignIn(
+                                    phoneCtrl.text,
+                                  );
                               if (started.autoSignedIn && dialogCtx.mounted) {
                                 Navigator.of(dialogCtx).pop();
                                 return;
@@ -163,12 +195,16 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                                 session: session!,
                                 smsCode: otpCtrl.text,
                               );
-                              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                              if (dialogCtx.mounted)
+                                Navigator.of(dialogCtx).pop();
                             }
                           } catch (e) {
                             setDialogState(() {
                               sending = false;
-                              inlineError = e.toString().replaceAll('Exception: ', '');
+                              inlineError = e.toString().replaceAll(
+                                'Exception: ',
+                                '',
+                              );
                             });
                           }
                         },
@@ -176,7 +212,10 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
                         )
                       : Text(session == null ? 'Send OTP' : 'Verify & Sign In'),
                 ),
@@ -196,7 +235,7 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red.shade700 : AppColors.primary,
+        backgroundColor: isError ? AppColors.error : AppColors.primary,
       ),
     );
   }
@@ -215,9 +254,13 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                 ? null
                 : () => _runSocial(SocialAuthProviderType.google),
             style: OutlinedButton.styleFrom(
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              backgroundColor: Colors.white.withValues(alpha: 0.06),
+              side: BorderSide(
+                color: AppColors.textPrimary.withValues(alpha: 0.14),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              backgroundColor: AppColors.textPrimary.withValues(alpha: 0.06),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -227,7 +270,7 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                   height: 24,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     shape: BoxShape.circle,
                   ),
                   child: const Text(
@@ -243,7 +286,7 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                 const Text(
                   'Continue with Google',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -257,7 +300,11 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
         // Additional Firebase Sign-In Methods (Phone OTP, Apple, GitHub, Microsoft)
         Row(
           children: [
-            Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
+            Expanded(
+              child: Divider(
+                color: AppColors.textPrimary.withValues(alpha: 0.1),
+              ),
+            ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 10),
               child: Text(
@@ -270,7 +317,11 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                 ),
               ),
             ),
-            Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
+            Expanded(
+              child: Divider(
+                color: AppColors.textPrimary.withValues(alpha: 0.1),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -313,7 +364,11 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
           const SizedBox(height: 10),
           TextButton.icon(
             onPressed: widget.isBusy ? null : _runGuest,
-            icon: const Icon(Icons.person_outline_rounded, size: 16, color: AppColors.textSecondary),
+            icon: const Icon(
+              Icons.person_outline_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
             label: const Text(
               'Continue as Guest',
               style: TextStyle(
@@ -344,14 +399,18 @@ class _ProviderMiniButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, size: 16, color: Colors.white),
+      icon: Icon(icon, size: 16, color: AppColors.textPrimary),
       label: Text(
         label,
-        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+        style: const TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       style: OutlinedButton.styleFrom(
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-        backgroundColor: Colors.white.withValues(alpha: 0.04),
+        side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+        backgroundColor: AppColors.textPrimary.withValues(alpha: 0.04),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

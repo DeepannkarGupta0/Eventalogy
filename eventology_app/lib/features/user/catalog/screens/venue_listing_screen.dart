@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../services/firestore/catalog_repository.dart';
 import '../../../../models/venue_model.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -48,12 +49,12 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                vertical: isDesktop ? 36 : 20,
-              ),
+              padding: EdgeInsets.symmetric(vertical: isDesktop ? 36 : 20),
               decoration: const BoxDecoration(
                 color: AppColors.background,
-                border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.glassBorder),
+                ),
               ),
               child: ResponsiveWebContainer(
                 maxWidth: 1240,
@@ -104,8 +105,10 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
                     if (snapshot.hasError) {
                       return Center(
                         child: Text(
-                          'Error: ${snapshot.error}',
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          "Couldn't load venues. Check your connection and try again.",
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       );
                     }
@@ -158,11 +161,11 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
                               physics: const NeverScrollableScrollPhysics(),
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: crossAxisCount,
-                                crossAxisSpacing: 20,
-                                mainAxisSpacing: 20,
-                                mainAxisExtent: 304,
-                              ),
+                                    crossAxisCount: crossAxisCount,
+                                    crossAxisSpacing: 20,
+                                    mainAxisSpacing: 20,
+                                    mainAxisExtent: 304,
+                                  ),
                               itemCount: venues.length,
                               itemBuilder: (context, index) {
                                 return _buildVenueCard(context, venues[index]);
@@ -172,8 +175,7 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(top: 28),
                                 child: OutlinedButton(
-                                  onPressed: () =>
-                                      setState(() => _limit += 50),
+                                  onPressed: () => setState(() => _limit += 50),
                                   style: OutlinedButton.styleFrom(
                                     side: const BorderSide(
                                       color: AppColors.glassBorder,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../models/vendor_model.dart';
 import '../../../services/firestore/bookings_repository.dart';
@@ -9,56 +10,70 @@ import '../vendor_session.dart';
 class VendorProfileView extends StatelessWidget {
   const VendorProfileView({super.key});
 
-  Future<void> _showEditProfileDialog(BuildContext context, VendorModel vendor) async {
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    VendorModel vendor,
+  ) async {
     final nameCtrl = TextEditingController(text: vendor.businessName);
     final descCtrl = TextEditingController(text: vendor.description);
     final priceCtrl = TextEditingController(
-      text: vendor.basePrice != null ? vendor.basePrice!.toStringAsFixed(0) : '',
+      text: vendor.basePrice != null
+          ? vendor.basePrice!.toStringAsFixed(0)
+          : '',
     );
 
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Edit Business Profile', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Edit Business Profile',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameCtrl,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: AppColors.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Business Name',
-                  labelStyle: TextStyle(color: Colors.white70),
+                  labelStyle: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: descCtrl,
                 maxLines: 3,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: AppColors.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Description',
-                  labelStyle: TextStyle(color: Colors.white70),
+                  labelStyle: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: priceCtrl,
                 keyboardType: TextInputType.number,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: AppColors.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Base Price (INR)',
-                  labelStyle: TextStyle(color: Colors.white70),
+                  labelStyle: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -68,43 +83,63 @@ class VendorProfileView extends StatelessWidget {
         final parsedPrice = double.tryParse(priceCtrl.text.trim());
         await VendorRepository.updateVendorProfileFields(
           vendorId: vendor.vendorId,
-          businessName: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : vendor.businessName,
+          businessName: nameCtrl.text.trim().isNotEmpty
+              ? nameCtrl.text.trim()
+              : vendor.businessName,
           description: descCtrl.text.trim(),
-          baseDayRatePaise: parsedPrice != null ? (parsedPrice * 100).round() : vendor.baseDayRatePaise,
+          baseDayRatePaise: parsedPrice != null
+              ? (parsedPrice * 100).round()
+              : vendor.baseDayRatePaise,
         );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Profile updated!'), backgroundColor: Colors.green),
+            const SnackBar(
+              content: Text('Profile updated!'),
+              backgroundColor: AppColors.success,
+            ),
           );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Update failed: $e')));
         }
       }
     }
   }
 
-  Future<void> _showAddPhotoDialog(BuildContext context, VendorModel vendor) async {
+  Future<void> _showAddPhotoDialog(
+    BuildContext context,
+    VendorModel vendor,
+  ) async {
     final urlCtrl = TextEditingController();
     final added = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Add Portfolio Photo URL', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Add Portfolio Photo URL',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
         content: TextField(
           controller: urlCtrl,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: AppColors.textPrimary),
           decoration: const InputDecoration(
             hintText: 'https://...',
-            hintStyle: TextStyle(color: Colors.white38),
+            hintStyle: TextStyle(color: AppColors.textSecondary),
             labelText: 'Image URL',
-            labelStyle: TextStyle(color: Colors.white70),
+            labelStyle: TextStyle(color: AppColors.textSecondary),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Add'),
+          ),
         ],
       ),
     );
@@ -119,12 +154,16 @@ class VendorProfileView extends StatelessWidget {
         );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Portfolio photo added!'), backgroundColor: Colors.green),
+            const SnackBar(
+              content: Text('Portfolio photo added!'),
+              backgroundColor: AppColors.success,
+            ),
           );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Error: $e')));
         }
       }
     }
@@ -165,7 +204,7 @@ class VendorProfileView extends StatelessWidget {
                         end: Alignment.topCenter,
                         colors: [
                           AppColors.background,
-                          AppColors.background.withOpacity(0.0),
+                          AppColors.background.withValues(alpha: 0.0),
                         ],
                       ),
                     ),
@@ -175,14 +214,14 @@ class VendorProfileView extends StatelessWidget {
                   top: 40,
                   right: 16,
                   child: IconButton(
-                    icon: const Icon(Icons.edit, color: Colors.white),
+                    icon: const Icon(Icons.edit, color: AppColors.textPrimary),
                     tooltip: 'Edit Profile',
                     onPressed: () => _showEditProfileDialog(context, vendor),
                   ),
                 ),
               ],
             ),
-            
+
             // Profile Info
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -198,7 +237,10 @@ class VendorProfileView extends StatelessWidget {
                         width: 96,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.background, width: 4),
+                          border: Border.all(
+                            color: AppColors.background,
+                            width: 4,
+                          ),
                           color: AppColors.surfaceHighlight,
                           image: vendor.mediaGallery.length > 1
                               ? DecorationImage(
@@ -206,14 +248,20 @@ class VendorProfileView extends StatelessWidget {
                                   fit: BoxFit.cover,
                                 )
                               : (vendor.mediaGallery.isNotEmpty
-                                  ? DecorationImage(
-                                      image: NetworkImage(vendor.mediaGallery.first),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : null),
+                                    ? DecorationImage(
+                                        image: NetworkImage(
+                                          vendor.mediaGallery.first,
+                                        ),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null),
                         ),
                         child: vendor.mediaGallery.isEmpty
-                            ? const Icon(Icons.business, color: Colors.white54, size: 32)
+                            ? const Icon(
+                                Icons.business,
+                                color: AppColors.textSecondary,
+                                size: 32,
+                              )
                             : null,
                       ),
                       Row(
@@ -221,7 +269,9 @@ class VendorProfileView extends StatelessWidget {
                           Column(
                             children: [
                               StreamBuilder(
-                                stream: BookingsRepository.streamVendorBookings(vendor.id),
+                                stream: BookingsRepository.streamVendorBookings(
+                                  vendor.id,
+                                ),
                                 builder: (context, snap) {
                                   final count = snap.data?.length ?? 0;
                                   return Text(
@@ -229,7 +279,7 @@ class VendorProfileView extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                     ),
                                   );
                                 },
@@ -238,7 +288,9 @@ class VendorProfileView extends StatelessWidget {
                                 'BOOKINGS',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.white.withValues(alpha: 0.6),
+                                  color: AppColors.textPrimary.withValues(
+                                    alpha: 0.6,
+                                  ),
                                   letterSpacing: 1.2,
                                 ),
                               ),
@@ -254,17 +306,23 @@ class VendorProfileView extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
-                                  const Icon(Icons.star, color: AppColors.primary, size: 16),
+                                  const Icon(
+                                    Icons.star,
+                                    color: AppColors.primary,
+                                    size: 16,
+                                  ),
                                 ],
                               ),
                               Text(
                                 'RATING',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.white.withOpacity(0.6),
+                                  color: AppColors.textPrimary.withValues(
+                                    alpha: 0.6,
+                                  ),
                                   letterSpacing: 1.2,
                                 ),
                               ),
@@ -282,11 +340,15 @@ class VendorProfileView extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.verified, color: AppColors.primary, size: 20),
+                      const Icon(
+                        Icons.verified,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -314,19 +376,21 @@ class VendorProfileView extends StatelessWidget {
                     vendor.description ?? 'No description provided.',
                     style: const TextStyle(
                       fontSize: 14,
-                      color: Colors.white70,
+                      color: AppColors.textSecondary,
                       height: 1.6,
                     ),
                   ),
                   const SizedBox(height: 32),
-                  
+
                   // Base Price
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.2),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,9 +408,12 @@ class VendorProfileView extends StatelessWidget {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.1),
+                                color: AppColors.primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: const Text(
@@ -370,7 +437,7 @@ class VendorProfileView extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -395,7 +462,7 @@ class VendorProfileView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  
+
                   const SizedBox(height: 32),
                   // Manage Portfolio / Upload Photos Button
                   const Text(
@@ -412,16 +479,27 @@ class VendorProfileView extends StatelessWidget {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () => _showAddPhotoDialog(context, vendor),
-                      icon: const Icon(Icons.add_photo_alternate, color: Colors.black),
-                      label: const Text('Add Portfolio Photo', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                      icon: const Icon(
+                        Icons.add_photo_alternate,
+                        color: Colors.black,
+                      ),
+                      label: const Text(
+                        'Add Portfolio Photo',
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 32),
                   SizedBox(
                     width: double.infinity,
@@ -429,16 +507,24 @@ class VendorProfileView extends StatelessWidget {
                       onPressed: () async {
                         await FirebaseAuth.instance.signOut();
                       },
-                      icon: const Icon(Icons.logout, color: Colors.white),
-                      label: const Text('Sign Out', style: TextStyle(color: Colors.white)),
+                      icon: const Icon(
+                        Icons.logout,
+                        color: AppColors.textPrimary,
+                      ),
+                      label: const Text(
+                        'Sign Out',
+                        style: TextStyle(color: AppColors.textPrimary),
+                      ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white24),
+                        side: const BorderSide(color: AppColors.glassBorder),
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 120), // Bottom nav padding
                 ],
               ),

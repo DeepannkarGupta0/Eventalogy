@@ -70,22 +70,50 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                 _buildFilterChips(),
                 Expanded(
                   child: StreamBuilder<List<BookingModel>>(
-                    stream: widget.bookingStream ??
+                    stream:
+                        widget.bookingStream ??
                         BookingsRepository.streamCustomerBookings(customerId),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(
-                          child: CircularProgressIndicator(color: AppColors.primary),
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
                         );
                       }
 
                       if (snapshot.hasError) {
-                        return Center(
+                        return const Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Text(
-                              'Error loading bookings: ${snapshot.error}',
-                              style: const TextStyle(color: AppColors.error),
+                            padding: EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.cloud_off_rounded,
+                                  color: AppColors.textSecondary,
+                                  size: 30,
+                                ),
+                                SizedBox(height: 12),
+                                Text(
+                                  "Couldn't load your bookings",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                SizedBox(height: 6),
+                                Text(
+                                  'Check your connection and try again.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         );
@@ -96,8 +124,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                         return _buildEmptyState(
                           context,
                           title: 'No Bookings Yet',
-                          subtitle:
-                              'When you accept vendor quotations or finalize events, your confirmed bookings will appear here.',
+                          subtitle: 'When you accept vendor quotations or finalize events, your confirmed bookings will appear here.',
                           buttonLabel: 'Explore Enquiries',
                           onPressed: () => context.push('/my-enquiries'),
                         );
@@ -106,8 +133,8 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                       final filtered = _selectedFilter == 'all'
                           ? allBookings
                           : _selectedFilter == 'paid'
-                              ? allBookings.where((b) => b.isPaid).toList()
-                              : allBookings.where((b) => b.isUnpaid).toList();
+                          ? allBookings.where((b) => b.isPaid).toList()
+                          : allBookings.where((b) => b.isUnpaid).toList();
 
                       if (filtered.isEmpty) {
                         return _buildEmptyState(
@@ -115,7 +142,8 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                           title: 'No ${_selectedFilter.toUpperCase()} Bookings',
                           subtitle: 'You have no bookings matching this status filter.',
                           buttonLabel: 'Show All',
-                          onPressed: () => setState(() => _selectedFilter = 'all'),
+                          onPressed: () =>
+                              setState(() => _selectedFilter = 'all'),
                         );
                       }
 
@@ -166,7 +194,9 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
               backgroundColor: AppColors.surfaceLighter,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.glassBorder),
+                side: BorderSide(
+                  color: isSelected ? AppColors.primary : AppColors.glassBorder,
+                ),
               ),
               showCheckmark: false,
               onSelected: (selected) {
@@ -180,7 +210,8 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
   }
 
   Widget _buildBookingCard(BuildContext context, BookingModel booking) {
-    final dateFormatted = DateFormat('EEE, dd MMM yyyy').format(booking.bookingDate.toDate());
+    final dateFormatted = DateFormat('EEE, dd MMM yyyy')
+        .format(booking.bookingDate.toDate());
     final formatter = NumberFormat('#,##,##0.00', 'en_IN');
     final formattedAmount = '₹${formatter.format(booking.amount)}';
 
@@ -200,7 +231,11 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
             children: [
               Text(
                 'Booking #${booking.bookingId.length > 8 ? booking.bookingId.substring(0, 8).toUpperCase() : booking.bookingId.toUpperCase()}',
-                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Wrap(
                 spacing: 6,
@@ -217,13 +252,24 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
+              const Icon(
+                Icons.calendar_today_rounded,
+                size: 14,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 6),
-              Text(dateFormatted, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(
+                dateFormatted,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
               const Spacer(),
               Text(
                 formattedAmount,
-                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -245,18 +291,29 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: booking.isPaid ? AppColors.surfaceLighter : AppColors.primary,
+                  backgroundColor: booking.isPaid
+                      ? AppColors.surfaceLighter
+                      : AppColors.primary,
                   foregroundColor: booking.isPaid ? Colors.white : Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 icon: Icon(
-                  booking.isPaid ? Icons.receipt_long_rounded : Icons.lock_outline_rounded,
+                  booking.isPaid
+                      ? Icons.receipt_long_rounded
+                      : Icons.lock_outline_rounded,
                   size: 16,
                 ),
                 label: Text(
-                  booking.isPaid ? 'View Invoice & Receipt' : 'Checkout & Pay ($formattedAmount)',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  booking.isPaid
+                      ? 'View Invoice & Receipt'
+                      : 'Checkout & Pay ($formattedAmount)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ),
@@ -268,12 +325,21 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
               child: OutlinedButton.icon(
                 key: Key('view_cancellation_btn_${booking.bookingId}'),
                 onPressed: () => _openCancellationStatusModal(context, booking),
-                icon: const Icon(Icons.info_outline, size: 16, color: AppColors.primary),
-                label: const Text('View Cancellation Status', style: TextStyle(color: AppColors.primary, fontSize: 12)),
+                icon: const Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                label: const Text(
+                  'View Cancellation Status',
+                  style: TextStyle(color: AppColors.primary, fontSize: 12),
+                ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.primary),
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
             ),
@@ -283,8 +349,15 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
               child: TextButton.icon(
                 key: Key('cancel_booking_btn_${booking.bookingId}'),
                 onPressed: () => _openCancellationDialog(context, booking),
-                icon: const Icon(Icons.cancel_outlined, size: 15, color: AppColors.error),
-                label: const Text('Request Cancellation', style: TextStyle(color: AppColors.error, fontSize: 12)),
+                icon: const Icon(
+                  Icons.cancel_outlined,
+                  size: 15,
+                  color: AppColors.error,
+                ),
+                label: const Text(
+                  'Request Cancellation',
+                  style: TextStyle(color: AppColors.error, fontSize: 12),
+                ),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                 ),
@@ -308,7 +381,9 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
   }
 
   Future<void> _openCancellationStatusModal(
-      BuildContext context, BookingModel booking) async {
+    BuildContext context,
+    BookingModel booking,
+  ) async {
     final api = widget.cancellationApiService ?? cancellationApiService;
     try {
       final req = await api.fetchCancellationByBooking(booking.bookingId);
@@ -325,7 +400,9 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
         );
       } else if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No active cancellation request record found.')),
+          const SnackBar(
+            content: Text('No active cancellation request record found.'),
+          ),
         );
       }
     } catch (e) {
@@ -375,7 +452,12 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
@@ -394,7 +476,12 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
@@ -419,12 +506,30 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.glassBorder),
               ),
-              child: const Icon(Icons.bookmark_outline_rounded, color: AppColors.primary, size: 40),
+              child: const Icon(
+                Icons.bookmark_outline_rounded,
+                color: AppColors.primary,
+                size: 40,
+              ),
             ),
             const SizedBox(height: 16),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
+            ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: onPressed,
@@ -447,16 +552,33 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 44),
+            const Icon(
+              Icons.lock_outline_rounded,
+              color: AppColors.primary,
+              size: 44,
+            ),
             const SizedBox(height: 16),
-            const Text('Sign In Required', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text(
+              'Sign In Required',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
-            const Text('Please sign in to view your bookings and manage payment checkout.',
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            const Text(
+              'Please sign in to view your bookings and manage payment checkout.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () => context.go('/login'),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+              ),
               child: const Text('Sign In'),
             ),
           ],

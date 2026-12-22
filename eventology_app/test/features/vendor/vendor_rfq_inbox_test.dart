@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -99,22 +100,25 @@ void main() {
   );
 
   group('Milestone 48: RfqItemPriceModel & Model Invariants', () {
-    test('1. RfqItemPriceModel calculates paise to INR and serializes properly', () {
-      const itemPrice = RfqItemPriceModel(
-        itemName: 'Moving Head Wash',
-        quotedRatePaise: 1850000, // ₹18,500
-      );
+    test(
+      '1. RfqItemPriceModel calculates paise to INR and serializes properly',
+      () {
+        const itemPrice = RfqItemPriceModel(
+          itemName: 'Moving Head Wash',
+          quotedRatePaise: 1850000, // ₹18,500
+        );
 
-      expect(itemPrice.quotedRateInr, 18500.0);
-      final map = itemPrice.toMap();
-      expect(map['itemName'], 'Moving Head Wash');
-      expect(map['quotedRatePaise'], 1850000);
+        expect(itemPrice.quotedRateInr, 18500.0);
+        final map = itemPrice.toMap();
+        expect(map['itemName'], 'Moving Head Wash');
+        expect(map['quotedRatePaise'], 1850000);
 
-      final fromMap = RfqItemPriceModel.fromMap(map);
-      expect(fromMap.itemName, 'Moving Head Wash');
-      expect(fromMap.quotedRatePaise, 1850000);
-      expect(fromMap.quotedRateInr, 18500.0);
-    });
+        final fromMap = RfqItemPriceModel.fromMap(map);
+        expect(fromMap.itemName, 'Moving Head Wash');
+        expect(fromMap.quotedRatePaise, 1850000);
+        expect(fromMap.quotedRateInr, 18500.0);
+      },
+    );
 
     test('2. RfqPackageModel parses itemPrices, quoteValidityDays, and deliveryCommitment', () {
       final map = {
@@ -132,12 +136,12 @@ void main() {
             'quantity': 2,
             'unit': 'sets',
             'estimatedRatePaise': 5000000,
-          }
+          },
         ],
         'quotedAmountPaise': 9500000,
         'counterBidAmountPaise': 10500000,
         'itemPrices': [
-          {'itemName': 'Line Array', 'quotedRatePaise': 4750000}
+          {'itemName': 'Line Array', 'quotedRatePaise': 4750000},
         ],
         'quoteValidityDays': 14,
         'deliveryCommitment': 'Guaranteed 4 hrs prior',
@@ -163,10 +167,7 @@ void main() {
     test('3. getPackagesForVendor returns parsed package inbox', () async {
       final mockClient = MockClient((request) async {
         expect(request.method, 'GET');
-        expect(
-          request.url.path,
-          '/api/rfq/vendor/$testVendorId/packages',
-        );
+        expect(request.url.path, '/api/rfq/vendor/$testVendorId/packages');
 
         return http.Response(
           jsonEncode({
@@ -197,40 +198,48 @@ void main() {
       expect(packages[2].isAccepted, isTrue);
     });
 
-    test('4. acknowledgeRfq calls backend and returns updated package', () async {
-      final mockClient = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/rfq/package/pkg-audio-001/acknowledge');
+    test(
+      '4. acknowledgeRfq calls backend and returns updated package',
+      () async {
+        final mockClient = MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(
+            request.url.path,
+            '/api/rfq/package/pkg-audio-001/acknowledge',
+          );
 
-        final payload = jsonDecode(request.body);
-        expect(payload['vendorId'], testVendorId);
+          final payload = jsonDecode(request.body);
+          expect(payload['vendorId'], testVendorId);
 
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'package': sampleDispatchedPackage
-                .copyWith(
-                  status: 'acknowledged',
-                  assignedVendorId: testVendorId,
-                  acknowledgedAtIso: '2026-11-01T11:00:00Z',
-                )
-                .toMap(),
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'package': sampleDispatchedPackage
+                  .copyWith(
+                    status: 'acknowledged',
+                    assignedVendorId: testVendorId,
+                    acknowledgedAtIso: '2026-11-01T11:00:00Z',
+                  )
+                  .toMap(),
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final service = RfqApiService(
+          client: mockClient,
+          baseUrl: 'http://localhost:3000/api/rfq',
         );
-      });
 
-      final service = RfqApiService(
-        client: mockClient,
-        baseUrl: 'http://localhost:3000/api/rfq',
-      );
-
-      final result =
-          await service.acknowledgeRfq('pkg-audio-001', testVendorId);
-      expect(result.status, 'acknowledged');
-      expect(result.assignedVendorId, testVendorId);
-    });
+        final result = await service.acknowledgeRfq(
+          'pkg-audio-001',
+          testVendorId,
+        );
+        expect(result.status, 'acknowledged');
+        expect(result.assignedVendorId, testVendorId);
+      },
+    );
 
     test('5. submitQuotation transmits itemPrices, validity, notes, and commitments', () async {
       final mockClient = MockClient((request) async {
@@ -300,94 +309,92 @@ void main() {
   });
 
   group('Milestone 48: VendorRfqCard Component Tests', () {
-    testWidgets('6. VendorRfqCard renders dispatched state with Acknowledge and Submit Quote',
-        (tester) async {
-      bool ackTapped = false;
-      bool quoteTapped = false;
+    testWidgets(
+      '6. VendorRfqCard renders dispatched state with Acknowledge and Submit Quote',
+      (tester) async {
+        bool ackTapped = false;
+        bool quoteTapped = false;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: VendorRfqCard(
-              package: sampleDispatchedPackage,
-              onAcknowledge: (p) => ackTapped = true,
-              onQuote: (p) => quoteTapped = true,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: VendorRfqCard(
+                package: sampleDispatchedPackage,
+                onAcknowledge: (p) => ackTapped = true,
+                onQuote: (p) => quoteTapped = true,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Audio Equipment Package — Annual Tech Summit 2026'),
-          findsOneWidget);
-      expect(find.text('DISPATCHED'), findsOneWidget);
-      expect(find.text('Acknowledge'), findsOneWidget);
-      expect(find.text('Submit Quotation'), findsOneWidget);
+        expect(
+          find.text('Audio Equipment Package — Annual Tech Summit 2026'),
+          findsOneWidget,
+        );
+        expect(find.text('DISPATCHED'), findsOneWidget);
+        expect(find.text('Acknowledge'), findsOneWidget);
+        expect(find.text('Submit Quotation'), findsOneWidget);
 
-      await tester.tap(find.text('Acknowledge'));
-      await tester.pump();
-      expect(ackTapped, isTrue);
+        await tester.tap(find.text('Acknowledge'));
+        await tester.pump();
+        expect(ackTapped, isTrue);
 
-      await tester.tap(find.text('Submit Quotation'));
-      await tester.pump();
-      expect(quoteTapped, isTrue);
-    });
+        await tester.tap(find.text('Submit Quotation'));
+        await tester.pump();
+        expect(quoteTapped, isTrue);
+      },
+    );
 
-    testWidgets('7. VendorRfqCard renders quoted state with quote amount and Update Quotation',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: VendorRfqCard(
-              package: sampleQuotedPackage,
-            ),
+    testWidgets(
+      '7. VendorRfqCard renders quoted state with quote amount and Update Quotation',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: VendorRfqCard(package: sampleQuotedPackage)),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('QUOTED'), findsOneWidget);
-      expect(find.text('YOUR QUOTE'), findsOneWidget);
-      expect(find.text('₹115000'), findsOneWidget);
-      expect(find.text('Update Quotation'), findsOneWidget);
-      expect(find.text('On-site 4 hours before soundcheck'), findsOneWidget);
-    });
+        expect(find.text('QUOTED'), findsOneWidget);
+        expect(find.text('YOUR QUOTE'), findsOneWidget);
+        expect(find.text('₹115000'), findsOneWidget);
+        expect(find.text('Update Quotation'), findsOneWidget);
+        expect(find.text('On-site 4 hours before soundcheck'), findsOneWidget);
+      },
+    );
 
-    testWidgets('8. VendorRfqCard renders awarded state with escrow milestone and banner',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: VendorRfqCard(
-              package: sampleAcceptedPackage,
-            ),
+    testWidgets(
+      '8. VendorRfqCard renders awarded state with escrow milestone and banner',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: VendorRfqCard(package: sampleAcceptedPackage)),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('ACCEPTED'), findsOneWidget);
-      expect(find.text('AWARDED TO YOU • ESCROW LINKED'), findsOneWidget);
-      expect(
-        find.text(
-            'Escrow Milestone: pay-milestone-video-pkg-003-9982'),
-        findsOneWidget,
-      );
-      // No quote submission buttons for terminal awarded packages
-      expect(find.text('Submit Quotation'), findsNothing);
-      expect(find.text('Acknowledge'), findsNothing);
-    });
+        expect(find.text('ACCEPTED'), findsOneWidget);
+        expect(find.text('AWARDED TO YOU • ESCROW LINKED'), findsOneWidget);
+        expect(
+          find.text('Escrow Milestone: pay-milestone-video-pkg-003-9982'),
+          findsOneWidget,
+        );
+        // No quote submission buttons for terminal awarded packages
+        expect(find.text('Submit Quotation'), findsNothing);
+        expect(find.text('Acknowledge'), findsNothing);
+      },
+    );
 
     testWidgets('9. VendorRfqCard expands line items on tap', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: VendorRfqCard(
-              package: sampleDispatchedPackage,
-            ),
-          ),
+          home: Scaffold(body: VendorRfqCard(package: sampleDispatchedPackage)),
         ),
       );
 
       expect(find.text('2 Equipment Requirements'), findsOneWidget);
-      expect(find.text('Active dual 10-inch with flying hardware'), findsNothing);
+      expect(
+        find.text('Active dual 10-inch with flying hardware'),
+        findsNothing,
+      );
 
       await tester.tap(find.text('2 Equipment Requirements'));
       await tester.pumpAndSettle();
@@ -401,66 +408,70 @@ void main() {
   });
 
   group('Milestone 48: VendorQuotationSubmissionDialog Tests', () {
-    testWidgets('10. Renders form with line item inputs and auto-calculates total',
-        (tester) async {
-      int? submittedTotalPaise;
-      int? submittedCounterPaise;
+    testWidgets(
+      '10. Renders form with line item inputs and auto-calculates total',
+      (tester) async {
+        int? submittedTotalPaise;
+        int? submittedCounterPaise;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (ctx) => VendorQuotationSubmissionDialog(
-                      package: sampleDispatchedPackage,
-                      vendorId: testVendorId,
-                      onSubmit: ({
-                        required int quotedAmountPaise,
-                        int? counterBidAmountPaise,
-                        List<RfqItemPriceModel>? itemPrices,
-                        String? notes,
-                        int? quoteValidityDays,
-                        String? deliveryCommitment,
-                      }) async {
-                        submittedTotalPaise = quotedAmountPaise;
-                        submittedCounterPaise = counterBidAmountPaise;
-                      },
-                    ),
-                  );
-                },
-                child: const Text('Open Dialog'),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => VendorQuotationSubmissionDialog(
+                        package: sampleDispatchedPackage,
+                        vendorId: testVendorId,
+                        onSubmit:
+                            ({
+                              required int quotedAmountPaise,
+                              int? counterBidAmountPaise,
+                              List<RfqItemPriceModel>? itemPrices,
+                              String? notes,
+                              int? quoteValidityDays,
+                              String? deliveryCommitment,
+                            }) async {
+                              submittedTotalPaise = quotedAmountPaise;
+                              submittedCounterPaise = counterBidAmountPaise;
+                            },
+                      ),
+                    );
+                  },
+                  child: const Text('Open Dialog'),
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('SUBMIT QUOTATION'), findsOneWidget);
-      expect(find.text('EQUIPMENT LINE ITEMS (RATES)'), findsOneWidget);
-      expect(find.text('TOTAL QUOTED AMOUNT (₹)'), findsOneWidget);
+        expect(find.text('SUBMIT QUOTATION'), findsOneWidget);
+        expect(find.text('EQUIPMENT LINE ITEMS (RATES)'), findsOneWidget);
+        expect(find.text('TOTAL QUOTED AMOUNT (₹)'), findsOneWidget);
 
-      // Verify line items are listed
-      expect(find.text('Line Array Speaker Cabinets'), findsOneWidget);
-      expect(find.text('Dual 18" Subwoofers'), findsOneWidget);
+        // Verify line items are listed
+        expect(find.text('Line Array Speaker Cabinets'), findsOneWidget);
+        expect(find.text('Dual 18" Subwoofers'), findsOneWidget);
 
-      // Submit quotation
-      await tester.tap(find.text('Submit Quotation'));
-      await tester.pumpAndSettle();
+        // Submit quotation
+        await tester.tap(find.text('Submit Quotation'));
+        await tester.pumpAndSettle();
 
-      expect(submittedTotalPaise, isNotNull);
-      expect(submittedTotalPaise, greaterThan(0));
-    });
+        expect(submittedTotalPaise, isNotNull);
+        expect(submittedTotalPaise, greaterThan(0));
+      },
+    );
   });
 
   group('Milestone 48: VendorRfqInboxView Complete Integration Tests', () {
-    testWidgets('11. Loads inbox packages and displays summary metrics bar',
-        (tester) async {
+    testWidgets('11. Loads inbox packages and displays summary metrics bar', (
+      tester,
+    ) async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -491,17 +502,19 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('PRODUCTION RFQ INBOX'), findsOneWidget);
+      expect(find.text('Quote requests'), findsOneWidget);
       expect(find.text('SoundCraft Audio Pro'), findsOneWidget);
-      expect(find.text('OPEN RFQS'), findsOneWidget);
-      expect(find.text('QUOTED'), findsNWidgets(2)); // metric tile + status chip
-      expect(find.text('AWARDED'), findsOneWidget);
-      expect(find.text('ACTIVE PIPELINE VALUE'), findsOneWidget);
-      expect(find.text('RFQ PACKAGES (3)'), findsOneWidget);
+      expect(find.text('Open requests'), findsOneWidget);
+      expect(find.text('Quotes sent'), findsOneWidget);
+      expect(find.text('QUOTED'), findsOneWidget); // status chip on card
+      expect(find.text('Jobs won'), findsOneWidget);
+      expect(find.text('Total quoted'), findsOneWidget);
+      expect(find.text('Requests (3)'), findsOneWidget);
     });
 
-    testWidgets('12. Category filter chip filters packages dynamically',
-        (tester) async {
+    testWidgets('12. Category filter chip filters packages dynamically', (
+      tester,
+    ) async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -530,21 +543,26 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(find.text('RFQ PACKAGES (3)'), findsOneWidget);
+      expect(find.text('Requests (3)'), findsOneWidget);
 
       // Tap 'Audio' filter chip
       await tester.tap(find.widgetWithText(FilterChip, 'Audio'));
       await tester.pumpAndSettle();
 
-      expect(find.text('RFQ PACKAGES (1)'), findsOneWidget);
-      expect(find.text('Audio Equipment Package — Annual Tech Summit 2026'),
-          findsOneWidget);
-      expect(find.text('Lighting Equipment Package — Annual Tech Summit 2026'),
-          findsNothing);
+      expect(find.text('Requests (1)'), findsOneWidget);
+      expect(
+        find.text('Audio Equipment Package — Annual Tech Summit 2026'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Lighting Equipment Package — Annual Tech Summit 2026'),
+        findsNothing,
+      );
     });
 
-    testWidgets('13. Status filter choice chip filters by lifecycle state',
-        (tester) async {
+    testWidgets('13. Status filter choice chip filters by lifecycle state', (
+      tester,
+    ) async {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
@@ -578,67 +596,72 @@ void main() {
       await tester.tap(find.text('Awarded'));
       await tester.pumpAndSettle();
 
-      expect(find.text('RFQ PACKAGES (1)'), findsOneWidget);
-      expect(find.text('Video Wall Package — Annual Tech Summit 2026'),
-          findsOneWidget);
+      expect(find.text('Requests (1)'), findsOneWidget);
+      expect(
+        find.text('Video Wall Package — Annual Tech Summit 2026'),
+        findsOneWidget,
+      );
       expect(find.text('AWARDED TO YOU • ESCROW LINKED'), findsOneWidget);
     });
 
-    testWidgets('14. Acknowledging an RFQ updates card in-place and shows SnackBar',
-        (tester) async {
-      final mockClient = MockClient((request) async {
-        if (request.url.path.contains('/packages')) {
-          return http.Response(
-            jsonEncode({
-              'success': true,
-              'packages': [sampleDispatchedPackage.toMap()],
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        } else if (request.url.path.contains('/acknowledge')) {
-          return http.Response(
-            jsonEncode({
-              'success': true,
-              'package': sampleDispatchedPackage
-                  .copyWith(
-                    status: 'acknowledged',
-                    assignedVendorId: testVendorId,
-                  )
-                  .toMap(),
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }
-        return http.Response('{}', 404);
-      });
+    testWidgets(
+      '14. Acknowledging an RFQ updates card in-place and shows SnackBar',
+      (tester) async {
+        final mockClient = MockClient((request) async {
+          if (request.url.path.contains('/packages')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'packages': [sampleDispatchedPackage.toMap()],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          } else if (request.url.path.contains('/acknowledge')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'package': sampleDispatchedPackage
+                    .copyWith(
+                      status: 'acknowledged',
+                      assignedVendorId: testVendorId,
+                    )
+                    .toMap(),
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('{}', 404);
+        });
 
-      final service = RfqApiService(client: mockClient);
+        final service = RfqApiService(client: mockClient);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorRfqInboxView(
-            vendorId: testVendorId,
-            vendorName: testVendorName,
-            apiService: service,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorRfqInboxView(
+              vendorId: testVendorId,
+              vendorName: testVendorName,
+              apiService: service,
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
-      expect(find.text('DISPATCHED'), findsOneWidget);
-      expect(find.text('Acknowledge'), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(find.text('DISPATCHED'), findsOneWidget);
+        expect(find.text('Acknowledge'), findsOneWidget);
 
-      await tester.tap(find.text('Acknowledge'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Acknowledge'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('ACKNOWLEDGED'), findsOneWidget);
-      expect(find.textContaining('Acknowledged receipt of'), findsOneWidget);
-    });
+        expect(find.text('ACKNOWLEDGED'), findsOneWidget);
+        expect(find.textContaining('Acknowledged receipt of'), findsOneWidget);
+      },
+    );
 
-    testWidgets('15. Error view renders retry button on API failure',
-        (tester) async {
+    testWidgets('15. Error view renders retry button on API failure', (
+      tester,
+    ) async {
       final mockClient = MockClient((request) async {
         return http.Response('Internal Server Error', 500);
       });
@@ -658,8 +681,8 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('Failed to Load RFQ Inbox'), findsOneWidget);
-      expect(find.text('Try Again'), findsOneWidget);
+      expect(find.text("Couldn't load quote requests"), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
     });
   });
 }

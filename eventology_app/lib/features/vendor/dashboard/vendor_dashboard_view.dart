@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../vendor_session.dart';
 import '../../../services/firestore/enquiries_repository.dart';
 import '../../../services/firestore/bookings_repository.dart';
+
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+
 class VendorDashboardView extends StatelessWidget {
   const VendorDashboardView({super.key});
 
@@ -23,12 +26,15 @@ class VendorDashboardView extends StatelessWidget {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+            icon: const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.textPrimary,
+            ),
             tooltip: 'Open RFQ Inbox',
             onPressed: () => context.push(
               '/vendor/rfqs?vendorId=${vendor.vendorId}&vendorName=${Uri.encodeComponent(vendor.businessName)}',
@@ -54,17 +60,22 @@ class VendorDashboardView extends StatelessWidget {
                         width: 40,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white10),
+                          border: Border.all(color: AppColors.glassBorder),
                           image: vendor.mediaGallery.isNotEmpty
                               ? DecorationImage(
-                                  image: NetworkImage(vendor.mediaGallery.first),
+                                  image: NetworkImage(
+                                    vendor.mediaGallery.first,
+                                  ),
                                   fit: BoxFit.cover,
                                 )
                               : null,
                           color: AppColors.surfaceHighlight,
                         ),
                         child: vendor.mediaGallery.isEmpty
-                            ? const Icon(Icons.business, color: Colors.white54)
+                            ? const Icon(
+                                Icons.business,
+                                color: AppColors.textSecondary,
+                              )
                             : null,
                       ),
                       const SizedBox(width: 12),
@@ -78,11 +89,15 @@ class VendorDashboardView extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(Icons.verified, color: AppColors.primary, size: 14),
+                              const Icon(
+                                Icons.verified,
+                                color: AppColors.primary,
+                                size: 14,
+                              ),
                             ],
                           ),
                           Text(
@@ -99,15 +114,22 @@ class VendorDashboardView extends StatelessWidget {
                     ],
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceHighlight,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white10),
+                      border: Border.all(color: AppColors.glassBorder),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.star, color: AppColors.primary, size: 14),
+                        const Icon(
+                          Icons.star,
+                          color: AppColors.primary,
+                          size: 14,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           (vendor.rating ?? 0.0).toStringAsFixed(1),
@@ -123,7 +145,7 @@ class VendorDashboardView extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Live Event Radar & Curfew Sentinel Card
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -131,12 +153,14 @@ class VendorDashboardView extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF1E1B10), Color(0xFF141824)],
+                    colors: [Color(0xFF1E1B10), AppColors.surface],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -146,15 +170,23 @@ class VendorDashboardView extends StatelessWidget {
                         color: AppColors.primary.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.timer_rounded, color: AppColors.primary, size: 20),
+                      child: const Icon(
+                        Icons.timer_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: StreamBuilder(
-                        stream: BookingsRepository.streamVendorBookings(vendor.id),
+                        stream: BookingsRepository.streamVendorBookings(
+                          vendor.id,
+                        ),
                         builder: (context, bookingSnap) {
                           final bookings = bookingSnap.data ?? [];
-                          final active = bookings.where((b) => b.status != 'cancelled').toList();
+                          final active = bookings
+                              .where((b) => b.status != 'cancelled')
+                              .toList();
                           final titleText = active.isNotEmpty
                               ? 'Next Booking • ${DateFormat('MMM dd, yyyy').format(active.first.bookingDate.toDate())}'
                               : 'No Upcoming Bookings';
@@ -166,12 +198,19 @@ class VendorDashboardView extends StatelessWidget {
                             children: [
                               Text(
                                 titleText,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 subText,
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 10,
+                                ),
                               ),
                             ],
                           );
@@ -188,23 +227,30 @@ class VendorDashboardView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: vendor.payoutStatus == 'verified'
-                      ? Colors.teal.withValues(alpha: 0.12)
-                      : Colors.amber.withValues(alpha: 0.12),
+                      ? AppColors.success.withValues(alpha: 0.12)
+                      : AppColors.warning.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: vendor.payoutStatus == 'verified'
-                        ? Colors.teal.withValues(alpha: 0.4)
-                        : Colors.amber.withValues(alpha: 0.4),
+                        ? AppColors.success.withValues(alpha: 0.4)
+                        : AppColors.warning.withValues(alpha: 0.4),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      vendor.payoutStatus == 'verified' ? Icons.account_balance : Icons.account_balance_outlined,
-                      color: vendor.payoutStatus == 'verified' ? Colors.tealAccent : Colors.amber,
+                      vendor.payoutStatus == 'verified'
+                          ? Icons.account_balance
+                          : Icons.account_balance_outlined,
+                      color: vendor.payoutStatus == 'verified'
+                          ? AppColors.info
+                          : AppColors.warning,
                       size: 16,
                     ),
                     const SizedBox(width: 8),
@@ -214,7 +260,9 @@ class VendorDashboardView extends StatelessWidget {
                             ? 'Bank Account Connected: ${vendor.bankName ?? "Bank"} (•••${vendor.accountNumber != null && vendor.accountNumber!.length >= 4 ? vendor.accountNumber!.substring(vendor.accountNumber!.length - 4) : "OK"}) • Escrow Payouts Unlocked'
                             : 'Payout Account: ${vendor.payoutStatus.toUpperCase().replaceAll("_", " ")} • Milestone payouts held until KYC signoff',
                         style: TextStyle(
-                          color: vendor.payoutStatus == 'verified' ? Colors.tealAccent : Colors.amber.shade200,
+                          color: vendor.payoutStatus == 'verified'
+                              ? AppColors.info
+                              : AppColors.warning,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -237,29 +285,49 @@ class VendorDashboardView extends StatelessWidget {
                     builder: (context, bookingSnapshot) {
                       final enquiries = enquirySnapshot.data ?? [];
                       final bookings = bookingSnapshot.data ?? [];
-                      
-                      final pendingEnquiries = enquiries.where((e) => e.status == 'pending').length;
-                      final activeInterest = enquiries.where((e) => e.status == 'vendor_accepted').length;
-                      
+
+                      final pendingEnquiries = enquiries
+                          .where((e) => e.status == 'pending')
+                          .length;
+                      final activeInterest = enquiries
+                          .where((e) => e.status == 'vendor_accepted')
+                          .length;
+
                       double earnings = 0;
                       for (var b in bookings) {
-                        if (b.status == 'confirmed' || b.status == 'completed') {
+                        if (b.status == 'confirmed' ||
+                            b.status == 'completed') {
                           earnings += b.totalAmount;
                         }
                       }
-                      
+
                       return Row(
                         children: [
                           Expanded(
-                            child: _buildMetricCard('Inquiries', pendingEnquiries.toString(), '+new', Colors.green),
+                            child: _buildMetricCard(
+                              'Inquiries',
+                              pendingEnquiries.toString(),
+                              '+new',
+                              AppColors.success,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: _buildMetricCard('Interest', activeInterest.toString(), 'active', AppColors.primary),
+                            child: _buildMetricCard(
+                              'Interest',
+                              activeInterest.toString(),
+                              'active',
+                              AppColors.primary,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: _buildMetricCard('Earnings', '₹${(earnings/100000).toStringAsFixed(1)}L', 'All time', AppColors.textSecondary),
+                            child: _buildMetricCard(
+                              'Earnings',
+                              '₹${(earnings / 100000).toStringAsFixed(1)}L',
+                              'All time',
+                              AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       );
@@ -268,7 +336,7 @@ class VendorDashboardView extends StatelessWidget {
                 },
               ),
             ),
-            
+
             const SizedBox(height: 16),
 
             // Production RFQs & Bidding Banner
@@ -279,11 +347,17 @@ class VendorDashboardView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.inventory_2_rounded, color: AppColors.primary, size: 24),
+                    const Icon(
+                      Icons.inventory_2_rounded,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Column(
@@ -292,7 +366,7 @@ class VendorDashboardView extends StatelessWidget {
                           Text(
                             'Production RFQ Inbox',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -313,20 +387,31 @@ class VendorDashboardView extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       onPressed: () => context.push(
                         '/vendor/rfqs?vendorId=${vendor.id}&vendorName=${Uri.encodeComponent(vendor.businessName)}',
                       ),
-                      child: const Text('Open RFQs', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                      child: const Text(
+                        'Open RFQs',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 12),
-            
+
             // Settlements Statement Ledger Banner
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -335,11 +420,17 @@ class VendorDashboardView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary, size: 24),
+                    const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Column(
@@ -348,7 +439,7 @@ class VendorDashboardView extends StatelessWidget {
                           Text(
                             'Settlement Statement Ledger',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -365,15 +456,28 @@ class VendorDashboardView extends StatelessWidget {
                       ),
                     ),
                     ElevatedButton(
-                      key: const Key('vendor_dashboard_view_settlements_button'),
+                      key: const Key(
+                        'vendor_dashboard_view_settlements_button',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       onPressed: () => context.go('/vendor/settlements'),
-                      child: const Text('View Ledger', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                      child: const Text(
+                        'View Ledger',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -389,11 +493,15 @@ class VendorDashboardView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white10),
+                  border: Border.all(color: AppColors.glassBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.calendar_today_rounded, color: AppColors.primary, size: 24),
+                    const Icon(
+                      Icons.calendar_today_rounded,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Column(
@@ -402,7 +510,7 @@ class VendorDashboardView extends StatelessWidget {
                           Text(
                             'Availability & Capacity Calendar',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -422,20 +530,31 @@ class VendorDashboardView extends StatelessWidget {
                       key: const Key('vendor_dashboard_availability_button'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.surfaceHighlight,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        foregroundColor: AppColors.textPrimary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       onPressed: () => context.push('/vendor/availability'),
-                      child: const Text('Manage', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                      child: const Text(
+                        'Manage',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 20),
-            
+
             // Leads Section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -447,12 +566,16 @@ class VendorDashboardView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   TextButton.icon(
                     onPressed: () => context.go('/vendor/enquiries'),
-                    icon: const Icon(Icons.tune, color: AppColors.primary, size: 16),
+                    icon: const Icon(
+                      Icons.tune,
+                      color: AppColors.primary,
+                      size: 16,
+                    ),
                     label: const Text(
                       'All Leads',
                       style: TextStyle(color: AppColors.primary, fontSize: 12),
@@ -461,7 +584,7 @@ class VendorDashboardView extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Leads List
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -471,7 +594,7 @@ class VendorDashboardView extends StatelessWidget {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  
+
                   final enquiries = snapshot.data ?? [];
                   if (enquiries.isEmpty) {
                     return const Center(
@@ -484,9 +607,11 @@ class VendorDashboardView extends StatelessWidget {
                       ),
                     );
                   }
-                  
+
                   return Column(
-                    children: enquiries.map((e) => _buildLeadCard(context, e)).toList(),
+                    children: enquiries
+                        .map((e) => _buildLeadCard(context, e))
+                        .toList(),
                   );
                 },
               ),
@@ -497,13 +622,18 @@ class VendorDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricCard(String title, String value, String subtitle, Color subtitleColor) {
+  Widget _buildMetricCard(
+    String title,
+    String value,
+    String subtitle,
+    Color subtitleColor,
+  ) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,17 +652,11 @@ class VendorDashboardView extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 9,
-              color: subtitleColor,
-            ),
-          ),
+          Text(subtitle, style: TextStyle(fontSize: 9, color: subtitleColor)),
         ],
       ),
     );
@@ -545,7 +669,7 @@ class VendorDashboardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,7 +677,9 @@ class VendorDashboardView extends StatelessWidget {
           Container(
             height: 120,
             decoration: BoxDecoration(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(16),
+              ),
               color: AppColors.surfaceHighlight,
             ),
             child: Stack(
@@ -577,15 +703,22 @@ class VendorDashboardView extends StatelessWidget {
                     children: [
                       if (enquiry.status == 'pending')
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: Colors.black54,
+                            color: Colors.black,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.white10),
+                            border: Border.all(color: AppColors.glassBorder),
                           ),
                           child: const Text(
                             'NEW LEAD',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                     ],
@@ -596,7 +729,11 @@ class VendorDashboardView extends StatelessWidget {
                   left: 12,
                   child: Text(
                     'Enquiry #${enquiry.id.length > 5 ? enquiry.id.substring(0, 5) : enquiry.id}',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -612,17 +749,29 @@ class VendorDashboardView extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today, size: 14, color: AppColors.textSecondary),
+                        const Icon(
+                          Icons.calendar_today,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
                         const SizedBox(width: 4),
                         Text(
-                          DateFormat('MMM dd, yyyy').format(enquiry.targetDate.toDate()),
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          DateFormat('MMM dd, yyyy')
+                              .format(enquiry.targetDate.toDate()),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                     Text(
                       'Status: ${enquiry.status}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -631,7 +780,11 @@ class VendorDashboardView extends StatelessWidget {
                   enquiry.message,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.5),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (enquiry.status == 'pending')
@@ -641,9 +794,14 @@ class VendorDashboardView extends StatelessWidget {
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.background,
                       minimumSize: const Size(double.infinity, 44),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    child: const Text('Respond to Lead', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Respond to Lead',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
               ],
             ),

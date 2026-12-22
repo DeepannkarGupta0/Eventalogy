@@ -55,7 +55,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0C),
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // Background Image
@@ -74,9 +74,9 @@ class _SplashScreenState extends State<SplashScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withOpacity(0.4),
-                    const Color(0xFF0A0A0C).withOpacity(0.9),
-                    const Color(0xFF0A0A0C),
+                    Colors.black.withValues(alpha: 0.4),
+                    AppColors.background.withValues(alpha: 0.9),
+                    AppColors.background,
                   ],
                   stops: const [0.0, 0.5, 1.0],
                 ),
@@ -91,14 +91,18 @@ class _SplashScreenState extends State<SplashScreen>
               child: const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.diamond_outlined, color: AppColors.primary, size: 64),
+                  Icon(
+                    Icons.diamond_outlined,
+                    color: AppColors.primary,
+                    size: 64,
+                  ),
                   SizedBox(height: 24),
                   Text(
                     'EVENTOLOGY',
                     style: TextStyle(
                       fontSize: 42,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       letterSpacing: 6.0,
                     ),
                   ),

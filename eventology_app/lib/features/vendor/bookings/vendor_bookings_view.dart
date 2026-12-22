@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../vendor_session.dart';
 import '../../../services/firestore/bookings_repository.dart';
 import '../../../services/fulfillment_api_service.dart';
 import '../../../models/bookings_model.dart';
+
 import 'package:intl/intl.dart';
 
 class VendorBookingsView extends StatefulWidget {
@@ -41,7 +43,9 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
       // In tests, vendor session might be absent if bookingsStream is supplied
     }
 
-    final stream = widget.bookingsStream ?? BookingsRepository.streamVendorBookings(vendorId);
+    final stream =
+        widget.bookingsStream ??
+        BookingsRepository.streamVendorBookings(vendorId);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -54,7 +58,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
       ),
@@ -73,7 +77,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                   return Center(
                     child: Text(
                       'Error loading bookings: ${snapshot.error}',
-                      style: const TextStyle(color: Colors.red),
+                      style: const TextStyle(color: AppColors.error),
                     ),
                   );
                 }
@@ -86,11 +90,17 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.inventory_2_outlined, size: 64, color: Colors.white24),
+                        const Icon(
+                          Icons.inventory_2_outlined,
+                          size: 64,
+                          color: AppColors.glassBorder,
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           'No bookings found under ${_filter.replaceAll('_', ' ')}.',
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -98,7 +108,12 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 120),
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 16,
+                    bottom: 120,
+                  ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     return _buildBookingCard(context, filtered[index]);
@@ -127,9 +142,13 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
           ].contains(b.fulfillmentStatus);
         }).toList();
       case 'review_pending':
-        return bookings.where((b) => b.fulfillmentStatus == 'review_pending').toList();
+        return bookings
+            .where((b) => b.fulfillmentStatus == 'review_pending')
+            .toList();
       case 'completed':
-        return bookings.where((b) => b.fulfillmentStatus == 'completed').toList();
+        return bookings
+            .where((b) => b.fulfillmentStatus == 'completed')
+            .toList();
       case 'unpaid':
         return bookings.where((b) => b.isUnpaid).toList();
       case 'all':
@@ -166,10 +185,12 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.12)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primary : Colors.white10,
+            color: isSelected ? AppColors.primary : AppColors.glassBorder,
           ),
         ),
         child: Text(
@@ -185,7 +206,8 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
   }
 
   Widget _buildBookingCard(BuildContext context, BookingModel booking) {
-    final formattedDate = DateFormat('MMM dd, yyyy').format(booking.targetDate.toDate());
+    final formattedDate = DateFormat('MMM dd, yyyy')
+        .format(booking.targetDate.toDate());
 
     return Container(
       key: Key('booking_card_${booking.id}'),
@@ -195,10 +217,10 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: booking.isCompleted
-              ? const Color(0xFF10B981).withValues(alpha: 0.5)
+              ? AppColors.success.withValues(alpha: 0.5)
               : booking.isRejected
-                  ? Colors.redAccent.withValues(alpha: 0.5)
-                  : Colors.white10,
+              ? AppColors.error.withValues(alpha: 0.5)
+              : AppColors.glassBorder,
         ),
       ),
       padding: const EdgeInsets.all(16),
@@ -211,7 +233,11 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
             children: [
               Text(
                 'Booking #${booking.id.length > 8 ? booking.id.substring(0, 8) : booking.id}',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                ),
               ),
               _buildFulfillmentBadge(booking.fulfillmentStatus),
             ],
@@ -224,11 +250,18 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.calendar_month, size: 14, color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.calendar_month,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     formattedDate,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -244,11 +277,14 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: booking.isPaid
-                          ? const Color(0xFF10B981).withValues(alpha: 0.15)
-                          : Colors.orangeAccent.withValues(alpha: 0.15),
+                          ? AppColors.success.withValues(alpha: 0.15)
+                          : AppColors.warning.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -256,7 +292,9 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
-                        color: booking.isPaid ? const Color(0xFF10B981) : Colors.orangeAccent,
+                        color: booking.isPaid
+                            ? AppColors.success
+                            : AppColors.warning,
                       ),
                     ),
                   ),
@@ -271,18 +309,24 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.08),
+                color: AppColors.warning.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.orange.withValues(alpha: 0.25)),
+                border: Border.all(
+                  color: AppColors.warning.withValues(alpha: 0.25),
+                ),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.hourglass_top_rounded, color: Colors.orangeAccent, size: 16),
+                  Icon(
+                    Icons.hourglass_top_rounded,
+                    color: AppColors.warning,
+                    size: 16,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Awaiting customer payment before commencing fulfillment.',
-                      style: TextStyle(color: Colors.orangeAccent, fontSize: 11),
+                      style: TextStyle(color: AppColors.warning, fontSize: 11),
                     ),
                   ),
                 ],
@@ -290,32 +334,57 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
             ),
           ] else if (booking.isRejected) ...[
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.redAccent.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.redAccent.withValues(alpha: 0.25)),
+                color: AppColors.surfaceLighter,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.warning.withValues(alpha: 0.4),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 16),
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: AppColors.warning,
+                        size: 17,
+                      ),
                       SizedBox(width: 8),
-                      Text(
-                        'Completion Rejected by Admin',
-                        style: TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: Text(
+                          'Completion needs another look',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
                   if (booking.completionReview?['reason'] != null) ...[
-                    const SizedBox(height: 4),
                     Text(
-                      'Reason: ${booking.completionReview!['reason']}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                      'The event team asked for changes: ${booking.completionReview!['reason']}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
                     ),
+                    const SizedBox(height: 4),
                   ],
+                  const Text(
+                    'Update the details below and submit again.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -324,33 +393,46 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 key: Key('resubmit_evidence_button_${booking.id}'),
-                onPressed: _isActionInProgress ? null : () => _showCompletionDialog(context, booking),
+                onPressed: _isActionInProgress
+                    ? null
+                    : () => _showCompletionDialog(context, booking),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Resubmit Completion Evidence', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Resubmit Completion Evidence',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ] else if (booking.isReviewPending) ...[
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.blueAccent.withValues(alpha: 0.08),
+                color: AppColors.info.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.25)),
+                border: Border.all(
+                  color: AppColors.info.withValues(alpha: 0.25),
+                ),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.rule_folder_rounded, color: Colors.blueAccent, size: 16),
+                  Icon(
+                    Icons.rule_folder_rounded,
+                    color: AppColors.info,
+                    size: 16,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Completion evidence submitted. Awaiting administrative verification.',
-                      style: TextStyle(color: Colors.blueAccent, fontSize: 11),
+                      style: TextStyle(color: AppColors.info, fontSize: 11),
                     ),
                   ),
                 ],
@@ -360,18 +442,24 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.08),
+                color: AppColors.success.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.25)),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.25),
+                ),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 16),
+                  Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.success,
+                    size: 16,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Service delivery approved. Eligible for administrative settlement review.',
-                      style: TextStyle(color: Color(0xFF10B981), fontSize: 11),
+                      style: TextStyle(color: AppColors.success, fontSize: 11),
                     ),
                   ),
                 ],
@@ -390,16 +478,16 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
     Color color;
     switch (status) {
       case 'completed':
-        color = const Color(0xFF10B981);
+        color = AppColors.success;
         break;
       case 'review_pending':
-        color = Colors.blueAccent;
+        color = AppColors.info;
         break;
       case 'rejected':
-        color = Colors.redAccent;
+        color = AppColors.error;
         break;
       case 'delivered':
-        color = Colors.purpleAccent;
+        color = AppColors.info;
         break;
       case 'setup_completed':
       case 'setup_in_progress':
@@ -419,12 +507,19 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
       ),
       child: Text(
         status.replaceAll('_', ' ').toUpperCase(),
-        style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          fontSize: 10,
+          color: color,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
 
-  Widget _buildMilestoneActionButton(BuildContext context, BookingModel booking) {
+  Widget _buildMilestoneActionButton(
+    BuildContext context,
+    BookingModel booking,
+  ) {
     String buttonText;
     String? nextMilestone;
     bool isCompletionAction = false;
@@ -472,9 +567,14 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.black,
           padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
-        child: Text(buttonText, style: const TextStyle(fontWeight: FontWeight.bold)),
+        child: Text(
+          buttonText,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
@@ -482,16 +582,26 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
   Future<void> _advanceMilestone(String bookingId, String milestone) async {
     setState(() => _isActionInProgress = true);
     try {
-      await _fulfillmentApi.updateMilestone(bookingId: bookingId, milestone: milestone);
+      await _fulfillmentApi.updateMilestone(
+        bookingId: bookingId,
+        milestone: milestone,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Milestone updated to ${milestone.replaceAll('_', ' ')}.')),
+          SnackBar(
+            content: Text(
+              'Milestone updated to ${milestone.replaceAll('_', ' ')}.',
+            ),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: AppColors.error,
+          ),
         );
       }
     } finally {
@@ -535,10 +645,17 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                   children: [
                     const Text(
                       'Submit Completion Evidence',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54),
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColors.textSecondary,
+                      ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -546,26 +663,41 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                 const SizedBox(height: 12),
                 const Text(
                   'Delivery Notes (Required)',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 TextField(
                   key: const Key('completion_notes_input'),
                   controller: notesController,
                   maxLines: 3,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Describe service completion, deliverables handed over, etc.',
-                    hintStyle: const TextStyle(color: Colors.white24, fontSize: 12),
+                    hintStyle: const TextStyle(
+                      color: AppColors.glassBorder,
+                      fontSize: 12,
+                    ),
                     filled: true,
                     fillColor: AppColors.background,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
                 const Text(
                   'Completion Checklist',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 ...checklist.map(
@@ -574,7 +706,13 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                     contentPadding: EdgeInsets.zero,
                     activeColor: AppColors.primary,
                     checkColor: Colors.black,
-                    title: Text(item, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    title: Text(
+                      item,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
                     value: selectedChecks.contains(item),
                     onChanged: (val) {
                       setModalState(() {
@@ -590,19 +728,31 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                 const SizedBox(height: 10),
                 const Text(
                   'Evidence Reference URL (Optional)',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 TextField(
                   key: const Key('completion_evidence_url_input'),
                   controller: urlController,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'https://...',
-                    hintStyle: const TextStyle(color: Colors.white24, fontSize: 12),
+                    hintStyle: const TextStyle(
+                      color: AppColors.glassBorder,
+                      fontSize: 12,
+                    ),
                     filled: true,
                     fillColor: AppColors.background,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -615,12 +765,18 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                       if (notes.isEmpty) {
                         scaffoldMessenger.hideCurrentSnackBar();
                         scaffoldMessenger.showSnackBar(
-                          const SnackBar(content: Text('Please enter delivery notes before submitting.')),
+                          const SnackBar(
+                            content: Text(
+                              'Please enter delivery notes before submitting.',
+                            ),
+                          ),
                         );
                         return;
                       }
 
-                      final urls = urlController.text.trim().isNotEmpty ? [urlController.text.trim()] : <String>[];
+                      final urls = urlController.text.trim().isNotEmpty
+                          ? [urlController.text.trim()]
+                          : <String>[];
 
                       setState(() => _isActionInProgress = true);
 
@@ -637,27 +793,40 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                         if (mounted) {
                           scaffoldMessenger.hideCurrentSnackBar();
                           scaffoldMessenger.showSnackBar(
-                            const SnackBar(content: Text('Completion evidence submitted for administrative review.')),
+                            const SnackBar(
+                              content: Text(
+                                'Completion evidence submitted for administrative review.',
+                              ),
+                            ),
                           );
                         }
                       } catch (e) {
                         if (mounted) {
                           scaffoldMessenger.hideCurrentSnackBar();
                           scaffoldMessenger.showSnackBar(
-                            SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                            SnackBar(
+                              content: Text('Error: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
                           );
                         }
                       } finally {
-                        if (mounted) setState(() => _isActionInProgress = false);
+                        if (mounted)
+                          setState(() => _isActionInProgress = false);
                       }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                    child: const Text('Submit for Admin Review', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Submit for Admin Review',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
               ],

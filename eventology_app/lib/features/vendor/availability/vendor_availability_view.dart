@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../models/vendor_availability_model.dart';
 import '../../../services/availability_api_service.dart';
@@ -38,9 +39,24 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
   late List<BlackoutDateModel> _blackoutDates;
 
   final List<String> _timeOptions = [
-    '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
-    '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
-    '18:00', '19:00', '20:00', '21:00', '22:00', '23:00',
+    '06:00',
+    '07:00',
+    '08:00',
+    '09:00',
+    '10:00',
+    '11:00',
+    '12:00',
+    '13:00',
+    '14:00',
+    '15:00',
+    '16:00',
+    '17:00',
+    '18:00',
+    '19:00',
+    '20:00',
+    '21:00',
+    '22:00',
+    '23:00',
   ];
 
   final List<int> _bufferOptions = [0, 30, 60, 90, 120, 180];
@@ -100,7 +116,10 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
 
     try {
       final config = await _apiService.fetchAvailability(vendorId);
-      final commitments = await _apiService.fetchCommitments(vendorId, limit: 20);
+      final commitments = await _apiService.fetchCommitments(
+        vendorId,
+        limit: 20,
+      );
 
       if (mounted) {
         setState(() {
@@ -139,7 +158,9 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Applied standard schedule (Mon-Sat 9 AM - 9 PM, 1 concurrent event). Tap "Save Configuration" to apply.'),
+        content: Text(
+          'Applied standard schedule (Mon-Sat 9 AM - 9 PM, 1 concurrent event). Tap "Save Configuration" to apply.',
+        ),
         backgroundColor: AppColors.primary,
         duration: Duration(seconds: 3),
       ),
@@ -185,7 +206,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Availability configuration saved successfully!'),
-            backgroundColor: Color(0xFF10B981),
+            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -219,12 +240,20 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
             ),
             title: const Row(
               children: [
-                Icon(Icons.event_busy_rounded, color: AppColors.error, size: 22),
+                Icon(
+                  Icons.event_busy_rounded,
+                  color: AppColors.error,
+                  size: 22,
+                ),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Add Blackout Date',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -236,17 +265,32 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 children: [
                   const Text(
                     'Select date to mark vendor unavailable for all new bookings and quotations:',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Blackout Date', style: TextStyle(color: Colors.white, fontSize: 13)),
+                    title: const Text(
+                      'Blackout Date',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
                     subtitle: Text(
                       DateFormat('EEE, dd MMM yyyy').format(selectedDate),
-                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    trailing: const Icon(Icons.calendar_month, color: AppColors.primary),
+                    trailing: const Icon(
+                      Icons.calendar_month,
+                      color: AppColors.primary,
+                    ),
                     onTap: () async {
                       final picked = await showDatePicker(
                         context: context,
@@ -271,18 +315,32 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  const Text('Reason (Optional):', style: TextStyle(color: Colors.white, fontSize: 12)),
+                  const Text(
+                    'Reason (Optional):',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   TextField(
                     key: const Key('blackout_reason_input'),
                     controller: reasonController,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                    ),
                     decoration: InputDecoration(
                       hintText: 'e.g., Festival holiday, annual maintenance, vacation...',
-                      hintStyle: const TextStyle(color: Colors.white30, fontSize: 12),
+                      hintStyle: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                       filled: true,
                       fillColor: AppColors.surfaceLighter,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ],
@@ -291,18 +349,25 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
               ),
               ElevatedButton(
                 key: const Key('confirm_add_blackout_btn'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.error,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 onPressed: () {
                   final newBlackout = BlackoutDateModel(
                     date: dateStr,
-                    reason: reasonController.text.trim().isNotEmpty ? reasonController.text.trim() : null,
+                    reason: reasonController.text.trim().isNotEmpty
+                        ? reasonController.text.trim()
+                        : null,
                     isAllDay: true,
                   );
                   setState(() {
@@ -312,7 +377,13 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                   });
                   Navigator.of(ctx).pop();
                 },
-                child: const Text('Add Blackout', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'Add Blackout',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
           );
@@ -336,11 +407,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
         elevation: 0,
         title: const Row(
           children: [
-            Icon(Icons.calendar_today_rounded, color: AppColors.primary, size: 20),
+            Icon(
+              Icons.calendar_today_rounded,
+              color: AppColors.primary,
+              size: 20,
+            ),
             SizedBox(width: 8),
             Text(
               'Availability & Calendar',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
@@ -365,18 +444,27 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: _isSaving ? null : _saveConfiguration,
                 child: _isSaving
                     ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          color: Colors.black,
+                          strokeWidth: 2,
+                        ),
                       )
                     : const Text(
                         'Save Availability Configuration',
-                        style: TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
               ),
             ),
@@ -402,14 +490,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loadData,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Retry'),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                ),
               ),
             ],
           ),
@@ -445,13 +538,17 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF10B981).withValues(alpha: 0.1),
+          color: AppColors.success.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 22),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.success,
+              size: 22,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -459,12 +556,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 children: [
                   const Text(
                     'Operational Availability Active',
-                    style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Timezone: ${_config?.timezone ?? "Asia/Kolkata"} • Conflict prevention enabled across quotations & bookings.',
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -477,21 +581,29 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+        color: AppColors.warning.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Color(0xFFF59E0B), size: 22),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.warning,
+                size: 22,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Availability Setup Required',
-                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -499,21 +611,31 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           const SizedBox(height: 6),
           const Text(
             'You have not configured your operating schedule. Eventology requires explicit availability to prevent double bookings and confirm quotations.',
-            style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.4),
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 10),
           ElevatedButton.icon(
             key: const Key('quick_setup_btn'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF59E0B),
+              backgroundColor: AppColors.warning,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: _applyQuickSetup,
             icon: const Icon(Icons.bolt, color: Colors.black, size: 16),
             label: const Text(
               'Apply Standard Schedule (Mon-Sat, 9AM-9PM)',
-              style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -540,7 +662,11 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               SizedBox(width: 8),
               Text(
                 'Weekly Operating Days *',
-                style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -571,18 +697,26 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                   height: 40,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primary : AppColors.surfaceLighter,
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.surfaceLighter,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isSelected ? AppColors.primary : AppColors.glassBorder,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.glassBorder,
                     ),
                   ),
                   child: Text(
                     dayNames[index],
                     style: TextStyle(
-                      color: isSelected ? Colors.black : Colors.white70,
+                      color: isSelected
+                          ? Colors.black
+                          : AppColors.textSecondary,
                       fontSize: 11,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   ),
                 ),
@@ -607,11 +741,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
         children: [
           const Row(
             children: [
-              Icon(Icons.access_time_rounded, color: AppColors.primary, size: 18),
+              Icon(
+                Icons.access_time_rounded,
+                color: AppColors.primary,
+                size: 18,
+              ),
               SizedBox(width: 8),
               Text(
                 'Operating Hours & Turnaround Buffers',
-                style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -646,7 +788,9 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                   value: '$_setupBufferMinutes mins',
                   items: _bufferOptions.map((b) => '$b mins').toList(),
                   onChanged: (val) {
-                    final mins = int.tryParse(val?.replaceAll(' mins', '') ?? '60') ?? 60;
+                    final mins =
+                        int.tryParse(val?.replaceAll(' mins', '') ?? '60') ??
+                        60;
                     setState(() => _setupBufferMinutes = mins);
                   },
                 ),
@@ -658,7 +802,9 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                   value: '$_teardownBufferMinutes mins',
                   items: _bufferOptions.map((b) => '$b mins').toList(),
                   onChanged: (val) {
-                    final mins = int.tryParse(val?.replaceAll(' mins', '') ?? '60') ?? 60;
+                    final mins =
+                        int.tryParse(val?.replaceAll(' mins', '') ?? '60') ??
+                        60;
                     setState(() => _teardownBufferMinutes = mins);
                   },
                 ),
@@ -683,11 +829,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
         children: [
           const Row(
             children: [
-              Icon(Icons.inventory_2_rounded, color: AppColors.primary, size: 18),
+              Icon(
+                Icons.inventory_2_rounded,
+                color: AppColors.primary,
+                size: 18,
+              ),
               SizedBox(width: 8),
               Text(
                 'Capacity & Concurrency Limits *',
-                style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -704,17 +858,25 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
             isExpanded: true,
             decoration: InputDecoration(
               labelText: 'Capacity Model',
-              labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              labelStyle: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
               filled: true,
               fillColor: AppColors.surfaceLighter,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             items: _capacityLabels.entries.map((entry) {
               return DropdownMenuItem<String>(
                 value: entry.key,
                 child: Text(
                   entry.value,
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               );
@@ -732,11 +894,18 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                   children: [
                     Text(
                       'Default Capacity Limit',
-                      style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Text(
                       'Maximum concurrent bookings before date is marked fully booked',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 10,
+                      ),
                     ),
                   ],
                 ),
@@ -745,13 +914,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 children: [
                   IconButton(
                     key: const Key('capacity_decrement_btn'),
-                    icon: const Icon(Icons.remove_circle_outline, color: AppColors.primary),
+                    icon: const Icon(
+                      Icons.remove_circle_outline,
+                      color: AppColors.primary,
+                    ),
                     onPressed: _defaultCapacity > 1
                         ? () => setState(() => _defaultCapacity--)
                         : null,
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceLighter,
                       borderRadius: BorderRadius.circular(6),
@@ -760,12 +935,19 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                     child: Text(
                       '$_defaultCapacity',
                       key: const Key('capacity_value_text'),
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   IconButton(
                     key: const Key('capacity_increment_btn'),
-                    icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+                    icon: const Icon(
+                      Icons.add_circle_outline,
+                      color: AppColors.primary,
+                    ),
                     onPressed: () => setState(() => _defaultCapacity++),
                   ),
                 ],
@@ -794,12 +976,20 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               const Expanded(
                 child: Row(
                   children: [
-                    Icon(Icons.event_busy_rounded, color: AppColors.error, size: 18),
+                    Icon(
+                      Icons.event_busy_rounded,
+                      color: AppColors.error,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Blackout Dates & Vacations',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
@@ -809,7 +999,10 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 key: const Key('add_blackout_btn'),
                 onPressed: _showAddBlackoutDialog,
                 icon: const Icon(Icons.add, size: 16, color: AppColors.primary),
-                label: const Text('Add Date', style: TextStyle(color: AppColors.primary, fontSize: 12)),
+                label: const Text(
+                  'Add Date',
+                  style: TextStyle(color: AppColors.primary, fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -824,7 +1017,11 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'No blackout dates configured.',
-                style: TextStyle(color: Colors.white38, fontSize: 11, fontStyle: FontStyle.italic),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             )
           else
@@ -835,12 +1032,21 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 return Chip(
                   key: Key('blackout_chip_${b.date}'),
                   backgroundColor: AppColors.error.withValues(alpha: 0.15),
-                  side: BorderSide(color: AppColors.error.withValues(alpha: 0.4)),
+                  side: BorderSide(
+                    color: AppColors.error.withValues(alpha: 0.4),
+                  ),
                   label: Text(
                     b.reason != null ? '${b.date} (${b.reason})' : b.date,
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 11,
+                    ),
                   ),
-                  deleteIcon: const Icon(Icons.close, size: 14, color: Colors.white70),
+                  deleteIcon: const Icon(
+                    Icons.close,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
                   onDeleted: () => _removeBlackout(b.date),
                 );
               }).toList(),
@@ -863,12 +1069,20 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
         children: [
           const Row(
             children: [
-              Icon(Icons.event_available_rounded, color: AppColors.primary, size: 18),
+              Icon(
+                Icons.event_available_rounded,
+                color: AppColors.primary,
+                size: 18,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Upcoming Confirmed Commitments',
-                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -884,7 +1098,11 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'No active commitments on record. You are open for bookings on your configured operating days.',
-                style: TextStyle(color: Colors.white38, fontSize: 11, fontStyle: FontStyle.italic),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             )
           else
@@ -892,7 +1110,8 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _commitments.length,
-              separatorBuilder: (_, index) => const Divider(color: AppColors.glassBorder, height: 12),
+              separatorBuilder: (_, index) =>
+                  const Divider(color: AppColors.glassBorder, height: 12),
               itemBuilder: (context, index) {
                 final c = _commitments[index];
                 return Padding(
@@ -900,14 +1119,21 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primary.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           c.eventDate,
-                          style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -917,26 +1143,40 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                           children: [
                             Text(
                               c.eventTitle,
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
                               'Booking #${c.bookingId.length > 8 ? c.bookingId.substring(0, 8).toUpperCase() : c.bookingId.toUpperCase()} • Qty: ${c.quantity}',
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 10,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                          color: AppColors.success.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           c.status.toUpperCase(),
-                          style: const TextStyle(color: Color(0xFF10B981), fontSize: 9, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: AppColors.success,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -958,19 +1198,25 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+        ),
         const SizedBox(height: 4),
         DropdownButtonFormField<String>(
           initialValue: items.contains(value) ? value : items.first,
           dropdownColor: AppColors.surfaceLighter,
           isExpanded: true,
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
             filled: true,
             fillColor: AppColors.surfaceLighter,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
-          style: const TextStyle(color: Colors.white, fontSize: 12),
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
           items: items.map((item) {
             return DropdownMenuItem<String>(
               value: item,

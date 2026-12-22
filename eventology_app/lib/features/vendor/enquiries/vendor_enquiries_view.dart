@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../vendor_session.dart';
 import '../../../services/firestore/enquiries_repository.dart';
@@ -11,18 +12,15 @@ class VendorEnquiriesView extends StatefulWidget {
   final QuotationApiService? apiService;
   final Stream<List<EnquiryModel>>? enquiryStream;
 
-  const VendorEnquiriesView({
-    super.key,
-    this.apiService,
-    this.enquiryStream,
-  });
+  const VendorEnquiriesView({super.key, this.apiService, this.enquiryStream});
 
   @override
   State<VendorEnquiriesView> createState() => _VendorEnquiriesViewState();
 }
 
 class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
-  String _filter = 'pending'; // 'pending', 'vendor_accepted', 'accepted', 'declined'
+  String _filter =
+      'pending'; // 'pending', 'vendor_accepted', 'accepted', 'declined'
   late final QuotationApiService _api;
 
   @override
@@ -64,7 +62,7 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
       ),
@@ -73,7 +71,8 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
           _buildFilterTabs(),
           Expanded(
             child: StreamBuilder<List<EnquiryModel>>(
-              stream: widget.enquiryStream ??
+              stream:
+                  widget.enquiryStream ??
                   EnquiriesRepository.streamVendorEnquiries(vendorId),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -102,12 +101,17 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.assignment_outlined,
-                            size: 64, color: Colors.white24),
+                        const Icon(
+                          Icons.assignment_outlined,
+                          size: 64,
+                          color: AppColors.glassBorder,
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           'No ${_filter.replaceAll('_', ' ')} enquiries.',
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -116,7 +120,11 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
 
                 return ListView.builder(
                   padding: const EdgeInsets.only(
-                      left: 16, right: 16, top: 16, bottom: 120),
+                    left: 16,
+                    right: 16,
+                    top: 16,
+                    bottom: 120,
+                  ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     return _buildEnquiryCard(context, filtered[index]);
@@ -134,7 +142,7 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.white10)),
+        border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -162,10 +170,14 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.15) : Colors.transparent,
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.15)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primary.withValues(alpha: 0.6) : Colors.white12,
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.6)
+                : AppColors.glassBorder,
           ),
         ),
         child: Text(
@@ -201,7 +213,10 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
             children: [
               Text(
                 'Enquiry #${enquiry.id.length >= 8 ? enquiry.id.substring(0, 8) : enquiry.id}',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
               ),
               _buildStatusBadge(enquiry.status),
             ],
@@ -209,28 +224,50 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
+              const Icon(
+                Icons.calendar_today_rounded,
+                size: 14,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 6),
               Text(
                 DateFormat('MMM dd, yyyy').format(enquiry.targetDate.toDate()),
-                style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
               if (guestCount != null) ...[
                 const SizedBox(width: 16),
-                const Icon(Icons.people_outline_rounded, size: 14, color: AppColors.textSecondary),
+                const Icon(
+                  Icons.people_outline_rounded,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '$guestCount Guests',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
               if (venueName != null) ...[
                 const SizedBox(width: 16),
-                const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   venueName.toString(),
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ],
@@ -242,11 +279,17 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
             decoration: BoxDecoration(
               color: AppColors.surfaceLighter,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white10),
+              border: Border.all(color: AppColors.glassBorder),
             ),
             child: Text(
-              enquiry.message.isNotEmpty ? enquiry.message : 'No custom message provided.',
-              style: const TextStyle(fontSize: 13, color: Colors.white70, height: 1.4),
+              enquiry.message.isNotEmpty
+                  ? enquiry.message
+                  : 'No custom message provided.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -260,9 +303,11 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
                     key: Key('decline_button_${enquiry.id}'),
                     onPressed: () => _declineEnquiry(enquiry.id),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.white24),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      side: const BorderSide(color: AppColors.glassBorder),
+                      foregroundColor: AppColors.textPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     child: const Text('Decline'),
                   ),
@@ -273,11 +318,16 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
                   child: ElevatedButton.icon(
                     key: Key('create_quote_button_${enquiry.id}'),
                     icon: const Icon(Icons.request_quote_rounded, size: 18),
-                    label: const Text('Send Quotation', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: const Text(
+                      'Send Quotation',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.background,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     onPressed: () => _openQuotationDialog(context, enquiry),
                   ),
@@ -293,9 +343,13 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
                     icon: const Icon(Icons.visibility_outlined, size: 16),
                     label: const Text('View Submitted Quote'),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+                      side: BorderSide(
+                        color: AppColors.primary.withValues(alpha: 0.5),
+                      ),
                       foregroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     onPressed: () => _viewQuotations(context, enquiry.id),
                   ),
@@ -306,18 +360,28 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                color: AppColors.success.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.3),
+                ),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 16),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.success,
+                    size: 16,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Quotation accepted by customer! Confirmed booking created in your Bookings tab.',
-                      style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        color: AppColors.success,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -336,8 +400,8 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
 
     switch (status.toLowerCase()) {
       case 'accepted':
-        textColor = const Color(0xFF10B981);
-        bgColor = const Color(0xFF10B981).withValues(alpha: 0.15);
+        textColor = AppColors.success;
+        bgColor = AppColors.success.withValues(alpha: 0.15);
         label = 'BOOKED';
         break;
       case 'vendor_accepted':
@@ -352,8 +416,8 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
         break;
       case 'pending':
       default:
-        textColor = const Color(0xFFF59E0B);
-        bgColor = const Color(0xFFF59E0B).withValues(alpha: 0.15);
+        textColor = AppColors.warning;
+        bgColor = AppColors.warning.withValues(alpha: 0.15);
         label = 'PENDING';
         break;
     }
@@ -381,14 +445,16 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
     try {
       await EnquiriesRepository.declineEnquiry(enquiryId);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enquiry declined.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Enquiry declined.')));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: AppColors.error,
+          ),
         );
       }
     }
@@ -404,7 +470,9 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
         onSuccess: () {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Quotation sent to client successfully!')),
+            const SnackBar(
+              content: Text('Quotation sent to client successfully!'),
+            ),
           );
         },
       ),
@@ -418,16 +486,27 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
         future: _api.fetchQuotationsForEnquiry(enquiryId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
           }
 
           if (snapshot.hasError) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
-              title: const Text('Error', style: TextStyle(color: Colors.white)),
-              content: Text(snapshot.error.toString(), style: const TextStyle(color: AppColors.textSecondary)),
+              title: const Text(
+                'Error',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
+              content: Text(
+                snapshot.error.toString(),
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Close'),
+                ),
               ],
             );
           }
@@ -436,11 +515,19 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
           if (quotations.isEmpty) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
-              title: const Text('No Quotations Found', style: TextStyle(color: Colors.white)),
-              content: const Text('No submitted quotation exists for this enquiry.',
-                  style: TextStyle(color: AppColors.textSecondary)),
+              title: const Text(
+                'No Quotations Found',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
+              content: const Text(
+                'No submitted quotation exists for this enquiry.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Close'),
+                ),
               ],
             );
           }
@@ -448,13 +535,24 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
           final q = quotations.first;
           return AlertDialog(
             backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Submitted Quotation', style: TextStyle(color: Colors.white, fontSize: 16)),
-                Text(q.status.toUpperCase(),
-                    style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold)),
+                const Text(
+                  'Submitted Quotation',
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
+                ),
+                Text(
+                  q.status.toUpperCase(),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
             content: SizedBox(
@@ -464,47 +562,104 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Total Amount: ${q.formattedTotal}',
-                        style: const TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(
+                      'Total Amount: ${q.formattedTotal}',
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Subtotal: ${q.formattedSubtotal} • Tax: ${q.formattedTax}',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    Text(
+                      'Subtotal: ${q.formattedSubtotal} • Tax: ${q.formattedTax}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
                     const SizedBox(height: 12),
-                    const Divider(color: Colors.white10),
-                    const Text('Line Items:', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    const Divider(color: AppColors.glassBorder),
+                    const Text(
+                      'Line Items:',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    ...q.lineItems.map((item) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4.0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text('${item.quantity}x ${item.description}',
-                                    style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    ...q.lineItems.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${item.quantity}x ${item.description}',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13,
+                                ),
                               ),
-                              Text(item.formattedTotal,
-                                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
-                            ],
-                          ),
-                        )),
+                            ),
+                            Text(
+                              item.formattedTotal,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     if (q.inclusions.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      const Text('Inclusions:', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      const Text(
+                        'Inclusions:',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(q.inclusions.join(', '), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      Text(
+                        q.inclusions.join(', '),
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                     if (q.notes != null) ...[
                       const SizedBox(height: 12),
-                      const Text('Notes:', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      const Text(
+                        'Notes:',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(q.notes!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      Text(
+                        q.notes!,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ],
                 ),
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
             ],
           );
         },
@@ -532,7 +687,11 @@ class VendorQuotationDialog extends StatefulWidget {
 class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
   final _formKey = GlobalKey<FormState>();
   final List<Map<String, dynamic>> _lineItems = [
-    {'desc': TextEditingController(), 'qty': TextEditingController(text: '1'), 'rate': TextEditingController()}
+    {
+      'desc': TextEditingController(),
+      'qty': TextEditingController(text: '1'),
+      'rate': TextEditingController(),
+    },
   ];
   final _taxController = TextEditingController(text: '0');
   final _inclusionsController = TextEditingController();
@@ -584,7 +743,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
       _lineItems.add({
         'desc': TextEditingController(),
         'qty': TextEditingController(text: '1'),
-        'rate': TextEditingController()
+        'rate': TextEditingController(),
       });
     });
   }
@@ -639,7 +798,9 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
         taxPaise: _taxPaise,
         inclusions: inclusions,
         exclusions: exclusions,
-        notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
+        notes: _notesController.text.trim().isNotEmpty
+            ? _notesController.text.trim()
+            : null,
         validityDays: _validityDays,
       );
 
@@ -662,7 +823,10 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
     return AlertDialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Create Structured Quotation', style: TextStyle(color: Colors.white, fontSize: 16)),
+      title: const Text(
+        'Create Structured Quotation',
+        style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
+      ),
       content: SizedBox(
         width: 500,
         child: Form(
@@ -679,11 +843,26 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                     decoration: BoxDecoration(
                       color: AppColors.error.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.4),
+                      ),
                     ),
-                    child: Text(_errorMessage!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
-                const Text('Line Items', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                const Text(
+                  'Line Items',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 ..._lineItems.asMap().entries.map((entry) {
                   final idx = entry.key;
@@ -698,13 +877,21 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                           child: TextFormField(
                             key: Key('item_desc_$idx'),
                             controller: item['desc'],
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Item Description',
-                              labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              labelStyle: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
                               isDense: true,
                             ),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Required'
+                                : null,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -714,10 +901,16 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                             key: Key('item_qty_$idx'),
                             controller: item['qty'],
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Qty',
-                              labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              labelStyle: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
                               isDense: true,
                             ),
                             validator: (v) {
@@ -734,11 +927,19 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                           child: TextFormField(
                             key: Key('item_rate_$idx'),
                             controller: item['rate'],
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Rate (₹)',
-                              labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              labelStyle: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
                               isDense: true,
                             ),
                             validator: (v) {
@@ -751,7 +952,11 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                         ),
                         if (_lineItems.length > 1)
                           IconButton(
-                            icon: const Icon(Icons.remove_circle_outline, color: AppColors.error, size: 20),
+                            icon: const Icon(
+                              Icons.remove_circle_outline,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
                             onPressed: () => _removeLineItem(idx),
                           ),
                       ],
@@ -771,11 +976,19 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                       child: TextFormField(
                         key: const Key('tax_input'),
                         controller: _taxController,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'GST / Tax (₹)',
-                          labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          labelStyle: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
                           isDense: true,
                         ),
                         onChanged: (_) => setState(() {}),
@@ -786,10 +999,16 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                       child: DropdownButtonFormField<int>(
                         initialValue: _validityDays,
                         dropdownColor: AppColors.surface,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'Validity',
-                          labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          labelStyle: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
                           isDense: true,
                         ),
                         items: const [
@@ -798,7 +1017,8 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                           DropdownMenuItem(value: 14, child: Text('14 Days')),
                           DropdownMenuItem(value: 30, child: Text('30 Days')),
                         ],
-                        onChanged: (v) => setState(() => _validityDays = v ?? 7),
+                        onChanged: (v) =>
+                            setState(() => _validityDays = v ?? 7),
                       ),
                     ),
                   ],
@@ -807,10 +1027,16 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                 TextFormField(
                   key: const Key('inclusions_input'),
                   controller: _inclusionsController,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Inclusions (comma separated)',
-                    labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    labelStyle: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                     isDense: true,
                   ),
                 ),
@@ -819,10 +1045,16 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                   key: const Key('notes_input'),
                   controller: _notesController,
                   maxLines: 2,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Notes / Assumptions',
-                    labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    labelStyle: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                     isDense: true,
                   ),
                 ),
@@ -832,34 +1064,71 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                   decoration: BoxDecoration(
                     color: AppColors.surfaceLighter,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Subtotal:', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                          Text(_formatPaise(_subtotalPaise), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                          const Text(
+                            'Subtotal:',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            _formatPaise(_subtotalPaise),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Tax:', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                          Text(_formatPaise(_taxPaise), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                          const Text(
+                            'Tax:',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            _formatPaise(_taxPaise),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
-                      const Divider(color: Colors.white10),
+                      const Divider(color: AppColors.glassBorder),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Total Payable:',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                          Text(_formatPaise(_totalAmountPaise),
-                              style: const TextStyle(
-                                  color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                          const Text(
+                            'Total Payable:',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            _formatPaise(_totalAmountPaise),
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -873,7 +1142,10 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
       actions: [
         TextButton(
           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
         ),
         ElevatedButton(
           key: const Key('submit_quotation_button'),
@@ -883,8 +1155,15 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
           ),
           onPressed: _isSubmitting ? null : _submitQuotation,
           child: _isSubmitting
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Send Quotation', style: TextStyle(fontWeight: FontWeight.bold)),
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text(
+                  'Send Quotation',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
         ),
       ],
     );

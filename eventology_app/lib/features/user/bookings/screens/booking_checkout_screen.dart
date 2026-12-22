@@ -85,7 +85,9 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
       Map<String, dynamic>? paymentRecord;
       if (booking.isPaid) {
         try {
-          paymentRecord = await _paymentApi.fetchBookingPayment(booking.bookingId);
+          paymentRecord = await _paymentApi.fetchBookingPayment(
+            booking.bookingId,
+          );
         } catch (_) {}
       }
 
@@ -126,7 +128,9 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
 
     try {
       // 1. Create order on server from trusted booking record
-      final orderResult = await _paymentApi.createOrder(bookingId: booking.bookingId);
+      final orderResult = await _paymentApi.createOrder(
+        bookingId: booking.bookingId,
+      );
       final orderId = orderResult['orderId'] as String;
       final amountPaise = (orderResult['amount'] as num).toInt();
       final isTestMode = orderResult['isTestMode'] as bool? ?? true;
@@ -154,7 +158,8 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         if (mounted) {
           setState(() {
             _isProcessingPayment = false;
-            _checkoutError = 'Checkout was cancelled by user. Your booking remains unpaid.';
+            _checkoutError =
+                'Checkout was cancelled by user. Your booking remains unpaid.';
           });
         }
         return;
@@ -164,7 +169,9 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         if (mounted) {
           setState(() {
             _isProcessingPayment = false;
-            _checkoutError = checkoutOutcome['error'] as String? ?? 'Payment transaction failed.';
+            _checkoutError =
+                checkoutOutcome['error'] as String? ??
+                'Payment transaction failed.';
           });
         }
         return;
@@ -192,7 +199,9 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
 
           Map<String, dynamic>? paymentDoc;
           try {
-            paymentDoc = await _paymentApi.fetchBookingPayment(booking.bookingId);
+            paymentDoc = await _paymentApi.fetchBookingPayment(
+              booking.bookingId,
+            );
           } catch (_) {}
 
           if (mounted) {
@@ -204,11 +213,15 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                 _booking = booking.copyWith(paymentStatus: 'paid');
               }
               _paymentRecord = paymentDoc;
-              _checkoutSuccessMessage = 'Payment verified & confirmed! Booking is fully funded.';
+              _checkoutSuccessMessage =
+                  'Payment verified & confirmed! Booking is fully funded.';
             });
           }
         } else {
-          throw Exception(verifyResult['error'] ?? 'Server could not verify payment signature.');
+          throw Exception(
+            verifyResult['error'] ??
+                'Server could not verify payment signature.',
+          );
         }
       }
     } catch (e) {
@@ -267,122 +280,157 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                 children: [
                   CircularProgressIndicator(color: AppColors.primary),
                   SizedBox(height: 16),
-                  Text('Loading booking details...', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  Text(
+                    'Loading booking details...',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
             )
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline, color: AppColors.error, size: 48),
-                        const SizedBox(height: 16),
-                        Text(_errorMessage!, style: const TextStyle(color: Colors.white, fontSize: 15)),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadBookingDetails,
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
-                          child: const Text('Retry'),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: AppColors.error,
+                      size: 48,
                     ),
-                  ),
-                )
-              : booking == null
-                  ? const SizedBox()
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(0, 20, 0, 120),
-                      child: ResponsiveWebContainer(
-                        maxWidth: 840,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 16),
+                    Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadBookingDetails,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.black,
+                      ),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : booking == null
+          ? const SizedBox()
+          : SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(0, 20, 0, 120),
+              child: ResponsiveWebContainer(
+                maxWidth: 840,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Success Alert
+                    if (_checkoutSuccessMessage != null)
+                      Container(
+                        key: const Key('checkout_success_banner'),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.success),
+                        ),
+                        child: Row(
                           children: [
-                          // Success Alert
-                          if (_checkoutSuccessMessage != null)
-                            Container(
-                              key: const Key('checkout_success_banner'),
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFF10B981)),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      _checkoutSuccessMessage!,
-                                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ],
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.success,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _checkoutSuccessMessage!,
+                                style: const TextStyle(
+                                  color: AppColors.success,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-
-                          // Error Alert
-                          if (_checkoutError != null)
-                            Container(
-                              key: const Key('checkout_error_banner'),
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: AppColors.error.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.error),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      _checkoutError!,
-                                      style: const TextStyle(color: AppColors.error, fontSize: 13),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                          // Booking Header Card
-                          _buildBookingHeaderCard(booking),
-                          const SizedBox(height: 16),
-
-                          // Quotation Line Items Card
-                          _buildLineItemsCard(booking),
-                          const SizedBox(height: 16),
-
-                          // Payment Summary & Policy Card
-                          _buildPaymentDueCard(booking),
-                          const SizedBox(height: 16),
-
-                          // Payment Processing & Settlement Disclosure
-                          _buildPaymentDisclosureNotice(booking),
-                          const SizedBox(height: 16),
-
-                          // Paid Transaction Reference Card if paid
-                          if (booking.isPaid) ...[
-                            _buildPaidDetailsCard(booking),
-                            const SizedBox(height: 16),
-                            _buildDeliveryProgressCard(booking),
-                          ],
                           ],
                         ),
                       ),
-                    ),
+
+                    // Error Alert
+                    if (_checkoutError != null)
+                      Container(
+                        key: const Key('checkout_error_banner'),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.error),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _checkoutError!,
+                                style: const TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    // Booking Header Card
+                    _buildBookingHeaderCard(booking),
+                    const SizedBox(height: 16),
+
+                    // Quotation Line Items Card
+                    _buildLineItemsCard(booking),
+                    const SizedBox(height: 16),
+
+                    // Payment Summary & Policy Card
+                    _buildPaymentDueCard(booking),
+                    const SizedBox(height: 16),
+
+                    // Payment Processing & Settlement Disclosure
+                    _buildPaymentDisclosureNotice(booking),
+                    const SizedBox(height: 16),
+
+                    // Paid Transaction Reference Card if paid
+                    if (booking.isPaid) ...[
+                      _buildPaidDetailsCard(booking),
+                      const SizedBox(height: 16),
+                      _buildDeliveryProgressCard(booking),
+                    ],
+                  ],
+                ),
+              ),
+            ),
       bottomNavigationBar: _booking != null ? _buildBottomBar(_booking!) : null,
     );
   }
 
   Widget _buildBookingHeaderCard(BookingModel booking) {
-    final dateFormatted = DateFormat('EEE, dd MMM yyyy').format(booking.bookingDate.toDate());
+    final dateFormatted = DateFormat('EEE, dd MMM yyyy')
+        .format(booking.bookingDate.toDate());
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -399,7 +447,11 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
             children: [
               Text(
                 'Booking #${booking.bookingId.length > 8 ? booking.bookingId.substring(0, 8).toUpperCase() : booking.bookingId.toUpperCase()}',
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               _buildPaymentStatusBadge(booking.paymentStatus),
             ],
@@ -409,14 +461,35 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
+              const Icon(
+                Icons.calendar_today_rounded,
+                size: 14,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 6),
-              Text(dateFormatted, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(
+                dateFormatted,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
               const SizedBox(width: 16),
-              const Icon(Icons.storefront_rounded, size: 14, color: AppColors.textSecondary),
+              const Icon(
+                Icons.storefront_rounded,
+                size: 14,
+                color: AppColors.textSecondary,
+              ),
               const SizedBox(width: 6),
-              Text(booking.vendorId.isNotEmpty ? booking.vendorId : 'Partner Service',
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              Text(
+                booking.vendorId.isNotEmpty
+                    ? booking.vendorId
+                    : 'Partner Service',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ],
@@ -442,12 +515,20 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
             children: [
               const Text(
                 'ITEMIZED QUOTATION',
-                style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
               ),
               if (quote != null)
                 Text(
                   'Quote #${quote.quotationId.length > 8 ? quote.quotationId.substring(0, 8).toUpperCase() : quote.quotationId.toUpperCase()}',
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
             ],
           ),
@@ -456,48 +537,106 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           const SizedBox(height: 12),
 
           if (quote != null && quote.lineItems.isNotEmpty) ...[
-            ...quote.lineItems.map((item) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.description, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
-                            Text('${item.quantity} × ${item.formattedUnitPrice}',
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                          ],
-                        ),
+            ...quote.lineItems.map(
+              (item) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.description,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            '${item.quantity} × ${item.formattedUnitPrice}',
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(item.formattedTotal, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                )),
+                    ),
+                    Text(
+                      item.formattedTotal,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
             const Divider(color: AppColors.glassBorder, height: 1),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Subtotal', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                Text(quote.formattedSubtotal, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                const Text(
+                  'Subtotal',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  quote.formattedSubtotal,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Tax / GST', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                Text(quote.formattedTax, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                const Text(
+                  'Tax / GST',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  quote.formattedTax,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
             if (quote.inclusions.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text('Inclusions:', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+              const Text(
+                'Inclusions:',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(quote.inclusions.join(' • '), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+              Text(
+                quote.inclusions.join(' • '),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                ),
+              ),
             ],
           ] else ...[
             Padding(
@@ -505,8 +644,21 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Confirmed Service Booking', style: TextStyle(color: Colors.white, fontSize: 13)),
-                  Text(_formatAmount(booking.amount), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Confirmed Service Booking',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    _formatAmount(booking.amount),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -530,7 +682,10 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Payment Schedule', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              const Text(
+                'Payment Schedule',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -538,8 +693,14 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: AppColors.glassBorder),
                 ),
-                child: const Text('Pay in full',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w500)),
+                child: const Text(
+                  'Pay in full',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ],
           ),
@@ -547,8 +708,18 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Total Agreed Amount', style: TextStyle(color: Colors.white70, fontSize: 13)),
-              Text(_formatAmount(booking.amount), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+              const Text(
+                'Total Agreed Amount',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+              Text(
+                _formatAmount(booking.amount),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -559,11 +730,19 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
             children: [
               const Text(
                 'AMOUNT DUE NOW',
-                style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 booking.isPaid ? '₹0.00' : _formatAmount(booking.amount),
-                style: const TextStyle(color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w900),
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ],
           ),
@@ -585,12 +764,16 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         children: [
           const Row(
             children: [
-              Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 18),
+              Icon(
+                Icons.info_outline_rounded,
+                color: AppColors.primary,
+                size: 18,
+              ),
               SizedBox(width: 8),
               Text(
                 'Payment & Settlement Disclosure',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.5,
@@ -657,28 +840,48 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: 0.1),
+        color: AppColors.success.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 18),
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.success,
+                size: 18,
+              ),
               SizedBox(width: 8),
-              Text('Payment Verified & Recorded on Ledger',
-                  style: TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.bold)),
+              Text(
+                'Payment Verified & Recorded on Ledger',
+                style: TextStyle(
+                  color: AppColors.success,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           if (pay != null) ...[
-            Text('Transaction ID: ${pay['transactionId'] ?? pay['paymentId'] ?? 'N/A'}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(
+              'Transaction ID: ${pay['transactionId'] ?? pay['paymentId'] ?? 'N/A'}',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text('Payment Method: ${(pay['paymentMethod'] as String? ?? 'Razorpay').toUpperCase()}',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+            Text(
+              'Payment Method: ${(pay['paymentMethod'] as String? ?? 'Razorpay').toUpperCase()}',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+              ),
+            ),
           ],
         ],
       ),
@@ -705,7 +908,11 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.local_shipping_outlined, color: AppColors.primary, size: 18),
+                  Icon(
+                    Icons.local_shipping_outlined,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'SERVICE DELIVERY PROGRESS',
@@ -722,17 +929,21 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: booking.isCompleted
-                      ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                      ? AppColors.success.withValues(alpha: 0.15)
                       : AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
-                    color: booking.isCompleted ? const Color(0xFF10B981) : AppColors.primary,
+                    color: booking.isCompleted
+                        ? AppColors.success
+                        : AppColors.primary,
                   ),
                 ),
                 child: Text(
                   status.replaceAll('_', ' ').toUpperCase(),
                   style: TextStyle(
-                    color: booking.isCompleted ? const Color(0xFF10B981) : AppColors.primary,
+                    color: booking.isCompleted
+                        ? AppColors.success
+                        : AppColors.primary,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),
@@ -744,15 +955,21 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           _buildProgressStepper(status),
           if (milestones.isNotEmpty) ...[
             const SizedBox(height: 16),
-            const Divider(color: Colors.white10),
+            const Divider(color: AppColors.glassBorder),
             const SizedBox(height: 8),
             const Text(
               'Milestone Activity Log',
-              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 8),
             ...milestones.map((m) {
-              final msName = (m['milestone'] as String? ?? '').replaceAll('_', ' ').toUpperCase();
+              final msName = (m['milestone'] as String? ?? '')
+                  .replaceAll('_', ' ')
+                  .toUpperCase();
               final notes = m['notes'] as String?;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -763,8 +980,13 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        notes != null && notes.isNotEmpty ? '$msName: $notes' : msName,
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        notes != null && notes.isNotEmpty
+                            ? '$msName: $notes'
+                            : msName,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -788,8 +1010,8 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           'setup_completed',
           'delivered',
           'review_pending',
-          'completed'
-        ].contains(currentStatus)
+          'completed',
+        ].contains(currentStatus),
       },
       {
         'key': 'setup',
@@ -799,15 +1021,23 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           'setup_completed',
           'delivered',
           'review_pending',
-          'completed'
-        ].contains(currentStatus)
+          'completed',
+        ].contains(currentStatus),
       },
       {
         'key': 'delivered',
         'label': 'Delivered',
-        'active': ['delivered', 'review_pending', 'completed'].contains(currentStatus)
+        'active': [
+          'delivered',
+          'review_pending',
+          'completed',
+        ].contains(currentStatus),
       },
-      {'key': 'completed', 'label': 'Verified', 'active': currentStatus == 'completed'},
+      {
+        'key': 'completed',
+        'label': 'Verified',
+        'active': currentStatus == 'completed',
+      },
     ];
 
     return Row(
@@ -827,14 +1057,18 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                       width: 22,
                       height: 22,
                       decoration: BoxDecoration(
-                        color: isActive ? AppColors.primary : Colors.white10,
+                        color: isActive
+                            ? AppColors.primary
+                            : AppColors.glassBorder,
                         shape: BoxShape.circle,
                       ),
                       child: Center(
                         child: Icon(
                           isActive ? Icons.check : Icons.circle,
                           size: 12,
-                          color: isActive ? Colors.black : Colors.white24,
+                          color: isActive
+                              ? Colors.black
+                              : AppColors.glassBorder,
                         ),
                       ),
                     ),
@@ -842,9 +1076,13 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                     Text(
                       stage['label'] as String,
                       style: TextStyle(
-                        color: isActive ? Colors.white : Colors.white38,
+                        color: isActive
+                            ? AppColors.textPrimary
+                            : AppColors.glassBorder,
                         fontSize: 9,
-                        fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: isActive
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -855,7 +1093,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                 Container(
                   width: 14,
                   height: 2,
-                  color: isActive ? AppColors.primary : Colors.white10,
+                  color: isActive ? AppColors.primary : AppColors.glassBorder,
                   margin: const EdgeInsets.only(bottom: 14),
                 ),
             ],
@@ -876,11 +1114,19 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 18),
+            const Icon(
+              Icons.verified_rounded,
+              color: AppColors.success,
+              size: 18,
+            ),
             const SizedBox(width: 8),
             Text(
               'PAYMENT CONFIRMED (${_formatAmount(booking.amount)})',
-              style: const TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: AppColors.success,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
@@ -900,13 +1146,24 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.black,
           padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         icon: _isProcessingPayment
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.black,
+                ),
+              )
             : const Icon(Icons.lock_outline_rounded, size: 18),
         label: Text(
-          _isProcessingPayment ? 'Processing Checkout...' : 'Pay Now via Razorpay (${_formatAmount(booking.amount)})',
+          _isProcessingPayment
+              ? 'Processing Checkout...'
+              : 'Pay Now via Razorpay (${_formatAmount(booking.amount)})',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
       ),
@@ -915,7 +1172,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
 
   Widget _buildPaymentStatusBadge(String status) {
     final isPaid = status.toLowerCase() == 'paid';
-    final color = isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+    final color = isPaid ? AppColors.success : const Color(0xFFF59E0B);
     final label = isPaid ? 'PAID' : 'PAYMENT DUE';
 
     return Container(
@@ -927,7 +1184,12 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
@@ -963,7 +1225,9 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
   Future<void> _handleSimulateSuccess() async {
     setState(() => _isSubmitting = true);
     try {
-      final sim = await widget.apiService.simulateSandboxPayment(orderId: widget.orderId);
+      final sim = await widget.apiService.simulateSandboxPayment(
+        orderId: widget.orderId,
+      );
       if (mounted) {
         Navigator.of(context).pop({
           'status': 'success',
@@ -1030,16 +1294,24 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withValues(alpha: 0.15),
+                            color: AppColors.info.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.payment_rounded, color: Colors.blue, size: 20),
+                          child: const Icon(
+                            Icons.payment_rounded,
+                            color: AppColors.info,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
                           child: Text(
                             'Razorpay Secure Checkout',
-                            style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1049,13 +1321,25 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                   if (widget.isTestMode) ...[
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
                       ),
-                      child: const Text('TEST MODE', style: TextStyle(color: Colors.orange, fontSize: 9, fontWeight: FontWeight.bold)),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: const Text(
+                        'Test payment',
+                        style: TextStyle(
+                          color: AppColors.warning,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -1068,25 +1352,61 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
               Center(
                 child: Column(
                   children: [
-                    const Text('Amount Payable', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                    const Text(
+                      'Amount payable',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(_formattedAmount,
-                        style: const TextStyle(color: AppColors.primary, fontSize: 24, fontWeight: FontWeight.w900)),
+                    Text(
+                      _formattedAmount,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Order Reference: ${widget.orderId}',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 10)),
+                    Text(
+                      'Order Reference: ${widget.orderId}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 10,
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
 
-              const Text('Select Payment Method', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+              const Text(
+                'Pay with',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 8),
 
               // Payment options
-              _buildMethodOption('upi', 'UPI / QR Code', Icons.qr_code_2_rounded),
-              _buildMethodOption('card', 'Credit / Debit Card', Icons.credit_card_rounded),
-              _buildMethodOption('netbanking', 'Net Banking', Icons.account_balance_rounded),
+              _buildMethodOption(
+                'upi',
+                'UPI / QR Code',
+                Icons.qr_code_2_rounded,
+              ),
+              _buildMethodOption(
+                'card',
+                'Credit / Debit Card',
+                Icons.credit_card_rounded,
+              ),
+              _buildMethodOption(
+                'netbanking',
+                'Net Banking',
+                Icons.account_balance_rounded,
+              ),
 
               const SizedBox(height: 20),
               const Divider(color: AppColors.glassBorder, height: 1),
@@ -1107,12 +1427,17 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                     key: const Key('simulate_checkout_success_btn'),
                     onPressed: _handleSimulateSuccess,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.success,
+                      foregroundColor: AppColors.textPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
-                    child: Text('Complete Payment ($_formattedAmount)', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    child: Text(
+                      'Pay $_formattedAmount',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1125,9 +1450,14 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.error,
                           side: const BorderSide(color: AppColors.error),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                        child: const Text('Simulate Decline', style: TextStyle(fontSize: 11)),
+                        child: const Text(
+                          'Decline payment',
+                          style: TextStyle(fontSize: 11),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1135,7 +1465,13 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                       child: TextButton(
                         key: const Key('cancel_checkout_btn'),
                         onPressed: () => Navigator.of(context).pop(null),
-                        child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1158,18 +1494,39 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surfaceLighter,
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.1)
+              : AppColors.surfaceLighter,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isSelected ? AppColors.primary : AppColors.glassBorder),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.glassBorder,
+          ),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: isSelected ? AppColors.primary : AppColors.textSecondary),
+            Icon(
+              icon,
+              size: 18,
+              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(title, style: TextStyle(color: isSelected ? Colors.white : Colors.white70, fontSize: 12)),
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: isSelected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
             ),
-            if (isSelected) const Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 16),
+            if (isSelected)
+              const Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.primary,
+                size: 16,
+              ),
           ],
         ),
       ),
