@@ -6,7 +6,7 @@ import '../services/agent_api_service.dart';
 import 'agent_chat_panel.dart';
 import 'agent_pipeline_tracker.dart';
 
-/// Persistent expandable AI Concierge chat widget mounted on the user shell / home screen.
+/// Expandable planning assistant chat mounted on the user home screen.
 class FloatingAiConcierge extends StatefulWidget {
   const FloatingAiConcierge({super.key});
 
@@ -34,34 +34,35 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
             return _buildLauncherPill();
           }
 
-          final panelWidth =
-              isDesktop ? 400.0 : (size.width - 28).clamp(280.0, 390.0);
+          final panelWidth = isDesktop
+              ? 400.0
+              : (size.width - 28).clamp(280.0, 400.0).toDouble();
           final panelHeight = isDesktop
               ? 560.0
-              : (size.height - bottomOffset - 90).clamp(320.0, 480.0);
+              : (size.height - bottomOffset - 90)
+                    .clamp(320.0, 480.0)
+                    .toDouble();
 
           return Material(
             color: Colors.transparent,
-            elevation: 8,
-            borderRadius: BorderRadius.circular(14),
+            elevation: 12,
+            shadowColor: Colors.black.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(16),
             child: Container(
               width: panelWidth,
               height: panelHeight,
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.glassBorder,
-                  width: 1,
-                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.glassBorder),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 child: Column(
                   children: [
                     _buildHeader(context),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
                       child: AgentPipelineTracker(
                         controller: agentSessionController,
                         compact: true,
@@ -86,54 +87,61 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
   Widget _buildLauncherPill() {
     final isStreaming = agentSessionController.isStreaming;
     final hasSession = agentSessionController.conversationId != null;
+    final label = isStreaming
+        ? 'Planning your event...'
+        : hasSession
+        ? 'Resume planning'
+        : 'Planning assistant';
 
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: () => setState(() => _isOpen = true),
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.glassBorder, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isStreaming)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.8,
+      elevation: 8,
+      shadowColor: Colors.black.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(12),
+      child: Semantics(
+        button: true,
+        label: hasSession
+            ? 'Resume planning assistant'
+            : 'Open planning assistant',
+        child: InkWell(
+          onTap: () => setState(() => _isOpen = true),
+          borderRadius: BorderRadius.circular(12),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isStreaming)
+                  const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      color: AppColors.primary,
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 16,
                     color: AppColors.primary,
                   ),
-                )
-              else
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
+                const SizedBox(width: 9),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              const SizedBox(width: 9),
-              Text(
-                isStreaming
-                    ? 'Planning your event...'
-                    : hasSession
-                        ? 'Resume AI Plan'
-                        : 'AI Concierge',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -142,7 +150,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
@@ -150,74 +158,54 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.surfaceLighter,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(9),
               border: Border.all(color: AppColors.glassBorder),
             ),
             child: const Icon(
-              Icons.hub_outlined,
+              Icons.chat_bubble_outline_rounded,
               color: AppColors.primary,
-              size: 15,
+              size: 16,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Live AI Event Concierge',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  'Event Planning Assistant',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ],
+            child: Text(
+              'Planning assistant',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-          TextButton.icon(
+          IconButton(
             onPressed: () {
               setState(() => _isOpen = false);
               context.push('/ai-chat');
             },
+            tooltip: 'Open full workspace',
             icon: const Icon(
               Icons.open_in_full_rounded,
-              size: 13,
-              color: AppColors.textPrimary,
-            ),
-            label: const Text(
-              'Split View',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              minimumSize: Size.zero,
-            ),
-          ),
-          IconButton(
-            onPressed: () => setState(() => _isOpen = false),
-            icon: const Icon(
-              Icons.close_rounded,
               color: AppColors.textSecondary,
               size: 18,
             ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            tooltip: 'Minimize Chat',
+            constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+          ),
+          IconButton(
+            onPressed: () => setState(() => _isOpen = false),
+            tooltip: 'Minimize chat',
+            icon: const Icon(
+              Icons.close_rounded,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
+            constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
           ),
         ],
       ),

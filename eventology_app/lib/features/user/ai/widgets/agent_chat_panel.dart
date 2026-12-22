@@ -25,6 +25,12 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
   final ScrollController _scrollCtrl = ScrollController();
   int _lastMsgCount = 0;
 
+  static const List<String> _examplePrompts = [
+    'Plan a wedding for 300 guests',
+    'Plan a corporate summit for 150 guests',
+    'Plan a birthday party at home for 40 guests',
+  ];
+
   @override
   void dispose() {
     _inputCtrl.dispose();
@@ -102,155 +108,163 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
 
   Widget _buildAuthRequiredPrompt(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLighter,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.glassBorder),
-              ),
-              child: const Icon(
-                Icons.lock_outline_rounded,
-                color: AppColors.primary,
-                size: 24,
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Text(
-              'Sign In to Launch AI Agents',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Sign in to save your event plan, budget and bookings to your account.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12.5,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
-              onPressed: () => context.push('/login'),
-              icon: const Icon(Icons.login_rounded, size: 16),
-              label: const Text(
-                'Sign In to Plan Event',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.glassBorder),
+                ),
+                child: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: AppColors.primary,
+                  size: 24,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              const Text(
+                'Sign in to start planning',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Your event plan, chat history and bookings are saved to your account.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => context.push('/login'),
+                  icon: const Icon(Icons.login_rounded, size: 17),
+                  label: const Text(
+                    'Sign in',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildEmptyStarter() {
-    final starters = [
-      'Plan a royal wedding for 400 guests in Raipur with ₹30 Lakhs budget',
-      'Organize a corporate tech summit for 500 guests in Delhi next month',
-      'Alumni gala for 150 guests in Jaipur with live band and stage lighting',
-    ];
-
     return SingleChildScrollView(
       padding: EdgeInsets.all(widget.isCompact ? 14 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLighter,
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.glassBorder),
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'EVENTOLOGY CONCIERGE',
+                  'Planning assistant',
                   style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 10.5,
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 1.4,
                   ),
                 ),
                 SizedBox(height: 6),
                 Text(
-                  'Describe your event or tweak any plan detail here. Once requirements are ready, all downstream search, engineering physics, logistics, and booking agents execute automatically.',
+                  'Tell me about your event — date, city, guests and budget. You can also ask me to change any detail of your plan.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 12.5,
+                    fontSize: 13,
                     height: 1.5,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           const Text(
-            'Quick prompts',
+            'Try an example',
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 12.5,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 8),
-          ...starters.map(
+          const SizedBox(height: 10),
+          ..._examplePrompts.map(
             (prompt) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                onTap: () => widget.controller.sendMessage(prompt),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.glassBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_outlined,
-                        color: AppColors.primary,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          prompt,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 12.5,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => widget.controller.sendMessage(prompt),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Ink(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.glassBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.north_east_rounded,
+                          color: AppColors.textSecondary,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            prompt,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -267,11 +281,16 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: widget.isCompact ? 290 : 480),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        constraints: BoxConstraints(maxWidth: widget.isCompact ? 300 : 480),
         decoration: BoxDecoration(
           color: isUser ? AppColors.surface : AppColors.surfaceLighter,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(14),
+            topRight: const Radius.circular(14),
+            bottomLeft: Radius.circular(isUser ? 14 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 14),
+          ),
           border: Border.all(
             color: isUser
                 ? AppColors.primary.withValues(alpha: 0.35)
@@ -280,9 +299,9 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
         ),
         child: SelectableText(
           msg.content,
-          style: TextStyle(
-            color: isUser ? AppColors.primaryLight : AppColors.textPrimary,
-            fontSize: 13,
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 13.5,
             height: 1.45,
           ),
         ),
@@ -293,20 +312,25 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
   Widget _buildFollowUpHint(String question) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      padding: const EdgeInsets.all(10),
+      margin: EdgeInsets.fromLTRB(
+        widget.isCompact ? 10 : 14,
+        0,
+        widget.isCompact ? 10 : 14,
+        8,
+      ),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(
-            Icons.question_answer_outlined,
+            Icons.help_outline_rounded,
             color: AppColors.primary,
-            size: 15,
+            size: 16,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -314,7 +338,8 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               question,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 12,
+                fontSize: 13,
+                height: 1.4,
               ),
             ),
           ),
@@ -326,24 +351,30 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
   Widget _buildTechnicalHoldNotice() {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      padding: const EdgeInsets.all(10),
+      margin: EdgeInsets.fromLTRB(
+        widget.isCompact ? 10 : 14,
+        0,
+        widget.isCompact ? 10 : 14,
+        8,
+      ),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
       ),
       child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.engineering_outlined, color: AppColors.primary, size: 16),
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Safety review in progress: a qualified reviewer needs to approve this plan before booking.',
+              'Safety review in progress. A qualified reviewer needs to approve this plan before it can be booked.',
               style: TextStyle(
-                color: AppColors.primaryLight,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                height: 1.4,
               ),
             ),
           ),
@@ -355,12 +386,17 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
   Widget _buildApprovalGateCard(AgentApprovalSummary approval) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      padding: const EdgeInsets.all(12),
+      margin: EdgeInsets.fromLTRB(
+        widget.isCompact ? 10 : 14,
+        0,
+        widget.isCompact ? 10 : 14,
+        8,
+      ),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,71 +404,85 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
           const Row(
             children: [
               Icon(
-                Icons.verified_user_outlined,
-                color: AppColors.success,
-                size: 15,
+                Icons.fact_check_outlined,
+                color: AppColors.primary,
+                size: 16,
               ),
-              SizedBox(width: 6),
-              Text(
-                'CLIENT APPROVAL GATE READY',
-                style: TextStyle(
-                  color: AppColors.success,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Ready for your approval',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
-            approval.summary,
-            maxLines: 3,
+            approval.summary.isNotEmpty ? approval.summary : 'Your plan is ready to review. Approve it to continue with bookings.',
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              height: 1.45,
+            ),
           ),
-          const SizedBox(height: 10),
-          Row(
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: widget.controller.isStreaming
-                      ? null
-                      : () => widget.controller.approvePlan(approved: true),
-                  icon: const Icon(Icons.check_rounded, size: 15),
-                  label: const Text(
-                    'Approve & Book',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ElevatedButton.icon(
+                onPressed: widget.controller.isStreaming
+                    ? null
+                    : () => widget.controller.approvePlan(approved: true),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text(
+                  'Approve & continue',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.black,
+                  elevation: 0,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: widget.controller.isStreaming
                     ? null
                     : () => widget.controller.approvePlan(
-                          approved: false,
-                          note: 'Client requested plan adjustments',
-                        ),
+                        approved: false,
+                        note: 'Client requested plan adjustments',
+                      ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
                   side: const BorderSide(color: AppColors.glassBorder),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text('Revise', style: TextStyle(fontSize: 12)),
+                child: const Text(
+                  'Request changes',
+                  style: TextStyle(fontSize: 13),
+                ),
               ),
             ],
           ),
@@ -444,22 +494,35 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
   Widget _buildErrorBanner(String error) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: EdgeInsets.fromLTRB(
+        widget.isCompact ? 10 : 14,
+        0,
+        widget.isCompact ? 10 : 14,
+        8,
+      ),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.45)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.error, size: 15),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: AppColors.error,
+            size: 16,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               error,
-              style:
-                  const TextStyle(color: AppColors.textPrimary, fontSize: 11.5),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -468,42 +531,61 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
   }
 
   Widget _buildInputBar() {
+    final isStreaming = widget.controller.isStreaming;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: EdgeInsets.fromLTRB(
+        widget.isCompact ? 10 : 14,
+        10,
+        widget.isCompact ? 10 : 14,
+        12,
+      ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.glassBorder)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: TextField(
               controller: _inputCtrl,
-              enabled: !widget.controller.isStreaming,
+              enabled: !isStreaming,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+              textInputAction: TextInputAction.send,
+              minLines: 1,
+              maxLines: 4,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+              ),
               decoration: InputDecoration(
-                hintText: widget.controller.isStreaming
+                hintText: isStreaming
                     ? 'Working on your plan...'
-                    : 'Ask AI or tweak guest count, city, budget...',
+                    : 'Describe your event or ask for a change',
                 hintStyle: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 12,
+                  fontSize: 13.5,
                 ),
                 filled: true,
                 fillColor: AppColors.surfaceLighter,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: AppColors.glassBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.glassBorder),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: AppColors.glassBorder),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
                     color: AppColors.primary.withValues(alpha: 0.7),
                   ),
@@ -512,30 +594,39 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            height: 40,
-            width: 40,
-            child: ElevatedButton(
-              onPressed: widget.controller.isStreaming ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+          Tooltip(
+            message: 'Send message',
+            child: Semantics(
+              button: true,
+              label: 'Send message',
+              child: SizedBox(
+                height: 44,
+                width: 44,
+                child: ElevatedButton(
+                  onPressed: isStreaming ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                    disabledBackgroundColor: AppColors.surfaceLighter,
+                    disabledForegroundColor: AppColors.textSecondary,
+                    elevation: 0,
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: isStreaming
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.textSecondary,
+                          ),
+                        )
+                      : const Icon(Icons.arrow_upward_rounded, size: 19),
                 ),
               ),
-              child: widget.controller.isStreaming
-                  ? const SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.black,
-                      ),
-                    )
-                  : const Icon(Icons.send_rounded, size: 17),
             ),
           ),
         ],

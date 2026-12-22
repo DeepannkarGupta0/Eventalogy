@@ -3,19 +3,21 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../models/production_artifact_model.dart';
 import '../../../../models/spatial_floorplan_model.dart';
 import '../../../../services/artifact_action_service.dart';
+import '../../../../services/auth_state_notifier.dart';
 import '../../events/widgets/interactive_technical_floorplan_viewer.dart';
 import '../models/agent_workflow_models.dart';
 import '../services/agent_api_service.dart';
 import '../widgets/agent_chat_panel.dart';
 import '../widgets/agent_pipeline_tracker.dart';
 
-/// Split-screen workspace pairing the live 14-agent orchestration results
-/// directly beside the interactive AI Chat panel.
+/// Split workspace pairing the live event plan results with the planning
+/// assistant chat.
 class AiWorkspaceScreen extends StatefulWidget {
   final String? initialMessage;
   final String? conversationId;
@@ -40,7 +42,6 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _mobileTabCtrl;
   bool _initialized = false;
-  static const Color _emerald = Color(0xFF10B981);
 
   @override
   void initState() {
@@ -59,8 +60,9 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     _initialized = true;
 
     if (widget.conversationId != null && widget.conversationId!.isNotEmpty) {
-      await agentSessionController
-          .loadExistingConversation(widget.conversationId!);
+      await agentSessionController.loadExistingConversation(
+        widget.conversationId!,
+      );
       return;
     }
 
@@ -83,6 +85,80 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     }
   }
 
+  Future<void> _confirmReset() async {
+    final controller = agentSessionController;
+    if (controller.isStreaming) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your plan is still being prepared. Try again when it finishes.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final hasWork =
+        controller.snapshot != null || controller.messages.isNotEmpty;
+    if (!hasWork) {
+      controller.resetSession();
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Start a new plan?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: const Text(
+          'This clears the plan and chat shown here. Your saved events, enquiries and bookings are not affected.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              minimumSize: const Size(0, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Start new plan',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      controller.resetSession();
+    }
+  }
+
   @override
   void dispose() {
     _mobileTabCtrl.dispose();
@@ -91,14 +167,17 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width >= 960;
+    final media = MediaQuery.of(context);
+    final isDesktop = media.size.width >= 960;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(
             Icons.arrow_back_rounded,
             color: AppColors.textPrimary,
@@ -111,80 +190,107 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             }
           },
         ),
-        title: Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Event Planning Workspace',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+        title: const Text(
+          'Event planning workspace',
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 15.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () => context.go('/planner'),
-            icon: const Icon(
-              Icons.tune_rounded,
-              size: 15,
-              color: AppColors.textPrimary,
-            ),
-            label: const Text(
-              'Event Planner',
-              style: TextStyle(
+          if (isDesktop)
+            TextButton.icon(
+              onPressed: () => context.go('/planner'),
+              icon: const Icon(
+                Icons.tune_rounded,
+                size: 16,
                 color: AppColors.textPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
+              ),
+              label: const Text(
+                'Event Planner',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            )
+          else
+            IconButton(
+              tooltip: 'Open Event Planner',
+              onPressed: () => context.go('/planner'),
+              icon: const Icon(
+                Icons.tune_rounded,
+                size: 20,
+                color: AppColors.textPrimary,
               ),
             ),
-          ),
           IconButton(
-            onPressed: () => agentSessionController.resetSession(),
-            tooltip: 'New Planning Session',
+            onPressed: _confirmReset,
+            tooltip: 'Start a new plan',
             icon: const Icon(
-              Icons.refresh_rounded,
+              Icons.restart_alt_rounded,
               color: AppColors.textSecondary,
-              size: 19,
+              size: 21,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(isDesktop ? 1 : 49),
+          preferredSize: Size.fromHeight(isDesktop ? 1 : 53),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Divider(height: 1, color: AppColors.glassBorder),
               if (!isDesktop)
-                TabBar(
-                  controller: _mobileTabCtrl,
-                  indicatorColor: AppColors.primary,
-                  labelColor: AppColors.textPrimary,
-                  unselectedLabelColor: AppColors.textSecondary,
-                  tabs: const [
-                    Tab(
-                      icon: Icon(Icons.analytics_outlined, size: 17),
-                      text: 'Event Plan',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                  child: TabBar(
+                    controller: _mobileTabCtrl,
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.glassBorder),
                     ),
-                    Tab(
-                      icon: Icon(Icons.chat_bubble_outline_rounded, size: 17),
-                      text: 'Assistant Chat',
+                    labelColor: AppColors.textPrimary,
+                    unselectedLabelColor: AppColors.textSecondary,
+                    labelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    tabs: const [
+                      Tab(
+                        height: 40,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.description_outlined, size: 16),
+                            SizedBox(width: 7),
+                            Text('Event plan'),
+                          ],
+                        ),
+                      ),
+                      Tab(
+                        height: 40,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                            SizedBox(width: 7),
+                            Text('Assistant'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -193,35 +299,32 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       body: isDesktop
           ? Row(
               children: [
-                Expanded(
-                  flex: 6,
-                  child: _buildResultsPane(isDesktop: true),
-                ),
+                Expanded(flex: 7, child: _buildResultsPane(isDesktop: true)),
                 Container(width: 1, color: AppColors.glassBorder),
-                Expanded(
-                  flex: 4,
-                  child: _buildChatSidebar(),
-                ),
+                Expanded(flex: 5, child: _buildChatSidebar(isDesktop: true)),
               ],
             )
           : TabBarView(
               controller: _mobileTabCtrl,
               children: [
                 _buildResultsPane(isDesktop: false),
-                _buildChatSidebar(),
+                _buildChatSidebar(isDesktop: false),
               ],
             ),
     );
   }
 
-  Widget _buildChatSidebar() {
+  Widget _buildChatSidebar({required bool isDesktop}) {
     return Container(
       color: AppColors.background,
       child: Column(
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 20 : 16,
+              vertical: 12,
+            ),
             decoration: const BoxDecoration(
               color: AppColors.surface,
               border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
@@ -229,25 +332,25 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             child: const Row(
               children: [
                 Icon(
-                  Icons.forum_outlined,
+                  Icons.chat_bubble_outline_rounded,
                   color: AppColors.primary,
-                  size: 16,
+                  size: 17,
                 ),
-                SizedBox(width: 8),
-                Text(
-                  'Event Planning Assistant',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'Planning assistant',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          Expanded(
-            child: AgentChatPanel(controller: agentSessionController),
-          ),
+          Expanded(child: AgentChatPanel(controller: agentSessionController)),
         ],
       ),
     );
@@ -255,118 +358,309 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
   Widget _buildResultsPane({required bool isDesktop}) {
     return ListenableBuilder(
-      listenable: agentSessionController,
+      listenable: Listenable.merge([agentSessionController, authStateNotifier]),
       builder: (context, _) {
         final snapshot = agentSessionController.snapshot;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AgentPipelineTracker(controller: agentSessionController),
-              const SizedBox(height: 16),
-              if (!isDesktop)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _mobileTabCtrl.animateTo(1),
-                      icon: const Icon(
-                        Icons.chat_outlined,
-                        size: 16,
-                        color: AppColors.primary,
-                      ),
-                      label: const Text(
-                        'Open Assistant Chat',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.glassBorder),
-                        backgroundColor: AppColors.surface,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                    ),
-                  ),
-                ),
-              if (snapshot == null)
-                _buildAwaitingResultsCard()
-              else ...[
-                _buildRequirementsCard(snapshot),
-                const SizedBox(height: 16),
-                if (snapshot.eventPlan != null) ...[
-                  _buildEventPlanCard(snapshot.eventPlan!),
-                  const SizedBox(height: 16),
+          padding: EdgeInsets.fromLTRB(
+            isDesktop ? 28 : 16,
+            isDesktop ? 24 : 16,
+            isDesktop ? 28 : 16,
+            40,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 840),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AgentPipelineTracker(controller: agentSessionController),
+                  const SizedBox(height: 20),
+                  if (snapshot == null)
+                    _buildAwaitingResultsCard(isDesktop: isDesktop)
+                  else ...[
+                    if (snapshot.pendingQuestions.isNotEmpty) ...[
+                      _buildPendingQuestionsCard(snapshot),
+                      const SizedBox(height: 16),
+                    ],
+                    _buildRequirementsCard(snapshot),
+                    const SizedBox(height: 16),
+                    if (snapshot.eventPlan != null) ...[
+                      _buildEventPlanCard(snapshot.eventPlan!),
+                      const SizedBox(height: 16),
+                    ],
+                    if (snapshot.candidateVenues.isNotEmpty ||
+                        snapshot.candidateVendors.isNotEmpty ||
+                        snapshot.candidateVenueCount > 0 ||
+                        snapshot.candidateVendorCount > 0) ...[
+                      _buildShortlistCard(snapshot),
+                      const SizedBox(height: 16),
+                    ],
+                    if (snapshot.budgetBreakdown != null) ...[
+                      _buildBudgetCard(snapshot.budgetBreakdown!),
+                      const SizedBox(height: 16),
+                    ],
+                    if (snapshot.artifacts.isNotEmpty ||
+                        snapshot.technicalReviews.isNotEmpty) ...[
+                      _buildArtifactsCard(snapshot),
+                      const SizedBox(height: 16),
+                    ],
+                    if (snapshot.createdBookingIds.isNotEmpty ||
+                        snapshot.createdEnquiryIds.isNotEmpty ||
+                        snapshot.eventId != null)
+                      _buildCreatedRecordsCard(snapshot),
+                  ],
                 ],
-                if (snapshot.candidateVenues.isNotEmpty ||
-                    snapshot.candidateVendors.isNotEmpty ||
-                    snapshot.candidateVenueCount > 0 ||
-                    snapshot.candidateVendorCount > 0) ...[
-                  _buildShortlistCard(snapshot),
-                  const SizedBox(height: 16),
-                ],
-                if (snapshot.budgetBreakdown != null) ...[
-                  _buildBudgetCard(snapshot.budgetBreakdown!),
-                  const SizedBox(height: 16),
-                ],
-                if (snapshot.artifacts.isNotEmpty ||
-                    snapshot.technicalReviews.isNotEmpty) ...[
-                  _buildEngineeringArtifactsCard(snapshot),
-                  const SizedBox(height: 16),
-                ],
-                if (snapshot.createdBookingIds.isNotEmpty ||
-                    snapshot.eventId != null)
-                  _buildCreatedRecordsCard(snapshot),
-              ],
-            ],
+              ),
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildAwaitingResultsCard() {
+  Widget _buildCardShell({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(20),
+  }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: padding,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.glassBorder),
       ),
+      child: child,
+    );
+  }
+
+  Widget _buildAwaitingResultsCard({required bool isDesktop}) {
+    final isAuthed = authStateNotifier.isAuthenticated;
+    final isStreaming = agentSessionController.isStreaming;
+
+    if (!isAuthed) {
+      return _buildCardShell(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.chat_bubble_outline_rounded,
+              size: 32,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Sign in to start planning',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Your event plan, budget and bookings are saved to your account.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.5,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: () => context.push('/login'),
+              icon: const Icon(Icons.login_rounded, size: 17),
+              label: const Text(
+                'Sign in',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+                elevation: 0,
+                minimumSize: const Size(0, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (isStreaming) {
+      return _buildCardShell(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
+        child: const Column(
+          children: [
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: AppColors.primary,
+              ),
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Planning your event...',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Venues, vendors and your budget will appear here as soon as they are ready.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.5,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return _buildCardShell(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
       child: Column(
         children: [
-          Icon(
-            agentSessionController.isStreaming
-                ? Icons.pending_actions_rounded
-                : Icons.architecture_outlined,
+          const Icon(
+            Icons.event_note_outlined,
             size: 32,
-            color: AppColors.primary,
+            color: AppColors.textSecondary,
           ),
-          const SizedBox(height: 12),
-          Text(
-            agentSessionController.isStreaming
-                ? 'Preparing your venues, vendors, and budget plan...'
-                : 'Use the Event Planner or send a message in the Assistant Chat.',
+          const SizedBox(height: 14),
+          const Text(
+            'No plan yet',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 6),
           const Text(
-            'As your event brief, venue matches, vendor quotes, budget, safety checks, and logistics complete, your event plan will populate here live.',
+            'Start from the Event Planner or describe your event in the assistant chat to build a plan.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 12.5,
-              height: 1.5,
+              fontSize: 13.5,
+              height: 1.45,
             ),
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => context.go('/planner'),
+                icon: const Icon(Icons.tune_rounded, size: 17),
+                label: const Text(
+                  'Open Event Planner',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.black,
+                  elevation: 0,
+                  minimumSize: const Size(0, 46),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              if (!isDesktop)
+                OutlinedButton.icon(
+                  onPressed: () => _mobileTabCtrl.animateTo(1),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                  label: const Text(
+                    'Open assistant',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    side: const BorderSide(color: AppColors.glassBorder),
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPendingQuestionsCard(AgentStateSnapshot s) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.help_outline_rounded,
+                size: 17,
+                color: AppColors.primary,
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'A few details are still needed',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...s.pendingQuestions
+              .take(3)
+              .map(
+                (q) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '• $q',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ),
+          const SizedBox(height: 4),
+          const Text(
+            'Answer in the assistant chat to continue.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
         ],
       ),
@@ -375,58 +669,56 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
   Widget _buildRequirementsCard(AgentStateSnapshot s) {
     final req = s.eventRequirements;
-    final locationLabel =
-        (req['fullLocation'] ?? req['location'] ?? 'Pending').toString();
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
+    final locationParts = <String>[];
+    for (final key in ['fullLocation', 'location', 'city']) {
+      final value = req[key]?.toString().trim() ?? '';
+      if (value.isNotEmpty && !locationParts.contains(value)) {
+        locationParts.add(value);
+      }
+    }
+    final guestsRaw = req['guestCount'];
+    final guestsLabel = guestsRaw == null || guestsRaw.toString().trim().isEmpty
+        ? 'Not set'
+        : '$guestsRaw guests';
+    final dateValue = (req['dateStr'] ?? req['date'] ?? req['eventDate'])
+        ?.toString()
+        .trim();
+    final typeValue = req['eventType']?.toString().trim();
+
+    return _buildCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'CAPTURED EVENT SPECIFICATIONS',
+            'Event details',
             style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 10.5,
+              color: AppColors.textPrimary,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
-              letterSpacing: 1.4,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              _specChip(
+              _detailTile(
                 Icons.celebration_outlined,
                 'Type',
-                req['eventType']?.toString() ?? 'Pending',
+                typeValue == null || typeValue.isEmpty ? 'Not set' : typeValue,
               ),
-              _specChip(
+              _detailTile(
                 Icons.location_on_outlined,
                 'Location',
-                locationLabel,
+                locationParts.isEmpty ? 'Not set' : locationParts.join(', '),
               ),
-              _specChip(
-                Icons.groups_outlined,
-                'Guests',
-                req['guestCount']?.toString() ?? 'Pending',
-              ),
-              _specChip(
+              _detailTile(Icons.groups_outlined, 'Guests', guestsLabel),
+              _detailTile(
                 Icons.calendar_today_outlined,
                 'Date',
-                req['dateStr']?.toString() ?? 'Pending',
+                dateValue == null || dateValue.isEmpty ? 'Not set' : dateValue,
               ),
-              _specChip(
-                Icons.currency_rupee_rounded,
-                'Budget',
-                req['budgetStr']?.toString() ?? 'Flexible',
-              ),
+              _detailTile(Icons.payments_outlined, 'Budget', _budgetLabel(req)),
             ],
           ),
         ],
@@ -434,31 +726,49 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     );
   }
 
-  Widget _specChip(IconData icon, String label, String value) {
+  String _budgetLabel(Map<String, dynamic> req) {
+    final budgetStr = req['budgetStr']?.toString().trim() ?? '';
+    if (budgetStr.isNotEmpty) return budgetStr;
+    final raw = req['budget'];
+    if (raw is num) return _formatMoney(raw, 'INR');
+    final parsed = num.tryParse(raw?.toString() ?? '');
+    if (parsed != null) return _formatMoney(parsed, 'INR');
+    return 'Flexible';
+  }
+
+  Widget _detailTile(IconData icon, String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppColors.textSecondary),
-          const SizedBox(width: 6),
-          Text(
-            '$label: ',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 5),
           Text(
             value,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -468,30 +778,28 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
   }
 
   Widget _buildEventPlanCard(Map<String, dynamic> plan) {
-    final title = plan['title']?.toString() ?? 'Custom Production Plan';
-    final summary = plan['summary']?.toString() ?? '';
-    final services =
-        (plan['requiredServices'] as List?)?.map((e) => e.toString()).toList() ??
-            [];
+    final rawTitle = plan['title']?.toString().trim() ?? '';
+    final title = rawTitle.isEmpty ? 'Your event plan' : rawTitle;
+    final summary = plan['summary']?.toString().trim() ?? '';
+    final rawServices = plan['requiredServices'];
+    final services = rawServices is List
+        ? rawServices
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toSet()
+              .toList()
+        : <String>[];
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
+    return _buildCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'GENERATED PRODUCTION PLAN',
+            'Event plan',
             style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.4,
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 6),
@@ -499,8 +807,10 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             title,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              height: 1.25,
             ),
           ),
           if (summary.isNotEmpty) ...[
@@ -509,35 +819,57 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               summary,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 13,
+                fontSize: 13.5,
                 height: 1.5,
               ),
             ),
           ],
           if (services.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            const Text(
+              'Services included',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: services
                   .map(
                     (srv) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
+                        horizontal: 11,
+                        vertical: 8,
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceLighter,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(9),
                         border: Border.all(color: AppColors.glassBorder),
                       ),
-                      child: Text(
-                        srv,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check_rounded,
+                            color: AppColors.primary,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              srv,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   )
@@ -550,196 +882,304 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
   }
 
   Widget _buildShortlistCard(AgentStateSnapshot s) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
+    final venues = s.candidateVenues.take(4).toList();
+    final vendors = s.candidateVendors.take(5).toList();
+    final countParts = <String>[];
+    if (s.candidateVenueCount > 0) {
+      countParts.add(
+        '${s.availableVenueCount} of ${s.candidateVenueCount} venues available',
+      );
+    }
+    if (s.candidateVendorCount > 0) {
+      countParts.add(
+        '${s.availableVendorCount} of ${s.candidateVendorCount} vendors available',
+      );
+    }
+
+    return _buildCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'SPECIALIST SEARCH & AVAILABILITY',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              Text(
-                '${s.availableVenueCount}/${s.candidateVenueCount} Venues · ${s.availableVendorCount}/${s.candidateVendorCount} Vendors',
-                style: const TextStyle(
-                  color: AppColors.success,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          const Text(
+            'Venues & vendors',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          if (s.candidateVenues.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            const Text(
-              'Shortlisted Venues',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+          if (countParts.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              countParts.join(' · '),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
               ),
             ),
-            const SizedBox(height: 6),
-            ...s.candidateVenues.take(4).map(
-                  (v) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.apartment_outlined,
-                      color: AppColors.primary,
-                      size: 17,
-                    ),
-                    title: Text(
-                      (v['name'] ?? v['venueName'] ?? 'Venue').toString(),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 13,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Capacity: ${v['capacity'] ?? 'N/A'} · ${v['location'] ?? v['city'] ?? ''}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ),
-                ),
           ],
-          if (s.candidateVendors.isNotEmpty) ...[
-            const SizedBox(height: 8),
+          if (venues.isNotEmpty) ...[
+            const SizedBox(height: 16),
             const Text(
-              'Shortlisted Vendors',
+              'Venues',
               style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 6),
-            ...s.candidateVendors.take(5).map(
-                  (v) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.groups_outlined,
-                      color: AppColors.textSecondary,
-                      size: 17,
-                    ),
-                    title: Text(
-                      (v['businessName'] ?? v['name'] ?? 'Vendor').toString(),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 13,
-                      ),
-                    ),
-                    subtitle: Text(
-                      (v['category'] ?? v['serviceName'] ?? 'Production Vendor')
-                          .toString(),
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ),
-                ),
+            const SizedBox(height: 4),
+            ..._buildListRows(
+              venues.map((v) {
+                final name = (v['name'] ?? v['venueName'] ?? 'Venue')
+                    .toString()
+                    .trim();
+                final metaParts = <String>[];
+                final capacity = v['capacity'];
+                if (capacity != null && capacity.toString().trim().isNotEmpty) {
+                  metaParts.add('Capacity: $capacity guests');
+                }
+                final loc = (v['location'] ?? v['city'] ?? '')
+                    .toString()
+                    .trim();
+                if (loc.isNotEmpty) metaParts.add(loc);
+                return _ListRowData(
+                  icon: Icons.apartment_outlined,
+                  title: name.isEmpty ? 'Venue' : name,
+                  subtitle: metaParts.join(' · '),
+                );
+              }).toList(),
+            ),
+          ],
+          if (vendors.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Text(
+              'Vendors',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            ..._buildListRows(
+              vendors.map((v) {
+                final name = (v['businessName'] ?? v['name'] ?? 'Vendor')
+                    .toString()
+                    .trim();
+                final category = (v['category'] ?? v['serviceName'] ?? '')
+                    .toString()
+                    .trim();
+                return _ListRowData(
+                  icon: Icons.groups_outlined,
+                  title: name.isEmpty ? 'Vendor' : name,
+                  subtitle: category,
+                );
+              }).toList(),
+            ),
+          ],
+          if (venues.isEmpty && vendors.isEmpty) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'Matches will appear here once they are confirmed. You can ask the assistant for an update any time.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
           ],
         ],
       ),
     );
+  }
+
+  List<Widget> _buildListRows(List<_ListRowData> rows) {
+    final widgets = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLighter,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.glassBorder),
+                ),
+                child: Icon(row.icon, size: 17, color: AppColors.textSecondary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.title,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (row.subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        row.subtitle,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i != rows.length - 1) {
+        widgets.add(const Divider(height: 1, color: AppColors.glassBorder));
+      }
+    }
+    return widgets;
   }
 
   Widget _buildBudgetCard(AgentBudgetBreakdown budget) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
+    final currency = budget.currency;
+    return _buildCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'ITEMIZED BUDGET & BOM',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.4,
+              const Expanded(
+                child: Text(
+                  'Estimated budget',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
+              const SizedBox(width: 12),
               Text(
-                '₹${budget.totalEstimatedCost.toStringAsFixed(0)}',
+                _formatMoney(budget.totalEstimatedCost, currency),
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          ...budget.lineItems.map(
-            (item) => Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLighter,
-                borderRadius: BorderRadius.circular(8),
+          const SizedBox(height: 14),
+          if (budget.lineItems.isEmpty)
+            const Text(
+              'No line items have been estimated yet.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.45,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.item,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
+            )
+          else
+            ...budget.lineItems.map(
+              (item) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLighter,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.glassBorder),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.item,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                            ),
                           ),
-                        ),
-                        Text(
-                          item.category,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 11,
+                          const SizedBox(height: 3),
+                          Text(
+                            _lineItemMeta(item),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      _formatMoney(item.cost, currency),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (budget.contingencyAmount != null &&
+              budget.contingencyAmount! > 0) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Contingency',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
                     ),
                   ),
-                  Text(
-                    '₹${item.cost.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                Text(
+                  _formatMoney(budget.contingencyAmount!, currency),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          const Text(
+            'These are planning estimates. Final prices are confirmed by vendor quotes.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
+              height: 1.4,
             ),
           ),
         ],
@@ -747,9 +1187,21 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     );
   }
 
-  Widget _buildEngineeringArtifactsCard(AgentStateSnapshot s) {
+  String _lineItemMeta(AgentBudgetLineItem item) {
+    final parts = <String>[];
+    if (item.category.trim().isNotEmpty) parts.add(item.category.trim());
+    if (item.quantity != null) {
+      final unit = item.unit?.trim() ?? '';
+      parts.add(unit.isEmpty ? '${item.quantity}' : '${item.quantity} $unit');
+    }
+    return parts.isEmpty ? 'Line item' : parts.join(' · ');
+  }
+
+  Widget _buildArtifactsCard(AgentStateSnapshot s) {
     final parsedArtifacts = s.artifacts
-        .map((raw) => ProductionArtifact.fromJson(Map<String, dynamic>.from(raw)))
+        .map(
+          (raw) => ProductionArtifact.fromJson(Map<String, dynamic>.from(raw)),
+        )
         .toList();
 
     ProductionArtifact? cadArtifact;
@@ -766,67 +1218,88 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       }
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
-      ),
+    final wfId = s.workflowId.isNotEmpty
+        ? s.workflowId
+        : (parsedArtifacts.isNotEmpty
+              ? parsedArtifacts.first.metadata['workflowId']?.toString() ?? ''
+              : '');
+
+    return _buildCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'PRODUCTION & DESIGN ARTIFACTS',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.4,
+              const Expanded(
+                child: Text(
+                  'Files & drawings',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              Text(
-                '${parsedArtifacts.length} Artifacts',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
+              if (parsedArtifacts.isNotEmpty)
+                Text(
+                  '${parsedArtifacts.length} ${parsedArtifacts.length == 1 ? 'file' : 'files'}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 12),
-          ...parsedArtifacts.map(
-            (artifact) => _buildArtifactPreviewCard(
-              s: s,
-              artifact: artifact,
-              cadArtifact: cadArtifact,
-              floorplanArtifact: floorplanArtifact,
+          const SizedBox(height: 14),
+          if (parsedArtifacts.isEmpty)
+            const Text(
+              'A technical review is in progress. Check back shortly or ask the assistant for an update.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            )
+          else
+            ...parsedArtifacts.map(
+              (artifact) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildArtifactCard(
+                  s: s,
+                  artifact: artifact,
+                  cadArtifact: cadArtifact,
+                  floorplanArtifact: floorplanArtifact,
+                  wfId: wfId,
+                ),
+              ),
             ),
-          ),
-          if (s.workflowId.isNotEmpty) ...[
-            const SizedBox(height: 8),
+          if (wfId.isNotEmpty) ...[
+            const SizedBox(height: 4),
             OutlinedButton.icon(
               onPressed: () => context.push(
-                '/procurement/${s.workflowId}',
+                '/procurement/$wfId',
                 extra: {
                   'eventName':
-                      s.eventPlan?['title']?.toString() ?? 'Event Procurement',
+                      s.eventPlan?['title']?.toString() ?? 'Event procurement',
                 },
               ),
-              icon: const Icon(Icons.gavel_outlined, size: 15),
+              icon: const Icon(Icons.request_quote_outlined, size: 16),
               label: const Text(
-                'Open Vendor Quotes',
-                style: TextStyle(fontWeight: FontWeight.w500),
+                'Compare vendor quotes',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
               ),
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.surfaceLighter,
                 foregroundColor: AppColors.textPrimary,
                 side: const BorderSide(color: AppColors.glassBorder),
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ],
@@ -842,17 +1315,15 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
     if (a.type == 'concept_visual') {
       return const _ArtifactCategoryMeta(
-        badge: 'Concept Visual',
-        color: AppColors.primary,
+        label: 'Concept visual',
         icon: Icons.image_outlined,
         kind: _ArtifactKind.conceptVisual,
       );
     }
     if (a.type == 'cad_export' || fmtLower == 'dxf' || fmtLower == 'drawio') {
       return const _ArtifactCategoryMeta(
-        badge: 'DXF/Draw.io',
-        color: Color(0xFF2DD4BF),
-        icon: Icons.layers_rounded,
+        label: 'CAD drawing',
+        icon: Icons.architecture_outlined,
         kind: _ArtifactKind.cadDxfDrawio,
       );
     }
@@ -860,9 +1331,8 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
         (a.type == 'spatial_layout' &&
             (titleLower.contains('3d') || titleLower.contains('elevation')))) {
       return const _ArtifactCategoryMeta(
-        badge: '3D Elevation',
-        color: Color(0xFFA78BFA),
-        icon: Icons.view_in_ar_rounded,
+        label: '3D layout',
+        icon: Icons.view_in_ar_outlined,
         kind: _ArtifactKind.elevation3d,
       );
     }
@@ -870,170 +1340,413 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
         idLower.contains('spatial-layout') ||
         idLower.contains('floorplan')) {
       return const _ArtifactCategoryMeta(
-        badge: 'Floorplan',
-        color: Color(0xFF38BDF8),
+        label: 'Floorplan',
         icon: Icons.map_outlined,
         kind: _ArtifactKind.floorplan,
       );
     }
     if (a.type == 'equipment_bom' || idLower.startsWith('bom-')) {
       return const _ArtifactCategoryMeta(
-        badge: 'BOM/Budget PDF',
-        color: Color(0xFF10B981),
-        icon: Icons.receipt_long_rounded,
+        label: 'Equipment & budget list',
+        icon: Icons.receipt_long_outlined,
         kind: _ArtifactKind.bomBudget,
       );
     }
     if (a.type == 'schedule') {
       return const _ArtifactCategoryMeta(
-        badge: 'Run of Show',
-        color: Color(0xFFF59E0B),
-        icon: Icons.schedule_rounded,
+        label: 'Run of show',
+        icon: Icons.schedule_outlined,
         kind: _ArtifactKind.schedule,
       );
     }
     return const _ArtifactCategoryMeta(
-      badge: 'Engineering Spec',
-      color: Color(0xFF818CF8),
+      label: 'Document',
       icon: Icons.description_outlined,
       kind: _ArtifactKind.document,
     );
   }
 
-  Widget _buildArtifactPreviewCard({
+  _ArtifactStatusMeta _artifactStatus(ProductionArtifact artifact) {
+    final status = artifact.status.toLowerCase();
+    if (status == 'validated' || status == 'verified' || status == 'approved') {
+      return const _ArtifactStatusMeta(
+        label: 'Approved',
+        icon: Icons.check_circle_outline_rounded,
+        color: AppColors.success,
+      );
+    }
+    if (status == 'requires_review' ||
+        status == 'needs_review' ||
+        artifact.requiresReview) {
+      return const _ArtifactStatusMeta(
+        label: 'Needs review',
+        icon: Icons.info_outline_rounded,
+        color: AppColors.warning,
+      );
+    }
+    if (status == 'rejected' || status == 'failed') {
+      return const _ArtifactStatusMeta(
+        label: 'Needs changes',
+        icon: Icons.error_outline_rounded,
+        color: AppColors.error,
+      );
+    }
+    return const _ArtifactStatusMeta(
+      label: 'Draft',
+      icon: Icons.edit_outlined,
+      color: AppColors.textSecondary,
+    );
+  }
+
+  Widget _buildArtifactCard({
     required AgentStateSnapshot s,
     required ProductionArtifact artifact,
     ProductionArtifact? cadArtifact,
     ProductionArtifact? floorplanArtifact,
+    required String wfId,
   }) {
     final cat = _classifyArtifact(artifact);
-    final wfId = s.workflowId.isNotEmpty
-        ? s.workflowId
-        : (artifact.metadata['workflowId']?.toString() ?? 'wf-preview');
-
-    final statusColor = artifact.status == 'validated' ||
-            artifact.status == 'verified' ||
-            artifact.status == 'approved'
-        ? _emerald
-        : artifact.status == 'requires_review'
-            ? const Color(0xFFF59E0B)
-            : AppColors.textSecondary;
+    final status = _artifactStatus(artifact);
+    final actions = _buildArtifactActions(
+      artifact: artifact,
+      cat: cat,
+      cadArtifact: cadArtifact,
+      floorplanArtifact: floorplanArtifact,
+      wfId: wfId,
+    );
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceLighter,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cat.color.withValues(alpha: 0.35)),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: cat.color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: cat.color.withValues(alpha: 0.45)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(cat.icon, size: 12, color: cat.color),
-                    const SizedBox(width: 5),
-                    Text(
-                      cat.badge.toUpperCase(),
-                      style: TextStyle(
-                        color: cat.color,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ],
+              Icon(cat.icon, size: 15, color: AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${cat.label} · ${artifact.format.toUpperCase()}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLighter,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  artifact.format.toUpperCase(),
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  artifact.status.toUpperCase(),
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+              Icon(status.icon, size: 14, color: status.color),
+              const SizedBox(width: 4),
+              Text(
+                status.label,
+                style: TextStyle(
+                  color: status.color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
-            artifact.title,
+            artifact.title.isNotEmpty ? artifact.title : cat.label,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 13.5,
-              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
             ),
           ),
           if (artifact.summary.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             Text(
               artifact.summary,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11.5,
-                height: 1.4,
+                fontSize: 13,
+                height: 1.45,
               ),
             ),
           ],
-          const SizedBox(height: 10),
-          _buildInlineArtifactPreview(
+          const SizedBox(height: 12),
+          _buildArtifactPreview(
             s: s,
             artifact: artifact,
             cat: cat,
             cadArtifact: cadArtifact,
           ),
-          const SizedBox(height: 10),
-          _buildArtifactActionBar(
-            wfId: wfId,
-            artifact: artifact,
-            cat: cat,
-            cadArtifact: cadArtifact,
-            floorplanArtifact: floorplanArtifact,
-          ),
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Flexible(child: _primaryActionButton(actions.first)),
+                if (actions.length > 1) ...[
+                  const SizedBox(width: 8),
+                  PopupMenuButton<int>(
+                    tooltip: 'More actions',
+                    color: AppColors.surface,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: AppColors.glassBorder),
+                    ),
+                    constraints: const BoxConstraints(minWidth: 210),
+                    onSelected: (index) => actions[index].onPressed(),
+                    itemBuilder: (menuCtx) => [
+                      for (var i = 1; i < actions.length; i++)
+                        PopupMenuItem<int>(
+                          value: i,
+                          height: 44,
+                          child: Row(
+                            children: [
+                              Icon(
+                                actions[i].icon,
+                                size: 16,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                actions[i].label,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.glassBorder),
+                      ),
+                      child: const Icon(
+                        Icons.more_horiz_rounded,
+                        size: 20,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildInlineArtifactPreview({
+  Widget _primaryActionButton(_ArtifactAction action) {
+    return ElevatedButton.icon(
+      onPressed: action.onPressed,
+      icon: Icon(action.icon, size: 16),
+      label: Text(
+        action.label,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.black,
+        elevation: 0,
+        minimumSize: const Size(0, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  List<_ArtifactAction> _buildArtifactActions({
+    required ProductionArtifact artifact,
+    required _ArtifactCategoryMeta cat,
+    ProductionArtifact? cadArtifact,
+    ProductionArtifact? floorplanArtifact,
+    required String wfId,
+  }) {
+    final hasFile =
+        artifact.content.trim().isNotEmpty ||
+        (artifact.contentUrl?.isNotEmpty ?? false);
+    final downloadAction = _ArtifactAction(
+      label: 'Download file',
+      icon: Icons.download_rounded,
+      onPressed: () =>
+          ArtifactActionService.downloadArtifact(context, artifact),
+    );
+
+    switch (cat.kind) {
+      case _ArtifactKind.floorplan:
+        final fp = TechnicalFloorplanModel.fromArtifact(artifact);
+        return [
+          _ArtifactAction(
+            label: 'Open floorplan',
+            icon: Icons.map_outlined,
+            onPressed: () => _openFloorplanDialog(
+              artifact: artifact,
+              floorplan: fp,
+              cadArtifact: cadArtifact,
+            ),
+          ),
+          _ArtifactAction(
+            label: 'Edit in Draw.io',
+            icon: Icons.open_in_new_rounded,
+            onPressed: () => ArtifactActionService.openInDrawio(
+              context,
+              floorplan: fp,
+              artifact: artifact,
+            ),
+          ),
+          _ArtifactAction(
+            label: 'Download PDF',
+            icon: Icons.picture_as_pdf_outlined,
+            onPressed: () => ArtifactActionService.exportPdf(
+              context,
+              workflowId: wfId,
+              artifact: artifact,
+              fallbackTitle: artifact.title,
+              fallbackSummary: artifact.summary,
+            ),
+          ),
+          _ArtifactAction(
+            label: 'Download DXF',
+            icon: Icons.architecture_outlined,
+            onPressed: () => ArtifactActionService.exportDxf(
+              context,
+              cadArtifact: cadArtifact,
+              floorplan: fp,
+            ),
+          ),
+          if (hasFile) downloadAction,
+        ];
+
+      case _ArtifactKind.elevation3d:
+        final fp = TechnicalFloorplanModel.fromArtifact(artifact);
+        return [
+          _ArtifactAction(
+            label: 'Open 3D layout',
+            icon: Icons.view_in_ar_outlined,
+            onPressed: () => _openFloorplanDialog(
+              artifact: artifact,
+              floorplan: fp,
+              cadArtifact: cadArtifact,
+            ),
+          ),
+          if (hasFile) downloadAction,
+        ];
+
+      case _ArtifactKind.conceptVisual:
+        final bytes = _decodeImageBytes(artifact.imageBase64);
+        final resolvedUrl =
+            artifact.contentUrl != null && artifact.contentUrl!.isNotEmpty
+            ? ArtifactActionService.resolveUrl(artifact.contentUrl!)
+            : null;
+        return [
+          if (bytes != null || resolvedUrl != null)
+            _ArtifactAction(
+              label: 'Open visual',
+              icon: Icons.zoom_in_rounded,
+              onPressed: () => _openConceptVisualDialog(
+                artifact,
+                bytes: bytes,
+                imageUrl: resolvedUrl,
+              ),
+            ),
+          downloadAction,
+        ];
+
+      case _ArtifactKind.bomBudget:
+        return [
+          _ArtifactAction(
+            label: 'Download PDF',
+            icon: Icons.picture_as_pdf_outlined,
+            onPressed: () => ArtifactActionService.exportPdf(
+              context,
+              workflowId: wfId,
+              artifact: artifact,
+              fallbackTitle: artifact.title,
+              fallbackSummary: artifact.summary,
+            ),
+          ),
+          _ArtifactAction(
+            label: 'View contents',
+            icon: Icons.article_outlined,
+            onPressed: () => _openTextPreviewDialog(artifact),
+          ),
+          if (hasFile) downloadAction,
+        ];
+
+      case _ArtifactKind.cadDxfDrawio:
+        final fp = floorplanArtifact != null
+            ? TechnicalFloorplanModel.fromArtifact(floorplanArtifact)
+            : TechnicalFloorplanModel.fromArtifact(artifact);
+        return [
+          _ArtifactAction(
+            label: 'Download DXF',
+            icon: Icons.download_rounded,
+            onPressed: () => ArtifactActionService.exportDxf(
+              context,
+              cadArtifact: artifact,
+              floorplan: fp,
+            ),
+          ),
+          _ArtifactAction(
+            label: 'Edit in Draw.io',
+            icon: Icons.open_in_new_rounded,
+            onPressed: () => ArtifactActionService.openInDrawio(
+              context,
+              floorplan: fp,
+              artifact: floorplanArtifact ?? artifact,
+            ),
+          ),
+          _ArtifactAction(
+            label: 'View file',
+            icon: Icons.article_outlined,
+            onPressed: () => _openTextPreviewDialog(artifact),
+          ),
+          if (hasFile) downloadAction,
+        ];
+
+      case _ArtifactKind.schedule:
+      case _ArtifactKind.document:
+        return [
+          _ArtifactAction(
+            label: cat.kind == _ArtifactKind.schedule
+                ? 'Open run of show'
+                : 'Open document',
+            icon: Icons.visibility_outlined,
+            onPressed: () => _openTextPreviewDialog(artifact),
+          ),
+          _ArtifactAction(
+            label: 'Download PDF',
+            icon: Icons.picture_as_pdf_outlined,
+            onPressed: () => ArtifactActionService.exportPdf(
+              context,
+              workflowId: wfId,
+              artifact: artifact,
+              fallbackTitle: artifact.title,
+              fallbackSummary: artifact.summary,
+            ),
+          ),
+          if (hasFile) downloadAction,
+        ];
+    }
+  }
+
+  Widget _buildArtifactPreview({
     required AgentStateSnapshot s,
     required ProductionArtifact artifact,
     required _ArtifactCategoryMeta cat,
@@ -1042,37 +1755,37 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     switch (cat.kind) {
       case _ArtifactKind.conceptVisual:
         final imgBytes = _decodeImageBytes(artifact.imageBase64);
-        final imgUrl = artifact.contentUrl;
         if (imgBytes != null) {
           return InkWell(
             onTap: () => _openConceptVisualDialog(artifact, bytes: imgBytes),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: Image.memory(
                 imgBytes,
-                height: 165,
+                height: 175,
                 width: double.infinity,
                 fit: BoxFit.cover,
               ),
             ),
           );
         }
+        final imgUrl = artifact.contentUrl;
         if (imgUrl != null && imgUrl.isNotEmpty) {
           final resolved = ArtifactActionService.resolveUrl(imgUrl);
           return InkWell(
             onTap: () => _openConceptVisualDialog(artifact, imageUrl: resolved),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: Image.network(
                 resolved,
-                height: 165,
+                height: 175,
                 width: double.infinity,
                 fit: BoxFit.cover,
                 errorBuilder: (ctx, err, st) => _previewHintStrip(
                   icon: Icons.broken_image_outlined,
-                  text: 'Concept visual URL ready: $resolved',
+                  text: 'The concept image could not be loaded. Open the visual or download the file to try again.',
                 ),
               ),
             ),
@@ -1080,7 +1793,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
         }
         return _previewHintStrip(
           icon: Icons.palette_outlined,
-          text: 'Model: ${artifact.metadata['modelUsed'] ?? 'AI Studio'} · Prompt ready',
+          text: 'The concept visual will appear here when it is ready.',
         );
 
       case _ArtifactKind.floorplan:
@@ -1091,41 +1804,59 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             floorplan: fp,
             cadArtifact: cadArtifact,
           ),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B132B),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.glassBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 6,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _miniMetric('Dimensions', '${fp.roomLengthM.toStringAsFixed(1)}m × ${fp.roomWidthM.toStringAsFixed(1)}m'),
-                    _miniMetric('Area', '${fp.calculatedAreaM2.toStringAsFixed(0)} m²'),
-                    _miniMetric('Exits', '${fp.exits.length} (${fp.substandardDoorsCount} flagged)'),
-                    _miniMetric('Zones/Audio', '${fp.equipmentZones.length + fp.zones.length}'),
+                    _miniMetric(
+                      'Room size',
+                      '${fp.roomLengthM.toStringAsFixed(1)}m × ${fp.roomWidthM.toStringAsFixed(1)}m',
+                    ),
+                    _miniMetric(
+                      'Area',
+                      '${fp.calculatedAreaM2.toStringAsFixed(0)} m²',
+                    ),
+                    _miniMetric(
+                      'Exits',
+                      '${fp.exits.length}${fp.substandardDoorsCount > 0 ? ' (${fp.substandardDoorsCount} to check)' : ''}',
+                    ),
+                    _miniMetric(
+                      'Zones',
+                      '${fp.equipmentZones.length + fp.zones.length}',
+                    ),
                     if (fp.obstacles.isNotEmpty)
                       _miniMetric('Columns', '${fp.obstacles.length}'),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 const Row(
                   children: [
-                    Icon(Icons.touch_app_rounded, size: 13, color: Color(0xFF38BDF8)),
+                    Icon(
+                      Icons.touch_app_outlined,
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     SizedBox(width: 6),
-                    Text(
-                      'Tap to launch Interactive 2D CAD Floorplan Viewer',
-                      style: TextStyle(
-                        color: Color(0xFF38BDF8),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Text(
+                        'Tap to open the floorplan viewer',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -1140,82 +1871,176 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
         final elev = decoded?['elevationSpec'] is Map
             ? Map<String, dynamic>.from(decoded!['elevationSpec'] as Map)
             : null;
-        final boxes = decoded?['boxes'] is List ? (decoded!['boxes'] as List).length : 0;
-        final lines = decoded?['lines'] is List ? (decoded!['lines'] as List).length : 0;
+        final boxes = decoded?['boxes'] is List
+            ? (decoded!['boxes'] as List).length
+            : 0;
+        final lines = decoded?['lines'] is List
+            ? (decoded!['lines'] as List).length
+            : 0;
+        if (decoded == null && elev == null) {
+          return _previewHintStrip(
+            icon: Icons.view_in_ar_outlined,
+            text: '3D layout file is ready to open.',
+          );
+        }
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF131126),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFA78BFA).withValues(alpha: 0.3)),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.glassBorder),
           ),
           child: Wrap(
-            spacing: 12,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               if (decoded != null)
                 _miniMetric(
-                  'Envelope',
+                  'Room',
                   '${decoded['roomWidthM'] ?? '?'}m × ${decoded['roomDepthM'] ?? '?'}m × ${decoded['roomHeightM'] ?? '?'}m',
                 ),
               if (elev != null) ...[
-                _miniMetric('Stage Riser', '${elev['stageRiserHeightM'] ?? '?'}m'),
-                _miniMetric('Truss Trim', '${elev['trussTrimHeightM'] ?? '?'}m'),
+                _miniMetric(
+                  'Stage riser',
+                  '${elev['stageRiserHeightM'] ?? '?'}m',
+                ),
+                _miniMetric(
+                  'Truss trim',
+                  '${elev['trussTrimHeightM'] ?? '?'}m',
+                ),
               ],
-              _miniMetric('3D Scene', '$boxes volumes · $lines vectors'),
+              _miniMetric('3D scene', '$boxes objects · $lines edges'),
             ],
           ),
         );
 
       case _ArtifactKind.bomBudget:
-        final total = artifact.metadata['totalEstimatedCost'] ?? s.budgetBreakdown?.totalEstimatedCost;
+        final total =
+            artifact.metadata['totalEstimatedCost'] ??
+            s.budgetBreakdown?.totalEstimatedCost;
         final within = artifact.metadata['withinBudget'];
         final items = _tryDecodeJsonList(artifact.content);
+        final currency = s.budgetBreakdown?.currency ?? 'INR';
+        final totalText = total is num
+            ? _formatMoney(total, currency)
+            : total != null
+            ? total.toString()
+            : 'Not listed';
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF0D1B18),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: _emerald.withValues(alpha: 0.3)),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.glassBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Total BOM: ₹${total ?? 'TBD'}',
-                    style: const TextStyle(color: _emerald, fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                  if (within != null)
-                    Text(
-                      within == true ? 'Within Budget' : 'Over Target Budget',
+                  const Expanded(
+                    child: Text(
+                      'Estimated total',
                       style: TextStyle(
-                        color: within == true ? _emerald : const Color(0xFFF59E0B),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
                       ),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    totalText,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
-              if (items != null && items.isNotEmpty) ...[
+              if (within is bool) ...[
                 const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(
+                      within
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.info_outline_rounded,
+                      size: 14,
+                      color: within ? AppColors.success : AppColors.warning,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      within ? 'Within target budget' : 'Above target budget',
+                      style: TextStyle(
+                        color: within ? AppColors.success : AppColors.warning,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (items != null && items.isNotEmpty) ...[
+                const SizedBox(height: 10),
                 ...items.take(3).map((item) {
-                  final name = item['itemName'] ?? item['name'] ?? item['item'] ?? 'Line Item';
-                  final cost = item['estimatedCost'] ?? item['totalCost'] ?? item['cost'] ?? 0;
+                  final name =
+                      item['itemName'] ??
+                      item['name'] ??
+                      item['item'] ??
+                      'Line item';
+                  final rawCost =
+                      item['estimatedCost'] ??
+                      item['totalCost'] ??
+                      item['cost'];
+                  final parsedCost = rawCost is num
+                      ? rawCost
+                      : num.tryParse(rawCost?.toString() ?? '');
                   return Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      '• $name — ₹$cost',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name.toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        if (parsedCost != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            _formatMoney(parsedCost, currency),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   );
                 }),
+                if (items.length > 3)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '+ ${items.length - 3} more line items',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
               ],
             ],
           ),
@@ -1224,12 +2049,15 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
       case _ArtifactKind.cadDxfDrawio:
         final lenM = artifact.metadata['roomLengthM'];
         final widM = artifact.metadata['roomWidthM'];
+        final cadFormat =
+            artifact.metadata['cadFormat']?.toString() ?? 'AutoCAD DXF';
+        final lineCount = artifact.content.isEmpty
+            ? 0
+            : artifact.content.split('\n').length;
         return _previewHintStrip(
-          icon: Icons.architecture_rounded,
+          icon: Icons.architecture_outlined,
           text:
-              '${artifact.metadata['cadFormat'] ?? 'AutoCAD DXF'}'
-              '${lenM != null && widM != null ? ' · ${lenM}m × ${widM}m' : ''}'
-              ' · ${artifact.content.split('\n').length} DXF lines',
+              '$cadFormat${lenM != null && widM != null ? ' · ${lenM}m × ${widM}m' : ''}${lineCount > 0 ? ' · $lineCount drawing lines' : ''}',
         );
 
       case _ArtifactKind.schedule:
@@ -1239,289 +2067,9 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             .replaceAll(RegExp(r'\s+'), ' ')
             .trim();
         return _previewHintStrip(
-          icon: Icons.subject_rounded,
-          text: snippet.isEmpty
-              ? 'Structured engineering deliverable ready for preview or PDF export.'
-              : snippet,
-          maxLines: 2,
-        );
-    }
-  }
-
-  Widget _buildArtifactActionBar({
-    required String wfId,
-    required ProductionArtifact artifact,
-    required _ArtifactCategoryMeta cat,
-    ProductionArtifact? cadArtifact,
-    ProductionArtifact? floorplanArtifact,
-  }) {
-    switch (cat.kind) {
-      case _ArtifactKind.floorplan:
-        final fp = TechnicalFloorplanModel.fromArtifact(artifact);
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () => _openFloorplanDialog(
-                artifact: artifact,
-                floorplan: fp,
-                cadArtifact: cadArtifact,
-              ),
-              icon: const Icon(Icons.open_in_full_rounded, size: 14),
-              label: const Text('Interactive Viewer', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF38BDF8),
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.openInDrawio(
-                context,
-                floorplan: fp,
-                artifact: artifact,
-              ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 14),
-              label: const Text('Draw.io', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.exportPdf(
-                context,
-                workflowId: wfId,
-                artifact: artifact,
-              ),
-              icon: const Icon(Icons.picture_as_pdf_rounded, size: 14),
-              label: const Text('PDF', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            if (artifact.content.isNotEmpty || (artifact.contentUrl?.isNotEmpty ?? false))
-              OutlinedButton.icon(
-                onPressed: () => ArtifactActionService.downloadArtifact(context, artifact),
-                icon: const Icon(Icons.download_rounded, size: 14),
-                label: const Text('Download', style: TextStyle(fontSize: 11.5)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  side: const BorderSide(color: AppColors.glassBorder),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                ),
-              ),
-          ],
-        );
-
-      case _ArtifactKind.elevation3d:
-        final fp = TechnicalFloorplanModel.fromArtifact(artifact);
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () => _openFloorplanDialog(
-                artifact: artifact,
-                floorplan: fp,
-                cadArtifact: cadArtifact,
-              ),
-              icon: const Icon(Icons.view_in_ar_rounded, size: 14),
-              label: const Text('Preview Layout', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFA78BFA),
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _openTextPreviewDialog(artifact),
-              icon: const Icon(Icons.data_object_rounded, size: 14),
-              label: const Text('Inspect data', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.downloadArtifact(context, artifact),
-              icon: const Icon(Icons.download_rounded, size: 14),
-              label: const Text('Download', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-          ],
-        );
-
-      case _ArtifactKind.conceptVisual:
-        final bytes = _decodeImageBytes(artifact.imageBase64);
-        final resolvedUrl = artifact.contentUrl != null && artifact.contentUrl!.isNotEmpty
-            ? ArtifactActionService.resolveUrl(artifact.contentUrl!)
-            : null;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (bytes != null || resolvedUrl != null)
-              ElevatedButton.icon(
-                onPressed: () => _openConceptVisualDialog(
-                  artifact,
-                  bytes: bytes,
-                  imageUrl: resolvedUrl,
-                ),
-                icon: const Icon(Icons.zoom_in_rounded, size: 14),
-                label: const Text('Open Visual', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                ),
-              ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.downloadArtifact(context, artifact),
-              icon: const Icon(Icons.download_rounded, size: 14),
-              label: const Text('Download', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-          ],
-        );
-
-      case _ArtifactKind.bomBudget:
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () => ArtifactActionService.exportPdf(
-                context,
-                workflowId: wfId,
-                artifact: artifact,
-              ),
-              icon: const Icon(Icons.picture_as_pdf_rounded, size: 14),
-              label: const Text('Open / Download PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _emerald,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _openTextPreviewDialog(artifact),
-              icon: const Icon(Icons.table_chart_outlined, size: 14),
-              label: const Text('Preview BOM', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-          ],
-        );
-
-      case _ArtifactKind.cadDxfDrawio:
-        final fp = floorplanArtifact != null
-            ? TechnicalFloorplanModel.fromArtifact(floorplanArtifact)
-            : TechnicalFloorplanModel.fromArtifact(artifact);
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () => ArtifactActionService.exportDxf(
-                context,
-                cadArtifact: artifact,
-                floorplan: fp,
-              ),
-              icon: const Icon(Icons.download_rounded, size: 14),
-              label: const Text('Download DXF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2DD4BF),
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.openInDrawio(
-                context,
-                floorplan: fp,
-                artifact: floorplanArtifact ?? artifact,
-              ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 14),
-              label: const Text('Open in Draw.io', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _openTextPreviewDialog(artifact),
-              icon: const Icon(Icons.code_rounded, size: 14),
-              label: const Text('Inspect', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-          ],
-        );
-
-      case _ArtifactKind.schedule:
-      case _ArtifactKind.document:
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () => _openTextPreviewDialog(artifact),
-              icon: const Icon(Icons.visibility_outlined, size: 14),
-              label: const Text('Open Preview', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.surfaceLighter,
-                foregroundColor: AppColors.textPrimary,
-                elevation: 0,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.exportPdf(
-                context,
-                workflowId: wfId,
-                artifact: artifact,
-              ),
-              icon: const Icon(Icons.picture_as_pdf_rounded, size: 14),
-              label: const Text('PDF', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => ArtifactActionService.downloadArtifact(context, artifact),
-              icon: const Icon(Icons.download_rounded, size: 14),
-              label: const Text('Download', style: TextStyle(fontSize: 11.5)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
-                side: const BorderSide(color: AppColors.glassBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              ),
-            ),
-          ],
+          icon: Icons.article_outlined,
+          text: snippet.isEmpty ? 'This document is ready to open.' : snippet,
+          maxLines: 3,
         );
     }
   }
@@ -1531,33 +2079,53 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     required TechnicalFloorplanModel floorplan,
     ProductionArtifact? cadArtifact,
   }) {
-    final wfId = floorplan.workflowId;
+    final wfId = floorplan.workflowId.isNotEmpty
+        ? floorplan.workflowId
+        : (artifact.metadata['workflowId']?.toString() ?? '');
+    final media = MediaQuery.of(context).size;
+    final dialogWidth = (media.width * 0.92).clamp(300.0, 1100.0).toDouble();
+    final dialogHeight = (media.height * 0.86).clamp(360.0, 820.0).toDouble();
+
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => Dialog(
-        backgroundColor: const Color(0xFF0B0E14),
-        insetPadding: const EdgeInsets.all(20),
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: SizedBox(
-          width: MediaQuery.of(dialogCtx).size.width * 0.9,
-          height: MediaQuery.of(dialogCtx).size.height * 0.85,
+          width: dialogWidth,
+          height: dialogHeight,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
                 child: Row(
                   children: [
-                    const Icon(Icons.architecture_rounded, color: AppColors.primary, size: 18),
-                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.map_outlined,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        artifact.title,
+                        artifact.title.isNotEmpty
+                            ? artifact.title
+                            : 'Floorplan',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      tooltip: 'Close',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                      ),
                       onPressed: () => Navigator.of(dialogCtx).pop(),
                     ),
                   ],
@@ -1565,26 +2133,38 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               ),
               const Divider(height: 1, color: AppColors.glassBorder),
               Expanded(
-                child: InteractiveTechnicalFloorplanViewer(
-                  floorplan: floorplan,
-                  onExportDxf: () => ArtifactActionService.exportDxf(
-                    context,
-                    cadArtifact: cadArtifact,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(16),
+                  ),
+                  child: InteractiveTechnicalFloorplanViewer(
                     floorplan: floorplan,
+                    onExportDxf: () => ArtifactActionService.exportDxf(
+                      context,
+                      cadArtifact: cadArtifact,
+                      floorplan: floorplan,
+                    ),
+                    onExportDrawio: () => ArtifactActionService.openInDrawio(
+                      context,
+                      floorplan: floorplan,
+                      artifact: artifact,
+                    ),
+                    onExportPdf: () => ArtifactActionService.exportPdf(
+                      context,
+                      workflowId: wfId,
+                      artifact: artifact,
+                      fallbackTitle: artifact.title,
+                      fallbackSummary: artifact.summary,
+                    ),
+                    onExportSvg:
+                        artifact.content.contains('<svg') ||
+                            artifact.format.toLowerCase() == 'svg'
+                        ? () => ArtifactActionService.downloadArtifact(
+                            context,
+                            artifact,
+                          )
+                        : null,
                   ),
-                  onExportDrawio: () => ArtifactActionService.openInDrawio(
-                    context,
-                    floorplan: floorplan,
-                    artifact: artifact,
-                  ),
-                  onExportPdf: () => ArtifactActionService.exportPdf(
-                    context,
-                    workflowId: wfId,
-                    artifact: artifact,
-                  ),
-                  onExportSvg: artifact.content.contains('<svg')
-                      ? () => ArtifactActionService.downloadArtifact(context, artifact)
-                      : null,
                 ),
               ),
             ],
@@ -1602,8 +2182,8 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => Dialog(
-        backgroundColor: const Color(0xFF0E1119),
-        insetPadding: const EdgeInsets.all(20),
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820, maxHeight: 680),
@@ -1611,20 +2191,34 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 18),
-                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.image_outlined,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        artifact.title,
+                        artifact.title.isNotEmpty
+                            ? artifact.title
+                            : 'Concept visual',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      tooltip: 'Close',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                      ),
                       onPressed: () => Navigator.of(dialogCtx).pop(),
                     ),
                   ],
@@ -1640,36 +2234,60 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                           child: Image.memory(bytes, fit: BoxFit.contain),
                         )
                       : (imageUrl != null
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(imageUrl, fit: BoxFit.contain),
-                            )
-                          : const SizedBox.shrink()),
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  imageUrl,
+                                  fit: BoxFit.contain,
+                                ),
+                              )
+                            : const SizedBox.shrink()),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     if (imageUrl != null)
                       OutlinedButton.icon(
-                        onPressed: () => ArtifactActionService.openOrDownloadUrl(
-                          context,
-                          imageUrl,
-                          label: artifact.title,
+                        onPressed: () =>
+                            ArtifactActionService.openOrDownloadUrl(
+                              context,
+                              imageUrl,
+                              label: artifact.title,
+                            ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Open in browser'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.glassBorder),
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                        label: const Text('Open in Browser'),
                       ),
-                    const SizedBox(width: 8),
                     ElevatedButton.icon(
-                      onPressed: () => ArtifactActionService.downloadArtifact(context, artifact),
-                      icon: const Icon(Icons.download_rounded, size: 15),
-                      label: const Text('Download'),
+                      onPressed: () => ArtifactActionService.downloadArtifact(
+                        context,
+                        artifact,
+                      ),
+                      icon: const Icon(Icons.download_rounded, size: 16),
+                      label: const Text(
+                        'Download',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.black,
+                        elevation: 0,
+                        minimumSize: const Size(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -1683,31 +2301,46 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
   }
 
   void _openTextPreviewDialog(ProductionArtifact artifact) {
+    final content = artifact.content.trim().isNotEmpty
+        ? artifact.content
+        : artifact.summary;
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => Dialog(
-        backgroundColor: const Color(0xFF0E1119),
-        insetPadding: const EdgeInsets.all(20),
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 780, maxHeight: 640),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
                 child: Row(
                   children: [
-                    const Icon(Icons.description_outlined, color: AppColors.primary, size: 18),
-                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.description_outlined,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        artifact.title,
+                        artifact.title.isNotEmpty ? artifact.title : 'Document',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      tooltip: 'Close',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                      ),
                       onPressed: () => Navigator.of(dialogCtx).pop(),
                     ),
                   ],
@@ -1716,32 +2349,46 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               const Divider(height: 1, color: AppColors.glassBorder),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(20),
                   child: SelectableText(
-                    artifact.content.isNotEmpty
-                        ? artifact.content
-                        : artifact.summary,
+                    content.isNotEmpty
+                        ? content
+                        : 'There is no text in this document yet.',
                     style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12.5,
-                      height: 1.5,
-                      fontFamily: 'monospace',
+                      color: AppColors.textPrimary,
+                      fontSize: 13.5,
+                      height: 1.55,
                     ),
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: AppColors.glassBorder)),
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     ElevatedButton.icon(
-                      onPressed: () => ArtifactActionService.downloadArtifact(context, artifact),
-                      icon: const Icon(Icons.download_rounded, size: 15),
-                      label: const Text('Download'),
+                      onPressed: () => ArtifactActionService.downloadArtifact(
+                        context,
+                        artifact,
+                      ),
+                      icon: const Icon(Icons.download_rounded, size: 16),
+                      label: const Text(
+                        'Download',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.black,
+                        elevation: 0,
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -1761,15 +2408,16 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 14, color: AppColors.textSecondary),
+          Icon(icon, size: 15, color: AppColors.textSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1778,8 +2426,8 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11,
-                height: 1.35,
+                fontSize: 12.5,
+                height: 1.4,
               ),
             ),
           ),
@@ -1790,28 +2438,33 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
 
   Widget _miniMetric(String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(6),
+        color: AppColors.surfaceLighter,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: AppColors.glassBorder),
       ),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: '$label: ',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5,
             ),
-            TextSpan(
-              text: value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10.5,
-                fontWeight: FontWeight.bold,
-              ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1842,21 +2495,26 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     try {
       final d = jsonDecode(t);
       if (d is List) {
-        return d.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        return d
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
     } catch (_) {}
     return null;
   }
 
+  String _formatMoney(num amount, [String currency = 'INR']) {
+    final code = currency.trim().toUpperCase();
+    final rounded = amount.round();
+    if (code.isEmpty || code == 'INR' || code == '₹' || code == 'RS') {
+      return '₹${NumberFormat('#,##,###', 'en_IN').format(rounded)}';
+    }
+    return '${currency.trim()} ${NumberFormat('#,##,##0').format(rounded)}';
+  }
+
   Widget _buildCreatedRecordsCard(AgentStateSnapshot s) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.45)),
-      ),
+    return _buildCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1865,40 +2523,68 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
               Icon(
                 Icons.check_circle_outline_rounded,
                 color: AppColors.success,
-                size: 17,
+                size: 18,
               ),
               SizedBox(width: 8),
-              Text(
-                'EVENT & BOOKINGS COMMITTED',
-                style: TextStyle(
-                  color: AppColors.success,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
+              Expanded(
+                child: Text(
+                  'Bookings & enquiries',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
-            'Bookings Created: ${s.createdBookingIds.length} · Enquiries: ${s.createdEnquiryIds.length}',
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
+            'Bookings created: ${s.createdBookingIds.length} · Enquiries sent: ${s.createdEnquiryIds.length}',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
+              height: 1.45,
+            ),
           ),
-          if (s.eventId != null && s.eventId!.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ElevatedButton(
+          const SizedBox(height: 14),
+          if (s.eventId != null && s.eventId!.isNotEmpty)
+            ElevatedButton.icon(
               onPressed: () => context.push('/my-events/${s.eventId}'),
+              icon: const Icon(Icons.event_note_outlined, size: 17),
+              label: const Text(
+                'Open event',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
                 elevation: 0,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child: const Text(
-                'Open Event Production Studio',
-                style: TextStyle(fontWeight: FontWeight.w600),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: () => context.go('/my-events'),
+              icon: const Icon(Icons.event_note_outlined, size: 16),
+              label: const Text(
+                'View my events',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.glassBorder),
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -1916,15 +2602,49 @@ enum _ArtifactKind {
 }
 
 class _ArtifactCategoryMeta {
-  final String badge;
-  final Color color;
+  final String label;
   final IconData icon;
   final _ArtifactKind kind;
 
   const _ArtifactCategoryMeta({
-    required this.badge,
-    required this.color,
+    required this.label,
     required this.icon,
     required this.kind,
+  });
+}
+
+class _ArtifactStatusMeta {
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  const _ArtifactStatusMeta({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+}
+
+class _ArtifactAction {
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const _ArtifactAction({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+}
+
+class _ListRowData {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _ListRowData({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
   });
 }
