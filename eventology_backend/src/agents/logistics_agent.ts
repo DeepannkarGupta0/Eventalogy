@@ -112,20 +112,20 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
     hasHeavyAudio,
     hasVideoWall,
     hasCatering,
-    loadInStartTime: "07:00",
+    loadInStartTime: state.metadata?.loadInStartTime || "07:00",
   });
 
   // 3. Generate & Validate Run-of-Show Cue Sheet
   const curfewTime = state.metadata?.curfewTime || "22:00";
   const runOfShow = RunOfShowService.generateStandardRunOfShow({
     title,
-    doorsOpenTime: "18:00",
-    eventStartTime: "19:00",
+    doorsOpenTime: state.metadata?.doorsOpenTime || "18:00",
+    eventStartTime: state.metadata?.eventStartTime || "19:00",
     curfewTime,
     hasDinner: hasCatering,
-    hasKeynote: true,
+    hasKeynote: state.metadata?.hasKeynote ?? true,
     hasAwards: guestCount >= 100,
-    hasLiveMusic: true,
+    hasLiveMusic: state.metadata?.hasLiveMusic ?? true,
   });
 
   const rosValidation = RunOfShowService.validateCueSheet(runOfShow);
@@ -165,7 +165,7 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
   markdownSections.push(`- **Critical Path Tasks:** ${cpmSchedule.criticalPathTaskIds.length} tasks on the critical timeline`);
   markdownSections.push(`- **Allocated Loading Dock Bays:** ${venueLogistics.dockReservations.length} truck reservations`);
   markdownSections.push(`- **Total Run-of-Show Cues:** ${runOfShow.totalCues} production cues`);
-  markdownSections.push(`- **Curfew Compliance:** ${rosValidation.isValid ? "COMPLIANT (Concludes prior to 22:00 IST)" : "VIOLATION DETECTED"}`);
+  markdownSections.push(`- **Curfew Compliance:** ${rosValidation.isValid ? `COMPLIANT (Concludes prior to ${curfewTime} IST)` : "VIOLATION DETECTED"}`);
   markdownSections.push("");
 
   // Section 2: CPM Timeline Table

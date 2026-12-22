@@ -83,61 +83,18 @@ d:\Projects\
 
 ---
 
-## 3. Flagship 3D Storytelling Scroll Hero
+## 3. Home Page Design (updated 23 Dec 2026)
 
-Located in `D:\Projects\Eventology-Website\src\components\StorytellingScrollInner.tsx`, this component executes a cinematic 5-stage scroll journey spanning a `500vh` scrub container.
+The heavy 3D scroll hero and its supporting motion widgets (`EventJourneyBackground`, `ScrollStory3D`, `ComparisonCarousel`, `CredoDrum3D`, `DepthFrame3D`, `DemoPlannerChat`) were removed from `D:\Projects\Eventology-Website`. The home page is now a clean editorial page:
 
-```mermaid
-flowchart TD
-    A["0% - 20%: VIP Celebration Pass"] -->|"Scroll Scrub"| B["20% - 40%: Plunge & Golden Clouds"]
-    B -->|"Scroll Scrub"| C["40% - 65%: Monumental Grand Gateway"]
-    C -->|"Scroll Scrub"| D["65% - 85%: Fly-Through & Live Celebration"]
-    D -->|"Scroll Scrub"| E["85% - 100%: Warm Ivory Page Docking"]
+- Hero with a two-tab venue/vendor search that passes `tab` and `q` to `/browse`, plus direct links to `/app`.
+- "How it works" 3-step strip and live featured listings fetched from `GET /api/public/catalog?tab=all`.
+- Honest loading, empty and error states; no placeholder capacities, prices, ratings or counts.
+- Removed fabricated testimonials, case studies, event galleries and lead-capture forms that only wrote to `localStorage`.
 
-    subgraph Stage1["Stage 1: VIP Pass"]
-        A1["Closed Midnight Noir Pass"] --> A2["Tilt & Center Alignment"]
-        A2 --> A3["180° Book-Fold Spine Opening"]
-    end
-
-    subgraph Stage2["Stage 2: The Plunge"]
-        B1["Camera dives into gold text"] --> B2["Volumetric Golden Cloud Fog"]
-        B2 --> B3["Card Dissolves (Opacity 0)"]
-    end
-
-    subgraph Stage3["Stage 3: Grand Portal"]
-        C1["Architectural Gates Appear"] --> C2["Double Doors Swing -85° / +85°"]
-        C2 --> C3["Blinding Inner Light Burst"]
-    end
-
-    subgraph Stage4["Stage 4: Celebration"]
-        D1["Concert Spotlights Sweeping"] --> D2["Crystal Chandeliers Glowing"]
-        D2 --> D3["Three.js Particle Confetti"]
-    end
-
-    subgraph Stage5["Stage 5: Gateway Dock"]
-        E1["Fade to #FAF8F5 Warm Ivory"] --> E2["Web App Studio Card"]
-        E1 --> E3["WhatsApp Concierge Card"]
-        E1 --> E4["Private Concierge Card"]
-    end
-```
-
-### Key Technical Innovations in the 3D Engine:
-1. **Zero-Offset Hero Placement ($Y=0$):**
-   - The scroll track starts at the exact top of the viewport. No static white hero banner pushes the 3D canvas down.
-2. **Accurate 3D Book Mechanics:**
-   - The card consists of a static Right Page and an animated Left Cover (`transform-origin: left center`).
-   - As the cover rotates $-180^\circ$ into open view, the entire container translates along the X-axis by $+50\%$ of the card's half-width to prevent the opened book from lurching to the left.
-3. **Hardware Acceleration:**
-   - Employs CSS `transform-style: preserve-3d`, `backface-visibility: hidden`, `perspective: 1200px`, and `will-change: transform`.
-   - Avoids React 19 incompatibilities with `@react-three/fiber` by leveraging native CSS 3D transforms combined with an optimized vanilla Three.js ambient particle canvas.
-4. **General Luxury VIP Aesthetic:**
-   - Overhauled from wedding-style motifs to an executive VIP Celebration Pass:
-     - Background: Deep Midnight Noir (`#131722`) with subtle radial illumination.
-     - Foil: Metallic Champagne Gold (`#D4AF37`) with reflective linear gradients.
-     - Badging: `EXCLUSIVE ACCESS PASS • EDITION 2026`, serial number `NO. EV-00892`, diamond monogram, geometric guilloche security borders.
+The design system for the site lives in `tailwind.config.ts` and `src/app/globals.css` (cream background, charcoal text, gold accent used sparingly).
 
 ---
-
 ## 4. Marketing & Experience Web Platform (Next.js 15)
 
 ### Tech Stack:
@@ -181,35 +138,46 @@ Located in `D:\Projects\Eventology\eventology_app`, this is the enterprise opera
 
 ## 6. Autonomous Multi-Agent AI Backend (LangGraph & Node.js)
 
-Located in `D:\Projects\Eventology\eventology_backend`, this is the autonomous engine driving event planning and vendor coordination.
+Located in `D:\Projects\Eventology\eventology_backend`, this is the event planning engine. It uses a LangGraph `StateGraph` with a Firestore checkpointer (or `MemorySaver` in local/test mode) and a single orchestrator node that decides the next agent.
 
-### Multi-Agent LangGraph Workflow:
+### Graph topology (actual nodes)
+
 ```mermaid
 flowchart LR
-    Client["Client Request / Brief"] --> Supervisor["Supervisor Agent"]
-    Supervisor --> Planner["Planner Agent"]
-    Supervisor --> Matcher["Vendor Matcher Agent"]
-    Supervisor --> Optimizer["Budget Optimizer Agent"]
-    Supervisor --> Escrow["Escrow & Contract Agent"]
-
-    Planner --> GraphState["LangGraph Shared State"]
-    Matcher --> GraphState
-    Optimizer --> GraphState
-    Escrow --> GraphState
-
-    GraphState --> Verification["Human-in-the-Loop Review"]
-    Verification --> Execution["PDF Quote & Escrow Vault Creation"]
+    Client["Client request / brief"] --> Orchestrator["orchestrator_agent"]
+    Orchestrator --> Intake["event_intake_agent"]
+    Orchestrator --> Planning["event_planning_agent"]
+    Orchestrator --> Parallel["specialist_search (Send fan-out)"]
+    Parallel --> Venue["venue_agent"]
+    Parallel --> Vendor["vendor_agent"]
+    Parallel --> Service["service_agent"]
+    Venue --> Availability["availability_agent"]
+    Vendor --> Availability
+    Service --> Availability
+    Availability --> Budget["budget_agent"]
+    Budget --> Engineering["engineering_verification_agent"]
+    Engineering --> TechGate["technical_review_agent (human gate)"]
+    TechGate --> Logistics["logistics_agent"]
+    Logistics --> Approval["approval_agent (human gate)"]
+    Approval --> Booking["booking_agent"]
+    Booking --> Comms["communication_agent"]
 ```
 
-### Agent Responsibilities:
-- **`SupervisorAgent`:** Evaluates incoming client briefs, delegates sub-tasks to specialized agents, and validates outputs against platform constraints.
-- **`PlannerAgent`:** Converts broad themes ("3-Day Royal Udaipur Wedding for 400 Guests") into minute-by-minute operational run-sheets and logistical schedules.
-- **`VendorMatcherAgent`:** Queries Firestore vendor embeddings, scores vendors against availability, aesthetic fit, and budget parameters, and ranks top 3 recommendations.
-- **`BudgetOptimizerAgent`:** Performs mathematical optimization across categories (decor 35%, F&B 30%, production 20%, entertainment 15%), calculating contingency reserves.
-- **`EscrowAgent`:** Connects to payment gateways (Razorpay/Stripe), creates cryptographic milestone contracts, and manages automated fund holding and release.
+### How it actually works
+
+- **Orchestrator (`orchestrator_agent.ts`):** Routes between the 14 nodes above, handles conversational reassessments (invalidates downstream state when requirements change), enforces retry limits, and resets the retry counter after a successful step.
+- **Intake / planning (`event_intake_agent.ts`, `event_planning_agent.ts`):** Extract requirements and produce the event plan, required services and draft schedule. LLM outputs are validated with Zod and grounded in tool results.
+- **Specialist search (`venue_agent.ts`, `vendor_agent.ts`, `service_agent.ts`):** Run in parallel via LangGraph `Send`, resolve categories and cities, and shortlist candidates from Firestore tools.
+- **Availability (`availability_agent.ts`):** Deterministic loop over candidate venues and vendors (no LLM call); missing dates fail clearly.
+- **Budget (`budget_agent.ts`):** Builds the itemised estimate/BOM from selected venue, services and vendor quotes; validates non-negative line items and recomputes totals (no fabricated engineering specs).
+- **Engineering verification (`engineering_verification_agent.ts`):** Deterministic physics/egress checks and optional CAD/floorplan artifacts; technical reviews replace prior results so cleared holds drop.
+- **Human gates (`technical_review_agent.ts`, `approval_agent.ts`):** Pause the graph for a qualified technical review when holds exist, and for explicit client approval before booking. Exact approve/reject keywords are required on chat channels.
+- **Logistics (`logistics_agent.ts`):** Generates load-in CPM, dock/elevator plan and run-of-show. Times and keynote/live-music flags can be overridden via `state.metadata`; curfew defaults to 22:00.
+- **Booking & confirmation (`booking_agent.ts`, `communication_agent.ts`):** Booking agent creates records only after approval, records IDs returned by tools (never LLM-invented IDs), and creates bookings as `pending_payment`; Razorpay capture promotes them to `confirmed`. Communication agent publishes in-app notifications.
+
+The old `graph/routing.ts`, legacy `agents/event_intake/agent.ts` and `agents/event_planning/agent.ts` files, and unused `buildStateSummary` helper were removed in the P2 cleanup (23 Dec 2026). See `EVENTOLOGY_AGENT_SYSTEM_REVIEW.md` for the full audit and fix status.
 
 ---
-
 ## 7. Database Schema & Firestore Security Architecture
 
 Defined in `D:\Projects\Eventology\eventology_app\firestore.rules`:
@@ -297,23 +265,14 @@ git checkout main
 
 ---
 
-## 11. Immediate Action Items & Roadmap for the Next Thread
+## 11. Current Priorities (updated 23 Dec 2026)
 
-When picking up work in the new thread, start with these prioritized tasks:
-
-1. **Interactive Refinements to the 3D Scroll:**
-   - **Grand Gate Detailing:** Add intricate architectural vector filigree (wrought iron / arched palace motif) to the double doors (`Stage 3`).
-   - **Volumetric Cloud Density:** Fine-tune CSS blur filters and particle sprites during Stage 2 so the transition into the golden clouds feels even softer and more atmospheric.
-   - **Sound Effects Toggle (Optional):** Add a subtle, muted-by-default audio toggle in the top-right corner with spatial sound effects (card opening whoosh, golden chime, distant celebration ambience).
-2. **Web App Studio Handoff:**
-   - Connect the `/app` route directly to the compiled Flutter Web build hosted under `/app/studio/` or a custom sub-domain (`https://studio.eventalogy.com`).
-3. **Live RFQ Intake Pipeline:**
-   - Wire the `/contact` form and vendor RFQ modals to the `eventology_backend` Express endpoint (`POST /api/rfq`) or Firestore collection `/rfqs` to enable real-time notifications via WhatsApp and email.
-4. **Mobile Touch Scroll Smoothing:**
-   - Test touch scrubbing responsiveness on iOS Safari and Android Chrome to verify that momentum scrolling smoothly scrubs through the 5 stages.
+1. **Agent P2 leftovers:** orchestrator in-place state mutation (works on the pinned LangGraph version, not urgent), live run-of-show mock fallback in `LiveOperationsClientService` / `live_run_of_show_screen.dart`, and the engineering review process for any future change to the 14-node graph.
+2. **Payments:** RazorpayX payouts and live automated Razorpay refunds are still disabled (`payout_not_configured`); manual settlement approval on the platform ledger is the supported path.
+3. **Remaining UI polish:** admin tab card layouts for less-used tabs, vendor availability/fulfilment screens (covered by existing widget tests), and continued small-copy cleanup where older plain-language gaps remain.
+4. **Testing:** widget tests (`flutter test`) could not be completed on the current machine (Dart VM out of memory / server restarts). Run targeted suites on a machine with more memory, starting with `five_step_planner_test.dart`, `studio_redesign_test.dart`, `vendor_rfq_inbox_test.dart` and `booking_checkout_test.dart`. Backend `npx tsc --noEmit` and targeted Jest suites pass.
 
 ---
-
 ## 12. December 2026 Release & Audit Handover (`main` `9c04f6b` / `website` `3adb79f`)
 
 ### Completed Milestones
@@ -352,3 +311,29 @@ When picking up work in the new thread, start with these prioritized tasks:
 ---
 
 *Document compiled and verified for instant handover. All systems clean, operational, and deployed.*
+
+---
+
+## 13. 23 Dec 2026 - UI/UX Redesign, Agent P2 Cleanup & Site Retirement
+
+**Agent fixes (branches `fix/agents-p0`):**
+- P0 `02ac2e1`: invalidation cascade/invalidation deadlock, replacement technical reviews, booking verification (`pending_payment` -> `confirmed` on capture), budget validation, heavy artifacts off by default.
+- P1 `046c1bd`: city filters, Zod validation and tool-ID grounding, deterministic availability agent, reassessment retry/notice, retry reset, exact channel approvals, MCP hardening.
+
+**Flutter app UI redesign (branches stacked in order):**
+- `audit/full-ui` `24c583e`: UI audit + vetted skills.
+- `ui/p0-quick-wins` `2bd6918`: global P0 honesty fixes (event detail fake data, branding/jargon, MCP/profile cleanup).
+- `ui/home-redesign` `86a34e4`: new home page.
+- `ui/planner-redesign` `eed20ee`: new 5-step planner with validation and sign-in gate.
+- `ui/event-detail-redesign` `4c653ba`: event detail tabs, honest empty states, real floorplan artifacts only.
+- `ui/ai-workspace-redesign` `8a016ae`: 5-step plain progress tracker, simplified artifact cards with overflow menu, plainer chat copy, reset confirmation.
+- `ui/admin-redesign` `8058f73`: desktop admin side rail + responsive overview, shared filter bar/dropdowns/pills, confirmations for destructive actions, admin colours tokenized, raw IDs shortened, fake enquiry checklist removed.
+- `ui/remaining-app-screens` `a1733e0`: procurement redesign, messaging channels (MCP keys/Client Mode removed from customer UI, `/connectors` redirects), vendor desktop shell, auth/profile copy + friendly error messages, listing/detail error states, dark/light token cleanup.
+
+**Website redesign (`D:\Projects\Eventology-Website`, branch `ui/website-redesign` `eea482c`):**
+- New home page with live catalog listings; browse and detail pages use the public catalog API only (no static/fake fallback data); packages/pricing page fetch live packages.
+- Contact page redesigned with working WhatsApp handoff; escrow/terms/privacy pages rewritten with plain, honest wording and single contact source (`+91 80000 93812` and `privacy@eventology.in`).
+- Sitemap pages rewritten without fake case studies, testimonials, downloadable templates or unverifiable claims; dead motion/demo components removed; sitemap lists static routes only.
+- `eventology_web` retired: root now redirects to the main site `/releases`; `ConnectorsDirectory` presets already live on `/releases` and `SKILL.md` was copied to `public/skills/eventology-planner/`.
+
+**Verification:** `npx tsc --noEmit` backend passes; Jest targeted suites (architecture, wave1, wave2, mcp_server) 28/28 pass; website `npm run build` passes (30 pages); `flutter analyze` on all changed app files reports no errors (only pre-existing info notices such as Material deprecation).

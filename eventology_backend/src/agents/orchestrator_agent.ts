@@ -111,60 +111,6 @@ const ReassessmentSchema = z.object({
 
 // ─── State summary builder ────────────────────────────────────────────────────
 
-function buildStateSummary(state: StateType): string {
-  const completed = state.completedTasks ?? [];
-  const failed = state.failedTasks ?? [];
-
-  return `
-WORKFLOW CONTEXT
-================
-workflowId: ${state.workflowId}
-userId: ${state.userId}
-currentStage: ${state.currentStage}
-workflowStatus: ${state.workflowStatus}
-retryCount: ${state.retryCount ?? 0}
-
-INTAKE STATUS
-  intakeComplete: ${state.intakeComplete ?? false}
-  requirements: ${JSON.stringify(state.eventRequirements)}
-  missingInformation: ${JSON.stringify(state.missingInformation ?? [])}
-
-PLANNING STATUS
-  eventPlan: ${state.eventPlan ? `"${state.eventPlan.title}" (${state.eventPlan.requiredServices.length} services)` : "NOT YET GENERATED"}
-  aiPlanId: ${state.aiPlanId ?? "none"}
-
-SPECIALIST SEARCH STATUS
-  candidateVenues: ${(state.candidateVenues ?? []).length} found
-  candidateVendors: ${(state.candidateVendors ?? []).length} found
-  resolvedServiceIds: ${(state.resolvedServiceIds ?? []).length} resolved
-
-AVAILABILITY STATUS
-  availableVenueIds: ${JSON.stringify(state.availableVenueIds ?? [])}
-  availableVendorIds: ${JSON.stringify(state.availableVendorIds ?? [])}
-
-BUDGET STATUS
-  budgetBreakdown: ${state.budgetBreakdown ? `Total INR ${state.budgetBreakdown.totalEstimatedCost} | withinBudget: ${state.budgetBreakdown.withinBudget}` : "NOT YET COMPUTED"}
-  budgetSufficient: ${state.budgetSufficient ?? false}
-
-APPROVAL STATUS
-  approvalStatus: ${state.approvalStatus ?? "none"}
-  pendingApprovals: ${(state.pendingApprovals ?? []).length}
-
-EXECUTION STATUS
-  createdEnquiryIds: ${JSON.stringify(state.createdEnquiryIds ?? [])}
-  createdBookingIds: ${JSON.stringify(state.createdBookingIds ?? [])}
-  createdAllocationIds: ${JSON.stringify(state.createdAllocationIds ?? [])}
-
-TASK TRACKING
-  completedTasks: ${JSON.stringify(completed)}
-  failedTasks: ${JSON.stringify(failed)}
-  lastError: ${state.lastError ?? "none"}
-
-AGENT HISTORY (last 5)
-${(state.agentHistory ?? []).slice(-5).map(h => `  [${h.status}] ${h.agent} at stage ${h.stage}${h.notes ? ` — ${h.notes}` : ""}`).join("\n") || "  (none)"}
-`.trim();
-}
-
 export async function orchestratorAgentNode(state: StateType): Promise<Partial<StateType>> {
   const startTime = Date.now();
   await logAgentAction(state.workflowId, "orchestrator_agent", "routing_decision", "running");

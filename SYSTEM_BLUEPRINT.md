@@ -446,13 +446,14 @@ Eventology currently operates **two distinct frontend applications** sharing bra
 7. **Financial Payouts & Refunds Blocked (`payout_not_configured`):** `SettlementService` (`settlement_service.ts`) and `CancellationService` (`cancellation_service.ts`) mark real-money bank disbursements and live gateway refunds as disabled (`payout_not_configured`). RazorpayX payouts / nodal banking integration and live automated Razorpay Refunds are required before real-money launch.
 8. **Pub Dependencies / Worktree Hydration Required for Local Runs:** Flutter worktree relies on `flutter pub get` (and `eventology_backend` relies on `npm install`) before building/running inside this isolated worktree, whereas AI chat & 5-step planner UI (`features/user/ai/` + `/ai-chat`) are now wired end-to-end.
 9. **Hardcoded / Mock Data in UI & Clients:**
-   - `EventDetailScreen._buildFloorplanCadTab` (`event_detail_screen.dart:379`) renders a static `const mockLayout` instead of loading `AgentWorkflow` CAD artifacts, and DXF / Draw.io buttons only show `SnackBar` notices.
+   - FIXED (23 Dec 2026): `EventDetailScreen` no longer renders a synthetic floorplan fallback; it loads real spatial layout/CAD artifacts or shows an honest "No floorplan yet" empty state. DXF/Draw.io/PDF use `ArtifactActionService` (real artifact URLs or generated exports).
    - `LiveOperationsClientService` (`live_operations_client_service.dart`) silently generates in-memory `_mockSessions` if backend REST/SSE fails.
-   - `D:\Projects\Eventology-Website` `CallbackModal.tsx`, `contact/page.tsx`, `venues/page.tsx`, and `vendors/page.tsx` use static arrays and simulated form submission with zero backend API persistence.
+   - FIXED (23 Dec 2026): website home/browse/detail/pricing pages read the public catalog API only; fake static catalog/fallbacks, `CallbackModal`, `DemoPlannerChat` and demo lead localStorage were removed; contact opens WhatsApp with prefilled details and does not claim backend persistence.
 10. **Unwired & Legacy Modules:**
     - `generateConceptVisualTool` (`tools/visual_generation.ts`) is not bound to any agent node.
     - `eventology_app/backend/` is a redundant legacy server that should be archived or removed.
-    - `packages/*` (`@eventology/*`) are unreferenced by `eventology_backend/package.json` while duplicate implementations exist under `eventology_backend/src/services/`.
+    - `packages/*` (`@eventology/*`) are unreferenced by `eventology_backend/package.json` while duplicate implementations exist under `eventology_backend/src/services/`. (Still open.)
+    - RESOLVED (23 Dec 2026): legacy backend agent entry files (`agents/event_intake/agent.ts`, `agents/event_planning/agent.ts`) and dead `graph/routing.ts` removed; `eventology_web` retired to a redirect to the main site `/releases`. Still open: archive `eventology_app/backend/` and unused `buildStateSummary`-era leftovers if any.
 11. **Missing Vendor Availability Onboarding Enforcement:** New vendors without `vendor_availability` documents fail availability checks (`isConfigured: false`), requiring forced schedule initialization during onboarding.
 12. **Firestore Collection / Rules Mismatch on RFQs:** `VendorRfqService` persists to `vendor_rfqs` and `rfq_batches`, whereas `eventology_app/firestore.rules` and `firestore.indexes.json` define rules and composite indexes for `rfqs` (`vendor_rfqs` and `rfq_batches` have no explicit rules).
 

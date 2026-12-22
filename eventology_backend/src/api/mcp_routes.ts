@@ -97,7 +97,7 @@ export async function authenticateMcpRequest(
     next();
     return;
   } catch (err: any) {
-    if (process.env.NODE_ENV === "test") {
+    if (process.env.NODE_ENV === "test" && process.env.ALLOW_INSECURE_TEST_AUTH === "true") {
       try {
         const parts = token.split(".");
         if (parts.length === 3) {
