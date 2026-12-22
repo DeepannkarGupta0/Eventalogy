@@ -413,7 +413,7 @@ Branch `fix/agents-p0` ï¿½ P0 and most P1 items are implemented with tests (t
 **Website redesign (`D:\Projects\Eventology-Website`, branch `ui/website-redesign`)**
 - Home, browse, detail, pricing/packages, contact, FAQ, support and legal pages rewritten; live catalog API only; honest empty/error states; unverifiable claims/counts and fake testimonials/case studies removed.
 - `npm run build` passes (30 routes).
-- `eventology_web` retired by redirecting its root to the main site `/releases`; plugin/skill copy preserved under the main website `public/skills/`.
+- `eventology_web` retired by redirecting its root to `https://eventology-website.vercel.app/releases`; plugin/skill copy preserved under the main website `public/skills/`.
 
 **Still open / limitations**
 - `flutter test` could not complete on this machine (Dart VM out of memory / server restarts). Updated `vendor_rfq_inbox_test.dart` expectations for the renamed UI must be run on a bigger machine.
