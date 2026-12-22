@@ -51,6 +51,9 @@ Instructions:
 
 CRITICAL: When you have finished gathering information and reasoning, you MUST call the "submit_vendor_results" tool to output the final shortlist. You MUST NOT respond with plain text.`;
 
+  const knownVendorIds = new Set<string>();
+  let vendorToolDataSeen = false;
+
   const messages: any[] = [
     new SystemMessage(systemPrompt),
     new HumanMessage(`Find vendors for these services: ${requiredServices.join(", ")}. Event: ${JSON.stringify(req)}`),
@@ -106,6 +109,20 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
           if (toolToRun) {
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
+            try {
+              const parsedResult = JSON.parse(result);
+              if (Array.isArray(parsedResult)) {
+                vendorToolDataSeen = true;
+                for (const item of parsedResult) {
+                  if (item && typeof item.vendorId === "string") knownVendorIds.add(item.vendorId);
+                }
+              } else if (parsedResult && typeof parsedResult === "object" && typeof parsedResult.vendorId === "string") {
+                vendorToolDataSeen = true;
+                knownVendorIds.add(parsedResult.vendorId);
+              }
+            } catch (_) {
+              // Ignore non-JSON tool output
+            }
           }
         }
       }
@@ -128,9 +145,36 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       };
     }
 
-    const output = finalExtraction;
+    const parsedVendorOutput = VendorOutputSchema.safeParse(finalExtraction);
+    if (!parsedVendorOutput.success) {
+      const errMsg = `Vendor output validation failed: ${parsedVendorOutput.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await logAgentAction(state.workflowId, "vendor_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["vendor_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "vendor_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
 
-    const candidates: CandidateVendor[] = output.candidates.map((c: any) => ({
+    const output = parsedVendorOutput.data;
+    const filteredCandidates = vendorToolDataSeen
+      ? output.candidates.filter((c) => knownVendorIds.has(c.vendorId))
+      : output.candidates;
+    if (vendorToolDataSeen && output.candidates.length > 0 && filteredCandidates.length === 0) {
+      const errMsg = "Vendor agent returned candidate IDs that were not present in vendor search results.";
+      await logAgentAction(state.workflowId, "vendor_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["vendor_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "vendor_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+
+    const candidates: CandidateVendor[] = filteredCandidates.map((c: any) => ({
       vendorId: c.vendorId, name: c.name, serviceCategory: c.serviceCategory,
       city: c.city, rating: c.rating, priceRange: c.priceRange, score: c.score,
     }));

@@ -287,10 +287,25 @@ export class ChannelConversationService {
       const isInterrupted = currentState.next && currentState.next.length > 0;
 
       if (isInterrupted && currentState.next.includes("approval_agent")) {
-        const lower = messageText.toLowerCase().trim();
-        const approved = lower === "yes" || lower === "approve" || lower.includes("confirm");
+        const normalized = messageText.trim().toLowerCase().replace(/[.!?]+$/g, "");
+        const approvalWords = new Set(["approve", "approve plan", "confirm", "confirm plan", "yes approve"]);
+        const rejectionWords = new Set(["reject", "reject plan", "decline", "cancel", "no"]);
+        const isApproval = approvalWords.has(normalized);
+        const isRejection = rejectionWords.has(normalized);
+        if (!isApproval && !isRejection) {
+          return {
+            status: "success",
+            responseText: "Your event plan is waiting for your decision. Reply APPROVE to confirm or REJECT to decline.",
+            conversationId,
+            workflowId,
+            eventId,
+            studioUrl: buildStudioUrl(eventId),
+            isInterrupted: true,
+            hasPendingApproval: true,
+          };
+        }
         responseState = await eventologyAgentApp.invoke(
-          new Command({ resume: { approved, note: `Decided via ${channel}: ${messageText}` } }),
+          new Command({ resume: { approved: isApproval, note: `Decided via ${channel}: ${messageText}` } }),
           config
         );
       } else {

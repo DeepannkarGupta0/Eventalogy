@@ -201,7 +201,19 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       };
     }
 
-    const output = finalExtraction;
+    const parsedBudgetOutput = BudgetOutputSchema.safeParse(finalExtraction);
+    if (!parsedBudgetOutput.success) {
+      const errMsg = `Budget output validation failed: ${parsedBudgetOutput.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await logAgentAction(state.workflowId, "budget_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["budget_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "budget_agent", stage: "budget", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+    const output = parsedBudgetOutput.data;
     const validationErrors: string[] = [];
 
     // Deterministic validation of LLM choices against the actual available candidates

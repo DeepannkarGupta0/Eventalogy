@@ -39,18 +39,14 @@ export async function authenticateMcpRequest(
 ): Promise<void> {
   const authHeader = req.headers.authorization;
   const xApiKey = typeof req.headers["x-api-key"] === "string" ? req.headers["x-api-key"].trim() : undefined;
-  const queryApiKey = typeof req.query.apiKey === "string" ? req.query.apiKey.trim() : undefined;
-  const queryToken = typeof req.query.token === "string" ? req.query.token.trim() : undefined;
 
+  // Credentials are accepted only via headers; never via URL query strings
+  // (query tokens leak into access logs and browser history).
   let token: string | undefined;
   if (authHeader?.startsWith("Bearer ")) {
     token = authHeader.slice("Bearer ".length).trim();
   } else if (xApiKey) {
     token = xApiKey;
-  } else if (queryApiKey) {
-    token = queryApiKey;
-  } else if (queryToken) {
-    token = queryToken;
   }
 
   if (!token) {

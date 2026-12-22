@@ -49,6 +49,11 @@ Be precise with serviceIds as these will be used directly for booking.
 
 CRITICAL: When you have finished gathering information and reasoning, you MUST call the "submit_service_results" tool to output the final resolved services. You MUST NOT respond with plain text.`;
 
+  const knownServiceIds = new Set<string>();
+  const knownPackageIds = new Set<string>();
+  const knownCategoryIds = new Set<string>();
+  let serviceToolDataSeen = false;
+
   const messages: any[] = [
     new SystemMessage(systemPrompt),
     new HumanMessage(`Resolve these services to Firestore IDs: ${plan?.requiredServices?.join(", ")}. Event: ${JSON.stringify(req)}`),
@@ -104,6 +109,38 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
           if (toolToRun) {
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
+            try {
+              const parsedResult = JSON.parse(result);
+              if (Array.isArray(parsedResult)) {
+                serviceToolDataSeen = true;
+                for (const item of parsedResult) {
+                  if (!item || typeof item !== "object") continue;
+                  if (typeof item.serviceId === "string") knownServiceIds.add(item.serviceId);
+                  if (typeof item.packageId === "string") knownPackageIds.add(item.packageId);
+                  if (typeof item.categoryId === "string") knownCategoryIds.add(item.categoryId);
+                  if (Array.isArray(item.services)) {
+                    for (const s of item.services) {
+                      if (s && typeof s.serviceId === "string") knownServiceIds.add(s.serviceId);
+                    }
+                  }
+                }
+              } else if (parsedResult && typeof parsedResult === "object") {
+                if (typeof parsedResult.serviceId === "string") {
+                  serviceToolDataSeen = true;
+                  knownServiceIds.add(parsedResult.serviceId);
+                }
+                if (typeof parsedResult.packageId === "string") {
+                  serviceToolDataSeen = true;
+                  knownPackageIds.add(parsedResult.packageId);
+                }
+                if (typeof parsedResult.categoryId === "string") {
+                  serviceToolDataSeen = true;
+                  knownCategoryIds.add(parsedResult.categoryId);
+                }
+              }
+            } catch (_) {
+              // Ignore non-JSON tool output
+            }
           }
         }
       }
@@ -126,9 +163,39 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       };
     }
 
-    const output = finalExtraction;
+    const parsedServiceOutput = ServiceOutputSchema.safeParse(finalExtraction);
+    if (!parsedServiceOutput.success) {
+      const errMsg = `Service output validation failed: ${parsedServiceOutput.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await logAgentAction(state.workflowId, "service_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["service_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
 
-    const resolved: ResolvedService[] = output.resolvedServices.map((s: any) => ({
+    const output = parsedServiceOutput.data;
+    const filteredServices = serviceToolDataSeen
+      ? output.resolvedServices.filter((s) => knownServiceIds.has(s.serviceId))
+      : output.resolvedServices;
+    if (serviceToolDataSeen && output.resolvedServices.length > 0 && filteredServices.length === 0) {
+      const errMsg = "Service agent returned service IDs that were not present in catalog tool results.";
+      await logAgentAction(state.workflowId, "service_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["service_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+    const suggestedPackageIds = serviceToolDataSeen
+      ? output.suggestedPackageIds.filter((id: string) => knownPackageIds.has(id))
+      : output.suggestedPackageIds;
+
+    const resolved: ResolvedService[] = filteredServices.map((s: any) => ({
       serviceId: s.serviceId, name: s.name, categoryId: s.categoryId, categoryName: s.categoryName,
     }));
 
@@ -136,7 +203,7 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
 
     return {
       resolvedServiceIds: resolved,
-      resolvedPackageIds: output.suggestedPackageIds,
+      resolvedPackageIds: suggestedPackageIds,
 
       agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Resolved ${resolved.length} services. ${output.resolutionSummary}` }],
       completedTasks: ["service_agent"],

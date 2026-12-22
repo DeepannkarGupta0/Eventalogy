@@ -684,14 +684,28 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
 
       const finalState: any = await eventologyAgentApp.invoke(initialState, config);
       const history: any[] = finalState?.conversationHistory ?? [];
-      let summaryText = "Event plan generated.";
+      let summaryText = "";
       for (let i = history.length - 1; i >= 0; i--) {
         const msg = history[i];
         const msgType = msg?._getType?.() || msg?.type || msg?.role;
         if (msgType === "ai" || msgType === "assistant") {
-          summaryText = typeof msg.content === "string" ? msg.content : summaryText;
-          break;
+          const content = typeof msg.content === "string"
+            ? msg.content
+            : Array.isArray(msg.content)
+            ? msg.content.map((p: any) => (typeof p === "string" ? p : p?.text ?? "")).join("")
+            : "";
+          if (content.trim()) {
+            summaryText = content;
+            break;
+          }
         }
+      }
+      if (!summaryText) {
+        const stage = finalState?.currentStage ?? "intake";
+        const status = finalState?.workflowStatus ?? "active";
+        const vendorCount = (finalState?.candidateVendors ?? []).length;
+        const total = finalState?.budgetBreakdown?.totalEstimatedCost;
+        summaryText = `Event workflow '${status}' at stage '${stage}' with ${vendorCount} vendor candidate(s).${total ? ` Estimated total: INR ${total}.` : ""}`;
       }
 
       const resolvedEventId = finalState?.eventId || args.eventId || null;
@@ -874,11 +888,15 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
         }
       }
 
-      if (eventRecord) {
-        const owner = eventRecord.customerId || eventRecord.userId;
-        if (owner && owner !== userId) {
-          return textResult({ error: `Unauthorized: event '${args.eventId}' belongs to another user.` }, true);
-        }
+      if (!eventRecord) {
+        return textResult(
+          { error: `Event '${args.eventId}' was not found. Create the event workspace first or pass an existing eventId.` },
+          true
+        );
+      }
+      const owner = eventRecord.customerId || eventRecord.userId;
+      if (owner && owner !== userId) {
+        return textResult({ error: `Unauthorized: event '${args.eventId}' belongs to another user.` }, true);
       }
 
       // Step 1: Validate availability if venueId or vendorId provided

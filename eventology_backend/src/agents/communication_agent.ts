@@ -120,7 +120,20 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       };
     }
 
-    const output = finalExtraction;
+    const parsedComm = CommOutputSchema.safeParse(finalExtraction);
+    if (!parsedComm.success) {
+      const errMsg = `Communication output validation failed: ${parsedComm.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await logAgentAction(state.workflowId, "communication_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["communication_agent"],
+        currentStage: "completed",
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        lastError: errMsg,
+        agentHistory: [{ agent: "communication_agent", stage: "communication", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+    const output = parsedComm.data;
 
     await logAgentAction(state.workflowId, "communication_agent", "complete", "success", { notificationCount: output.createdNotificationIds.length, durationMs: Date.now() - startTime });
 

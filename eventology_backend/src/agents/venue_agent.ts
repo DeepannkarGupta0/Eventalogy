@@ -98,6 +98,9 @@ Venue selection criteria:
 
 Do not filter by arbitrary rules. Reason about what makes a venue suitable for this specific event.`;
 
+  const knownVenueIds = new Set<string>();
+  let venueToolDataSeen = false;
+
   const messages: any[] = [
     new SystemMessage(systemPrompt),
     new HumanMessage(`Find suitable venues for this event. Requirements: ${JSON.stringify(req)}, Plan: ${JSON.stringify(plan)}`),
@@ -153,6 +156,20 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
           if (toolToRun) {
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
+            try {
+              const parsedResult = JSON.parse(result);
+              if (Array.isArray(parsedResult)) {
+                venueToolDataSeen = true;
+                for (const item of parsedResult) {
+                  if (item && typeof item.venueId === "string") knownVenueIds.add(item.venueId);
+                }
+              } else if (parsedResult && typeof parsedResult === "object" && typeof parsedResult.venueId === "string") {
+                venueToolDataSeen = true;
+                knownVenueIds.add(parsedResult.venueId);
+              }
+            } catch (_) {
+              // Ignore non-JSON tool output
+            }
           }
         }
       }
@@ -175,9 +192,36 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
       };
     }
 
-    const output = finalExtraction;
+    const parsedVenueOutput = VenueOutputSchema.safeParse(finalExtraction);
+    if (!parsedVenueOutput.success) {
+      const errMsg = `Venue output validation failed: ${parsedVenueOutput.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await logAgentAction(state.workflowId, "venue_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["venue_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "venue_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
 
-    const candidates: CandidateVenue[] = output.candidates.map((c: any) => ({
+    const output = parsedVenueOutput.data;
+    const filteredCandidates = venueToolDataSeen
+      ? output.candidates.filter((c) => knownVenueIds.has(c.venueId))
+      : output.candidates;
+    if (venueToolDataSeen && output.candidates.length > 0 && filteredCandidates.length === 0) {
+      const errMsg = "Venue agent returned candidate IDs that were not present in search_venues results.";
+      await logAgentAction(state.workflowId, "venue_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["venue_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "venue_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+
+    const candidates: CandidateVenue[] = filteredCandidates.map((c: any) => ({
       venueId: c.venueId, name: c.name, city: c.city, capacity: c.capacity,
       venueType: c.venueType, basePrice: c.basePrice, amenities: c.amenities, score: c.score,
     }));

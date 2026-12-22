@@ -141,7 +141,20 @@ ${JSON.stringify(req, null, 2)}${
       };
     }
 
-    const plan = finalPlan;
+    const parsedPlan = PlanSchema.safeParse(finalPlan);
+    if (!parsedPlan.success) {
+      const errMsg = `Event planning output validation failed: ${parsedPlan.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await updateAgentTaskStatus(taskId, "error", undefined, errMsg);
+      await logAgentAction(state.workflowId, "event_planning_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["event_planning_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "event_planning_agent", stage: "planning", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+    const plan = parsedPlan.data;
 
     const planId = await saveAIPlan({
       userId: state.userId,

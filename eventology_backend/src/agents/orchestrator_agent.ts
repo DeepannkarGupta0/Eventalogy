@@ -183,11 +183,12 @@ export async function orchestratorAgentNode(state: StateType): Promise<Partial<S
     if (state.intakeComplete && !isInitialSeededTurn) {
       await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_start", "running");
       const llm = getLLMProvider({ temperature: 0.1 });
-      const modelWithTools = llm.bindTools([{
+      const submitToolDef = {
         name: "submit_reassessment_results",
         description: "Submit the results of evaluating the new user message against existing requirements.",
-        schema: ReassessmentSchema
-      }]);
+        schema: ReassessmentSchema,
+      };
+      const modelWithTools = llm.bindTools([submitToolDef]);
 
       const systemPrompt = `You are the Eventalogy Orchestrator Reassessment Agent.
 The user has sent a new message after the initial intake phase was already complete.
@@ -230,6 +231,34 @@ Rules:
           }
           if (finalExtraction) break;
           iterations++;
+        }
+
+        if (!finalExtraction) {
+          // Forced tool_choice retry so a plain-text answer cannot silently drop a change request
+          try {
+            const forcedModel = (llm as any).bindTools([submitToolDef], {
+              tool_choice: { type: "function", function: { name: "submit_reassessment_results" } },
+            });
+            const forcedResponse = await forcedModel.invoke(messages) as any;
+            const submitCall = forcedResponse?.tool_calls?.find(
+              (tc: any) => tc.name === "submit_reassessment_results"
+            );
+            if (submitCall) finalExtraction = submitCall.args;
+          } catch (_) {
+            // Fall through to explicit unresolved handling
+          }
+        }
+
+        if (!finalExtraction) {
+          stateUpdates.conversationHistory = [
+            ...(stateUpdates.conversationHistory ?? []),
+            new AIMessage(
+              "I could not safely apply that change request. Please rephrase the specific change (for example: guest count, city, date, or budget)."
+            ),
+          ];
+          await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_unresolved", "error", {
+            reason: "model_did_not_submit_structured_decision",
+          });
         }
 
         if (finalExtraction && finalExtraction.requiresChange) {

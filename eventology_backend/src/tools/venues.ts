@@ -7,19 +7,51 @@ import { db } from "../config/firebase";
 export const searchVenuesTool = tool(
   async ({ city, minCapacity, maxCapacity, venueType }) => {
     try {
-      let query: FirebaseFirestore.Query = db.collection("venues").where("status", "==", "active").where("verified", "==", true);
-      // locationId would be used instead of city, but for now we skip filtering by city directly in DB if we don't have locationId
-      // if (city) query = query.where("city", "==", city);
+      const wantedCity = typeof city === "string" ? city.trim().toLowerCase() : "";
+      const locationCity = new Map<string, string>();
+      const matchedLocationIds = new Set<string>();
+      if (wantedCity) {
+        try {
+          const locSnap = await db.collection("locations").where("active", "==", true).get();
+          for (const locDoc of locSnap.docs) {
+            const ld = locDoc.data() || {};
+            const c = String(ld.city ?? "").trim();
+            if (c) {
+              locationCity.set(locDoc.id, c);
+              const lc = c.toLowerCase();
+              if (lc === wantedCity || lc.includes(wantedCity) || wantedCity.includes(lc)) {
+                matchedLocationIds.add(locDoc.id);
+              }
+            }
+          }
+        } catch (_) {
+          // Location lookup is best-effort; direct venue.city fallback still applies below.
+        }
+      }
+
+      let query: FirebaseFirestore.Query = db
+        .collection("venues")
+        .where("status", "==", "active")
+        .where("verified", "==", true);
       if (venueType) query = query.where("venueTypeId", "==", venueType);
 
-      const snapshot = await query.limit(20).get();
+      const snapshot = await query.limit(200).get();
+      const cityMatches = (resolvedCity: string) => {
+        if (!wantedCity) return true;
+        const rc = resolvedCity.toLowerCase();
+        if (!rc) return false;
+        return rc === wantedCity || rc.includes(wantedCity) || wantedCity.includes(rc);
+      };
+
       const venues = snapshot.docs
         .map(doc => {
           const d = doc.data();
+          const resolvedCity = locationCity.get(String(d.locationId ?? "")) || String(d.city ?? "");
           return {
             venueId: doc.id,
             name: d.name,
             locationId: d.locationId,
+            city: resolvedCity,
             capacity: d.capacity,
             venueType: d.venueTypeId,
             basePrice: d.priceFrom,
@@ -29,10 +61,16 @@ export const searchVenuesTool = tool(
         })
         .filter(v =>
           (minCapacity == null || v.capacity >= minCapacity) &&
-          (maxCapacity == null || v.capacity <= maxCapacity)
-        );
+          (maxCapacity == null || v.capacity <= maxCapacity) &&
+          (!wantedCity || matchedLocationIds.has(String(v.locationId)) || cityMatches(v.city))
+        )
+        .slice(0, 20);
 
-      return JSON.stringify(venues.length > 0 ? venues : { message: "No venues found matching criteria." });
+      return JSON.stringify(
+        venues.length > 0
+          ? venues
+          : { message: `No venues found matching criteria${wantedCity ? ` in ${city}` : ""}.` }
+      );
     } catch (err: any) {
       return JSON.stringify({ error: `Venue search failed: ${err.message}` });
     }

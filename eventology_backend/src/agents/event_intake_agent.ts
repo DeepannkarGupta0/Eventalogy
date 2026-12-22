@@ -7,7 +7,7 @@ import { getEventTypesTool, getLocationsTool } from "../tools/services";
 import type { EventRequirements, StateType } from "../graph/state";
 
 const CustomSpaceSchema = z.object({
-  setting: z.enum(["indoor", "outdoor", "semi_covered"]),
+  setting: z.enum(["indoor", "outdoor", "semi_covered"]).optional(),
   lengthFt: z.number().positive().optional(),
   widthFt: z.number().positive().optional(),
   ceilingHeightFt: z.number().positive().optional(),
@@ -345,6 +345,20 @@ ${JSON.stringify(state.eventRequirements, null, 2)}${
         confidence: hasAllRequired ? 0.8 : 0,
       };
     }
+
+    const parsedIntake = IntakeOutputSchema.safeParse(finalExtraction);
+    if (!parsedIntake.success) {
+      const errMsg = `Intake output validation failed: ${parsedIntake.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`;
+      await logAgentAction(state.workflowId, "event_intake_agent", "failed", "error", { error: errMsg });
+      return {
+        failedTasks: ["event_intake_agent"],
+        lastError: errMsg,
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        agentHistory: [{ agent: "event_intake_agent", stage: "intake", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+    finalExtraction = parsedIntake.data;
 
     finalExtraction.extractedRequirements = mergeIntakeRequirements(
       state.eventRequirements,

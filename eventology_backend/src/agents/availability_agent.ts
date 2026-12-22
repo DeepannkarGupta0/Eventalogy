@@ -1,167 +1,136 @@
-import { z } from "zod";
-import { SystemMessage, HumanMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
-import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
-import { executeTool } from "../utils/tool_executor";
-import { checkVenueAvailabilityTool, checkVendorAvailabilityTool } from "../tools/availability";
-import type { StateType, AvailabilityResult, VendorAvailabilityResult } from "../graph/state";
+import { availabilityService } from "../services/availability_service";
+import type { StateType, AvailabilityResult, VendorAvailabilityResult, ResolvedService } from "../graph/state";
 
-const AvailabilityOutputSchema = z.object({
-  venueResults: z.array(z.object({
-    venueId: z.string(),
-    available: z.boolean(),
-    conflictReason: z.string().optional(),
-  })),
-  vendorResults: z.array(z.object({
-    vendorId: z.string(),
-    serviceCategory: z.string(),
-    available: z.boolean(),
-    conflictReason: z.string().optional(),
-  })),
-  availableVenueIds: z.array(z.string()),
-  availableVendorIds: z.array(z.string()),
-  summary: z.string(),
-  warningsOrIssues: z.array(z.string()),
-});
-
+/**
+ * Availability Agent Node — deterministic (no LLM calls).
+ *
+ * Checks every shortlisted venue and vendor against the authoritative
+ * AvailabilityService for the requested event date. An LLM wrapper previously
+ * risked skipping candidates or misreporting tool results; the check is a
+ * mechanical loop, so it is executed directly in code.
+ */
 export async function availabilityAgentNode(state: StateType): Promise<Partial<StateType>> {
   const startTime = Date.now();
   await logAgentAction(state.workflowId, "availability_agent", "start", "running");
 
-  const tools = [checkVenueAvailabilityTool, checkVendorAvailabilityTool];
-  const llm = getLLMProvider({ role: "fast", temperature: 0.0 });
-
-  const dateStr = state.eventRequirements.dateStr ?? "unspecified";
+  const dateStr = state.eventRequirements?.dateStr?.trim();
   const isCustomSpace = state.eventRequirements?.spaceMode === "custom";
   const venues = isCustomSpace
-    ? (state.candidateVenues ?? []).filter(v => v.venueId !== "custom-client-space")
+    ? (state.candidateVenues ?? []).filter((v) => v.venueId !== "custom-client-space")
     : (state.candidateVenues ?? []);
   const vendors = state.candidateVendors ?? [];
 
-  const venueList = venues.map(v => `${v.venueId}: ${v.name}`).join(", ");
-  const vendorList = vendors.map(v => `${v.vendorId}: ${v.name} (${v.serviceCategory})`).join(", ");
-
-  const systemPrompt = `You are the Eventalogy Availability Agent.
-
-Your job is to check whether shortlisted venues and vendors are available on the event date.
-
-Event date: ${dateStr}
-
-Candidate venues to check: ${venueList || (isCustomSpace ? "none (client custom space)" : "none")}
-Candidate vendors to check: ${vendorList || "none"}
-
-Instructions:
-1. Check ALL candidate venues using check_venue_availability (if any)
-2. Check ALL candidate vendors using check_vendor_availability (if any)
-3. Report which are available and which have conflicts
-4. If a candidate is unavailable, note the reason clearly
-
-CRITICAL: When you have finished gathering information and reasoning, you MUST call the "submit_availability_results" tool to output the final results. You MUST NOT respond with plain text.`;
-
-  const messages: any[] = [
-    new SystemMessage(systemPrompt),
-    new HumanMessage(`Check availability for all ${venues.length} venues and ${vendors.length} vendors on ${dateStr}.`),
-  ];
+  if (!dateStr) {
+    const errMsg = "Availability agent requires an event date (dateStr) before checking candidates.";
+    await logAgentAction(state.workflowId, "availability_agent", "failed", "error", { error: errMsg });
+    return {
+      failedTasks: ["availability_agent"],
+      lastError: errMsg,
+      workflowStatus: "error",
+      retryCount: (state.retryCount ?? 0) + 1,
+      agentHistory: [{ agent: "availability_agent", stage: "availability", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+    };
+  }
 
   try {
-    const maxIter = Math.max(10, venues.length + vendors.length + 2);
-    let iterations = 0;
-    let finalExtraction: any = null;
-    let fallbackText: string | null = null;
+    const venueResults: AvailabilityResult[] = [];
+    const availableVenueIdsRaw: string[] = [];
 
-    const submitToolDef = {
-      name: "submit_availability_results",
-      description: "MUST be called to finalize your response. Call this when you have checked all candidate venues and vendors.",
-      schema: AvailabilityOutputSchema,
-    };
-
-    const modelWithTools = llm.bindTools([...tools, submitToolDef]);
-
-    while (iterations < maxIter) {
-      const response = await modelWithTools.invoke(messages) as AIMessage;
-      messages.push(response);
-      
-      if (response.content && typeof response.content === 'string') {
-        fallbackText = response.content;
+    for (const venue of venues) {
+      try {
+        const result = await availabilityService.checkAvailability({
+          vendorId: venue.venueId,
+          requestedDate: dateStr,
+          durationHours: 4,
+          quantity: 1,
+        });
+        const conflictReason =
+          result.conflictReason ||
+          (result.isAvailable ? undefined : result.conflictDetails?.message || "Unavailable");
+        venueResults.push({
+          venueId: venue.venueId,
+          available: result.isAvailable,
+          ...(conflictReason ? { conflictReason } : {}),
+        } as AvailabilityResult);
+        if (result.isAvailable) availableVenueIdsRaw.push(venue.venueId);
+      } catch (err: any) {
+        venueResults.push({
+          venueId: venue.venueId,
+          available: false,
+          conflictReason: `Availability check failed: ${err.message}`,
+        } as AvailabilityResult);
       }
-      
-      if (!response.tool_calls?.length) {
-        try {
-          const forcedModel = (llm as any).bindTools([submitToolDef], {
-            tool_choice: { type: "function", function: { name: "submit_availability_results" } },
-          });
-          const forcedResponse = await forcedModel.invoke(messages) as AIMessage;
-          const submitCall = forcedResponse.tool_calls?.find(tc => tc.name === "submit_availability_results");
-          if (submitCall) {
-            finalExtraction = submitCall.args;
-            break;
-          }
-        } catch (_) {
-          // Ignore forced tool_choice error and fall through to failure gate
-        }
-        break;
-      }
-      
-      let extractionFound = false;
-      
-      for (const tc of response.tool_calls) {
-        if (tc.name === "submit_availability_results") {
-          finalExtraction = tc.args;
-          extractionFound = true;
-          break;
-        } else {
-          const toolToRun = tools.find(t => t.name === tc.name);
-          if (toolToRun) {
-            const result = await executeTool([toolToRun] as any, tc);
-            messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
-          }
-        }
-      }
-      
-      if (extractionFound) break;
-      iterations++;
     }
 
-    if (!finalExtraction) {
-      const errMsg = fallbackText
-        ? `Availability agent failed to invoke submit_availability_results (text returned: ${fallbackText.slice(0, 120)})`
-        : "Availability agent failed to output structured availability results.";
-      await logAgentAction(state.workflowId, "availability_agent", "failed", "error", { error: errMsg });
-      return {
-        failedTasks: ["availability_agent"],
-        lastError: errMsg,
-        workflowStatus: "error",
-        retryCount: (state.retryCount ?? 0) + 1,
-        agentHistory: [{ agent: "availability_agent", stage: "availability", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
-      };
-    }
+    const resolvedServices: ResolvedService[] = state.resolvedServiceIds ?? [];
+    const vendorResults: VendorAvailabilityResult[] = [];
+    const availableVendorIds: string[] = [];
 
-    const output = finalExtraction;
-    const resolvedServices = state.resolvedServiceIds ?? [];
-    const mappedVendorResults: VendorAvailabilityResult[] = (output.vendorResults ?? []).map((r: any) => {
+    for (const vendor of vendors) {
       const matched = resolvedServices.find(
         (s) =>
-          s.vendorId === r.vendorId ||
-          s.categoryName?.toLowerCase() === String(r.serviceCategory ?? "").toLowerCase() ||
-          s.name?.toLowerCase().includes(String(r.serviceCategory ?? "").toLowerCase())
+          s.vendorId === vendor.vendorId ||
+          s.categoryName?.toLowerCase() === String(vendor.serviceCategory ?? "").toLowerCase() ||
+          s.name?.toLowerCase().includes(String(vendor.serviceCategory ?? "").toLowerCase())
       );
-      return { ...r, serviceId: r.serviceId || matched?.serviceId || "" };
-    });
+      const serviceId = matched?.serviceId || "";
+      try {
+        const result = await availabilityService.checkAvailability({
+          vendorId: vendor.vendorId,
+          requestedDate: dateStr,
+          durationHours: 4,
+          quantity: 1,
+        });
+        const conflictReason =
+          result.conflictReason ||
+          (result.isAvailable ? undefined : result.conflictDetails?.message || "Unavailable");
+        vendorResults.push({
+          vendorId: vendor.vendorId,
+          serviceId,
+          available: result.isAvailable,
+          ...(conflictReason ? { conflictReason } : {}),
+        } as VendorAvailabilityResult);
+        if (result.isAvailable) availableVendorIds.push(vendor.vendorId);
+      } catch (err: any) {
+        vendorResults.push({
+          vendorId: vendor.vendorId,
+          serviceId,
+          available: false,
+          conflictReason: `Availability check failed: ${err.message}`,
+        } as VendorAvailabilityResult);
+      }
+    }
 
     const availableVenueIds = isCustomSpace
-      ? [...new Set([...(output.availableVenueIds ?? []), "custom-client-space"])]
-      : (output.availableVenueIds ?? []);
+      ? [...new Set([...availableVenueIdsRaw, "custom-client-space"])]
+      : availableVenueIdsRaw;
 
-    await logAgentAction(state.workflowId, "availability_agent", "complete", "success", { availableVenues: availableVenueIds.length, availableVendors: output.availableVendorIds.length, durationMs: Date.now() - startTime });
+    const warnings = [...venueResults, ...vendorResults]
+      .filter((r) => !r.available)
+      .map((r: any) => r.conflictReason || `${r.venueId ?? r.vendorId} unavailable`);
+
+    await logAgentAction(state.workflowId, "availability_agent", "complete", "success", {
+      availableVenues: availableVenueIds.length,
+      availableVendors: availableVendorIds.length,
+      durationMs: Date.now() - startTime,
+    });
 
     return {
-      availabilityResults: output.venueResults as AvailabilityResult[],
-      vendorAvailabilityResults: mappedVendorResults,
+      availabilityResults: venueResults,
+      vendorAvailabilityResults: vendorResults,
       availableVenueIds,
-      availableVendorIds: output.availableVendorIds,
+      availableVendorIds,
       currentAgent: "orchestrator_agent",
       currentStage: "availability",
-      agentHistory: [{ agent: "availability_agent", stage: "availability", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `${availableVenueIds.length} venues, ${output.availableVendorIds.length} vendors available. ${output.summary}` }],
+      agentHistory: [{
+        agent: "availability_agent",
+        stage: "availability",
+        status: "success",
+        startedAt: new Date(startTime).toISOString(),
+        durationMs: Date.now() - startTime,
+        notes: `${availableVenueIds.length} venues, ${availableVendorIds.length} vendors available.${warnings.length > 0 ? ` Warnings: ${warnings.join("; ")}` : ""}`,
+      }],
       completedTasks: ["availability_agent"],
     };
   } catch (err: any) {

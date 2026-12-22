@@ -214,7 +214,13 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       );
     }
 
-    const output = finalExtraction;
+    const parsedSubmission = BookingOutputSchema.safeParse(finalExtraction);
+    if (!parsedSubmission.success) {
+      return await failedResult(
+        `Booking output validation failed: ${parsedSubmission.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`).join("; ")}`
+      );
+    }
+    const output = parsedSubmission.data;
     const expectedVendorCount = approval?.recommendedVendors?.length ?? 0;
     const expectedAllocationCount = expectedVendorCount + (approval?.recommendedVenueId ? 1 : 0);
     const validationErrors: string[] = [...tracked.toolErrors];
