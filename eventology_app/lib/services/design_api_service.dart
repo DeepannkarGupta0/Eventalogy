@@ -162,6 +162,24 @@ class DesignApiService {
         .toList();
   }
 
+  Future<Map<String, dynamic>> aiReview(String designId) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/ai-review'),
+          headers: await _headers(),
+          body: jsonEncode({}),
+        )
+        .timeout(const Duration(seconds: 75));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not generate AI review ideas.');
+    }
+    final data = jsonDecode(res.body);
+    if (data is Map && data['review'] is Map) {
+      return Map<String, dynamic>.from(data['review'] as Map);
+    }
+    return <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> planDetails(String designId) async {
     final res = await _client
         .get(

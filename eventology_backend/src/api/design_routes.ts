@@ -29,6 +29,7 @@ import {
   renderDesignPng,
 } from "../services/design/design_exporters";
 import { getPlanDetails } from "../services/design/design_planning_extras";
+import { generateAiDesignReview } from "../services/design/design_ai_review_service";
 import {
   DesignEvaluationService,
   runGoldenSetEvaluation,
@@ -264,6 +265,24 @@ designRouter.get("/:id/plan-details", async (req: Request, res: Response) => {
     res.json({ designId: design.designId, version: design.version, revision: design.revision, ...details });
   } catch (err) {
     sendError(res, err, "Could not build plan details.");
+  }
+});
+
+designRouter.post("/:id/ai-review", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    const review = await generateAiDesignReview(design);
+    res.json({ review });
+  } catch (err) {
+    sendError(res, err, "Could not generate AI design review.");
   }
 });
 

@@ -68,6 +68,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   bool _snapToGrid = true;
   bool _show3d = false;
   Map<String, dynamic>? _planDetails;
+  Map<String, dynamic>? _aiReview;
+  bool _aiReviewLoading = false;
 
   String? get _selectedId =>
       _selectedIds.length == 1 ? _selectedIds.first : null;
@@ -367,6 +369,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _selectedEventId = design.eventId ?? '';
       _selectedWorkflowId = design.workflowId ?? '';
       _planDetails = null;
+      _aiReview = null;
       _show3d = false;
     });
     if (design.designId.isNotEmpty) {
@@ -399,8 +402,27 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _selectedEventId = '';
       _selectedWorkflowId = '';
       _planDetails = null;
+      _aiReview = null;
       _show3d = false;
     });
+  }
+
+  Future<void> _generateAiReview() async {
+    final plan = _current;
+    if (plan == null || plan.designId.isEmpty || _aiReviewLoading) return;
+    setState(() => _aiReviewLoading = true);
+    try {
+      final review = await _api.aiReview(plan.designId);
+      if (!mounted) return;
+      setState(() {
+        _aiReview = review;
+        _aiReviewLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _aiReviewLoading = false);
+      _showMessage(e.toString());
+    }
   }
 
   void _selectEvent(String? eventId) {
@@ -3098,12 +3120,106 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   color: AppColors.error,
                   onTap: _saving ? null : () => _sendFeedback('rejected'),
                 ),
+                _miniAction(
+                  icon: Icons.auto_awesome_rounded,
+                  label: _aiReviewLoading ? 'Reviewing…' : 'AI review ideas',
+                  color: AppColors.info,
+                  onTap: _aiReviewLoading || _saving ? null : _generateAiReview,
+                ),
               ],
             ),
+            if (_aiReview != null) ...[
+              const SizedBox(height: 9),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.info.withValues(alpha: 0.07),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: AppColors.info.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _aiReview!['mode'] == 'llm'
+                              ? Icons.auto_awesome_rounded
+                              : Icons.rule_rounded,
+                          size: 14,
+                          color: AppColors.info,
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            _aiReview!['mode'] == 'llm'
+                                ? 'Design Director suggestions'
+                                : 'Deterministic review (LLM unavailable)',
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ..._aiReviewList('themeIdeas', 'Theme ideas'),
+                    ..._aiReviewList('layoutSuggestions', 'Layout suggestions'),
+                    ..._aiReviewList('riskNotes', 'Risk notes'),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Suggestions only — geometry, BOM and safety checks remain deterministic.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 10.2,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ],
       ),
     );
+  }
+
+  List<Widget> _aiReviewList(String key, String title) {
+    final raw = _aiReview?[key];
+    if (raw is! List || raw.isEmpty) return const [];
+    return [
+      const SizedBox(height: 4),
+      Text(
+        title,
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 10.6,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 2),
+      ...raw
+          .whereType<String>()
+          .take(3)
+          .map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text(
+                '• $item',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 11,
+                  height: 1.32,
+                ),
+              ),
+            ),
+          ),
+    ];
   }
 
   Widget _buildHistoryPanel() {

@@ -16,6 +16,12 @@ jest.mock("../middleware/auth", () => ({
   },
 }));
 
+jest.mock("../llm/provider", () => ({
+  getLLMProvider: jest.fn(() => ({
+    invoke: jest.fn().mockRejectedValue(new Error("provider offline in tests")),
+  })),
+}));
+
 jest.mock("firebase-admin/firestore", () => ({
   FieldValue: {
     serverTimestamp: () => new Date().toISOString(),
@@ -1078,8 +1084,16 @@ describe("Design / 2D Space Planning API", () => {
     mockUser = { uid: "customer-2", role: "user" };
     expect((await request("get", `/api/design/${id}/plan-details`)).status).toBe(403);
     expect((await request("post", `/api/design/${id}/feedback`, { decision: "accepted" })).status).toBe(403);
+    expect((await request("post", `/api/design/${id}/ai-review`)).status).toBe(403);
 
+    // AI review bridge fails closed to deterministic suggestions if provider unavailable
     mockUser = { uid: "customer-1", role: "user" };
+    const ai = await request("post", `/api/design/${id}/ai-review`);
+    expect(ai.status).toBe(200);
+    expect(ai.data.review.mode).toBe("deterministic_fallback");
+    expect(Array.isArray(ai.data.review.layoutSuggestions)).toBe(true);
+    expect(Array.isArray(ai.data.review.riskNotes)).toBe(true);
+    expect(ai.data.review.deterministicCritique.score).toBeGreaterThan(0);
     const fb = await request("post", `/api/design/${id}/feedback`, {
       decision: "accepted",
       reason: "Works for the summit",

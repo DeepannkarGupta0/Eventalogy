@@ -609,3 +609,13 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - Spec-sheet reader accepts pasted text; PDF/image OCR/vision extraction is not implemented.
 - The "Critic" is deterministic, not an LLM agent; existing 14 LangGraph agents are not yet wired to call Space Planner tools mid-conversation.
 - Android uses the shared Flutter UI/code, but a native APK build/device test has not been validated on this host.
+
+---
+
+## 25. Final Batch — AI review bridge & status notes (23 Dec 2026)
+
+- Added `design_ai_review_service.ts` (`POST /api/design/:id/ai-review`): optional LLM Design Director/Critic receives only deterministic plan facts and may return theme ideas / layout suggestions / risk notes; strict shape validation; never edits geometry/BOM/safety. With no provider key, provider failure or bad output it fails closed to deterministic critique and labels the mode honestly.
+- Space Planner critique panel has **AI review ideas** button and displays LLM or fallback suggestions with the note that suggestions do not override geometry/BOM/safety checks.
+- Backend design tests: 45 pass (incl. AI review owner guard + fail-closed fallback test); `tsc` clean; Flutter test 2/2; web build/deployed.
+- Android native validation: AGP upgraded to 9.1.1 for Flutter SDK compatibility; Gradle then failed while compiling the `jni` plugin because the Windows host paging file ran out of memory (`DOS error 1455` / `JdkImageTransform`). Code is shared Flutter UI; no APK artifact was produced on this host.
+- Known remaining gaps: PDF/image OCR/vision spec reader (pasted text extraction is implemented); true APK build/device test requires a host with sufficient memory/swap.

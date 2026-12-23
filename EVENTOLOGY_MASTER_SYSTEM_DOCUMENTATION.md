@@ -380,3 +380,7 @@ git checkout main
 - Exhibition mode; deterministic stage plot, Run-of-Show, safety screening and plan critique; plan-details API; multi-page PDF plan pack including stage/flow/safety pages; UI critique+flow card.
 - Interactive Flutter 3D viewer (orbit/zoom/presets) and GLB 2.0 export; spec-text draft reader + admin dialog; vendor CSV import dialog/API; feedback API/UI; 9-scenario golden-set evaluation API.
 - 45 backend design tests + 2 Flutter tests pass; tsc clean; web build succeeds. Remaining gaps: PDF/image OCR spec reader, live LLM Critic/agent tool wiring, native Android APK validation.
+
+### 23 Dec 2026 - AI review bridge + native build note
+- /api/design/:id/ai-review optional LLM suggestions fail closed to deterministic critique; UI button added. 45 backend + 2 Flutter tests pass. Android AGP 9.1.1; Gradle APK blocked by host paging file (DOS 1455), no APK produced.
+
