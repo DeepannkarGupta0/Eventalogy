@@ -165,27 +165,37 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
 
   Widget _buildTab(String label, String status) {
     final isSelected = _filter == status;
-    return GestureDetector(
-      onTap: () => setState(() => _filter = status),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primary.withValues(alpha: 0.6)
-                : AppColors.glassBorder,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '$label enquiries',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: GestureDetector(
+          onTap: () => setState(() => _filter = status),
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.primary.withValues(alpha: 0.15)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isSelected
+                    ? AppColors.primary.withValues(alpha: 0.6)
+                    : AppColors.glassBorder,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              ),
+            ),
           ),
         ),
       ),
@@ -441,18 +451,58 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
     );
   }
 
-  void _declineEnquiry(String enquiryId) async {
+  Future<void> _declineEnquiry(String enquiryId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Decline this enquiry?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: const Text(
+          'The customer will see that you cannot take this job. This cannot be undone.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep enquiry'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.black,
+            ),
+            child: const Text('Decline enquiry'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     try {
       await EnquiriesRepository.declineEnquiry(enquiryId);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Enquiry declined.')));
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
+          const SnackBar(
+            content: Text(
+              "Couldn't decline this enquiry. Check your connection and try again.",
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -808,11 +858,11 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
         Navigator.of(context).pop();
         widget.onSuccess();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = e.toString().replaceFirst('Exception: ', '');
+          _errorMessage = "Couldn't send your enquiry. Check your connection and try again.";
         });
       }
     }

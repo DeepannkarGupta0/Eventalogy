@@ -129,12 +129,12 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Text(
-                                  snapshot.error.toString(),
+                                const Text(
+                                  'Check your connection and try again.',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textSecondary,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],

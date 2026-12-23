@@ -1,4 +1,5 @@
-﻿import 'dart:async';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -46,11 +47,7 @@ void main() {
   final testUser = FakeUser(uid: 'customer_789');
 
   Widget buildTestApp(Widget child) {
-    return MaterialApp(
-      home: Scaffold(
-        body: child,
-      ),
-    );
+    return MaterialApp(home: Scaffold(body: child));
   }
 
   group('ManualEnquirySheet - Form Validation', () {
@@ -76,10 +73,15 @@ void main() {
 
       // Check validation error messages
       expect(find.text('Please select a target date'), findsOneWidget);
-      expect(find.text('Please provide details for your enquiry'), findsOneWidget);
+      expect(
+        find.text('Please provide details for your enquiry'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('validates message length and invalid guest count', (tester) async {
+    testWidgets('validates message length and invalid guest count', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           ManualEnquirySheet.forVenue(
@@ -95,20 +97,31 @@ void main() {
       expect(find.text('Enquire Availability'), findsOneWidget);
 
       // Enter short message and invalid guests
-      await tester.enterText(find.byType(TextFormField).first, '-10'); // Guests field
-      await tester.enterText(find.byType(TextFormField).last, 'hi'); // Message field
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        '-10',
+      ); // Guests field
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'hi',
+      ); // Message field
 
       final submitButton = find.byKey(const Key('submit_enquiry_button'));
       await tester.tap(submitButton);
       await tester.pumpAndSettle();
 
       expect(find.text('Enter a valid guest count (> 0)'), findsOneWidget);
-      expect(find.text('Message must be at least 5 characters'), findsOneWidget);
+      expect(
+        find.text('Message must be at least 5 characters'),
+        findsOneWidget,
+      );
     });
   });
 
   group('ManualEnquirySheet - Successful Submissions', () {
-    testWidgets('submits vendor enquiry with correct schema and parameters', (tester) async {
+    testWidgets('submits vendor enquiry with correct schema and parameters', (
+      tester,
+    ) async {
       EnquiryModel? submittedEnquiry;
 
       await tester.pumpWidget(
@@ -134,7 +147,10 @@ void main() {
 
       // Enter guests and message
       await tester.enterText(find.byType(TextFormField).first, '120');
-      await tester.enterText(find.byType(TextFormField).last, 'We need full day photography coverage for our wedding.');
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'We need full day photography coverage for our wedding.',
+      );
 
       // Tap submit
       await tester.tap(find.byKey(const Key('submit_enquiry_button')));
@@ -145,14 +161,25 @@ void main() {
       expect(submittedEnquiry!.vendorId, equals('vendor_123'));
       expect(submittedEnquiry!.serviceId, equals('srv_photo_01'));
       expect(submittedEnquiry!.status, equals('pending'));
-      expect(submittedEnquiry!.message, equals('We need full day photography coverage for our wedding.'));
+      expect(
+        submittedEnquiry!.message,
+        equals('We need full day photography coverage for our wedding.'),
+      );
       expect(submittedEnquiry!.requirements?['type'], equals('vendor'));
-      expect(submittedEnquiry!.requirements?['vendorName'], equals('Royal Clicks Photography'));
+      expect(
+        submittedEnquiry!.requirements?['vendorName'],
+        equals('Royal Clicks Photography'),
+      );
       expect(submittedEnquiry!.requirements?['guestCount'], equals(120));
-      expect(submittedEnquiry!.requirements?['source'], equals('manual_discovery'));
+      expect(
+        submittedEnquiry!.requirements?['source'],
+        equals('manual_discovery'),
+      );
     });
 
-    testWidgets('submits venue enquiry with correct schema and parameters', (tester) async {
+    testWidgets('submits venue enquiry with correct schema and parameters', (
+      tester,
+    ) async {
       EnquiryModel? submittedEnquiry;
 
       await tester.pumpWidget(
@@ -177,7 +204,10 @@ void main() {
 
       // Enter guests and message
       await tester.enterText(find.byType(TextFormField).first, '350');
-      await tester.enterText(find.byType(TextFormField).last, 'Inquiring about grand ballroom availability for anniversary.');
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'Inquiring about grand ballroom availability for anniversary.',
+      );
 
       await tester.tap(find.byKey(const Key('submit_enquiry_button')));
       await tester.pumpAndSettle();
@@ -189,104 +219,128 @@ void main() {
       expect(submittedEnquiry!.status, equals('pending'));
       expect(submittedEnquiry!.requirements?['type'], equals('venue'));
       expect(submittedEnquiry!.requirements?['venueId'], equals('venue_456'));
-      expect(submittedEnquiry!.requirements?['venueName'], equals('The Grand Palace'));
+      expect(
+        submittedEnquiry!.requirements?['venueName'],
+        equals('The Grand Palace'),
+      );
       expect(submittedEnquiry!.requirements?['guestCount'], equals(350));
     });
   });
 
-  group('ManualEnquirySheet - Error Handling & Duplicate Submission Protection', () {
-    testWidgets('handles submission failure gracefully without crashing', (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          ManualEnquirySheet.forVendor(
-            vendor: testVendor,
-            currentUser: testUser,
-            onSubmit: (enquiry) async {
-              throw Exception('Network connection timed out');
-            },
+  group(
+    'ManualEnquirySheet - Error Handling & Duplicate Submission Protection',
+    () {
+      testWidgets('handles submission failure gracefully without crashing', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            ManualEnquirySheet.forVendor(
+              vendor: testVendor,
+              currentUser: testUser,
+              onSubmit: (enquiry) async {
+                throw Exception('Network connection timed out');
+              },
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Pick date
-      await tester.tap(find.byIcon(Icons.calendar_today));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+        // Pick date
+        await tester.tap(find.byIcon(Icons.calendar_today));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).last, 'Checking vendor availability.');
-      await tester.tap(find.byKey(const Key('submit_enquiry_button')));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).last,
+          'Checking vendor availability.',
+        );
+        await tester.tap(find.byKey(const Key('submit_enquiry_button')));
+        await tester.pumpAndSettle();
 
-      // Error banner should be visible
-      expect(find.textContaining('Failed to submit enquiry: Exception: Network connection timed out'), findsOneWidget);
-    });
-
-    testWidgets('protects against duplicate submissions while in progress', (tester) async {
-      int callCount = 0;
-      final completer = Completer<String>();
-
-      await tester.pumpWidget(
-        buildTestApp(
-          ManualEnquirySheet.forVendor(
-            vendor: testVendor,
-            currentUser: testUser,
-            onSubmit: (enquiry) async {
-              callCount++;
-              return completer.future;
-            },
+        // Error banner should be visible
+        expect(
+          find.textContaining(
+            "Couldn't send your enquiry. Check your connection and try again.",
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+          findsOneWidget,
+        );
+      });
 
-      // Pick date
-      await tester.tap(find.byIcon(Icons.calendar_today));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      testWidgets('protects against duplicate submissions while in progress', (
+        tester,
+      ) async {
+        int callCount = 0;
+        final completer = Completer<String>();
 
-      await tester.enterText(find.byType(TextFormField).last, 'Checking availability for event.');
-
-      // Tap once
-      await tester.tap(find.byKey(const Key('submit_enquiry_button')));
-      await tester.pump(); // Start async call
-
-      expect(callCount, equals(1));
-      // Indicator is displayed
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-      // Attempt second tap while submitting
-      await tester.tap(find.byKey(const Key('submit_enquiry_button')));
-      await tester.pump();
-
-      // Should STILL only be 1 call
-      expect(callCount, equals(1));
-
-      // Now complete
-      completer.complete('done_id');
-      await tester.pumpAndSettle();
-      expect(callCount, equals(1));
-    });
-
-    testWidgets('disables submission when unauthenticated', (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          ManualEnquirySheet.forVendor(
-            vendor: testVendor,
-            currentUser: null, // Unauthenticated
-            onSubmit: (enquiry) async => 'id',
+        await tester.pumpWidget(
+          buildTestApp(
+            ManualEnquirySheet.forVendor(
+              vendor: testVendor,
+              currentUser: testUser,
+              onSubmit: (enquiry) async {
+                callCount++;
+                return completer.future;
+              },
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('You must be signed in to submit an enquiry.'), findsOneWidget);
+        // Pick date
+        await tester.tap(find.byIcon(Icons.calendar_today));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
 
-      final buttonFinder = find.byKey(const Key('submit_enquiry_button'));
-      final ElevatedButton button = tester.widget(buttonFinder);
-      expect(button.onPressed, isNull); // Disabled
-    });
-  });
+        await tester.enterText(
+          find.byType(TextFormField).last,
+          'Checking availability for event.',
+        );
+
+        // Tap once
+        await tester.tap(find.byKey(const Key('submit_enquiry_button')));
+        await tester.pump(); // Start async call
+
+        expect(callCount, equals(1));
+        // Indicator is displayed
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        // Attempt second tap while submitting
+        await tester.tap(find.byKey(const Key('submit_enquiry_button')));
+        await tester.pump();
+
+        // Should STILL only be 1 call
+        expect(callCount, equals(1));
+
+        // Now complete
+        completer.complete('done_id');
+        await tester.pumpAndSettle();
+        expect(callCount, equals(1));
+      });
+
+      testWidgets('disables submission when unauthenticated', (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            ManualEnquirySheet.forVendor(
+              vendor: testVendor,
+              currentUser: null, // Unauthenticated
+              onSubmit: (enquiry) async => 'id',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('You must be signed in to submit an enquiry.'),
+          findsOneWidget,
+        );
+
+        final buttonFinder = find.byKey(const Key('submit_enquiry_button'));
+        final ElevatedButton button = tester.widget(buttonFinder);
+        expect(button.onPressed, isNull); // Disabled
+      });
+    },
+  );
 }

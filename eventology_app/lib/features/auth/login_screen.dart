@@ -33,6 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _openForgotPasswordDialog() async {
     final resetCtrl = TextEditingController(text: _emailController.text.trim());
     bool sending = false;
+    String? errorText;
     await showDialog<void>(
       context: context,
       builder: (dialogCtx) {
@@ -58,20 +59,34 @@ class _LoginScreenState extends State<LoginScreen> {
                 width: 340,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       'Enter your account email and we will send a password reset link.',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
+                        height: 1.35,
                       ),
                     ),
                     const SizedBox(height: 12),
                     _buildTextField(
                       controller: resetCtrl,
                       icon: Icons.email_outlined,
-                      hint: 'Email Address',
+                      hint: 'Email address',
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
                     ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -94,8 +109,23 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? null
                       : () async {
                           final email = resetCtrl.text.trim();
-                          if (email.isEmpty) return;
-                          setDialogState(() => sending = true);
+                          if (email.isEmpty) {
+                            setDialogState(
+                              () => errorText = 'Enter your email address.',
+                            );
+                            return;
+                          }
+                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                              .hasMatch(email)) {
+                            setDialogState(
+                              () => errorText = 'Enter a valid email address.',
+                            );
+                            return;
+                          }
+                          setDialogState(() {
+                            sending = true;
+                            errorText = null;
+                          });
                           try {
                             await FirebaseAuthService.resetPassword(email);
                             if (dialogCtx.mounted)
@@ -110,16 +140,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               );
                             }
                           } catch (_) {
-                            setDialogState(() => sending = false);
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Couldn't send a reset link. Check the email address and try again.",
-                                  ),
-                                ),
-                              );
-                            }
+                            setDialogState(() {
+                              sending = false;
+                              errorText = "Couldn't send a reset link. Check your connection and try again.";
+                            });
                           }
                         },
                   child: const Text('Send reset link'),
@@ -189,6 +213,8 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Image.network(
               'https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=1000&auto=format&fit=crop',
               fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  const ColoredBox(color: AppColors.surface),
             ),
           ),
 
@@ -252,10 +278,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               const Text(
                                 'The art of exquisite celebrations',
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.primary,
-                                  letterSpacing: 2.0,
+                                  letterSpacing: 1.6,
                                 ),
                               ),
                               const SizedBox(height: 48),
@@ -279,7 +305,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                     _buildTextField(
                                       controller: _emailController,
                                       icon: Icons.email_outlined,
-                                      hint: 'Email Address',
+                                      hint: 'Email address',
+                                      keyboardType: TextInputType.emailAddress,
+                                      autofillHints: const [
+                                        AutofillHints.email,
+                                      ],
                                     ),
                                     const SizedBox(height: 16),
                                     _buildTextField(
@@ -287,6 +317,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       icon: Icons.lock_outline,
                                       hint: 'Password',
                                       isPassword: true,
+                                      autofillHints: const [
+                                        AutofillHints.password,
+                                      ],
                                     ),
                                     const SizedBox(height: 24),
 
@@ -391,26 +424,28 @@ class _LoginScreenState extends State<LoginScreen> {
     required IconData icon,
     required String hint,
     bool isPassword = false,
+    TextInputType? keyboardType,
+    Iterable<String>? autofillHints,
   }) {
     return TextField(
       controller: controller,
       obscureText: isPassword,
+      keyboardType: keyboardType,
+      autofillHints: autofillHints,
       style: const TextStyle(color: AppColors.textPrimary),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: AppColors.textSecondary),
         prefixIcon: Icon(icon, color: AppColors.primary.withValues(alpha: 0.5)),
         filled: true,
-        fillColor: Colors.black.withValues(alpha: 0.3),
+        fillColor: AppColors.surfaceLighter,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.glassBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: AppColors.textPrimary.withValues(alpha: 0.05),
-          ),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

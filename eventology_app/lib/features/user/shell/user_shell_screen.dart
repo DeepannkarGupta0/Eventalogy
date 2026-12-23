@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/web_nav_bar.dart';
 import '../events/widgets/create_event_sheet.dart';
@@ -50,7 +51,9 @@ class UserShellScreenState extends State<UserShellScreen> {
       extendBody: false,
       appBar: isDesktop
           ? WebNavBar(
-              currentIndex: _desktopNavIndex(widget.navigationShell.currentIndex),
+              currentIndex: _desktopNavIndex(
+                widget.navigationShell.currentIndex,
+              ),
               onTabSelected: changeTab,
             )
           : null,
@@ -87,48 +90,69 @@ class UserShellScreenState extends State<UserShellScreen> {
 
   Widget _buildNavItem(int index, IconData icon, String label) {
     final isSelected = widget.navigationShell.currentIndex == index;
-    return GestureDetector(
-      onTap: () => changeTab(index),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 58,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-              size: 22,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '$label tab',
+      child: Tooltip(
+        message: label,
+        child: GestureDetector(
+          onTap: () => changeTab(index),
+          behavior: HitTestBehavior.opaque,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: SizedBox(
+              width: 58,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                    size: 22,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: isSelected
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildFab(BuildContext context) {
-    return GestureDetector(
-      onTap: () => CreateEventSheet.show(context),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: const Icon(
-          Icons.add,
-          color: Colors.black,
-          size: 22,
+    return Semantics(
+      button: true,
+      label: 'Create new event',
+      child: Tooltip(
+        message: 'Create new event',
+        child: GestureDetector(
+          onTap: () => CreateEventSheet.show(context),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.add, color: Colors.black, size: 22),
+          ),
         ),
       ),
     );

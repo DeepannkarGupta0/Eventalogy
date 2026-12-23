@@ -46,15 +46,15 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   int _currentStep = 0;
 
   // Step 1: Event Type & Optional Title
-  String _selectedEventTypeOption = 'Wedding';
+  String _selectedEventTypeOption = '';
   final TextEditingController _customEventTypeCtrl = TextEditingController();
   final TextEditingController _eventTitleCtrl = TextEditingController();
   String? _step1Error;
 
   // Step 2: Cascading Country -> State -> City -> Optional Area & Space Mode
-  String _selectedCountry = 'India';
-  String _selectedState = 'Chhattisgarh';
-  String _selectedCityOption = 'Raipur';
+  String _selectedCountry = '';
+  String _selectedState = '';
+  String _selectedCityOption = '';
   final TextEditingController _customCountryCtrl = TextEditingController();
   final TextEditingController _customStateCtrl = TextEditingController();
   final TextEditingController _customCityCtrl = TextEditingController();
@@ -75,26 +75,28 @@ class _UserPlannerViewState extends State<UserPlannerView> {
 
   // Step 3: Date & Guest Scale (bidirectional slider + exact numeric input)
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 45));
-  int _guestCount = 350;
+  int _guestCount = 0;
   late final TextEditingController _guestCountCtrl;
   String? _step3Error;
 
   // Step 4: Budget Scope
-  String _selectedBudgetLabel = '₹25 Lakhs';
+  String _selectedBudgetLabel = '';
   final TextEditingController _customBudgetCtrl = TextEditingController();
   String? _step4Error;
 
   // Step 5: Services & Vision
   final Map<String, bool> _selectedServices = {
-    'Venue & Banquet': true,
-    'Concert Audio & PA': true,
-    'Intelligent Lighting & Truss': true,
-    'Mandap / Stage Decor': true,
-    'Royal Catering': true,
-    'Photography & Film': true,
+    'Venue & Banquet': false,
+    'Concert Audio & PA': false,
+    'Intelligent Lighting & Truss': false,
+    'Mandap / Stage Decor': false,
+    'Royal Catering': false,
+    'Photography & Film': false,
     'Power Generators & Backup': false,
     'Guest Hospitality & Logistics': false,
   };
+  bool _catalogLoadFailed = false;
+  bool _locationsLoadFailed = false;
   final TextEditingController _customServiceCtrl = TextEditingController();
   final TextEditingController _visionNotesCtrl = TextEditingController();
 
@@ -109,19 +111,35 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   @override
   void initState() {
     super.initState();
-    _guestCountCtrl = TextEditingController(text: '$_guestCount');
+    _guestCountCtrl = TextEditingController();
 
     final eventStream = widget.eventTypesStream ?? _safeEventTypesStream();
-    _eventTypesSub = eventStream.listen((items) {
-      if (!mounted) return;
-      setState(() => _eventTypes = items);
-    }, onError: (_) {});
+    _eventTypesSub = eventStream.listen(
+      (items) {
+        if (!mounted) return;
+        setState(() {
+          _eventTypes = items;
+          _catalogLoadFailed = false;
+        });
+      },
+      onError: (_) {
+        if (mounted) setState(() => _catalogLoadFailed = true);
+      },
+    );
 
     final locStream = widget.locationsStream ?? _safeLocationsStream();
-    _locationsSub = locStream.listen((items) {
-      if (!mounted) return;
-      setState(() => _locations = items);
-    }, onError: (_) {});
+    _locationsSub = locStream.listen(
+      (items) {
+        if (!mounted) return;
+        setState(() {
+          _locations = items;
+          _locationsLoadFailed = false;
+        });
+      },
+      onError: (_) {
+        if (mounted) setState(() => _locationsLoadFailed = true);
+      },
+    );
   }
 
   Stream<List<EventTypeModel>> _safeEventTypesStream() {
@@ -168,7 +186,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       final custom = _customEventTypeCtrl.text.trim();
       return custom.isNotEmpty ? custom : 'Custom Event';
     }
-    return _selectedEventTypeOption;
+    return _selectedEventTypeOption.trim();
   }
 
   String get _effectiveCountry {
@@ -218,13 +236,20 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       if (state.isNotEmpty) state,
       if (country.isNotEmpty) country,
     ];
-    return parts.isEmpty ? 'Raipur, Chhattisgarh, India' : parts.join(', ');
+    return parts.isEmpty ? 'Location not selected' : parts.join(', ');
   }
 
   // ─── Validation & Navigation ──────────────────────────────────────────────
 
   bool _validateStep(int index) {
     if (index == 0) {
+      if (_selectedEventTypeOption.trim().isEmpty) {
+        setState(
+          () => _step1Error =
+              'Choose an event type or pick "Other / Custom Event".',
+        );
+        return false;
+      }
       if (_selectedEventTypeOption == kOtherCustomEventOption &&
           _customEventTypeCtrl.text.trim().isEmpty) {
         setState(() => _step1Error = 'Please enter your custom event type.');
@@ -235,16 +260,27 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     }
 
     if (index == 1) {
-      final needsCustomCity =
-          _selectedCountry == kOtherCustomCountryOption ||
-          _selectedCityOption == kOtherCustomCityOption;
-      if (needsCustomCity && _customCityCtrl.text.trim().isEmpty) {
-        setState(() => _step2Error = 'Please enter your city or town name.');
+      if (_selectedCountry.trim().isEmpty) {
+        setState(() => _step2Error = 'Choose a country.');
         return false;
       }
-      if (_selectedCountry == kOtherCustomCountryOption &&
-          _customCountryCtrl.text.trim().isEmpty) {
+      final needsCustomCountry = _selectedCountry == kOtherCustomCountryOption;
+      if (needsCustomCountry && _customCountryCtrl.text.trim().isEmpty) {
         setState(() => _step2Error = 'Please enter the country name.');
+        return false;
+      }
+      if (!needsCustomCountry && _selectedState.trim().isEmpty) {
+        setState(() => _step2Error = 'Choose a state or region.');
+        return false;
+      }
+      if (_selectedCityOption.trim().isEmpty) {
+        setState(() => _step2Error = 'Choose a city or town.');
+        return false;
+      }
+      final needsCustomCity =
+          needsCustomCountry || _selectedCityOption == kOtherCustomCityOption;
+      if (needsCustomCity && _customCityCtrl.text.trim().isEmpty) {
+        setState(() => _step2Error = 'Please enter your city or town name.');
         return false;
       }
       if (_spaceMode == 'eventalogy_venue' &&
@@ -265,12 +301,24 @@ class _UserPlannerViewState extends State<UserPlannerView> {
         setState(() => _step3Error = 'Enter how many guests you expect.');
         return false;
       }
+      if (entered > _sliderMaxGuests.toInt()) {
+        setState(
+          () => _step3Error = 'Enter up to ${_sliderMaxGuests.toInt()} guests.',
+        );
+        return false;
+      }
       if (_step3Error != null) setState(() => _step3Error = null);
       return true;
     }
 
     if (index == 3) {
       final custom = _customBudgetCtrl.text.trim();
+      if (custom.isEmpty && _selectedBudgetLabel.trim().isEmpty) {
+        setState(
+          () => _step4Error = 'Choose a budget range or enter a custom amount.',
+        );
+        return false;
+      }
       if (custom.isNotEmpty && !RegExp(r'\d').hasMatch(custom)) {
         setState(
           () => _step4Error = 'Enter a budget amount or pick a preset above.',
@@ -309,7 +357,12 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   void _onGuestInputChanged(String raw) {
     final parsed = int.tryParse(raw.trim());
     if (parsed == null || parsed <= 0) {
-      if (_step3Error != null) setState(() => _step3Error = null);
+      if (mounted) {
+        setState(() {
+          _guestCount = 0;
+          if (_step3Error != null) _step3Error = null;
+        });
+      }
       return;
     }
     setState(() {
@@ -345,7 +398,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ),
         ),
         content: const Text(
-          'Your answers stay on this device. Sign in so we can save the plan, budget and shortlist to your account.',
+          'Sign in to save this plan to your account and continue to venue and vendor matching. Answers entered before signing in are not saved.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 13.5,
@@ -910,7 +963,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     final options = mergeEventTypes(_eventTypes);
     final activeOption = options.contains(_selectedEventTypeOption)
         ? _selectedEventTypeOption
-        : options.first;
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -979,23 +1032,27 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     final countries = [...catalog.keys, kOtherCustomCountryOption];
     final activeCountry = countries.contains(_selectedCountry)
         ? _selectedCountry
-        : 'India';
+        : null;
     final isInternational = activeCountry == kOtherCustomCountryOption;
 
-    final statesForCountry = isInternational
+    final statesForCountry = activeCountry == null || isInternational
         ? const <String>[]
         : (catalog[activeCountry]?.keys.toList() ?? const <String>[]);
     final activeState = statesForCountry.contains(_selectedState)
         ? _selectedState
-        : (statesForCountry.isNotEmpty ? statesForCountry.first : '');
+        : null;
 
-    final citiesForState = isInternational || activeState.isEmpty
+    final citiesForState =
+        activeCountry == null || isInternational || activeState == null
         ? const <String>[]
         : (catalog[activeCountry]?[activeState] ?? const <String>[]);
-    final cityDropdownItems = [...citiesForState, kOtherCustomCityOption];
+    final cityDropdownItems = [
+      ...citiesForState,
+      if (citiesForState.isNotEmpty || isInternational) kOtherCustomCityOption,
+    ];
     final activeCityOption = cityDropdownItems.contains(_selectedCityOption)
         ? _selectedCityOption
-        : cityDropdownItems.first;
+        : null;
 
     final venueStyleItems = [
       ...kDefaultVenueStyles,
@@ -1025,6 +1082,17 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             fontWeight: FontWeight.w500,
           ),
         ),
+        if (_locationsLoadFailed) ...[
+          const SizedBox(height: 8),
+          const Text(
+            "Saved locations couldn't be loaded. You can still pick from the built-in city list.",
+            style: TextStyle(
+              color: AppColors.warning,
+              fontSize: 12.5,
+              height: 1.35,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -1037,20 +1105,20 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               items: countries,
               onChanged: (val) {
                 if (val == null) return;
+                final nextStates = catalog[val]?.keys.toList() ?? const [];
+                final nextState = nextStates.isNotEmpty ? nextStates.first : '';
+                final nextCities = nextState.isNotEmpty
+                    ? (catalog[val]?[nextState] ?? const <String>[])
+                    : const <String>[];
                 setState(() {
                   _selectedCountry = val;
                   _step2Error = null;
                   if (val == kOtherCustomCountryOption) {
                     _selectedState = '';
                     _selectedCityOption = kOtherCustomCityOption;
+                    _customCityCtrl.clear();
                   } else {
-                    final nextStates = catalog[val]?.keys.toList() ?? const [];
-                    _selectedState = nextStates.isNotEmpty
-                        ? nextStates.first
-                        : '';
-                    final nextCities = _selectedState.isNotEmpty
-                        ? (catalog[val]?[_selectedState] ?? const <String>[])
-                        : const <String>[];
+                    _selectedState = nextState;
                     _selectedCityOption = nextCities.isNotEmpty
                         ? nextCities.first
                         : kOtherCustomCityOption;
@@ -1112,8 +1180,9 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               label: 'State / UT',
               value: activeState,
               items: statesForCountry,
+              hint: activeCountry == null ? 'Select country first' : 'Select',
               onChanged: (val) {
-                if (val == null) return;
+                if (val == null || activeCountry == null) return;
                 final nextCities =
                     catalog[activeCountry]?[val] ?? const <String>[];
                 setState(() {
@@ -1129,9 +1198,14 @@ class _UserPlannerViewState extends State<UserPlannerView> {
 
             final cityDd = _buildDropdownBox(
               dropdownKey: const Key('step2-city-dropdown'),
-              label: 'City (${citiesForState.length} in $activeState)',
+              label: activeState == null
+                  ? 'City'
+                  : 'City (${citiesForState.length} in $activeState)',
               value: activeCityOption,
               items: cityDropdownItems,
+              hint: activeCountry == null
+                  ? 'Select country first'
+                  : (activeState == null ? 'Select state first' : 'Select'),
               onChanged: (val) {
                 if (val == null) return;
                 setState(() {
@@ -1177,7 +1251,9 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             fieldKey: const Key('step2-custom-city-input'),
             controller: _customCityCtrl,
             label: 'Custom City / Town *',
-            hint: 'Enter any city or town in $activeState',
+            hint: activeState == null
+                ? 'Enter any city or town'
+                : 'Enter any city or town in $activeState',
             onChanged: (_) {
               if (_step2Error != null) {
                 setState(() => _step2Error = null);
@@ -1301,13 +1377,14 @@ class _UserPlannerViewState extends State<UserPlannerView> {
 
   // ── Step 3: Date & Scale ──────────────────────────────────────────────────
   Widget _buildStep3DateAndScale() {
-    final safeGuests = _guestCount > 0 ? _guestCount : 1;
+    final safeGuests = _guestCount > 0 ? _guestCount : 0;
     final estimatedAreaSqm = (safeGuests * 1.5).round();
     final exitUnits = (safeGuests / 50).ceil();
-    final sliderValue = _guestCount.toDouble().clamp(
-      _sliderMinGuests,
-      _sliderMaxGuests,
-    );
+    final sliderValue =
+        (_guestCount > 0 ? _guestCount.toDouble() : _sliderMinGuests).clamp(
+          _sliderMinGuests,
+          _sliderMaxGuests,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1401,6 +1478,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 ),
                 decoration: InputDecoration(
                   labelText: 'Guest Count',
+                  hintText: 'e.g. 250',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
                   labelStyle: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
@@ -1458,37 +1540,43 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLighter,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.success.withValues(alpha: 0.35),
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.shield_outlined,
-                color: AppColors.success,
-                size: 16,
+        if (safeGuests > 0)
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLighter,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.success.withValues(alpha: 0.35),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Space Check ($safeGuests guests): about $estimatedAreaSqm m² floor area and ${(exitUnits * 0.5).toStringAsFixed(1)}m combined exit width. Final numbers are confirmed once a venue is selected.',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.4,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.shield_outlined,
+                  color: AppColors.success,
+                  size: 16,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Space Check ($safeGuests guests): about $estimatedAreaSqm m² floor area and ${(exitUnits * 0.5).toStringAsFixed(1)}m combined exit width. Final numbers are confirmed once a venue is selected.',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          )
+        else
+          const Text(
+            'Enter a guest count to see the space check.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
-        ),
       ],
     );
   }
@@ -1660,7 +1748,19 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   }
 
   Widget _buildCatalogTemplatesSection() {
-    if (_eventTypes.isEmpty) return const SizedBox.shrink();
+    if (_eventTypes.isEmpty) {
+      if (_catalogLoadFailed) {
+        return const Text(
+          "Event types couldn't be loaded. You can still choose \"Other / Custom Event\" and type your own.",
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+            height: 1.4,
+          ),
+        );
+      }
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1755,9 +1855,10 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   Widget _buildDropdownBox({
     Key? dropdownKey,
     required String label,
-    required String value,
+    required String? value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    String hint = 'Select',
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1773,7 +1874,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             label,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1782,6 +1883,13 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             child: DropdownButton<String>(
               key: dropdownKey,
               value: value,
+              hint: Text(
+                hint,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                ),
+              ),
               isExpanded: true,
               isDense: true,
               dropdownColor: AppColors.surfaceLighter,
@@ -1803,7 +1911,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     ),
                   )
                   .toList(),
-              onChanged: onChanged,
+              onChanged: items.isEmpty ? null : onChanged,
             ),
           ),
         ],
@@ -2051,15 +2159,16 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 width: 240,
                 child: TextField(
                   controller: _customPhotoUrlCtrl,
+                  keyboardType: TextInputType.url,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 12,
+                    fontSize: 12.5,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Or paste a photo URL',
                     hintStyle: const TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11.5,
+                      fontSize: 12,
                     ),
                     isDense: true,
                     filled: true,
@@ -2069,6 +2178,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                       vertical: 10,
                     ),
                     suffixIcon: IconButton(
+                      tooltip: 'Add photo URL',
                       icon: const Icon(
                         Icons.add_circle_outline,
                         color: AppColors.primary,
@@ -2076,12 +2186,25 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                       ),
                       onPressed: () {
                         final u = _customPhotoUrlCtrl.text.trim();
-                        if (u.isNotEmpty) {
-                          setState(() {
-                            _customPhotoUrls.add(u);
-                            _customPhotoUrlCtrl.clear();
-                          });
+                        if (u.isEmpty) return;
+                        final uri = Uri.tryParse(u);
+                        final validScheme =
+                            uri != null &&
+                            (uri.scheme == 'http' || uri.scheme == 'https');
+                        if (!validScheme || uri.host.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Enter a full image link starting with http:// or https://.',
+                              ),
+                            ),
+                          );
+                          return;
                         }
+                        setState(() {
+                          _customPhotoUrls.add(u);
+                          _customPhotoUrlCtrl.clear();
+                        });
                       },
                     ),
                     border: OutlineInputBorder(

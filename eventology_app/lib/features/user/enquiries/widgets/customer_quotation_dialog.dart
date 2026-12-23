@@ -57,11 +57,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
           _quotation = quotes.isNotEmpty ? quotes.first : null;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _fetchError = e.toString().replaceFirst('Exception: ', '');
+          _fetchError = "Couldn't load the quote for this enquiry. Check your connection and try again.";
         });
       }
     }
@@ -169,11 +169,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         });
         widget.onStatusChanged?.call();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isActionSubmitting = false;
-          _actionError = e.toString().replaceFirst('Exception: ', '');
+          _actionError = "That action couldn't be completed. Check your connection and try again.";
         });
       }
     }
@@ -276,11 +276,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         });
         widget.onStatusChanged?.call();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isActionSubmitting = false;
-          _actionError = e.toString().replaceFirst('Exception: ', '');
+          _actionError = "That action couldn't be completed. Check your connection and try again.";
         });
       }
     }

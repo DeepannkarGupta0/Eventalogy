@@ -1,16 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/responsive_web_container.dart';
 import '../../../../core/widgets/web_nav_bar.dart';
-import '../../../../services/firestore/events_repository.dart';
 import '../../../../models/events_model.dart';
 import '../../../../services/auth_state_notifier.dart';
+import '../../../../services/firestore/events_repository.dart';
 import '../widgets/create_event_sheet.dart';
 
-class MyEventsScreen extends StatelessWidget {
+class MyEventsScreen extends StatefulWidget {
   const MyEventsScreen({super.key});
+
+  @override
+  State<MyEventsScreen> createState() => _MyEventsScreenState();
+}
+
+class _MyEventsScreenState extends State<MyEventsScreen> {
+  int _reloadToken = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +33,11 @@ class MyEventsScreen extends StatelessWidget {
               backgroundColor: AppColors.background,
               elevation: 0,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+                tooltip: 'Back',
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: AppColors.textPrimary,
+                ),
                 onPressed: () {
                   if (context.canPop()) {
                     context.pop();
@@ -45,7 +57,7 @@ class MyEventsScreen extends StatelessWidget {
               centerTitle: true,
               actions: [
                 IconButton(
-                  tooltip: 'New Event',
+                  tooltip: 'New event',
                   icon: const Icon(Icons.add, color: AppColors.textPrimary),
                   onPressed: () => CreateEventSheet.show(context),
                 ),
@@ -63,16 +75,64 @@ class MyEventsScreen extends StatelessWidget {
               ),
             )
           : StreamBuilder<List<EventModel>>(
+              key: ValueKey(_reloadToken),
               stream: EventsRepository.streamUserEvents(userId),
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            color: AppColors.textSecondary,
+                            size: 36,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            "Couldn't load your events",
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Check your connection and try again.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          OutlinedButton(
+                            onPressed: () => setState(() => _reloadToken++),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.textPrimary,
+                              side: const BorderSide(
+                                color: AppColors.glassBorder,
+                              ),
+                              minimumSize: const Size(0, 44),
+                            ),
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   );
                 }
 
                 final events = snapshot.data ?? [];
-
                 if (events.isEmpty) {
                   return _buildEmptyState(context);
                 }
@@ -85,20 +145,19 @@ class MyEventsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Client Events',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.3,
+                            const Expanded(
+                              child: Text(
+                                'Client Events',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.3,
+                                ),
                               ),
                             ),
-                            if (!isDesktop)
-                              const SizedBox.shrink()
-                            else
+                            if (isDesktop)
                               Text(
                                 '${events.length} total',
                                 style: const TextStyle(
@@ -109,7 +168,9 @@ class MyEventsScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 20),
-                        ...events.map((event) => _buildEventRow(context, event)),
+                        ...events.map(
+                          (event) => _buildEventRow(context, event),
+                        ),
                       ],
                     ),
                   ),
@@ -119,6 +180,7 @@ class MyEventsScreen extends StatelessWidget {
       floatingActionButton: isDesktop
           ? null
           : FloatingActionButton(
+              tooltip: 'New event',
               onPressed: () => CreateEventSheet.show(context),
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.black,
@@ -130,8 +192,7 @@ class MyEventsScreen extends StatelessWidget {
 
   Widget _buildEventRow(BuildContext context, EventModel event) {
     final dateStr = DateFormat('dd MMM yyyy').format(event.eventDate.toDate());
-    final city = (event.locationId ?? 'Raipur').toUpperCase();
-
+    final city = _humanizeLocation(event.locationId);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -156,7 +217,7 @@ class MyEventsScreen extends StatelessWidget {
                           child: Text(
                             event.title.isNotEmpty
                                 ? event.title
-                                : 'Unnamed Event',
+                                : 'Unnamed event',
                             style: const TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 16,
@@ -164,10 +225,11 @@ class MyEventsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 10),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
-                            vertical: 3,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceLighter,
@@ -175,12 +237,11 @@ class MyEventsScreen extends StatelessWidget {
                             border: Border.all(color: AppColors.glassBorder),
                           ),
                           child: Text(
-                            event.status.toUpperCase(),
+                            _titleCase(event.status),
                             style: const TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5,
                             ),
                           ),
                         ),
@@ -231,6 +292,34 @@ class MyEventsScreen extends StatelessWidget {
     );
   }
 
+  String _humanizeLocation(String? raw) {
+    var value = (raw ?? '').trim();
+    if (value.isEmpty) return 'Location not set';
+    final lower = value.toLowerCase();
+    for (final prefix in ['loc_', 'location_']) {
+      if (lower.startsWith(prefix)) {
+        value = value.substring(prefix.length);
+        break;
+      }
+    }
+    value = value.replaceAll(RegExp(r'[_-]+'), ' ').trim();
+    if (value.isEmpty || value.length > 32) return 'Location not set';
+    return _titleCase(value);
+  }
+
+  String _titleCase(String value) {
+    final cleaned = value.trim().replaceAll(RegExp(r'[_-]+'), ' ');
+    if (cleaned.isEmpty) return 'Draft';
+    return cleaned
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
+  }
+
   Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: Padding(
@@ -253,7 +342,7 @@ class MyEventsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             const Text(
-              'No Events Yet',
+              'No events yet',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 20,
@@ -262,7 +351,7 @@ class MyEventsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Create a client brief to configure venues, production specs, and quotes.',
+              'Create a brief to plan venues, production needs and quotes.',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
               textAlign: TextAlign.center,
             ),
@@ -279,7 +368,7 @@ class MyEventsScreen extends StatelessWidget {
                 elevation: 0,
               ),
               child: const Text(
-                'New Event Brief',
+                'New event brief',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),

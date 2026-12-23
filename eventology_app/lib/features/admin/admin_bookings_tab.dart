@@ -220,7 +220,40 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
   }
 
   Widget _buildCard(BookingModel item) {
-    final isPaid = item.paymentStatus.toLowerCase() == 'paid';
+    final paymentKey = item.paymentStatus.trim().toLowerCase();
+    final isPaid = paymentKey == 'paid';
+    final String paymentLabel;
+    final Color paymentColor;
+    switch (paymentKey) {
+      case 'paid':
+        paymentLabel = 'Paid';
+        paymentColor = AppColors.success;
+        break;
+      case 'refunded':
+        paymentLabel = 'Refunded';
+        paymentColor = AppColors.info;
+        break;
+      case 'failed':
+        paymentLabel = 'Payment failed';
+        paymentColor = AppColors.error;
+        break;
+      case 'cancelled':
+        paymentLabel = 'Payment cancelled';
+        paymentColor = AppColors.error;
+        break;
+      case 'partially_paid':
+        paymentLabel = 'Partially paid';
+        paymentColor = AppColors.info;
+        break;
+      case 'pending':
+      case '':
+        paymentLabel = 'Payment pending';
+        paymentColor = AppColors.warning;
+        break;
+      default:
+        paymentLabel = _humanizeBooking(paymentKey);
+        paymentColor = AppColors.warning;
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -240,47 +273,51 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               Text(
-                'BKG-${item.bookingId.length >= 5 ? item.bookingId.substring(0, 5).toUpperCase() : item.bookingId.toUpperCase()}',
+                'Booking ${adminShortRef(item.bookingId, length: 5)}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
                   color: AppColors.textPrimary,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+                  horizontal: 10,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: isPaid
-                      ? AppColors.success.withValues(alpha: 0.1)
-                      : AppColors.warning.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: paymentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isPaid
-                        ? AppColors.success.withValues(alpha: 0.3)
-                        : AppColors.warning.withValues(alpha: 0.3),
+                    color: paymentColor.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isPaid ? Icons.check_circle : Icons.pending,
-                      color: isPaid ? AppColors.success : AppColors.warning,
+                      isPaid
+                          ? Icons.check_circle_outline
+                          : paymentColor == AppColors.error
+                          ? Icons.error_outline
+                          : Icons.schedule_rounded,
+                      color: paymentColor,
                       size: 14,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      isPaid ? 'PAID' : 'PENDING PAYMENT',
+                      paymentLabel,
                       style: TextStyle(
-                        color: isPaid ? AppColors.success : AppColors.warning,
+                        color: paymentColor,
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -370,7 +407,7 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
             runSpacing: 10,
             children: [
               AdminStatusPill(
-                label: item.status.toUpperCase(),
+                label: _humanizeBooking(item.status),
                 color: item.status.toLowerCase() == 'cancelled'
                     ? AppColors.error
                     : item.status.toLowerCase() == 'completed'
@@ -480,6 +517,19 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
         ],
       ),
     );
+  }
+
+  String _humanizeBooking(String value) {
+    final cleaned = value.trim().replaceAll(RegExp(r'[_-]+'), ' ');
+    if (cleaned.isEmpty) return 'Unknown';
+    return cleaned
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
   }
 
   Future<void> _reviewCompletion(BookingModel item, bool approve) async {

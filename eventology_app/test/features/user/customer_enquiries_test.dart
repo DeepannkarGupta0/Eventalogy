@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,10 +16,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Widget buildTestApp(Widget child) {
-    return MaterialApp(
-      theme: ThemeData.dark(),
-      home: child,
-    );
+    return MaterialApp(theme: ThemeData.dark(), home: child);
   }
 
   final sampleVenueEnquiry = EnquiryModel(
@@ -77,7 +75,9 @@ void main() {
   );
 
   group('CustomerEnquiriesScreen - State Rendering', () {
-    testWidgets('1. Empty enquiry history renders clean empty state and CTA', (tester) async {
+    testWidgets('1. Empty enquiry history renders clean empty state and CTA', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           const CustomerEnquiriesScreen(
@@ -97,48 +97,53 @@ void main() {
       expect(find.text('Explore Catalog'), findsOneWidget);
     });
 
-    testWidgets('2. Populated history renders cards with venue, vendor, dates and badges', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      '2. Populated history renders cards with venue, vendor, dates and badges',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      final stream = Stream.value([
-        sampleVendorEnquiry,
-        sampleVenueEnquiry,
-        sampleDeclinedEnquiry,
-      ]);
+        final stream = Stream.value([
+          sampleVendorEnquiry,
+          sampleVenueEnquiry,
+          sampleDeclinedEnquiry,
+        ]);
 
-      await tester.pumpWidget(
-        buildTestApp(
-          CustomerEnquiriesScreen(
-            testCustomerId: 'cust_abc_123',
-            enquiryStream: stream,
+        await tester.pumpWidget(
+          buildTestApp(
+            CustomerEnquiriesScreen(
+              testCustomerId: 'cust_abc_123',
+              enquiryStream: stream,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Check Header Titles
-      expect(find.text('Royal Candid Studios'), findsOneWidget);
-      expect(find.text('The Taj Lands End Ballroom'), findsOneWidget);
-      expect(find.text('Floral Fantasy Decor'), findsOneWidget);
+        // Check Header Titles
+        expect(find.text('Royal Candid Studios'), findsOneWidget);
+        expect(find.text('The Taj Lands End Ballroom'), findsOneWidget);
+        expect(find.text('Floral Fantasy Decor'), findsOneWidget);
 
-      // Check Status Badges
-      expect(find.text('ACCEPTED'), findsOneWidget);
-      expect(find.text('PENDING'), findsOneWidget);
-      expect(find.text('DECLINED'), findsOneWidget);
+        // Check Status Badges
+        expect(find.text('ACCEPTED'), findsOneWidget);
+        expect(find.text('PENDING'), findsOneWidget);
+        expect(find.text('DECLINED'), findsOneWidget);
 
-      // Check Guest counts and messages
-      expect(find.text('100 Guests'), findsOneWidget);
-      expect(find.text('250 Guests'), findsOneWidget);
-      expect(find.textContaining('candid photographers'), findsOneWidget);
-      expect(find.textContaining('Grand Ballroom'), findsOneWidget);
-    });
+        // Check Guest counts and messages
+        expect(find.text('100 Guests'), findsOneWidget);
+        expect(find.text('250 Guests'), findsOneWidget);
+        expect(find.textContaining('candid photographers'), findsOneWidget);
+        expect(find.textContaining('Grand Ballroom'), findsOneWidget);
+      },
+    );
 
-    testWidgets('3. Filter chips filter visible items client-side', (tester) async {
+    testWidgets('3. Filter chips filter visible items client-side', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -191,27 +196,34 @@ void main() {
       expect(find.text('The Taj Lands End Ballroom'), findsOneWidget);
     });
 
-    testWidgets('4. Loading state displays indicator and message while waiting', (tester) async {
-      final controller = StreamController<List<EnquiryModel>>();
+    testWidgets(
+      '4. Loading state displays indicator and message while waiting',
+      (tester) async {
+        final controller = StreamController<List<EnquiryModel>>();
 
-      await tester.pumpWidget(
-        buildTestApp(
-          CustomerEnquiriesScreen(
-            testCustomerId: 'cust_abc_123',
-            enquiryStream: controller.stream,
+        await tester.pumpWidget(
+          buildTestApp(
+            CustomerEnquiriesScreen(
+              testCustomerId: 'cust_abc_123',
+              enquiryStream: controller.stream,
+            ),
           ),
-        ),
+        );
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('Loading your enquiries...'), findsOneWidget);
+
+        await controller.close();
+      },
+    );
+
+    testWidgets('5. Error state displays error icon and message', (
+      tester,
+    ) async {
+      final stream = Stream<List<EnquiryModel>>.error(
+        'Firestore network connection failed',
       );
-      await tester.pump();
-
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Loading your enquiries...'), findsOneWidget);
-
-      await controller.close();
-    });
-
-    testWidgets('5. Error state displays error icon and message', (tester) async {
-      final stream = Stream<List<EnquiryModel>>.error('Firestore network connection failed');
 
       await tester.pumpWidget(
         buildTestApp(
@@ -225,10 +237,15 @@ void main() {
 
       expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
       expect(find.text('Unable to load enquiries'), findsOneWidget);
-      expect(find.textContaining('Firestore network connection failed'), findsOneWidget);
+      expect(
+        find.textContaining('Check your connection and try again.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('6. Unauthenticated customer displays sign in required gate', (tester) async {
+    testWidgets('6. Unauthenticated customer displays sign in required gate', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           const CustomerEnquiriesScreen(
@@ -248,48 +265,53 @@ void main() {
   });
 
   group('CustomerEnquiries Navigation & Profile Integration', () {
-    testWidgets('7. UserProfileView displays My Enquiries entry under My Activity', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      '7. UserProfileView displays My Enquiries entry under My Activity',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      authStateNotifier.setTestRole('user');
+        authStateNotifier.setTestRole('user');
 
-      await tester.pumpWidget(
-        buildTestApp(
-          const Scaffold(
-            body: UserProfileView(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          buildTestApp(const Scaffold(body: UserProfileView())),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('MY ACTIVITY'), findsOneWidget);
-      expect(find.text('My Events'), findsOneWidget);
-      expect(find.text('My Enquiries'), findsOneWidget);
-      expect(
-        find.text('Track vendor & venue availability requests'),
-        findsOneWidget,
-      );
-    });
+        expect(find.text('MY ACTIVITY'), findsOneWidget);
+        expect(find.text('My Events'), findsOneWidget);
+        expect(find.text('My Enquiries'), findsOneWidget);
+        expect(
+          find.text('Track vendor & venue availability requests'),
+          findsOneWidget,
+        );
+      },
+    );
 
     test('8. EnquiriesRepository identity guard emits empty list for blank customer IDs', () async {
-      final emptyResult = await EnquiriesRepository.streamCustomerEnquiries('').first;
+      final emptyResult = await EnquiriesRepository.streamCustomerEnquiries('')
+          .first;
       expect(emptyResult, isEmpty);
 
-      final whitespaceResult = await EnquiriesRepository.streamCustomerEnquiries('   ').first;
+      final whitespaceResult =
+          await EnquiriesRepository.streamCustomerEnquiries('   ').first;
       expect(whitespaceResult, isEmpty);
     });
 
-    test('9. AppRouter registers /my-enquiries route for authenticated customers', () {
-      final routes = appRouter.configuration.routes;
-      final myEnquiriesRoute = routes
-          .whereType<GoRoute>()
-          .firstWhere((r) => r.path == '/my-enquiries', orElse: () => throw Exception('Route not found'));
-      expect(myEnquiriesRoute.path, equals('/my-enquiries'));
-    });
+    test(
+      '9. AppRouter registers /my-enquiries route for authenticated customers',
+      () {
+        final routes = appRouter.configuration.routes;
+        final myEnquiriesRoute = routes.whereType<GoRoute>().firstWhere(
+          (r) => r.path == '/my-enquiries',
+          orElse: () => throw Exception('Route not found'),
+        );
+        expect(myEnquiriesRoute.path, equals('/my-enquiries'));
+      },
+    );
   });
 }

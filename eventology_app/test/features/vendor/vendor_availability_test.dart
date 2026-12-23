@@ -5,11 +5,31 @@ import 'package:eventology_app/services/availability_api_service.dart';
 import 'package:eventology_app/features/vendor/availability/vendor_availability_view.dart';
 
 class MockAvailabilityApiService extends AvailabilityApiService {
-  final Future<VendorAvailabilityModel> Function(String vendorId)? onFetchAvailability;
-  final Future<VendorAvailabilityModel> Function(String vendorId, VendorAvailabilityModel config)? onSaveAvailability;
-  final Future<VendorAvailabilityModel> Function(String vendorId, BlackoutDateModel blackout)? onAddBlackoutDate;
-  final Future<VendorAvailabilityModel> Function(String vendorId, String dateStr)? onRemoveBlackoutDate;
-  final Future<List<VendorCommitmentModel>> Function(String vendorId, {String? startDate, String? endDate, String? status, int? limit})? onFetchCommitments;
+  final Future<VendorAvailabilityModel> Function(String vendorId)?
+  onFetchAvailability;
+  final Future<VendorAvailabilityModel> Function(
+    String vendorId,
+    VendorAvailabilityModel config,
+  )?
+  onSaveAvailability;
+  final Future<VendorAvailabilityModel> Function(
+    String vendorId,
+    BlackoutDateModel blackout,
+  )?
+  onAddBlackoutDate;
+  final Future<VendorAvailabilityModel> Function(
+    String vendorId,
+    String dateStr,
+  )?
+  onRemoveBlackoutDate;
+  final Future<List<VendorCommitmentModel>> Function(
+    String vendorId, {
+    String? startDate,
+    String? endDate,
+    String? status,
+    int? limit,
+  })?
+  onFetchCommitments;
 
   MockAvailabilityApiService({
     this.onFetchAvailability,
@@ -21,7 +41,8 @@ class MockAvailabilityApiService extends AvailabilityApiService {
 
   @override
   Future<VendorAvailabilityModel> fetchAvailability(String vendorId) async {
-    if (onFetchAvailability != null) return await onFetchAvailability!(vendorId);
+    if (onFetchAvailability != null)
+      return await onFetchAvailability!(vendorId);
     return VendorAvailabilityModel(
       vendorId: vendorId,
       isConfigured: true,
@@ -33,20 +54,32 @@ class MockAvailabilityApiService extends AvailabilityApiService {
       capacityType: 'events_count',
       defaultCapacity: 2,
       blackoutDates: const [
-        BlackoutDateModel(date: '2026-12-25', reason: 'Christmas Holiday', isAllDay: true),
+        BlackoutDateModel(
+          date: '2026-12-25',
+          reason: 'Christmas Holiday',
+          isAllDay: true,
+        ),
       ],
     );
   }
 
   @override
-  Future<VendorAvailabilityModel> saveAvailability(String vendorId, VendorAvailabilityModel config) async {
-    if (onSaveAvailability != null) return await onSaveAvailability!(vendorId, config);
+  Future<VendorAvailabilityModel> saveAvailability(
+    String vendorId,
+    VendorAvailabilityModel config,
+  ) async {
+    if (onSaveAvailability != null)
+      return await onSaveAvailability!(vendorId, config);
     return config;
   }
 
   @override
-  Future<VendorAvailabilityModel> addBlackoutDate(String vendorId, BlackoutDateModel blackout) async {
-    if (onAddBlackoutDate != null) return await onAddBlackoutDate!(vendorId, blackout);
+  Future<VendorAvailabilityModel> addBlackoutDate(
+    String vendorId,
+    BlackoutDateModel blackout,
+  ) async {
+    if (onAddBlackoutDate != null)
+      return await onAddBlackoutDate!(vendorId, blackout);
     return VendorAvailabilityModel(
       vendorId: vendorId,
       isConfigured: true,
@@ -57,8 +90,12 @@ class MockAvailabilityApiService extends AvailabilityApiService {
   }
 
   @override
-  Future<VendorAvailabilityModel> removeBlackoutDate(String vendorId, String dateStr) async {
-    if (onRemoveBlackoutDate != null) return await onRemoveBlackoutDate!(vendorId, dateStr);
+  Future<VendorAvailabilityModel> removeBlackoutDate(
+    String vendorId,
+    String dateStr,
+  ) async {
+    if (onRemoveBlackoutDate != null)
+      return await onRemoveBlackoutDate!(vendorId, dateStr);
     return VendorAvailabilityModel(
       vendorId: vendorId,
       isConfigured: true,
@@ -77,7 +114,13 @@ class MockAvailabilityApiService extends AvailabilityApiService {
     int? limit,
   }) async {
     if (onFetchCommitments != null) {
-      return await onFetchCommitments!(vendorId, startDate: startDate, endDate: endDate, status: status, limit: limit);
+      return await onFetchCommitments!(
+        vendorId,
+        startDate: startDate,
+        endDate: endDate,
+        status: status,
+        limit: limit,
+      );
     }
     return [
       const VendorCommitmentModel(
@@ -104,64 +147,78 @@ void main() {
   }
 
   group('Vendor Availability View Tests', () {
-    testWidgets('1. Loads and renders configured availability state with active banner and details', (tester) async {
-      configureViewport(tester);
+    testWidgets(
+      '1. Loads and renders configured availability state with active banner and details',
+      (tester) async {
+        configureViewport(tester);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorAvailabilityView(
-            testVendorId: 'vnd_lenscraft',
-            testApiService: MockAvailabilityApiService(),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorAvailabilityView(
+              testVendorId: 'vnd_lenscraft',
+              testApiService: MockAvailabilityApiService(),
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Availability & Calendar'), findsOneWidget);
-      expect(find.text('Operational Availability Active'), findsOneWidget);
-      expect(find.text('Weekly Operating Days *'), findsOneWidget);
-      expect(find.text('Capacity & Concurrency Limits *'), findsOneWidget);
-      expect(find.text('Blackout Dates & Vacations'), findsOneWidget);
-      expect(find.text('Upcoming Confirmed Commitments'), findsOneWidget);
-      expect(find.text('Kapoor Sangeet Night'), findsOneWidget);
-    });
+        expect(find.text('Availability & Calendar'), findsOneWidget);
+        expect(find.text('Operational Availability Active'), findsOneWidget);
+        expect(find.text('Weekly Operating Days *'), findsOneWidget);
+        expect(find.text('Capacity & Concurrency Limits *'), findsOneWidget);
+        expect(find.text('Blackout Dates & Vacations'), findsOneWidget);
+        expect(find.text('Upcoming Confirmed Commitments'), findsOneWidget);
+        expect(find.text('Kapoor Sangeet Night'), findsOneWidget);
+      },
+    );
 
-    testWidgets('2. Renders unconfigured warning banner and Quick Setup button when isConfigured is false', (tester) async {
-      configureViewport(tester);
+    testWidgets(
+      '2. Renders unconfigured warning banner and Quick Setup button when isConfigured is false',
+      (tester) async {
+        configureViewport(tester);
 
-      final unconfiguredApi = MockAvailabilityApiService(
-        onFetchAvailability: (vId) async => VendorAvailabilityModel(
-          vendorId: vId,
-          isConfigured: false,
-          operatingDays: [1, 2, 3, 4, 5],
-          operatingHours: const OperatingHoursModel(open: '09:00', close: '21:00'),
-        ),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorAvailabilityView(
-            testVendorId: 'vnd_lenscraft',
-            testApiService: unconfiguredApi,
+        final unconfiguredApi = MockAvailabilityApiService(
+          onFetchAvailability: (vId) async => VendorAvailabilityModel(
+            vendorId: vId,
+            isConfigured: false,
+            operatingDays: [1, 2, 3, 4, 5],
+            operatingHours: const OperatingHoursModel(
+              open: '09:00',
+              close: '21:00',
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorAvailabilityView(
+              testVendorId: 'vnd_lenscraft',
+              testApiService: unconfiguredApi,
+            ),
+          ),
+        );
 
-      expect(find.text('Availability Setup Required'), findsOneWidget);
-      expect(find.byKey(const Key('quick_setup_btn')), findsOneWidget);
+        await tester.pumpAndSettle();
 
-      // Tap Quick Setup
-      await tester.tap(find.byKey(const Key('quick_setup_btn')));
-      await tester.pump();
+        expect(find.text('Availability Setup Required'), findsOneWidget);
+        expect(find.byKey(const Key('quick_setup_btn')), findsOneWidget);
 
-      // SnackBar shown
-      expect(find.textContaining('Applied standard schedule'), findsOneWidget);
-    });
+        // Tap Quick Setup
+        await tester.tap(find.byKey(const Key('quick_setup_btn')));
+        await tester.pump();
 
-    testWidgets('3. Renders error state and allows retry on network error', (tester) async {
+        // SnackBar shown
+        expect(
+          find.textContaining('Applied standard schedule'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('3. Renders error state and allows retry on network error', (
+      tester,
+    ) async {
       configureViewport(tester);
 
       bool retried = false;
@@ -172,7 +229,10 @@ void main() {
             vendorId: vId,
             isConfigured: true,
             operatingDays: [1, 2, 3],
-            operatingHours: const OperatingHoursModel(open: '10:00', close: '18:00'),
+            operatingHours: const OperatingHoursModel(
+              open: '10:00',
+              close: '18:00',
+            ),
           );
         },
       );
@@ -188,7 +248,12 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Network timeout'), findsOneWidget);
+      expect(
+        find.textContaining(
+          "Couldn't load your availability. Check your connection and try again.",
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Retry'), findsOneWidget);
 
       retried = true;
@@ -198,7 +263,9 @@ void main() {
       expect(find.text('Operational Availability Active'), findsOneWidget);
     });
 
-    testWidgets('4. Operating days toggle toggles day selection', (tester) async {
+    testWidgets('4. Operating days toggle toggles day selection', (
+      tester,
+    ) async {
       configureViewport(tester);
 
       await tester.pumpWidget(
@@ -221,7 +288,9 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('5. Capacity increment and decrement adjust capacity value', (tester) async {
+    testWidgets('5. Capacity increment and decrement adjust capacity value', (
+      tester,
+    ) async {
       configureViewport(tester);
 
       await tester.pumpWidget(
@@ -250,40 +319,48 @@ void main() {
       expect(find.text('2'), findsWidgets);
     });
 
-    testWidgets('6. Add blackout date button opens dialog and adds blackout date chip', (tester) async {
-      configureViewport(tester);
+    testWidgets(
+      '6. Add blackout date button opens dialog and adds blackout date chip',
+      (tester) async {
+        configureViewport(tester);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorAvailabilityView(
-            testVendorId: 'vnd_lenscraft',
-            testApiService: MockAvailabilityApiService(),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorAvailabilityView(
+              testVendorId: 'vnd_lenscraft',
+              testApiService: MockAvailabilityApiService(),
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      // Tap Add Date
-      await tester.tap(find.byKey(const Key('add_blackout_btn')));
-      await tester.pumpAndSettle();
+        // Tap Add Date
+        await tester.tap(find.byKey(const Key('add_blackout_btn')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Add Blackout Date'), findsOneWidget);
+        expect(find.text('Add Blackout Date'), findsOneWidget);
 
-      // Enter reason
-      await tester.enterText(find.byKey(const Key('blackout_reason_input')), 'Studio Renovation');
-      await tester.pump();
+        // Enter reason
+        await tester.enterText(
+          find.byKey(const Key('blackout_reason_input')),
+          'Studio Renovation',
+        );
+        await tester.pump();
 
-      // Confirm Add
-      await tester.tap(find.byKey(const Key('confirm_add_blackout_btn')));
-      await tester.pumpAndSettle();
+        // Confirm Add
+        await tester.tap(find.byKey(const Key('confirm_add_blackout_btn')));
+        await tester.pumpAndSettle();
 
-      // Dialog closed and chip present
-      expect(find.text('Add Blackout Date'), findsNothing);
-      expect(find.textContaining('Studio Renovation'), findsOneWidget);
-    });
+        // Dialog closed and chip present
+        expect(find.text('Add Blackout Date'), findsNothing);
+        expect(find.textContaining('Studio Renovation'), findsOneWidget);
+      },
+    );
 
-    testWidgets('7. Delete blackout date chip removes the blackout date', (tester) async {
+    testWidgets('7. Delete blackout date chip removes the blackout date', (
+      tester,
+    ) async {
       configureViewport(tester);
 
       await tester.pumpWidget(
@@ -299,86 +376,105 @@ void main() {
 
       expect(find.textContaining('Christmas Holiday'), findsOneWidget);
 
-      // Delete the chip
+      // Delete the chip (asks for confirmation first)
       await tester.tap(find.byIcon(Icons.close));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Remove blackout date?'), findsOneWidget);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
 
       expect(find.textContaining('Christmas Holiday'), findsNothing);
     });
 
-    testWidgets('8. Confirmed commitments display sanitized event info without customer phone or email', (tester) async {
-      configureViewport(tester);
+    testWidgets(
+      '8. Confirmed commitments display sanitized event info without customer phone or email',
+      (tester) async {
+        configureViewport(tester);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorAvailabilityView(
-            testVendorId: 'vnd_lenscraft',
-            testApiService: MockAvailabilityApiService(),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorAvailabilityView(
+              testVendorId: 'vnd_lenscraft',
+              testApiService: MockAvailabilityApiService(),
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Kapoor Sangeet Night'), findsOneWidget);
-      expect(find.textContaining('BK_WEDDI'), findsOneWidget);
-      expect(find.text('CONFIRMED'), findsOneWidget);
-      expect(find.textContaining('@gmail.com'), findsNothing);
-      expect(find.textContaining('+91'), findsNothing);
-    });
+        expect(find.text('Kapoor Sangeet Night'), findsOneWidget);
+        expect(find.textContaining('BK_WEDDI'), findsOneWidget);
+        expect(find.text('CONFIRMED'), findsOneWidget);
+        expect(find.textContaining('@gmail.com'), findsNothing);
+        expect(find.textContaining('+91'), findsNothing);
+      },
+    );
 
-    testWidgets('9. Empty commitments state renders friendly placeholder notice', (tester) async {
-      configureViewport(tester);
+    testWidgets(
+      '9. Empty commitments state renders friendly placeholder notice',
+      (tester) async {
+        configureViewport(tester);
 
-      final emptyCommitmentsApi = MockAvailabilityApiService(
-        onFetchCommitments: (_, {startDate, endDate, status, limit}) async => [],
-      );
+        final emptyCommitmentsApi = MockAvailabilityApiService(
+          onFetchCommitments: (_, {startDate, endDate, status, limit}) async =>
+              [],
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorAvailabilityView(
-            testVendorId: 'vnd_lenscraft',
-            testApiService: emptyCommitmentsApi,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorAvailabilityView(
+              testVendorId: 'vnd_lenscraft',
+              testApiService: emptyCommitmentsApi,
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('No active commitments on record'), findsOneWidget);
-    });
+        expect(
+          find.textContaining('No active commitments on record'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('10. Save configuration button sends updated model and displays success SnackBar', (tester) async {
-      configureViewport(tester);
+    testWidgets(
+      '10. Save configuration button sends updated model and displays success SnackBar',
+      (tester) async {
+        configureViewport(tester);
 
-      bool saved = false;
-      final mockApi = MockAvailabilityApiService(
-        onSaveAvailability: (vendorId, config) async {
-          saved = true;
-          expect(vendorId, 'vnd_lenscraft');
-          expect(config.isConfigured, isTrue);
-          expect(config.defaultCapacity, 2);
-          return config;
-        },
-      );
+        bool saved = false;
+        final mockApi = MockAvailabilityApiService(
+          onSaveAvailability: (vendorId, config) async {
+            saved = true;
+            expect(vendorId, 'vnd_lenscraft');
+            expect(config.isConfigured, isTrue);
+            expect(config.defaultCapacity, 2);
+            return config;
+          },
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VendorAvailabilityView(
-            testVendorId: 'vnd_lenscraft',
-            testApiService: mockApi,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: VendorAvailabilityView(
+              testVendorId: 'vnd_lenscraft',
+              testApiService: mockApi,
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      // Tap Save
-      await tester.tap(find.byKey(const Key('save_availability_btn')));
-      await tester.pumpAndSettle();
+        // Tap Save
+        await tester.tap(find.byKey(const Key('save_availability_btn')));
+        await tester.pumpAndSettle();
 
-      expect(saved, isTrue);
-      expect(find.text('Availability configuration saved successfully!'), findsOneWidget);
-    });
+        expect(saved, isTrue);
+        expect(
+          find.text('Availability configuration saved successfully!'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

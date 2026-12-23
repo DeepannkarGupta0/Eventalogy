@@ -42,6 +42,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _mobileTabCtrl;
   bool _initialized = false;
+  bool _loadingConversation = false;
 
   @override
   void initState() {
@@ -60,9 +61,14 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
     _initialized = true;
 
     if (widget.conversationId != null && widget.conversationId!.isNotEmpty) {
-      await agentSessionController.loadExistingConversation(
-        widget.conversationId!,
-      );
+      if (mounted) setState(() => _loadingConversation = true);
+      try {
+        await agentSessionController.loadExistingConversation(
+          widget.conversationId!,
+        );
+      } finally {
+        if (mounted) setState(() => _loadingConversation = false);
+      }
       return;
     }
 
@@ -376,7 +382,9 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                 children: [
                   AgentPipelineTracker(controller: agentSessionController),
                   const SizedBox(height: 20),
-                  if (snapshot == null)
+                  if (snapshot == null && _loadingConversation)
+                    _buildLoadingPlanCard()
+                  else if (snapshot == null)
                     _buildAwaitingResultsCard(isDesktop: isDesktop)
                   else ...[
                     if (snapshot.pendingQuestions.isNotEmpty) ...[
@@ -432,6 +440,44 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: child,
+    );
+  }
+
+  Widget _buildLoadingPlanCard() {
+    return _buildCardShell(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
+      child: const Column(
+        children: [
+          SizedBox(
+            width: 26,
+            height: 26,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.4,
+              color: AppColors.primary,
+            ),
+          ),
+          SizedBox(height: 16),
+          Text(
+            'Loading plan...',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Fetching the saved plan and latest progress.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

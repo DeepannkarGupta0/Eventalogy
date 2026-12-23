@@ -352,10 +352,16 @@ class AgentSessionController extends ChangeNotifier {
             snap.hasActiveTechnicalHolds;
         notifyListeners();
       }
-    } catch (e) {
-      _error = e.toString().replaceFirst('Exception: ', '');
+    } catch (_) {
+      _error = "Couldn't load this plan. Check your connection and try again.";
       notifyListeners();
     }
+  }
+
+  void clearError() {
+    if (_error == null) return;
+    _error = null;
+    notifyListeners();
   }
 
   Future<void> _consumeStream(Stream<AgentStreamEvent> stream) async {
@@ -407,7 +413,7 @@ class AgentSessionController extends ChangeNotifier {
           _activeNode = null;
           break;
         case 'error':
-          _error = evt.error ?? 'Agent workflow failed.';
+          _error = "The planning assistant couldn't finish this step. Try again or start a new plan.";
           _isStreaming = false;
           _activeNode = null;
           break;

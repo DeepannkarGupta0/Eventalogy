@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -136,26 +137,29 @@ void main() {
   }
 
   group('Vendor Fulfillment UI & Milestone Tracking', () {
-    testWidgets('1. Renders vendor bookings with fulfillment badge and unpaid notice', (tester) async {
-      await tester.pumpWidget(
-        buildVendorView(bookings: [paidConfirmedBooking, unpaidBooking]),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      '1. Renders vendor bookings with fulfillment badge and unpaid notice',
+      (tester) async {
+        await tester.pumpWidget(
+          buildVendorView(bookings: [paidConfirmedBooking, unpaidBooking]),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Service Delivery & Fulfillment'), findsOneWidget);
-      expect(find.text('CONFIRMED'), findsAtLeast(2));
-      expect(find.text('PAID'), findsOneWidget);
-      expect(find.text('UNPAID'), findsOneWidget);
+        expect(find.text('Service Delivery & Fulfillment'), findsOneWidget);
+        expect(find.text('CONFIRMED'), findsAtLeast(2));
+        expect(find.text('PAID'), findsOneWidget);
+        expect(find.text('UNPAID'), findsOneWidget);
 
-      // Unpaid notice is rendered
-      expect(
-        find.text('Awaiting customer payment before commencing fulfillment.'),
-        findsOneWidget,
-      );
+        // Unpaid notice is rendered
+        expect(
+          find.text('Awaiting customer payment before commencing fulfillment.'),
+          findsOneWidget,
+        );
 
-      // Paid booking has milestone action button
-      expect(find.text('Start Preparation'), findsOneWidget);
-    });
+        // Paid booking has milestone action button
+        expect(find.text('Start Preparation'), findsOneWidget);
+      },
+    );
 
     testWidgets('2. Filters bookings by status tabs correctly', (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
@@ -166,47 +170,81 @@ void main() {
       });
 
       await tester.pumpWidget(
-        buildVendorView(bookings: [
-          paidConfirmedBooking,
-          unpaidBooking,
-          reviewPendingBooking,
-          completedBooking,
-        ]),
+        buildVendorView(
+          bookings: [
+            paidConfirmedBooking,
+            unpaidBooking,
+            reviewPendingBooking,
+            completedBooking,
+          ],
+        ),
       );
       await tester.pumpAndSettle();
 
       // Default: All shows all 4
-      expect(find.byKey(const Key('booking_card_bk_vendor_01')), findsOneWidget);
-      expect(find.byKey(const Key('booking_card_bk_vendor_unpaid')), findsOneWidget);
-      expect(find.byKey(const Key('booking_card_bk_vendor_review')), findsOneWidget);
-      expect(find.byKey(const Key('booking_card_bk_vendor_completed')), findsOneWidget);
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_01')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_unpaid')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_review')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_completed')),
+        findsOneWidget,
+      );
 
       // Tap 'Review Pending' tab
       await tester.tap(find.byKey(const Key('filter_tab_review_pending')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('booking_card_bk_vendor_review')), findsOneWidget);
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_review')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('booking_card_bk_vendor_01')), findsNothing);
-      expect(find.byKey(const Key('booking_card_bk_vendor_unpaid')), findsNothing);
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_unpaid')),
+        findsNothing,
+      );
 
       // Tap 'Completed' tab
       await tester.ensureVisible(find.byKey(const Key('filter_tab_completed')));
       await tester.tap(find.byKey(const Key('filter_tab_completed')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('booking_card_bk_vendor_completed')), findsOneWidget);
-      expect(find.byKey(const Key('booking_card_bk_vendor_review')), findsNothing);
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_completed')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_review')),
+        findsNothing,
+      );
 
       // Tap 'Unpaid' tab
       await tester.ensureVisible(find.byKey(const Key('filter_tab_unpaid')));
       await tester.tap(find.byKey(const Key('filter_tab_unpaid')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('booking_card_bk_vendor_unpaid')), findsOneWidget);
-      expect(find.byKey(const Key('booking_card_bk_vendor_completed')), findsNothing);
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_unpaid')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('booking_card_bk_vendor_completed')),
+        findsNothing,
+      );
     });
 
-    testWidgets('3. Advances milestone when vendor taps action button', (tester) async {
+    testWidgets('3. Advances milestone when vendor taps action button', (
+      tester,
+    ) async {
       var milestoneUpdated = false;
       var updatedMilestone = '';
 
@@ -216,7 +254,11 @@ void main() {
           final body = jsonDecode(req.body);
           updatedMilestone = body['milestone'];
           return http.Response(
-            jsonEncode({'success': true, 'fulfillmentStatus': updatedMilestone, 'isExisting': false}),
+            jsonEncode({
+              'success': true,
+              'fulfillmentStatus': updatedMilestone,
+              'isExisting': false,
+            }),
             200,
           );
         }
@@ -237,12 +279,19 @@ void main() {
       await tester.tap(find.text('Start Preparation'));
       await tester.pumpAndSettle();
 
+      // Confirm the status update first
+      expect(find.text('Update job status?'), findsOneWidget);
+      await tester.tap(find.text('Update status'));
+      await tester.pumpAndSettle();
+
       expect(milestoneUpdated, true);
       expect(updatedMilestone, 'prep_started');
       expect(find.text('Milestone updated to prep started.'), findsOneWidget);
     });
 
-    testWidgets('4. Submits completion evidence via dialog with validation', (tester) async {
+    testWidgets('4. Submits completion evidence via dialog with validation', (
+      tester,
+    ) async {
       var submitted = false;
       String submittedNotes = '';
       List<dynamic> submittedChecklist = [];
@@ -254,7 +303,11 @@ void main() {
           submittedNotes = body['notes'];
           submittedChecklist = body['checklistCompleted'];
           return http.Response(
-            jsonEncode({'success': true, 'fulfillmentStatus': 'review_pending', 'isExisting': false}),
+            jsonEncode({
+              'success': true,
+              'fulfillmentStatus': 'review_pending',
+              'isExisting': false,
+            }),
             200,
           );
         }
@@ -283,7 +336,10 @@ void main() {
       // Attempt submit without notes -> validation snackbar
       await tester.tap(find.byKey(const Key('submit_evidence_action_button')));
       await tester.pumpAndSettle();
-      expect(find.text('Please enter delivery notes before submitting.'), findsOneWidget);
+      expect(
+        find.text('Please enter delivery notes before submitting.'),
+        findsOneWidget,
+      );
       expect(submitted, false);
 
       // Fill in notes and toggle checklist
@@ -300,115 +356,140 @@ void main() {
 
       expect(submitted, true);
       expect(submittedNotes, contains('raw master hard drive'));
-      expect(submittedChecklist, contains('Scope delivered per agreed quotation'));
+      expect(
+        submittedChecklist,
+        contains('Scope delivered per agreed quotation'),
+      );
       expect(
         find.text('Completion evidence submitted for administrative review.'),
         findsOneWidget,
       );
     });
 
-    testWidgets('5. Displays rejection notice with admin reason and resubmit action', (tester) async {
-      await tester.pumpWidget(
-        buildVendorView(bookings: [rejectedBooking]),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      '5. Displays rejection notice with admin reason and resubmit action',
+      (tester) async {
+        await tester.pumpWidget(buildVendorView(bookings: [rejectedBooking]));
+        await tester.pumpAndSettle();
 
-      expect(find.text('REJECTED'), findsOneWidget);
-      expect(find.text('Completion Rejected by Admin'), findsOneWidget);
-      expect(find.textContaining('Wrap photos missing stage lighting handover.'), findsOneWidget);
-      expect(find.byKey(const Key('resubmit_evidence_button_bk_vendor_rejected')), findsOneWidget);
-    });
+        expect(find.text('REJECTED'), findsOneWidget);
+        expect(find.text('Completion Rejected by Admin'), findsOneWidget);
+        expect(
+          find.textContaining('Wrap photos missing stage lighting handover.'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('resubmit_evidence_button_bk_vendor_rejected')),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('6. Displays verified settlement eligibility notice on completed booking', (tester) async {
-      await tester.pumpWidget(
-        buildVendorView(bookings: [completedBooking]),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      '6. Displays verified settlement eligibility notice on completed booking',
+      (tester) async {
+        await tester.pumpWidget(buildVendorView(bookings: [completedBooking]));
+        await tester.pumpAndSettle();
 
-      expect(find.text('COMPLETED'), findsOneWidget);
-      expect(
-        find.text('Service delivery approved. Eligible for administrative settlement review.'),
-        findsOneWidget,
-      );
-    });
+        expect(find.text('COMPLETED'), findsOneWidget);
+        expect(
+          find.text(
+            'Service delivery approved. Eligible for administrative settlement review.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('Customer Visibility - Service Delivery Progress', () {
-    testWidgets('7. Customer booking checkout screen displays delivery progress stepper & activity log', (tester) async {
-      final mockQuotationClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'quotation': {
-              'quotationId': 'q_test_1',
-              'enquiryId': 'enq_1',
-              'vendorId': 'v_photo_01',
-              'customerId': 'cust_alice_101',
-              'eventId': 'event_wedding_99',
-              'status': 'accepted',
-              'totalAmountPaise': 12500000,
-              'lineItems': [
-                {
-                  'title': 'Cinematography Full Day',
-                  'quantity': 1,
-                  'unitPricePaise': 12500000,
-                  'lineTotalPaise': 12500000,
-                }
-              ],
-            }
-          }),
-          200,
+    testWidgets(
+      '7. Customer booking checkout screen displays delivery progress stepper & activity log',
+      (tester) async {
+        final mockQuotationClient = MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'quotation': {
+                'quotationId': 'q_test_1',
+                'enquiryId': 'enq_1',
+                'vendorId': 'v_photo_01',
+                'customerId': 'cust_alice_101',
+                'eventId': 'event_wedding_99',
+                'status': 'accepted',
+                'totalAmountPaise': 12500000,
+                'lineItems': [
+                  {
+                    'title': 'Cinematography Full Day',
+                    'quantity': 1,
+                    'unitPricePaise': 12500000,
+                    'lineTotalPaise': 12500000,
+                  },
+                ],
+              },
+            }),
+            200,
+          );
+        });
+
+        final mockPaymentClient = MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'transactionId': 'pay_sim_999',
+              'paymentId': 'pay_sim_999',
+              'status': 'paid',
+              'amount': 125000,
+              'paymentMethod': 'razorpay',
+            }),
+            200,
+          );
+        });
+
+        final quotationApi = QuotationApiService(
+          client: mockQuotationClient,
+          tokenProvider: () async => 'test_token',
         );
-      });
-
-      final mockPaymentClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'transactionId': 'pay_sim_999',
-            'paymentId': 'pay_sim_999',
-            'status': 'paid',
-            'amount': 125000,
-            'paymentMethod': 'razorpay',
-          }),
-          200,
+        final paymentApi = PaymentApiService(
+          client: mockPaymentClient,
+          tokenProvider: () async => 'test_token',
         );
-      });
 
-      final quotationApi = QuotationApiService(
-        client: mockQuotationClient,
-        tokenProvider: () async => 'test_token',
-      );
-      final paymentApi = PaymentApiService(
-        client: mockPaymentClient,
-        tokenProvider: () async => 'test_token',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: BookingCheckoutScreen(
-            bookingId: deliveredBooking.id,
-            initialBooking: deliveredBooking,
-            quotationApiService: quotationApi,
-            paymentApiService: paymentApi,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BookingCheckoutScreen(
+              bookingId: deliveredBooking.id,
+              initialBooking: deliveredBooking,
+              quotationApiService: quotationApi,
+              paymentApiService: paymentApi,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Customer sees delivery progress card
-      expect(find.byKey(const Key('customer_delivery_progress_card')), findsOneWidget);
-      expect(find.text('SERVICE DELIVERY PROGRESS'), findsOneWidget);
-      expect(find.text('DELIVERED'), findsAtLeast(1));
+        // Customer sees delivery progress card
+        expect(
+          find.byKey(const Key('customer_delivery_progress_card')),
+          findsOneWidget,
+        );
+        expect(find.text('SERVICE DELIVERY PROGRESS'), findsOneWidget);
+        expect(find.text('DELIVERED'), findsAtLeast(1));
 
-      // Stepper stages are visible
-      expect(find.text('Preparation'), findsOneWidget);
-      expect(find.text('Setup'), findsOneWidget);
-      expect(find.text('Delivered'), findsOneWidget);
-      expect(find.text('Verified'), findsOneWidget);
+        // Stepper stages are visible
+        expect(find.text('Preparation'), findsOneWidget);
+        expect(find.text('Setup'), findsOneWidget);
+        expect(find.text('Delivered'), findsOneWidget);
+        expect(find.text('Verified'), findsOneWidget);
 
-      // Milestone activity log rendered
-      expect(find.text('Milestone Activity Log'), findsOneWidget);
-      expect(find.textContaining('PREP STARTED: Gear tested'), findsOneWidget);
-      expect(find.textContaining('DELIVERED: Event ceremony cinematographed'), findsOneWidget);
-    });
+        // Milestone activity log rendered
+        expect(find.text('Milestone Activity Log'), findsOneWidget);
+        expect(
+          find.textContaining('PREP STARTED: Gear tested'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('DELIVERED: Event ceremony cinematographed'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

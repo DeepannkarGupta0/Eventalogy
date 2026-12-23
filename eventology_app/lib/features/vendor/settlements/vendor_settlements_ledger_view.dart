@@ -631,7 +631,7 @@ class _VendorSettlementsLedgerViewState
 
                 // Event & Service Context
                 Text(
-                  item.eventTitle ?? 'Event Booking #${item.eventId}',
+                  item.eventTitle ?? 'Event booking',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -639,9 +639,9 @@ class _VendorSettlementsLedgerViewState
                   ),
                 ),
                 if (item.serviceId != null && item.serviceId!.isNotEmpty)
-                  Text(
-                    'Service: ${item.serviceId}',
-                    style: const TextStyle(
+                  const Text(
+                    'Service included',
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -811,7 +811,7 @@ class _VendorSettlementsLedgerViewState
                             ),
                           ),
                           Text(
-                            item.eventTitle ?? 'Event #${item.eventId}',
+                            item.eventTitle ?? 'Event booking',
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,

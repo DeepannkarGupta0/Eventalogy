@@ -93,6 +93,12 @@ void main() {
         expect(find.byKey(const Key('step2-state-dropdown')), findsOneWidget);
         expect(find.byKey(const Key('step2-city-dropdown')), findsOneWidget);
 
+        // Pick Country: India first
+        await tester.tap(find.byKey(const Key('step2-country-dropdown')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('India').last);
+        await tester.pumpAndSettle();
+
         // Pick State: Rajasthan (scroll inside the open dropdown list if needed)
         await tester.tap(find.byKey(const Key('step2-state-dropdown')));
         await tester.pumpAndSettle();
@@ -233,9 +239,25 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Jump straight to Step 4 via step progress pill
-        await tester.tap(find.text('4. Budget Scope'));
+        // Complete the required steps before choosing a budget
+        await tester.tap(find.byKey(const Key('step1-event-type-dropdown')));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Wedding').last);
+        await tester.pumpAndSettle();
+        await tapVisible(tester, find.byKey(const Key('planner-next-btn')));
+
+        await tester.tap(find.byKey(const Key('step2-country-dropdown')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('India').last);
+        await tester.pumpAndSettle();
+        await tapVisible(tester, find.byKey(const Key('planner-next-btn')));
+
+        await tester.enterText(
+          find.byKey(const Key('step3-guest-count-input')),
+          '100',
+        );
+        await tester.pumpAndSettle();
+        await tapVisible(tester, find.byKey(const Key('planner-next-btn')));
 
         await tester.tap(find.byKey(const Key('step4-flexible-budget-chip')));
         await tester.pumpAndSettle();

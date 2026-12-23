@@ -121,7 +121,16 @@ class _SignupScreenState extends State<SignupScreen> {
           gstNumber: _gstController.text.trim(),
           createdAt: Timestamp.now(),
         );
-        await VendorRepository.createVendor(vendor);
+        try {
+          await VendorRepository.createVendor(vendor);
+        } catch (_) {
+          if (mounted) {
+            _showError(
+              'Your account was created, but your partner details could not be saved. Sign in and finish your partner profile from Account.',
+            );
+          }
+          return;
+        }
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -341,13 +350,26 @@ class _SignupScreenState extends State<SignupScreen> {
                 if (_categoriesLoading)
                   const Center(child: CircularProgressIndicator())
                 else if (_categories.isEmpty)
-                  const Text(
-                    "Categories couldn't be loaded right now. Check your connection and reopen this screen, or sign up as a customer and apply later.",
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      height: 1.45,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Categories couldn't be loaded right now. Check your connection and try again, or sign up as a customer and apply later.",
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: () {
+                          setState(() => _categoriesLoading = true);
+                          _fetchCategories();
+                        },
+                        child: const Text('Try again'),
+                      ),
+                    ],
                   )
                 else
                   GridView.builder(

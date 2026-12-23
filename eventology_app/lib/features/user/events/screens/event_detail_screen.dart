@@ -33,7 +33,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   late Future<EventModel?> _eventFuture;
   AgentStateSnapshot? _workflowSnapshot;
   bool _workflowLoading = false;
+  bool _workflowError = false;
   bool _workflowRequested = false;
+  int _bookingsReloadToken = 0;
 
   final List<String> _tabs = const [
     'Specifications',
@@ -73,13 +75,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       _workflowSnapshot = null;
       _workflowRequested = false;
       _workflowLoading = false;
+      _workflowError = false;
+      _bookingsReloadToken++;
     });
   }
 
   Future<void> _ensureWorkflowLoaded(EventModel event) async {
     if (_workflowRequested) return;
     _workflowRequested = true;
-    if (mounted) setState(() => _workflowLoading = true);
+    if (mounted) {
+      setState(() {
+        _workflowLoading = true;
+        _workflowError = false;
+      });
+    }
 
     try {
       final api = AgentApiService();
@@ -94,10 +103,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         setState(() {
           _workflowSnapshot = snap;
           _workflowLoading = false;
+          _workflowError = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _workflowLoading = false);
+      if (mounted) {
+        setState(() {
+          _workflowLoading = false;
+          _workflowError = true;
+        });
+      }
     }
   }
 
@@ -1004,6 +1019,58 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
     final floorplan = _resolveFloorplan(event, floorplanArtifact);
     if (floorplan == null) {
+      if (_workflowLoading) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Floorplan & CAD',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 14),
+            _buildPanelMessage(
+              icon: Icons.hourglass_empty_rounded,
+              title: 'Checking floorplan...',
+              body: 'Looking for a saved spatial layout for this event.',
+            ),
+          ],
+        );
+      }
+      if (_workflowError) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Floorplan & CAD',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 14),
+            _buildPanelMessage(
+              icon: Icons.cloud_off_rounded,
+              title: "Couldn't check floorplan",
+              body: 'We could not reach the planning service. Check your connection and try again.',
+              action: OutlinedButton(
+                onPressed: () {
+                  setState(() {
+                    _workflowRequested = false;
+                    _workflowError = false;
+                  });
+                  _ensureWorkflowLoaded(event);
+                },
+                child: const Text('Try again'),
+              ),
+            ),
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1389,6 +1456,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
         const SizedBox(height: 14),
         StreamBuilder<List<BookingModel>>(
+          key: ValueKey(_bookingsReloadToken),
           stream: BookingsRepository.streamEventBookings(event.eventId),
           builder: (context, bookingSnapshot) {
             if (bookingSnapshot.hasError) {
@@ -1396,6 +1464,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 icon: Icons.cloud_off_rounded,
                 title: "Couldn't load bookings",
                 body: 'Check your connection and try again.',
+                action: OutlinedButton(
+                  onPressed: () => setState(() => _bookingsReloadToken++),
+                  child: const Text('Try again'),
+                ),
               );
             }
             if (bookingSnapshot.connectionState == ConnectionState.waiting) {
@@ -1705,10 +1777,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       (sum, i) => sum + i.cost.round(),
     );
     final budget = event.budget;
-    final city =
-        (event.locationId != null && event.locationId!.trim().isNotEmpty)
-        ? event.locationId!.toUpperCase()
-        : 'LOCATION TBD';
+    final cityLabel = _humanizeId(event.locationId);
+    final city = cityLabel.isEmpty ? 'Location not set' : cityLabel;
     final dateStr = _formatDate(event.eventDate.toDate());
     final lifeSafetyArtifact = _findArtifact(
       (a) =>
@@ -1898,8 +1968,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       final primaryLabel = unpaidBooking != null
                           ? 'Proceed to Checkout (${_formatInr(unpaidBooking.totalAmount)})'
                           : bookings.isNotEmpty
-                          ? 'View Paid Receipt'
-                          : 'Review Quotes & Checkout';
+                          ? 'Open payment details'
+                          : 'Review quotes & checkout';
 
                       return Row(
                         children: [

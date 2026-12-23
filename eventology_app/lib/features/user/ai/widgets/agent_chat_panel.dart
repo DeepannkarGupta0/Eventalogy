@@ -50,6 +50,140 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
     });
   }
 
+  Future<void> _confirmApprovePlan() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Approve this plan?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: const Text(
+          'The plan moves forward and the assistant can continue with venues, vendors and bookings. You will still review quotes before paying.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            key: const Key('confirm_approve_plan_btn'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.black,
+            ),
+            child: const Text('Approve plan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      widget.controller.approvePlan(approved: true);
+    }
+  }
+
+  Future<void> _requestPlanChanges() async {
+    final noteCtrl = TextEditingController();
+    String? errorText;
+    final note = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'What should change?',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tell the assistant what to adjust in the plan.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const Key('request_changes_note_input'),
+                  controller: noteCtrl,
+                  maxLines: 3,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                  ),
+                  decoration: InputDecoration(
+                    hintText:
+                        'e.g. Lower the decor budget and add more parking',
+                    hintStyle: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                    border: const OutlineInputBorder(),
+                    errorText: errorText,
+                  ),
+                  onChanged: (_) {
+                    if (errorText != null) {
+                      setDialogState(() => errorText = null);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              key: const Key('send_change_request_btn'),
+              onPressed: () {
+                final text = noteCtrl.text.trim();
+                if (text.isEmpty) {
+                  setDialogState(
+                    () => errorText = 'Tell us what you want to change.',
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, text);
+              },
+              child: const Text('Send request'),
+            ),
+          ],
+        ),
+      ),
+    );
+    noteCtrl.dispose();
+    if (note != null && note.trim().isNotEmpty) {
+      widget.controller.approvePlan(approved: false, note: note.trim());
+    }
+  }
+
   void _submit() {
     final text = _inputCtrl.text.trim();
     if (text.isEmpty) return;
@@ -440,7 +574,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               ElevatedButton.icon(
                 onPressed: widget.controller.isStreaming
                     ? null
-                    : () => widget.controller.approvePlan(approved: true),
+                    : _confirmApprovePlan,
                 icon: const Icon(Icons.check_rounded, size: 16),
                 label: const Text(
                   'Approve & continue',
@@ -463,10 +597,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               OutlinedButton(
                 onPressed: widget.controller.isStreaming
                     ? null
-                    : () => widget.controller.approvePlan(
-                        approved: false,
-                        note: 'Client requested plan adjustments',
-                      ),
+                    : _requestPlanChanges,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
                   side: const BorderSide(color: AppColors.glassBorder),
@@ -524,6 +655,17 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
                 height: 1.4,
               ),
             ),
+          ),
+          IconButton(
+            tooltip: 'Dismiss error',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            icon: const Icon(
+              Icons.close_rounded,
+              color: AppColors.textSecondary,
+              size: 18,
+            ),
+            onPressed: widget.controller.clearError,
           ),
         ],
       ),

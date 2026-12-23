@@ -728,6 +728,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Final confirmation step
+        expect(find.text('Approve this cancellation?'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('confirm_approval_dialog_btn')));
+        await tester.pumpAndSettle();
+
         expect(approved, isTrue);
       },
     );

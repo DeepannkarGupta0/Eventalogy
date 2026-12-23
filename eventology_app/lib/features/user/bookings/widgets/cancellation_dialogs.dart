@@ -65,10 +65,10 @@ class _CustomerCancellationRequestDialogState
           _isLoadingEstimate = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _estimateError = e.toString().replaceAll('Exception: ', '');
+          _estimateError = "Couldn't load the cancellation estimate. Check your connection and try again.";
           _isLoadingEstimate = false;
         });
       }
@@ -101,10 +101,10 @@ class _CustomerCancellationRequestDialogState
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _submitError = e.toString().replaceAll('Exception: ', '');
+          _submitError = "Couldn't submit your cancellation request. Check your connection and try again.";
           _isSubmitting = false;
         });
       }
@@ -611,10 +611,10 @@ class _CustomerCancellationStatusModalState
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _error = e.toString().replaceAll('Exception: ', '');
+          _error = "Couldn't withdraw this request. Check your connection and try again.";
           _isWithdrawing = false;
         });
       }

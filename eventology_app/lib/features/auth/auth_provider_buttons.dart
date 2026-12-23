@@ -27,8 +27,11 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
     widget.onBusyChanged(true);
     try {
       await FirebaseAuthService.signInWithSocial(type);
-    } catch (e) {
-      _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+    } catch (_) {
+      _showSnack(
+        "Couldn't sign in with that provider. Check your connection and try again.",
+        isError: true,
+      );
     } finally {
       if (mounted) widget.onBusyChanged(false);
     }
@@ -39,8 +42,11 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
     widget.onBusyChanged(true);
     try {
       await FirebaseAuthService.signInAsGuest();
-    } catch (e) {
-      _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+    } catch (_) {
+      _showSnack(
+        "Couldn't start a guest session. Check your connection and try again.",
+        isError: true,
+      );
     } finally {
       if (mounted) widget.onBusyChanged(false);
     }
@@ -198,13 +204,10 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                               if (dialogCtx.mounted)
                                 Navigator.of(dialogCtx).pop();
                             }
-                          } catch (e) {
+                          } catch (_) {
                             setDialogState(() {
                               sending = false;
-                              inlineError = e.toString().replaceAll(
-                                'Exception: ',
-                                '',
-                              );
+                              inlineError = "Couldn't verify that code. Check the number and try again.";
                             });
                           }
                         },
@@ -311,9 +314,9 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
                 'OR SIGN IN WITH',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
                 ),
               ),
             ),

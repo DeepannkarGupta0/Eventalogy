@@ -176,6 +176,17 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
       parsedGuests = int.tryParse(_guestsController.text.trim());
     }
 
+    if (_isVenue && parsedGuests != null) {
+      final capacity = widget.venue!.capacity;
+      if (capacity > 0 && parsedGuests > capacity) {
+        setState(() {
+          _errorMessage =
+              'This venue fits up to $capacity guests. Please enter a lower guest count.';
+        });
+        return;
+      }
+    }
+
     // Build the requirements map distinguishing venue vs vendor while adhering to schema
     final Map<String, dynamic> requirements = {
       'type': _isVenue ? 'venue' : 'vendor',
@@ -193,7 +204,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
       eventId: '', // General enquiry not tied to a pre-created AI plan
       customerId: user.uid,
       vendorId: _isVenue ? '' : widget.vendor!.vendorId,
-      serviceId: !_isVenue && (widget.vendor!.serviceIds?.isNotEmpty ?? false)
+      serviceId: !_isVenue && (widget.vendor!.serviceIds?.length ?? 0) == 1
           ? widget.vendor!.serviceIds!.first
           : '',
       message: _messageController.text.trim(),

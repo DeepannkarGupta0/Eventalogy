@@ -99,11 +99,11 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = e.toString().replaceFirst('Exception: ', '');
+          _errorMessage = "Couldn't load this booking. Check your connection and try again.";
         });
       }
     }

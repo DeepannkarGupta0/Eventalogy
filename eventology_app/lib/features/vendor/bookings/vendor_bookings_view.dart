@@ -580,6 +580,41 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
   }
 
   Future<void> _advanceMilestone(String bookingId, String milestone) async {
+    final label = milestone.replaceAll('_', ' ');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Update job status?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          'Move this job to "$label"? The customer will see the new stage.',
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 13.5,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Update status'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _isActionInProgress = true);
     try {
       await _fulfillmentApi.updateMilestone(
@@ -587,19 +622,17 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
         milestone: milestone,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Milestone updated to ${milestone.replaceAll('_', ' ')}.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Milestone updated to $label.')));
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
+          const SnackBar(
+            content: Text(
+              "Couldn't update this job status. Check your connection and try again.",
+            ),
             backgroundColor: AppColors.error,
           ),
         );

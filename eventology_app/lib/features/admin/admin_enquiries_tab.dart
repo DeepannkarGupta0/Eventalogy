@@ -22,6 +22,19 @@ class AdminEnquiriesTab extends StatefulWidget {
 class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
   String _searchQuery = '';
   String _statusFilter = 'All';
+  int _reloadToken = 0;
+
+  static const _statusLabels = <String, String>{
+    'pending': 'Pending',
+    'sent': 'Sent',
+    'responded': 'Responded',
+    'quoted': 'Quoted',
+    'accepted': 'Accepted',
+    'vendor_accepted': 'Vendor accepted',
+    'rejected': 'Rejected',
+    'declined': 'Declined',
+    'cancelled': 'Cancelled',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -30,41 +43,30 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
         _buildFilters(),
         Expanded(
           child: StreamBuilder<List<EnquiryModel>>(
+            key: ValueKey(_reloadToken),
             stream: EnquiriesRepository.stream(),
             builder: (context, snapshot) {
-              if (snapshot.hasError)
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      "Couldn't load this list. Check your connection and try again.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                  ),
+              if (snapshot.hasError) {
+                return AdminErrorState(
+                  message: "Couldn't load enquiries. Check your connection and try again.",
+                  onRetry: () => setState(() => _reloadToken++),
                 );
-              if (!snapshot.hasData)
+              }
+              if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
+              }
 
               var items = snapshot.data!;
-
-              if (_searchQuery.isNotEmpty) {
+              final query = _searchQuery.trim().toLowerCase();
+              if (query.isNotEmpty) {
                 items = items
                     .where(
                       (i) =>
-                          i.message.toLowerCase().contains(
-                            _searchQuery.toLowerCase(),
-                          ) ||
-                          i.enquiryId.toLowerCase().contains(
-                            _searchQuery.toLowerCase(),
-                          ),
+                          i.message.toLowerCase().contains(query) ||
+                          i.enquiryId.toLowerCase().contains(query),
                     )
                     .toList();
               }
-
               if (_statusFilter != 'All') {
                 items = items
                     .where(
@@ -73,17 +75,17 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
                     )
                     .toList();
               }
-
-              if (items.isEmpty)
-                return const Center(child: Text('No enquiries found.'));
+              if (items.isEmpty) {
+                return const AdminEmptyState(
+                  message: 'No enquiries match this filter.',
+                  icon: Icons.chat_bubble_outline_rounded,
+                );
+              }
 
               return ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: items.length,
-                itemBuilder: (context, index) {
-                  final item = items[index];
-                  return _buildCard(item);
-                },
+                itemBuilder: (context, index) => _buildCard(items[index]),
               );
             },
           ),
@@ -101,25 +103,19 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
       controls: [
         adminDropdown<String>(
           value: _statusFilter,
-          items:
-              [
-                    'All',
-                    'pending',
-                    'vendor_accepted',
-                    'declined',
-                    'sent',
-                    'cancelled',
-                  ]
-                  .map(
-                    (e) => DropdownMenuItem(
-                      value: e,
-                      child: Text(
-                        e == 'All' ? 'All statuses' : e.replaceAll('_', ' '),
-                      ),
-                    ),
-                  )
-                  .toList(),
-          onChanged: (val) => setState(() => _statusFilter = val!),
+          items: ['All', ..._statusLabels.keys]
+              .map(
+                (e) => DropdownMenuItem(
+                  value: e,
+                  child: Text(
+                    e == 'All'
+                        ? 'All statuses'
+                        : _statusLabels[e] ?? e.replaceAll('_', ' '),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (val) => setState(() => _statusFilter = val ?? 'All'),
         ),
         adminPrimaryAction(
           label: 'New enquiry',
@@ -131,21 +127,38 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
   }
 
   Widget _buildCard(EnquiryModel item) {
+    final statusKey = item.status.trim().toLowerCase();
+    final statusLabel =
+        _statusLabels[statusKey] ?? _humanizeEnquiry(item.status);
+    final Color statusColor;
+    switch (statusKey) {
+      case 'accepted':
+      case 'vendor_accepted':
+        statusColor = AppColors.success;
+        break;
+      case 'rejected':
+      case 'declined':
+      case 'cancelled':
+        statusColor = AppColors.error;
+        break;
+      case 'responded':
+      case 'quoted':
+        statusColor = AppColors.info;
+        break;
+      case 'sent':
+        statusColor = AppColors.info;
+        break;
+      default:
+        statusColor = AppColors.warning;
+    }
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.glassBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
       ),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,19 +173,14 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
                 'Enquiry ${adminShortRef(item.enquiryId)}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  fontSize: 16,
+                  fontSize: 14.5,
                   color: AppColors.textPrimary,
                 ),
               ),
-              AdminStatusPill(
-                label: item.status.replaceAll('_', ' '),
-                color: item.status.toLowerCase() == 'pending'
-                    ? AppColors.warning
-                    : AppColors.success,
-              ),
+              AdminStatusPill(label: statusLabel, color: statusColor),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           // Details
           Text(
             'Event ${adminShortRef(item.eventId)} · Customer ${adminShortRef(item.customerId)}',
@@ -187,12 +195,13 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: AppColors.textSecondary,
+              color: AppColors.textPrimary,
               fontSize: 13.5,
               fontStyle: FontStyle.italic,
+              height: 1.35,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -262,9 +271,75 @@ class _AdminEnquiriesTabState extends State<AdminEnquiriesTab> {
               ),
             ],
           ),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 4),
+              visualDensity: VisualDensity.compact,
+              title: const Text(
+                'Record IDs',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              children: [
+                _recordRow('Enquiry ID', item.enquiryId),
+                _recordRow('Event ID', item.eventId),
+                _recordRow('Customer ID', item.customerId),
+                _recordRow('Vendor ID', item.vendorId),
+                _recordRow('Service ID', item.serviceId),
+              ],
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Widget _recordRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4, right: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value.isEmpty ? 'Not set' : value,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _humanizeEnquiry(String value) {
+    final cleaned = value.trim().replaceAll(RegExp(r'[_-]+'), ' ');
+    if (cleaned.isEmpty) return 'Unknown';
+    return cleaned
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
   }
 
   Future<void> _confirmDelete(EnquiryModel item) async {
@@ -337,6 +412,7 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
   List<Map<String, dynamic>> _vendors = [];
   List<Map<String, dynamic>> _services = [];
   bool _isLoadingData = true;
+  bool _masterDataFailed = false;
 
   bool get _isVenueEnquiry => widget.item?.requirements?['type'] == 'venue';
 
@@ -420,8 +496,9 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
           .toList();
 
       _syncInitialSelections();
-    } catch (e) {
-      debugPrint('Error fetching master data: ');
+      _masterDataFailed = false;
+    } catch (_) {
+      _masterDataFailed = true;
     } finally {
       if (mounted) setState(() => _isLoadingData = false);
     }
@@ -456,6 +533,41 @@ class _EnquiryFormDialogState extends State<EnquiryFormDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_masterDataFailed)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "Couldn't load event, vendor and service options.",
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _isLoadingData = true;
+                            _masterDataFailed = false;
+                          });
+                          _fetchMasterData();
+                        },
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                ),
               if (_isVenueEnquiry)
                 Container(
                   margin: const EdgeInsets.only(bottom: 16),

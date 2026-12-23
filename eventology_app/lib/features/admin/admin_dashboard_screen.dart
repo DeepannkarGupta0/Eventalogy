@@ -720,7 +720,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         icon: Icons.storefront_outlined,
       ),
       _AdminMetric(
-        label: 'Vendors awaiting verification',
+        label: 'Vendors marked unverified',
         value: '$_pendingKycCount',
         icon: Icons.pending_actions_outlined,
         accent: AppColors.warning,
@@ -736,7 +736,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         icon: Icons.receipt_long_outlined,
       ),
       _AdminMetric(
-        label: 'Open disputes',
+        label: 'Disputes on file',
         value: '$_disputesCount',
         icon: Icons.gavel_outlined,
         accent: _disputesCount > 0 ? AppColors.warning : null,
