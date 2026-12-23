@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/image_url.dart';
 import '../../../../core/widgets/responsive_web_container.dart';
 import '../../../../core/widgets/web_footer.dart';
 import '../../../../core/widgets/web_nav_bar.dart';
@@ -289,7 +290,7 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
               color: AppColors.surfaceLighter,
               child: venue.images.isNotEmpty
                   ? Image.network(
-                      venue.images.first,
+                      appImageUrl(venue.images.first),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const Center(
                         child: Icon(

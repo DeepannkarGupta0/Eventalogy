@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/image_url.dart';
 import '../../../../models/venue_model.dart';
 import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
@@ -283,7 +284,7 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                   aspectRatio: isDesktop ? 16 / 7 : 16 / 10,
                   child: heroImage != null
                       ? Image.network(
-                          heroImage,
+                          appImageUrl(heroImage),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _imageFallback(),
                         )
@@ -459,7 +460,7 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                         itemBuilder: (context, index) => ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(
-                            venue.images[index],
+                            appImageUrl(venue.images[index]),
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) =>
                                 Container(color: AppColors.surfaceLighter),

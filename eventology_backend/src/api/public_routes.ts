@@ -5,6 +5,82 @@ import { getLLMProvider } from "../llm/provider";
 
 export const publicRouter = express.Router();
 
+const ALLOWED_IMAGE_HOSTS = new Set([
+  "cdn.venuelook.com",
+  "images.unsplash.com",
+  "firebasestorage.googleapis.com",
+  "storage.googleapis.com",
+  "lh3.googleusercontent.com",
+  "res.cloudinary.com",
+]);
+
+function isAllowedImageHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (ALLOWED_IMAGE_HOSTS.has(host)) return true;
+  return host.endsWith(".cloudinary.com") || host.endsWith(".googleusercontent.com");
+}
+
+/**
+ * GET /api/public/image?url=...
+ * CORS-safe image proxy for listing photos served from hosts that do not send
+ * browser CORS headers (Flutter Web loads network images with XHR/fetch).
+ * Strict host allowlist prevents SSRF.
+ */
+publicRouter.get("/image", async (req: express.Request, res: express.Response) => {
+  try {
+    const raw = String(req.query.url || "").trim();
+    if (!raw) {
+      res.status(400).json({ error: "url is required" });
+      return;
+    }
+    let target: URL;
+    try {
+      target = new URL(raw);
+    } catch {
+      res.status(400).json({ error: "Invalid image URL" });
+      return;
+    }
+    if (target.protocol !== "https:" && target.protocol !== "http:") {
+      res.status(400).json({ error: "Unsupported image URL" });
+      return;
+    }
+    if (!isAllowedImageHost(target.hostname)) {
+      res.status(400).json({ error: "Image host not allowed" });
+      return;
+    }
+    const upstream = await fetch(target.toString(), {
+      redirect: "follow",
+      signal: AbortSignal.timeout(15000),
+      headers: { Accept: "image/*", "User-Agent": "EventologyImageProxy/1.0" },
+    });
+    if (!upstream.ok) {
+      res.status(502).json({ error: "Image host returned an error" });
+      return;
+    }
+    const contentType = (upstream.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.startsWith("image/")) {
+      res.status(415).json({ error: "URL is not an image" });
+      return;
+    }
+    const declaredLength = Number(upstream.headers.get("content-length") || 0);
+    if (declaredLength > 8 * 1024 * 1024) {
+      res.status(413).json({ error: "Image is too large" });
+      return;
+    }
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    if (buffer.byteLength > 8 * 1024 * 1024) {
+      res.status(413).json({ error: "Image is too large" });
+      return;
+    }
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(buffer);
+  } catch (err: any) {
+    res.status(502).json({ error: "Image unavailable" });
+  }
+});
+
 // Simple in-memory IP rate limiter for public demo/pre-plan endpoints
 const demoRateMap = new Map<string, { count: number; resetAt: number }>();
 

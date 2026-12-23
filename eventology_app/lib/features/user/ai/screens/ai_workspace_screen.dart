@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/image_url.dart';
 import '../../../../models/production_artifact_model.dart';
 import '../../../../models/spatial_floorplan_model.dart';
 import '../../../../services/artifact_action_service.dart';
@@ -1825,7 +1826,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: Image.network(
-                resolved,
+                appImageUrl(resolved),
                 height: 175,
                 width: double.infinity,
                 fit: BoxFit.cover,
@@ -2283,7 +2284,7 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
                             ? ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
                                 child: Image.network(
-                                  imageUrl,
+                                  appImageUrl(imageUrl),
                                   fit: BoxFit.contain,
                                 ),
                               )

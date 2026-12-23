@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../models/vendor_model.dart';
 import '../../../services/firestore/bookings_repository.dart';
 import '../../../services/firestore/vendor_repository.dart';
@@ -193,7 +194,7 @@ class VendorProfileView extends StatelessWidget {
                   width: double.infinity,
                   child: vendor.mediaGallery.isNotEmpty
                       ? Image.network(
-                          vendor.mediaGallery.first,
+                          appImageUrl(vendor.mediaGallery.first),
                           fit: BoxFit.cover,
                         )
                       : Container(color: AppColors.surface),
@@ -250,13 +251,17 @@ class VendorProfileView extends StatelessWidget {
                           color: AppColors.surfaceHighlight,
                           image: vendor.mediaGallery.length > 1
                               ? DecorationImage(
-                                  image: NetworkImage(vendor.mediaGallery[1]),
+                                  image: NetworkImage(
+                                    appImageUrl(vendor.mediaGallery[1]),
+                                  ),
                                   fit: BoxFit.cover,
                                 )
                               : (vendor.mediaGallery.isNotEmpty
                                     ? DecorationImage(
                                         image: NetworkImage(
-                                          vendor.mediaGallery.first,
+                                          appImageUrl(
+                                            vendor.mediaGallery.first,
+                                          ),
                                         ),
                                         fit: BoxFit.cover,
                                       )

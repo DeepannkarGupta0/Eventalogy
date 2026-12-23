@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_url.dart';
 import '../vendor_session.dart';
 import '../../../services/firestore/enquiries_repository.dart';
 import '../../../services/firestore/bookings_repository.dart';
@@ -75,7 +76,7 @@ class VendorDashboardView extends StatelessWidget {
                           image: vendor.mediaGallery.isNotEmpty
                               ? DecorationImage(
                                   image: NetworkImage(
-                                    vendor.mediaGallery.first,
+                                    appImageUrl(vendor.mediaGallery.first),
                                   ),
                                   fit: BoxFit.cover,
                                 )
