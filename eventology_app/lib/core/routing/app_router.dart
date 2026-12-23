@@ -55,6 +55,22 @@ final appRouter = GoRouter(
     }
 
     if (authStateNotifier.isLoading) {
+      final isPublic =
+          state.matchedLocation == '/' ||
+          state.matchedLocation == '/loading' ||
+          state.matchedLocation == '/home' ||
+          state.matchedLocation == '/venues' ||
+          state.matchedLocation.startsWith('/venues/') ||
+          state.matchedLocation == '/vendors' ||
+          state.matchedLocation.startsWith('/vendors/') ||
+          state.matchedLocation == '/vendors_tab' ||
+          state.matchedLocation == '/planner' ||
+          state.matchedLocation.startsWith('/planner/') ||
+          state.matchedLocation == '/ai-chat' ||
+          state.matchedLocation == '/become-vendor' ||
+          state.matchedLocation == '/login' ||
+          state.matchedLocation == '/signup';
+      if (isPublic) return null;
       return '/loading';
     }
 

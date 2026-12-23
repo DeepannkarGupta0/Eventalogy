@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../services/auth_state_notifier.dart';
 import '../../services/firebase_auth_service.dart';
-import '../../services/firestore/vendor_repository.dart';
-import '../../models/vendor_model.dart';
+import '../../services/vendor_registration_service.dart';
 import '../../core/firebase/firestore_config.dart';
 import '../../core/database/collections.dart';
 import 'auth_provider_buttons.dart';
@@ -107,26 +106,22 @@ class _SignupScreenState extends State<SignupScreen> {
       );
 
       if (_isVendor && user.user != null) {
-        // Create vendor profile
-        final vendor = VendorModel(
-          vendorId: '', // auto-generated
-          userId: user.user!.uid,
-          businessName: _businessNameController.text.trim(),
-          ownerName: name,
-          email: email,
-          phone: _phoneController.text.trim(),
-          status: 'pending',
-          verified: false,
-          categoryIds: _selectedCategories,
-          gstNumber: _gstController.text.trim(),
-          createdAt: Timestamp.now(),
-        );
+        // Register the vendor through the backend so the account receives the
+        // vendor role claim together with its Firestore profile.
         try {
-          await VendorRepository.createVendor(vendor);
+          await VendorRegistrationService.registerVendor({
+            'businessName': _businessNameController.text.trim(),
+            'ownerName': name,
+            'email': email,
+            'phone': _phoneController.text.trim(),
+            'categoryIds': _selectedCategories,
+            'gstNumber': _gstController.text.trim(),
+          });
+          await authStateNotifier.refreshRoleClaims();
         } catch (_) {
           if (mounted) {
             _showError(
-              'Your account was created, but your partner details could not be saved. Sign in and finish your partner profile from Account.',
+              'Your account was created, but your partner profile could not be saved. Sign in and finish your partner profile from Account.',
             );
           }
           return;

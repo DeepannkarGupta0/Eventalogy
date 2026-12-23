@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../models/venue_model.dart';
 import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
+import '../../../../services/public_catalog_service.dart';
 import '../widgets/manual_enquiry_sheet.dart';
 
 class VenueDetailScreen extends StatefulWidget {
@@ -26,7 +27,30 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     _future = _load();
   }
 
+  bool get _isGuest {
+    try {
+      return FirebaseAuth.instance.currentUser == null;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<_VenueDetailData?> _load() async {
+    if (_isGuest) {
+      final listing = await PublicCatalogService.fetchListing(widget.venueId);
+      final venue = listing?.type == 'venue' ? listing?.venue : null;
+      if (venue == null) return null;
+      return _VenueDetailData(
+        venue: venue,
+        locationLabel: venue.locationId.trim().isEmpty
+            ? null
+            : venue.locationId.trim(),
+        typeLabel: venue.venueTypeId.trim().isEmpty
+            ? null
+            : venue.venueTypeId.trim(),
+      );
+    }
+
     final venue = await CatalogRepository.getVenue(widget.venueId);
     if (venue == null) return null;
 

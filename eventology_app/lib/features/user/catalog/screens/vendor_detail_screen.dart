@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../models/vendor_model.dart';
 import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
+import '../../../../services/public_catalog_service.dart';
 import '../widgets/manual_enquiry_sheet.dart';
 
 class VendorDetailScreen extends StatefulWidget {
@@ -26,7 +27,25 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
     _future = _load();
   }
 
+  bool get _isGuest {
+    try {
+      return FirebaseAuth.instance.currentUser == null;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<_VendorDetailData?> _load() async {
+    if (_isGuest) {
+      final listing = await PublicCatalogService.fetchListing(widget.vendorId);
+      final vendor = listing?.type == 'vendor' ? listing?.vendor : null;
+      if (vendor == null) return null;
+      return _VendorDetailData(
+        vendor: vendor,
+        categoryNames: vendor.categoryIds,
+      );
+    }
+
     final vendor = await CatalogRepository.getVendor(widget.vendorId);
     if (vendor == null) return null;
 

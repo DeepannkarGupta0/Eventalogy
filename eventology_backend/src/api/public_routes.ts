@@ -122,6 +122,7 @@ function mapPublicVendorDoc(doc: any, meta: any): any | null {
     id: doc.id,
     name: String(d.businessName ?? d.name ?? "Verified Partner"),
     category,
+    categoryIds: catIds.slice(0, 10),
     city,
     pricingModel: String(d.pricingModel ?? "package"),
     priceRange: d.priceRange ? String(d.priceRange) : null,
@@ -143,6 +144,7 @@ publicRouter.get("/catalog", async (req: express.Request, res: express.Response)
     const limit = Math.min(48, Math.max(6, Number(req.query.limit) || 24));
     const q = String(req.query.q || "").trim().toLowerCase();
     const tab = String(req.query.tab || "all");
+    const categoryId = String(req.query.categoryId || "").trim();
 
     const meta = await getCatalogMeta();
     const fetchLimit = q ? 300 : page * limit;
@@ -176,6 +178,12 @@ publicRouter.get("/catalog", async (req: express.Request, res: express.Response)
       vendors = vendorsSnap.docs
         .map((doc) => mapPublicVendorDoc(doc, meta))
         .filter(Boolean);
+
+      if (categoryId) {
+        vendors = vendors.filter(
+          (v) => Array.isArray(v.categoryIds) && v.categoryIds.includes(categoryId)
+        );
+      }
 
       if (q) {
         vendors = vendors.filter(

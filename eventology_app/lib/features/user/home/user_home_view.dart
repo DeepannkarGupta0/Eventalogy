@@ -12,6 +12,7 @@ import '../../../models/venue_model.dart';
 import '../../../services/auth_state_notifier.dart';
 import '../../../services/firestore/catalog_repository.dart';
 import '../../../services/firestore/events_repository.dart';
+import '../../../services/public_catalog_service.dart';
 import '../ai/widgets/floating_ai_concierge.dart';
 import '../events/widgets/create_event_sheet.dart';
 import '../shell/user_shell_screen.dart';
@@ -441,38 +442,70 @@ class _UserHomeViewState extends State<UserHomeView> {
           onAction: () => context.push('/venues'),
         ),
         const SizedBox(height: 16),
-        StreamBuilder<List<VenueModel>>(
-          stream: CatalogRepository.streamFeaturedVenues(limit: 3),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return _buildLoadingCards(isDesktop);
-            }
-            if (snapshot.hasError) {
-              return _buildStateCard(
-                icon: Icons.cloud_off_rounded,
-                title: "Couldn't load venues",
-                body: 'Check your connection and try again.',
-                actionLabel: 'Open venue catalog',
-                onAction: () => context.push('/venues'),
+        if (!authStateNotifier.isAuthenticated)
+          FutureBuilder<PublicCatalogResult>(
+            future: PublicCatalogService.fetchCatalog(tab: 'venues', limit: 3),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return _buildLoadingCards(isDesktop);
+              }
+              if (snapshot.hasError) {
+                return _buildStateCard(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Couldn't load venues",
+                  body: 'Check your connection and try again.',
+                  actionLabel: 'Open venue catalog',
+                  onAction: () => context.push('/venues'),
+                );
+              }
+              final venues = snapshot.data?.venues ?? const <VenueModel>[];
+              if (venues.isEmpty) {
+                return _buildStateCard(
+                  icon: Icons.apartment_outlined,
+                  title: 'No venues listed yet',
+                  body: 'Verified venues will appear here as they join Eventology.',
+                  actionLabel: 'Open venue catalog',
+                  onAction: () => context.push('/venues'),
+                );
+              }
+              return _buildCardGrid(
+                isDesktop: isDesktop,
+                children: venues.take(3).map(_buildVenueCard).toList(),
               );
-            }
-            final venues = snapshot.data ?? const <VenueModel>[];
-            if (venues.isEmpty) {
-              return _buildStateCard(
-                icon: Icons.apartment_outlined,
-                title: 'No venues listed yet',
-                body:
-                    'Verified venues will appear here as they join Eventology.',
-                actionLabel: 'Open venue catalog',
-                onAction: () => context.push('/venues'),
+            },
+          )
+        else
+          StreamBuilder<List<VenueModel>>(
+            stream: CatalogRepository.streamFeaturedVenues(limit: 3),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return _buildLoadingCards(isDesktop);
+              }
+              if (snapshot.hasError) {
+                return _buildStateCard(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Couldn't load venues",
+                  body: 'Check your connection and try again.',
+                  actionLabel: 'Open venue catalog',
+                  onAction: () => context.push('/venues'),
+                );
+              }
+              final venues = snapshot.data ?? const <VenueModel>[];
+              if (venues.isEmpty) {
+                return _buildStateCard(
+                  icon: Icons.apartment_outlined,
+                  title: 'No venues listed yet',
+                  body: 'Verified venues will appear here as they join Eventology.',
+                  actionLabel: 'Open venue catalog',
+                  onAction: () => context.push('/venues'),
+                );
+              }
+              return _buildCardGrid(
+                isDesktop: isDesktop,
+                children: venues.take(3).map(_buildVenueCard).toList(),
               );
-            }
-            return _buildCardGrid(
-              isDesktop: isDesktop,
-              children: venues.take(3).map(_buildVenueCard).toList(),
-            );
-          },
-        ),
+            },
+          ),
       ],
     );
   }
@@ -514,37 +547,70 @@ class _UserHomeViewState extends State<UserHomeView> {
           onAction: () => context.push('/vendors'),
         ),
         const SizedBox(height: 16),
-        StreamBuilder<List<VendorModel>>(
-          stream: CatalogRepository.streamFeaturedVendors(limit: 3),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return _buildLoadingCards(isDesktop);
-            }
-            if (snapshot.hasError) {
-              return _buildStateCard(
-                icon: Icons.cloud_off_rounded,
-                title: "Couldn't load crews",
-                body: 'Check your connection and try again.',
-                actionLabel: 'Open crew directory',
-                onAction: () => context.push('/vendors'),
+        if (!authStateNotifier.isAuthenticated)
+          FutureBuilder<PublicCatalogResult>(
+            future: PublicCatalogService.fetchCatalog(tab: 'vendors', limit: 3),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return _buildLoadingCards(isDesktop);
+              }
+              if (snapshot.hasError) {
+                return _buildStateCard(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Couldn't load crews",
+                  body: 'Check your connection and try again.',
+                  actionLabel: 'Open crew directory',
+                  onAction: () => context.push('/vendors'),
+                );
+              }
+              final vendors = snapshot.data?.vendors ?? const <VendorModel>[];
+              if (vendors.isEmpty) {
+                return _buildStateCard(
+                  icon: Icons.groups_outlined,
+                  title: 'No crews listed yet',
+                  body: 'Verified production crews will appear here as they join Eventology.',
+                  actionLabel: 'Open crew directory',
+                  onAction: () => context.push('/vendors'),
+                );
+              }
+              return _buildCardGrid(
+                isDesktop: isDesktop,
+                children: vendors.take(3).map(_buildVendorCard).toList(),
               );
-            }
-            final vendors = snapshot.data ?? const <VendorModel>[];
-            if (vendors.isEmpty) {
-              return _buildStateCard(
-                icon: Icons.groups_outlined,
-                title: 'No crews listed yet',
-                body: 'Verified production crews will appear here as they join Eventology.',
-                actionLabel: 'Open crew directory',
-                onAction: () => context.push('/vendors'),
+            },
+          )
+        else
+          StreamBuilder<List<VendorModel>>(
+            stream: CatalogRepository.streamFeaturedVendors(limit: 3),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return _buildLoadingCards(isDesktop);
+              }
+              if (snapshot.hasError) {
+                return _buildStateCard(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Couldn't load crews",
+                  body: 'Check your connection and try again.',
+                  actionLabel: 'Open crew directory',
+                  onAction: () => context.push('/vendors'),
+                );
+              }
+              final vendors = snapshot.data ?? const <VendorModel>[];
+              if (vendors.isEmpty) {
+                return _buildStateCard(
+                  icon: Icons.groups_outlined,
+                  title: 'No crews listed yet',
+                  body: 'Verified production crews will appear here as they join Eventology.',
+                  actionLabel: 'Open crew directory',
+                  onAction: () => context.push('/vendors'),
+                );
+              }
+              return _buildCardGrid(
+                isDesktop: isDesktop,
+                children: vendors.take(3).map(_buildVendorCard).toList(),
               );
-            }
-            return _buildCardGrid(
-              isDesktop: isDesktop,
-              children: vendors.take(3).map(_buildVendorCard).toList(),
-            );
-          },
-        ),
+            },
+          ),
       ],
     );
   }

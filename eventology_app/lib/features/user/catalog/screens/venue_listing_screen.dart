@@ -7,7 +7,9 @@ import '../../../../core/widgets/responsive_web_container.dart';
 import '../../../../core/widgets/web_footer.dart';
 import '../../../../core/widgets/web_nav_bar.dart';
 import '../../../../models/venue_model.dart';
+import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
+import '../../../../services/public_catalog_service.dart';
 
 class VenueListingScreen extends StatefulWidget {
   const VenueListingScreen({super.key});
@@ -90,118 +92,144 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
               child: ResponsiveWebContainer(
                 maxWidth: 1240,
                 padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 20),
-                child: StreamBuilder<List<VenueModel>>(
-                  key: ValueKey(_reloadToken),
-                  stream: CatalogRepository.streamActiveVenues(limit: _limit),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return _buildError();
-                    }
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData) {
-                      return const Padding(
-                        padding: EdgeInsets.all(60.0),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      );
-                    }
-                    final venues = snapshot.data ?? [];
-                    if (venues.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.all(60.0),
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.apartment_outlined,
-                                size: 42,
-                                color: AppColors.textSecondary,
-                              ),
-                              SizedBox(height: 14),
-                              Text(
-                                'No venues listed yet',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                'New venues will appear here when they are added.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    return LayoutBuilder(
-                      builder: (context, constraints) {
-                        final crossAxisCount = constraints.maxWidth >= 1020
-                            ? 3
-                            : (constraints.maxWidth >= 640 ? 2 : 1);
-                        const spacing = 20.0;
-                        final cardWidth =
-                            (constraints.maxWidth -
-                                spacing * (crossAxisCount - 1)) /
-                            crossAxisCount;
-                        return Column(
-                          children: [
-                            Wrap(
-                              spacing: spacing,
-                              runSpacing: spacing,
-                              children: venues
-                                  .map(
-                                    (venue) => SizedBox(
-                                      width: cardWidth,
-                                      child: _buildVenueCard(context, venue),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                            if (venues.length >= _limit)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 28),
-                                child: OutlinedButton(
-                                  onPressed: () => setState(() => _limit += 50),
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(
-                                      color: AppColors.glassBorder,
-                                    ),
-                                    foregroundColor: AppColors.textPrimary,
-                                    minimumSize: const Size(0, 44),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Load more (${venues.length} shown)',
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    );
-                  },
-                ),
+                child: authStateNotifier.isAuthenticated
+                    ? _buildVenueStream()
+                    : _buildGuestVenues(),
               ),
             ),
             if (isDesktop) const WebFooter(),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildVenueStream() {
+    return StreamBuilder<List<VenueModel>>(
+      key: ValueKey(_reloadToken),
+      stream: CatalogRepository.streamActiveVenues(limit: _limit),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _buildError();
+        }
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(60.0),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        return _buildVenuesBody(snapshot.data ?? const []);
+      },
+    );
+  }
+
+  Widget _buildGuestVenues() {
+    return FutureBuilder<PublicCatalogResult>(
+      key: ValueKey('guest_$_reloadToken'),
+      future: PublicCatalogService.fetchCatalog(
+        tab: 'venues',
+        limit: 48,
+        force: _reloadToken > 0,
+      ),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _buildError();
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(60.0),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        return _buildVenuesBody(snapshot.data!.venues);
+      },
+    );
+  }
+
+  Widget _buildVenuesBody(List<VenueModel> venues) {
+    if (venues.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(60.0),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.apartment_outlined,
+                size: 42,
+                color: AppColors.textSecondary,
+              ),
+              SizedBox(height: 14),
+              Text(
+                'No venues listed yet',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              SizedBox(height: 6),
+              Text(
+                'New venues will appear here when they are added.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth >= 1020
+            ? 3
+            : (constraints.maxWidth >= 640 ? 2 : 1);
+        const spacing = 20.0;
+        final cardWidth =
+            (constraints.maxWidth - spacing * (crossAxisCount - 1)) /
+            crossAxisCount;
+        final canLoadMore =
+            authStateNotifier.isAuthenticated && venues.length >= _limit;
+        return Column(
+          children: [
+            Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: venues
+                  .map(
+                    (venue) => SizedBox(
+                      width: cardWidth,
+                      child: _buildVenueCard(context, venue),
+                    ),
+                  )
+                  .toList(),
+            ),
+            if (canLoadMore)
+              Padding(
+                padding: const EdgeInsets.only(top: 28),
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _limit += 50),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.glassBorder),
+                    foregroundColor: AppColors.textPrimary,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                  ),
+                  child: Text('Load more (${venues.length} shown)'),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 

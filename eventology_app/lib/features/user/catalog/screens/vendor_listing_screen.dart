@@ -7,7 +7,9 @@ import '../../../../core/widgets/responsive_web_container.dart';
 import '../../../../core/widgets/web_footer.dart';
 import '../../../../core/widgets/web_nav_bar.dart';
 import '../../../../models/vendor_model.dart';
+import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
+import '../../../../services/public_catalog_service.dart';
 import '../../shell/user_shell_screen.dart';
 
 class VendorListingScreen extends StatefulWidget {
@@ -95,15 +97,43 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
               child: ResponsiveWebContainer(
                 maxWidth: 1240,
                 padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 20),
-                child: categoryId == null
-                    ? _buildAllVendorsStream()
-                    : _buildCategoryVendorsStream(),
+                child: authStateNotifier.isAuthenticated
+                    ? (categoryId == null
+                          ? _buildAllVendorsStream()
+                          : _buildCategoryVendorsStream())
+                    : _buildGuestVendors(),
               ),
             ),
             if (isDesktop) const WebFooter(),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildGuestVendors() {
+    return FutureBuilder<PublicCatalogResult>(
+      key: ValueKey('guest_${categoryId ?? 'all'}_$_reloadToken'),
+      future: PublicCatalogService.fetchCatalog(
+        tab: 'vendors',
+        limit: 48,
+        categoryId: categoryId,
+        force: _reloadToken > 0,
+      ),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _buildError();
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(60.0),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        return _buildVendorResponsiveGrid(context, snapshot.data!.vendors);
+      },
     );
   }
 
@@ -233,7 +263,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
                   )
                   .toList(),
             ),
-            if (vendors.length >= _limit)
+            if (authStateNotifier.isAuthenticated && vendors.length >= _limit)
               Padding(
                 padding: const EdgeInsets.only(top: 28),
                 child: OutlinedButton(

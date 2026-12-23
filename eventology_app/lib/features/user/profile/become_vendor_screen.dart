@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../models/vendor_model.dart';
 import '../../../services/firestore/vendor_repository.dart';
 import '../../../services/auth_state_notifier.dart';
+import '../../../services/vendor_registration_service.dart';
 import '../../../core/firebase/firestore_config.dart';
 import '../../../core/database/collections.dart';
 
@@ -212,58 +211,38 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
       final basePriceVal = double.tryParse(_basePriceCtrl.text.trim()) ?? 0.0;
       final baseDayRatePaise = (basePriceVal * 100).toInt();
 
-      final vendor = VendorModel(
-        vendorId: '',
-        userId: user.uid,
-        businessName: _businessNameCtrl.text.trim(),
-        ownerName: _ownerNameCtrl.text.trim(),
-        legalEntityName: _legalEntityNameCtrl.text.trim().isNotEmpty
-            ? _legalEntityNameCtrl.text.trim()
-            : null,
-        tradeName: _businessNameCtrl.text.trim(),
-        entityType: _selectedEntityType,
-        gstNumber: _gstinCtrl.text.trim().isNotEmpty
-            ? _gstinCtrl.text.trim().toUpperCase()
-            : null,
-        panNumber: _panCtrl.text.trim().isNotEmpty
-            ? _panCtrl.text.trim().toUpperCase()
-            : null,
-        email: _emailCtrl.text.trim(),
-        phone: _phoneCtrl.text.trim(),
-        opsEmergencyPhone: _phoneCtrl.text.trim(),
-        locationId: _selectedLocation,
-        status: 'pending',
-        verified: false,
-        categoryIds: _selectedCategories,
-        createdAt: Timestamp.now(),
-        // Tier 2: Bank details
-        bankAccountHolder: _bankHolderCtrl.text.trim(),
-        bankName: _bankNameCtrl.text.trim(),
-        accountNumber: _accountNumberCtrl.text.trim(),
-        ifscCode: _ifscCtrl.text.trim().toUpperCase(),
-        accountType: _selectedAccountType,
-        payoutStatus: 'pending_verification',
-        // Tier 3: Manifest
-        equipmentManifest: {
+      await VendorRegistrationService.registerVendor({
+        'businessName': _businessNameCtrl.text.trim(),
+        'ownerName': _ownerNameCtrl.text.trim(),
+        'legalEntityName': _legalEntityNameCtrl.text.trim(),
+        'tradeName': _businessNameCtrl.text.trim(),
+        'entityType': _selectedEntityType,
+        'gstNumber': _gstinCtrl.text.trim().toUpperCase(),
+        'panNumber': _panCtrl.text.trim().toUpperCase(),
+        'email': _emailCtrl.text.trim(),
+        'phone': _phoneCtrl.text.trim(),
+        'opsEmergencyPhone': _phoneCtrl.text.trim(),
+        'locationId': _selectedLocation,
+        'categoryIds': _selectedCategories,
+        'bankAccountHolder': _bankHolderCtrl.text.trim(),
+        'bankName': _bankNameCtrl.text.trim(),
+        'accountNumber': _accountNumberCtrl.text.trim(),
+        'ifscCode': _ifscCtrl.text.trim().toUpperCase(),
+        'accountType': _selectedAccountType,
+        'equipmentManifest': {
           'summary': _equipmentManifestCtrl.text.trim(),
           'categories': _selectedCategories,
         },
-        // Tier 4: Logistics
-        maxPowerDrawKva: double.tryParse(_powerKvaCtrl.text.trim()) ?? 0,
-        coreCrewHeadcount: int.tryParse(_crewCountCtrl.text.trim()) ?? 0,
-        setupLeadTimeHours: double.tryParse(_setupTimeCtrl.text.trim()) ?? 0,
-        strikeTimeHours: double.tryParse(_strikeTimeCtrl.text.trim()) ?? 0,
-        spareEquipmentPolicy: _sparePolicyCtrl.text.trim(),
-        // Tier 5: Commercials
-        baseDayRatePaise: baseDayRatePaise,
-        escrowTermsAccepted: _escrowTermsAccepted,
-        insurancePolicyNumber: _insuranceCtrl.text.trim().isNotEmpty
-            ? _insuranceCtrl.text.trim()
-            : null,
-        cancellationPolicy: _selectedCancellationPolicy,
-      );
-
-      await VendorRepository.createVendor(vendor);
+        'maxPowerDrawKva': double.tryParse(_powerKvaCtrl.text.trim()) ?? 0,
+        'coreCrewHeadcount': int.tryParse(_crewCountCtrl.text.trim()) ?? 0,
+        'setupLeadTimeHours': double.tryParse(_setupTimeCtrl.text.trim()) ?? 0,
+        'strikeTimeHours': double.tryParse(_strikeTimeCtrl.text.trim()) ?? 0,
+        'spareEquipmentPolicy': _sparePolicyCtrl.text.trim(),
+        'baseDayRatePaise': baseDayRatePaise,
+        'escrowTermsAccepted': _escrowTermsAccepted,
+        'insurancePolicyNumber': _insuranceCtrl.text.trim(),
+        'cancellationPolicy': _selectedCancellationPolicy,
+      });
       await authStateNotifier.refreshRoleClaims();
 
       if (mounted) {

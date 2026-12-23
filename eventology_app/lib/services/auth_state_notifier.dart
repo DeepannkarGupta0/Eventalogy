@@ -1,4 +1,6 @@
-﻿import 'firestore/vendor_repository.dart';
+import 'firestore/vendor_repository.dart';
+import 'vendor_registration_service.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -6,7 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 /// and their server-verified custom role (admin, vendor, user).
 class AuthStateNotifier extends ChangeNotifier {
   FirebaseAuth? _auth;
-  
+
   User? _user;
   String _role = 'unauthorized';
   bool _isLoading = true;
@@ -37,7 +39,7 @@ class AuthStateNotifier extends ChangeNotifier {
 
     _auth?.idTokenChanges().listen((User? user) async {
       _user = user;
-      
+
       if (user == null) {
         _role = 'unauthorized';
         _isLoading = false;
@@ -49,19 +51,22 @@ class AuthStateNotifier extends ChangeNotifier {
           // if the user signs out/in, or after 1 hour.
           final idTokenResult = await user.getIdTokenResult().timeout(
             const Duration(seconds: 5),
-            onTimeout: () => throw Exception('Firebase ID Token fetch timed out'),
+            onTimeout: () =>
+                throw Exception('Firebase ID Token fetch timed out'),
           );
-          
+
           // The source of truth is the custom claim 'role' set by the Firebase Admin SDK
           final claimRole = idTokenResult.claims?['role'] as String?;
-          
-          if (claimRole != null && ['admin', 'vendor', 'user'].contains(claimRole)) {
+
+          if (claimRole != null &&
+              ['admin', 'vendor', 'user'].contains(claimRole)) {
             _role = claimRole;
           } else {
             try {
               final vendor = await VendorRepository.getVendorByUserId(user.uid);
               if (vendor != null) {
                 _role = 'vendor';
+                await VendorRegistrationService.syncVendorRole();
               } else {
                 _role = 'user';
               }
@@ -72,7 +77,7 @@ class AuthStateNotifier extends ChangeNotifier {
         } catch (e) {
           _role = 'user'; // Safe fallback
         }
-        
+
         _isLoading = false;
         notifyListeners();
       }
@@ -82,22 +87,24 @@ class AuthStateNotifier extends ChangeNotifier {
   /// Forces a refresh of the Firebase ID token to detect newly assigned Custom Claims.
   Future<void> refreshRoleClaims() async {
     if (_user == null) return;
-    
+
     _isLoading = true;
     notifyListeners();
-    
+
     try {
       // Fetch a new token to get the latest custom claims from the server
       final idTokenResult = await _user!.getIdTokenResult(true);
       final claimRole = idTokenResult.claims?['role'] as String?;
-      
-      if (claimRole != null && ['admin', 'vendor', 'user'].contains(claimRole)) {
+
+      if (claimRole != null &&
+          ['admin', 'vendor', 'user'].contains(claimRole)) {
         _role = claimRole;
       } else {
         try {
           final vendor = await VendorRepository.getVendorByUserId(_user!.uid);
           if (vendor != null) {
             _role = 'vendor';
+            await VendorRegistrationService.syncVendorRole();
           } else {
             _role = 'user';
           }
@@ -109,11 +116,11 @@ class AuthStateNotifier extends ChangeNotifier {
       // In case of network errors or missing claims
       _role = 'user';
     }
-    
+
     _isLoading = false;
     notifyListeners();
   }
-  
+
   /// FOR DEVELOPMENT ONLY: Force the role locally
   void setTestRole(String newRole) {
     _role = newRole;

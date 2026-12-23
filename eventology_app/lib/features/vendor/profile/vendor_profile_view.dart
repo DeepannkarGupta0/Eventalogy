@@ -102,8 +102,13 @@ class VendorProfileView extends StatelessWidget {
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('Update failed: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                "Couldn't update your profile. Check your connection and try again.",
+              ),
+            ),
+          );
         }
       }
     }
