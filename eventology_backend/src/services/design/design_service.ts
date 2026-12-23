@@ -94,7 +94,9 @@ export class DesignService {
         "ROOM_DIMENSIONS_MISSING"
       );
     }
-    const ceilingHeightM = suppliedRoom.ceilingHeightM ?? extractedRoom?.ceilingHeightM;
+    const openSky =
+      suppliedRoom.openSky === true || (suppliedRoom.openSky !== false && extractedRoom?.openSky === true);
+    const ceilingHeightM = openSky ? undefined : suppliedRoom.ceilingHeightM ?? extractedRoom?.ceilingHeightM;
     const suppliedRoomExits = Array.isArray(suppliedRoom.exits) ? suppliedRoom.exits : [];
     const venueExitsInput = Array.isArray(rawBody.venueExits) ? rawBody.venueExits : [];
     const venueExits = [...(venueExitsInput.length ? venueExitsInput : extractedExits)];
@@ -106,7 +108,11 @@ export class DesignService {
       room: {
         lengthM: lengthM as number,
         widthM: widthM as number,
-        ...(ceilingHeightM !== undefined ? { ceilingHeightM: ceilingHeightM as number } : {}),
+        ...(openSky
+          ? { openSky: true }
+          : ceilingHeightM !== undefined
+            ? { ceilingHeightM: ceilingHeightM as number }
+            : {}),
         exits: suppliedRoomExits,
         source:
           asOptionalString(suppliedRoom.source) ??

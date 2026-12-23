@@ -153,6 +153,19 @@ describe("Event type & venue resolution", () => {
     ]);
     const missing = extractRoomFromVenue({ name: "No Dims", technicalSpecifications: { spatial: { areaM2: 300 } } });
     expect(missing.room).toBeNull();
+
+    const openGround = extractRoomFromVenue({
+      name: "Open Lawns",
+      technicalSpecifications: { spatial: { lengthM: 40, widthM: 30, openSky: true } },
+    });
+    expect(openGround.room).toMatchObject({ lengthM: 40, widthM: 30, openSky: true });
+    expect(openGround.room?.ceilingHeightM).toBeUndefined();
+    const zeroCeiling = extractRoomFromVenue({
+      name: "Open Terrace",
+      technicalSpecifications: { spatial: { lengthM: 20, widthM: 18, ceilingHeightM: 0 } },
+    });
+    expect(zeroCeiling.room?.openSky).toBe(true);
+    expect(zeroCeiling.room?.ceilingHeightM).toBeUndefined();
   });
 });
 
@@ -175,6 +188,7 @@ describe("Deterministic 2D plan generation", () => {
     expect(plan.validation.errorCount).toBe(0);
     expect(plan.requiresReview).toBe(true); // layout is always preliminary
     expect(plan.downstreamStale).toBe(false);
+    expect(plan.room.openSky).toBe(false);
 
     const stage = plan.objects.find((o) => o.type === "stage");
     expect(stage).toBeDefined();
@@ -212,6 +226,34 @@ describe("Deterministic 2D plan generation", () => {
     expect(firstRow.length).toBe(2);
     expect(firstRow[0].y).toBeCloseTo(firstRow[1].y, 3);
     expect(firstRow[0].x).toBeLessThan(firstRow[1].x);
+  });
+
+  it("treats open ground as no ceiling limit and keeps 3D preview open-sky", () => {
+    const plan = generateDesignPlan({
+      ...baseRequest,
+      guestCount: 120,
+      room: { lengthM: 24, widthM: 20, openSky: true, ceilingHeightM: 2.4 } as any,
+    });
+    expect(plan.room.openSky).toBe(true);
+    expect(plan.room.ceilingHeightM).toBeNull();
+    expect(plan.room.areaM2).toBe(480);
+    expect(plan.validation.passed).toBe(true);
+    expect(plan.assumptions.join(" ")).toMatch(/no ceiling limit/i);
+    expect(plan.assumptions.join(" ")).toMatch(/ground support, anchoring, wind loading/i);
+
+    const svg = renderDesignSvg2d(plan);
+    expect(svg).toContain("open ground / open sky (no ceiling limit)");
+    expect(svg).not.toContain("Ceiling 2.4m");
+
+    const scene = buildDesignScene3d(plan);
+    expect(scene.room).toMatchObject({ ceilingHeightM: null, openSky: true });
+    expect(scene.cameraPresets.every((c) => c.position[2] >= 3.2)).toBe(true);
+
+    const svg3d = renderDesignSvg3d(plan);
+    expect(svg3d).toContain("open ground");
+    expect(svg3d).toContain("no ceiling limit");
+    // No roof/wall outline lines (indoor rooms have two dashed polylines)
+    expect((svg3d.match(/stroke-dasharray="5 4"/g) ?? []).length).toBe(0);
   });
 
   it("supports birthday / private party layouts with the same deterministic engine", () => {
@@ -609,7 +651,7 @@ describe("Exact renderers (2D SVG, 3D scene & isometric snapshot)", () => {
     });
     const scene = buildDesignScene3d(plan);
     expect(scene.schemaVersion).toBe("EVENT-DESIGN-3D-2026-V1");
-    expect(scene.room).toEqual({ lengthM: 20, widthM: 20, ceilingHeightM: 4.5, areaM2: 400 });
+    expect(scene.room).toEqual({ lengthM: 20, widthM: 20, ceilingHeightM: 4.5, openSky: false, areaM2: 400 });
     expect(scene.boxes.length).toBe(plan.objects.length);
     expect(scene.cameraPresets.map((c) => c.id)).toEqual(["overview", "front", "audience"]);
     const stageBox = scene.boxes.find((b) => b.id === "stage")!;

@@ -395,6 +395,41 @@ describe("Design / 2D Space Planning API", () => {
     expect(stillNoDims.data.code).toBe("ROOM_DIMENSIONS_MISSING");
   });
 
+  it("generates open-ground plans with no ceiling limit from a venue or direct request", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    mockStore.venues["venue-open"] = {
+      name: "Open Lawns",
+      technicalSpecifications: {
+        spatial: { lengthM: 40, widthM: 30, openSky: true, source: "Open ground site plan" },
+      },
+    };
+    const res = await request("post", "/api/design/generate", {
+      venueId: "venue-open",
+      eventType: "birthday",
+      guestCount: 150,
+    });
+    expect(res.status).toBe(201);
+    const design = res.data.design;
+    expect(design.room).toMatchObject({ openSky: true, ceilingHeightM: null, areaM2: 1200 });
+    expect(design.assumptions.join(" ")).toMatch(/no ceiling limit/i);
+
+    const id = design.designId;
+    const scene = await request("get", `/api/design/${id}/export?format=scene3d`);
+    expect(scene.status).toBe(200);
+    expect(scene.data.scene.room).toMatchObject({ openSky: true, ceilingHeightM: null });
+    const svg = await request("get", `/api/design/${id}/export?format=svg`);
+    expect(svg.data).toContain("no ceiling limit");
+
+    // Direct openSky room: any supplied ceilingHeightM is ignored, not treated as a limit.
+    const direct = await request("post", "/api/design/preview", {
+      eventType: "wedding",
+      guestCount: 120,
+      room: { lengthM: 30, widthM: 24, ceilingHeightM: 2.2, openSky: true },
+    });
+    expect(direct.status).toBe(200);
+    expect(direct.data.design.room).toMatchObject({ openSky: true, ceilingHeightM: null });
+  });
+
   it("previews plans without saving and enforces ownership on load/list/revision/export/delete", async () => {
     mockUser = { uid: "customer-1", role: "user" };
     const preview = await request("post", "/api/design/preview", {

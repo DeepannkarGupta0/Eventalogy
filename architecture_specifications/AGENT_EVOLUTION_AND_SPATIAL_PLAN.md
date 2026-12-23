@@ -464,3 +464,12 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - PDF/DXF export of the new plan document (existing spatial CAD service remains separate).
 - AI Design Director / Critic integration with the design document and golden-set evaluation runner.
 - Cabaret/cocktail and classroom seating templates; more equipment category templates; Android parity.
+
+### 20.1 Open ground / open sky support (23 Dec 2026)
+
+- Room can now be marked `openSky` (open ground / open-air venue): no ceiling height or limit is applied.
+- Backend stores `room.openSky: true`, `ceilingHeightM: null`; any supplied ceiling is ignored in open-ground mode and the plan records that heights are not roof-constrained but ground support, anchoring, wind loading and weather safety still need professional verification.
+- Venue spatial profiles with `openSky`, `openGround`, `isOpenAir` or `ceilingHeightM: 0` resolve as open ground.
+- 2D SVG/PDF-plan SVG header shows "Ceiling: open ground / open sky (no ceiling limit)"; 3D scene JSON exposes `openSky` and null ceiling, raises camera presets and skips indoor wall/roof outlines in the isometric snapshot.
+- Flutter Space Planner adds an **Indoor venue / Open ground** selector; ceiling field is hidden on open ground and saved plans show an "Open ground · no ceiling limit" badge.
+- Tests: design suites now 37 tests pass (planner/renderer/routes); `npx tsc --noEmit` clean.

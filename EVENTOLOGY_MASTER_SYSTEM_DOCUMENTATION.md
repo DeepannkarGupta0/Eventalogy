@@ -355,3 +355,6 @@ git checkout main
 - Flutter web: Admin -> Catalog & KYC -> Equipment & Kits tab (CRUD + CSV paste import); `/design-studio` 2D Space Planner (generate, saved plans, drag/move with 0.25m snap, move undo/redo, lock/unlock, rotate, resize/label, delete, add verified equipment, validation/BOM panels, SVG/3D exports). Linked from WebNavBar and AI workspace.
 - Tests: `design_planner.test.ts` 26, `design_routes.test.ts` 9; with `architecture` and `security_vulnerabilities_hardening`: 44/44 pass; `npx tsc --noEmit` clean; Flutter web release build succeeds.
 - Not yet: in-canvas resize handles/multi-select, live 3D orbit viewer, PDF/DXF from new design document, AI Design Director/Critic integration, golden-set evaluation runner, Android parity.
+
+### 23 Dec 2026 - Open ground / open-sky support
+- `openSky` rooms have no ceiling limit (`ceilingHeightM: null`); venue profiles with openSky/openGround/isOpenAir or ceiling 0 resolve as open ground; 2D/3D exports and UI show open ground. Flutter Space Planner has Indoor/Open ground selector and hides ceiling field when open. 37 design tests pass; tsc clean.

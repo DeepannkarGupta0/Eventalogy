@@ -111,9 +111,12 @@ export function renderDesignSvg2d(plan: DesignPlan): string {
     `<style>text{font-family:Inter,Segoe UI,Arial,sans-serif}.small{font-size:11px;fill:#5f6368}.label{font-size:11px;font-weight:600;fill:#263238;text-anchor:middle}.tiny{font-size:9.5px;fill:#455a64;text-anchor:middle}.h1{font-size:21px;font-weight:700;fill:#1f2937}.h2{font-size:12px;font-weight:700;fill:#37474f;letter-spacing:.4px}</style>`
   );
   // Header
+  const ceilingSummary = plan.room.openSky
+    ? "Ceiling: open ground / open sky (no ceiling limit)"
+    : `Ceiling ${n(plan.room.ceilingHeightM ?? 0)}m (preliminary)`;
   parts.push(`<text x="${padL}" y="34" class="h1">${esc(plan.eventTitle || `${plan.eventTypeLabel} — Preliminary Space Plan`)}</text>`);
   parts.push(
-    `<text x="${padL}" y="55" class="small">${esc(plan.eventTypeLabel)} · ${esc(plan.layoutMode)} layout · ${plan.guestCount} guests · Seated capacity ${plan.seatedCapacity} · Room ${n(widthM)}m × ${n(lengthM)}m (${n(plan.room.areaM2)} m²) · Ceiling ${n(plan.room.ceilingHeightM)}m (preliminary)</text>`
+    `<text x="${padL}" y="55" class="small">${esc(plan.eventTypeLabel)} · ${esc(plan.layoutMode)} layout · ${plan.guestCount} guests · Seated capacity ${plan.seatedCapacity} · Room ${n(widthM)}m × ${n(lengthM)}m (${n(plan.room.areaM2)} m²) · ${esc(ceilingSummary)}</text>`
   );
   parts.push(
     `<text x="${padL}" y="72" class="small">Version ${plan.version} · Revision ${plan.revision} · ${esc(plan.generatedBy)} · ${esc(plan.venueName ?? "Custom / unassigned space")}</text>`
@@ -355,7 +358,8 @@ export interface DesignScene3d {
   room: {
     lengthM: number;
     widthM: number;
-    ceilingHeightM: number;
+    ceilingHeightM: number | null;
+    openSky: boolean;
     areaM2: number;
   };
   cameraPresets: Array<{ id: string; label: string; position: [number, number, number]; target: [number, number, number] }>;
@@ -364,7 +368,8 @@ export interface DesignScene3d {
 }
 
 export function buildDesignScene3d(plan: DesignPlan): DesignScene3d {
-  const { lengthM, widthM, ceilingHeightM, areaM2 } = plan.room;
+  const { lengthM, widthM, ceilingHeightM, openSky, areaM2 } = plan.room;
+  const referenceHeight = openSky ? 6 : (ceilingHeightM ?? 4.5);
   const boxes: DesignScene3dBox[] = plan.objects.map((o) => ({
     id: o.id,
     label: o.label,
@@ -386,11 +391,11 @@ export function buildDesignScene3d(plan: DesignPlan): DesignScene3d {
     designRevision: plan.revision,
     units: "m",
     origin: "top_left",
-    room: { lengthM, widthM, ceilingHeightM, areaM2 },
+    room: { lengthM, widthM, ceilingHeightM, openSky, areaM2 },
     cameraPresets: [
-      { id: "overview", label: "Overview", position: [widthM * 0.9, -(lengthM * 0.7), Math.max(6, ceilingHeightM * 2.1)], target: [widthM / 2, lengthM / 2, 0.8] },
-      { id: "front", label: "Stage Front", position: [widthM / 2, lengthM * 1.45, Math.max(4, ceilingHeightM * 1.4)], target: [widthM / 2, 1.2, 0.6] },
-      { id: "audience", label: "Audience View", position: [widthM / 2, -lengthM * 0.25, Math.max(3.2, ceilingHeightM * 1.1)], target: [widthM / 2, lengthM * 0.45, 0.8] },
+      { id: "overview", label: "Overview", position: [widthM * 0.9, -(lengthM * 0.7), Math.max(6, referenceHeight * 2.1)], target: [widthM / 2, lengthM / 2, 0.8] },
+      { id: "front", label: "Stage Front", position: [widthM / 2, lengthM * 1.45, Math.max(4, referenceHeight * 1.4)], target: [widthM / 2, 1.2, 0.6] },
+      { id: "audience", label: "Audience View", position: [widthM / 2, -lengthM * 0.25, Math.max(3.2, referenceHeight * 1.1)], target: [widthM / 2, lengthM * 0.45, 0.8] },
     ],
     boxes,
     disclaimer: plan.disclaimer,
@@ -400,8 +405,8 @@ export function buildDesignScene3d(plan: DesignPlan): DesignScene3d {
 /** Deterministic isometric 3D snapshot SVG from the same layout. */
 export function renderDesignSvg3d(plan: DesignPlan): string {
   const scene = buildDesignScene3d(plan);
-  const { widthM, lengthM, ceilingHeightM } = scene.room;
-  const maxZ = Math.max(ceilingHeightM, ...scene.boxes.map((b) => b.height), 1);
+  const { widthM, lengthM, ceilingHeightM, openSky } = scene.room;
+  const maxZ = Math.max(openSky ? 3.5 : ceilingHeightM ?? 0, ...scene.boxes.map((b) => b.height), 1);
   const iso = (x: number, y: number, z: number): [number, number] => [((x - y) * 0.866), ((x + y) * 0.5 - z * 0.72)];
   const viewW = 1120, viewH = 760, padX = 120, padTop = 100, padBottom = 150;
   const probes: Array<[number, number]> = [
@@ -424,7 +429,10 @@ export function renderDesignSvg3d(plan: DesignPlan): string {
   parts.push(`<rect width="${viewW}" height="${viewH}" fill="#f2f4f7"/>`);
   parts.push(`<style>text{font-family:Inter,Segoe UI,Arial,sans-serif}.h1{font-size:21px;font-weight:700;fill:#1f2937}.small{font-size:11px;fill:#546e7a}.lbl{font-size:11px;font-weight:600;fill:#263238;text-anchor:middle}</style>`);
   parts.push(`<text x="48" y="38" class="h1">${esc(plan.eventTitle || `${plan.eventTypeLabel} — Preliminary 3D Snapshot`)}</text>`);
-  parts.push(`<text x="48" y="58" class="small">${esc(plan.eventTypeLabel)} · ${esc(plan.layoutMode)} · Room ${n(widthM)}m × ${n(lengthM)}m × ${n(ceilingHeightM)}m (ceiling ${plan.room.ceilingHeightM === 3.5 ? "assumed" : "declared"}) · Version ${plan.version} / Revision ${plan.revision} · ${plan.objects.length} objects</text>`);
+  const headerHeight = openSky
+    ? "open ground — no ceiling limit"
+    : `room height ${n(ceilingHeightM ?? 0)}m (ceiling ${plan.room.ceilingHeightM === 3.5 ? "assumed" : "declared"})`;
+  parts.push(`<text x="48" y="58" class="small">${esc(plan.eventTypeLabel)} · ${esc(plan.layoutMode)} · Room ${n(widthM)}m × ${n(lengthM)}m · ${esc(headerHeight)} · Version ${plan.version} / Revision ${plan.revision} · ${plan.objects.length} objects</text>`);
   parts.push(`<text x="48" y="75" class="small">Isometric preview generated from the saved 2D floorplan geometry. Elevations marked preliminary — not fabrication or rigging drawings.</text>`);
 
   // Floor slab (thin extrusion)
@@ -441,9 +449,11 @@ export function renderDesignSvg3d(plan: DesignPlan): string {
   for (let gy = step; gy < lengthM; gy += step) {
     parts.push(`<line x1="${P(0, gy, 0).split(",")[0]}" y1="${P(0, gy, 0).split(",")[1]}" x2="${P(widthM, gy, 0).split(",")[0]}" y2="${P(widthM, gy, 0).split(",")[1]}" stroke="#cfd8dc" stroke-width="1"/>`);
   }
-  // Back wall outlines only (keep view open)
-  parts.push(`<polyline points="${pts([[0, 0, 0], [0, 0, ceilingHeightM], [widthM, 0, ceilingHeightM], [widthM, 0, 0]])}" fill="none" stroke="#b0bec5" stroke-width="1.4" stroke-dasharray="5 4"/>`);
-  parts.push(`<polyline points="${pts([[0, 0, 0], [0, 0, ceilingHeightM], [0, lengthM, ceilingHeightM], [0, lengthM, 0]])}" fill="none" stroke="#b0bec5" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+  // Back wall outlines only for indoor rooms (open ground has no ceiling/wall height cap)
+  if (!openSky && ceilingHeightM !== null) {
+    parts.push(`<polyline points="${pts([[0, 0, 0], [0, 0, ceilingHeightM], [widthM, 0, ceilingHeightM], [widthM, 0, 0]])}" fill="none" stroke="#b0bec5" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+    parts.push(`<polyline points="${pts([[0, 0, 0], [0, 0, ceilingHeightM], [0, lengthM, ceilingHeightM], [0, lengthM, 0]])}" fill="none" stroke="#b0bec5" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+  }
 
   // Boxes sorted back-to-front
   const boxes = [...scene.boxes].sort((a, b) => (a.x + a.width / 2 + a.y + a.depth / 2) - (b.x + b.width / 2 + b.y + b.depth / 2));

@@ -28,6 +28,8 @@ export interface DesignRoomInput {
   lengthM: number;
   widthM: number;
   ceilingHeightM?: number;
+  /** True for open ground / open-sky venues: no ceiling limit applies. */
+  openSky?: boolean;
   exits?: DesignExitInput[];
   source?: string;
 }
@@ -130,7 +132,8 @@ export interface DesignPlan {
   room: {
     lengthM: number;
     widthM: number;
-    ceilingHeightM: number;
+    ceilingHeightM: number | null;
+    openSky: boolean;
     areaM2: number;
     source: string;
   };

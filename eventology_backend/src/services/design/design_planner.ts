@@ -513,9 +513,20 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
   const assumptions: string[] = [];
   const warnings: string[] = [];
 
-  let ceilingHeightM = DEFAULT_CEILING_M;
-  if (request.room.ceilingHeightM === undefined) {
-    assumptions.push(`Ceiling height not supplied; ${DEFAULT_CEILING_M}m assumed for 3D preview only (not a structural measurement).`);
+  const openSky = request.room.openSky === true;
+  let ceilingHeightM: number | null;
+  if (openSky) {
+    // Open ground / open sky: no roof or ceiling limit. Height still must be
+    // verified for ground support, wind loading and rigging by a professional.
+    ceilingHeightM = null;
+    assumptions.push(
+      "Open ground / open-sky venue: no ceiling limit is applied. Heights are not roof-constrained; ground support, anchoring, wind loading and weather safety must be verified by a qualified professional."
+    );
+  } else if (request.room.ceilingHeightM === undefined) {
+    ceilingHeightM = DEFAULT_CEILING_M;
+    assumptions.push(
+      `Ceiling height not supplied; ${DEFAULT_CEILING_M}m assumed for 3D preview only (not a structural measurement).`
+    );
   } else {
     ceilingHeightM = positive(request.room.ceilingHeightM, "room.ceilingHeightM");
   }
@@ -867,6 +878,7 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
       lengthM,
       widthM,
       ceilingHeightM,
+      openSky,
       areaM2: round(lengthM * widthM),
       source: request.room.source ?? (request.venueId ? `venue:${request.venueId}` : "client_supplied"),
     },
@@ -1096,15 +1108,25 @@ export function extractRoomFromVenue(venueData: any): {
   if (!spatial) return { room: null, venueName: name, exits: [] };
   const lengthM = Number(spatial.lengthM);
   const widthM = Number(spatial.widthM);
+  const rawCeiling = spatial.ceilingHeightM;
+  const openSky =
+    spatial.openSky === true ||
+    spatial.openGround === true ||
+    spatial.isOpenAir === true ||
+    (rawCeiling !== undefined && rawCeiling !== null && rawCeiling !== "" && Number(rawCeiling) === 0);
   const room: DesignRoomInput | null =
     Number.isFinite(lengthM) && lengthM > 0 && Number.isFinite(widthM) && widthM > 0
       ? {
           lengthM,
           widthM,
-          ceilingHeightM:
-            Number.isFinite(Number(spatial.ceilingHeightM)) && Number(spatial.ceilingHeightM) > 0
-              ? Number(spatial.ceilingHeightM)
-              : undefined,
+          ...(openSky
+            ? { openSky: true }
+            : {
+                ceilingHeightM:
+                  Number.isFinite(Number(rawCeiling)) && Number(rawCeiling) > 0
+                    ? Number(rawCeiling)
+                    : undefined,
+              }),
           exits: [],
           source: spatial.source || `venue:${name ?? "unknown"}`,
         }
