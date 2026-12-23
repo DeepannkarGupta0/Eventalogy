@@ -18,6 +18,18 @@ class DesignApiException implements Exception {
   String toString() => message;
 }
 
+class DesignMutationResult {
+  final DesignPlanModel design;
+  final String? historyEntryId;
+  final String? previousEntryId;
+
+  const DesignMutationResult({
+    required this.design,
+    this.historyEntryId,
+    this.previousEntryId,
+  });
+}
+
 class DesignExportFile {
   final Uint8List bytes;
   final String mimeType;
@@ -69,14 +81,32 @@ class DesignApiService {
         if (body['code'] != null) code = body['code'].toString();
       }
     } catch (_) {}
-    if (res.statusCode == 401)
+    if (res.statusCode == 401) {
       message = 'Sign in to generate and edit space plans.';
-    if (res.statusCode == 403)
+    }
+    if (res.statusCode == 403) {
       message = 'You do not have permission to edit this space plan.';
+    }
     throw DesignApiException(message, code: code);
   }
 
-  Future<DesignPlanModel> generate(Map<String, dynamic> request) async {
+  DesignMutationResult _parseMutation(String body) {
+    final data = jsonDecode(body);
+    if (data is! Map || data['design'] is! Map) {
+      throw const DesignApiException(
+        'The server returned an unexpected space plan response.',
+      );
+    }
+    return DesignMutationResult(
+      design: DesignPlanModel.fromJson(
+        Map<String, dynamic>.from(data['design'] as Map),
+      ),
+      historyEntryId: data['historyEntryId']?.toString(),
+      previousEntryId: data['previousEntryId']?.toString(),
+    );
+  }
+
+  Future<DesignMutationResult> generate(Map<String, dynamic> request) async {
     final res = await _client
         .post(
           Uri.parse('$_baseUrl/generate'),
@@ -87,7 +117,7 @@ class DesignApiService {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       _throwHttp(res, 'Could not generate the space plan.');
     }
-    return _parseDesign(res.body);
+    return _parseMutation(res.body);
   }
 
   Future<DesignPlanModel> preview(Map<String, dynamic> request) async {
@@ -101,7 +131,15 @@ class DesignApiService {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       _throwHttp(res, 'Could not preview the space plan.');
     }
-    return _parseDesign(res.body);
+    final data = jsonDecode(res.body);
+    if (data is! Map || data['design'] is! Map) {
+      throw const DesignApiException(
+        'The server returned an unexpected space plan response.',
+      );
+    }
+    return DesignPlanModel.fromJson(
+      Map<String, dynamic>.from(data['design'] as Map),
+    );
   }
 
   Future<List<EquipmentItemModel>> equipmentCatalog() async {
@@ -151,24 +189,74 @@ class DesignApiService {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       _throwHttp(res, 'Could not load this space plan.');
     }
-    return _parseDesign(res.body);
+    final data = jsonDecode(res.body);
+    if (data is! Map || data['design'] is! Map) {
+      throw const DesignApiException(
+        'The server returned an unexpected space plan response.',
+      );
+    }
+    return DesignPlanModel.fromJson(
+      Map<String, dynamic>.from(data['design'] as Map),
+    );
   }
 
-  Future<DesignPlanModel> revise(
+  Future<DesignMutationResult> revise(
     String designId,
-    List<Map<String, dynamic>> operations,
-  ) async {
+    List<Map<String, dynamic>> operations, {
+    int? expectedVersion,
+    String? label,
+  }) async {
     final res = await _client
         .post(
           Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/revision'),
           headers: await _headers(),
-          body: jsonEncode({'operations': operations}),
+          body: jsonEncode({
+            'operations': operations,
+            if (expectedVersion != null) 'expectedVersion': expectedVersion,
+            if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+          }),
         )
         .timeout(_timeout);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       _throwHttp(res, 'Could not save this layout change.');
     }
-    return _parseDesign(res.body);
+    return _parseMutation(res.body);
+  }
+
+  Future<List<DesignHistoryEntryModel>> history(String designId) async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/history'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load saved revision history.');
+    }
+    final data = jsonDecode(res.body);
+    final raw = data is Map && data['entries'] is List
+        ? data['entries'] as List
+        : const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (e) => DesignHistoryEntryModel.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList();
+  }
+
+  Future<DesignMutationResult> restore(String designId, String entryId) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/restore'),
+          headers: await _headers(),
+          body: jsonEncode({'entryId': entryId}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not restore that saved revision.');
+    }
+    return _parseMutation(res.body);
   }
 
   Future<void> delete(String designId) async {
@@ -193,25 +281,23 @@ class DesignApiService {
       _throwHttp(res, 'Could not export this space plan.');
     }
     final isJson = format == 'json' || format == 'scene3d' || format == '3d';
-    final ext = isJson ? 'json' : 'svg';
-    final mime = isJson ? 'application/json' : 'image/svg+xml';
+    final ext = format == 'png' || format == 'pdf' || format == 'dxf'
+        ? format
+        : isJson
+        ? 'json'
+        : 'svg';
+    final mime = switch (format) {
+      'png' => 'image/png',
+      'pdf' => 'application/pdf',
+      'dxf' => 'application/dxf',
+      'json' || 'scene3d' || '3d' => 'application/json',
+      _ => 'image/svg+xml',
+    };
     return DesignExportFile(
       bytes: res.bodyBytes,
       mimeType: mime,
       fileName:
           'event-plan-${designId.isEmpty ? 'draft' : designId}-$format.$ext',
-    );
-  }
-
-  DesignPlanModel _parseDesign(String body) {
-    final data = jsonDecode(body);
-    if (data is! Map || data['design'] is! Map) {
-      throw const DesignApiException(
-        'The server returned an unexpected space plan response.',
-      );
-    }
-    return DesignPlanModel.fromJson(
-      Map<String, dynamic>.from(data['design'] as Map),
     );
   }
 }

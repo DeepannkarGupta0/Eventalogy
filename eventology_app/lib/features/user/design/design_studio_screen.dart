@@ -21,22 +21,6 @@ class DesignStudioScreen extends StatefulWidget {
   State<DesignStudioScreen> createState() => _DesignStudioScreenState();
 }
 
-class _MoveUndo {
-  final String objectId;
-  final double prevX;
-  final double prevY;
-  final double nextX;
-  final double nextY;
-
-  const _MoveUndo({
-    required this.objectId,
-    required this.prevX,
-    required this.prevY,
-    required this.nextX,
-    required this.nextY,
-  });
-}
-
 class _DesignStudioScreenState extends State<DesignStudioScreen> {
   final _api = DesignApiService();
 
@@ -58,11 +42,26 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   List<DesignPlanModel> _designs = [];
   List<EquipmentItemModel> _equipment = [];
   DesignPlanModel? _current;
-  String? _selectedId;
+  Set<String> _selectedIds = {};
 
-  DesignPlanModel? _dragBackup;
-  final List<_MoveUndo> _undoStack = [];
-  final List<_MoveUndo> _redoStack = [];
+  List<DesignHistoryEntryModel> _history = [];
+  String? _currentEntryId;
+  final List<String> _undoStack = [];
+  final List<String> _redoStack = [];
+  List<String> _clipboardIds = [];
+
+  final FocusNode _canvasFocus = FocusNode(debugLabel: 'planner-canvas');
+  DesignPlanModel? _transformBackup;
+
+  // View options / layer visibility
+  final Set<String> _hiddenLayers = {};
+  bool _showGrid = true;
+  bool _showLabels = true;
+  bool _showDimensions = true;
+  bool _snapToGrid = true;
+
+  String? get _selectedId =>
+      _selectedIds.length == 1 ? _selectedIds.first : null;
 
   static final _inr = NumberFormat.currency(
     locale: 'en_IN',
@@ -83,6 +82,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     _lengthCtrl.dispose();
     _widthCtrl.dispose();
     _ceilingCtrl.dispose();
+    _canvasFocus.dispose();
     super.dispose();
   }
 
@@ -106,14 +106,25 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         } catch (_) {}
       }
       current ??= designs.isNotEmpty ? designs.first : null;
+      List<DesignHistoryEntryModel> history = [];
+      String? entryId;
+      if (current != null && current.designId.isNotEmpty) {
+        try {
+          history = await _api.history(current.designId);
+          if (history.isNotEmpty) entryId = history.first.entryId;
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _designs = designs;
         _equipment = equipment;
         _current = current;
-        _selectedId = null;
+        _selectedIds = {};
+        _history = history;
+        _currentEntryId = entryId;
         _undoStack.clear();
         _redoStack.clear();
+        _transformBackup = null;
         _loading = false;
       });
     } catch (e) {
@@ -198,14 +209,27 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     ];
   }
 
-  void _openDesign(DesignPlanModel design) {
+  Future<void> _refreshHistory(String designId) async {
+    try {
+      final entries = await _api.history(designId);
+      if (!mounted || _current?.designId != designId) return;
+      setState(() {
+        _history = entries;
+        if (entries.isNotEmpty) _currentEntryId = entries.first.entryId;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _openDesign(DesignPlanModel design) async {
     if (_saving) return;
     setState(() {
       _current = design;
-      _selectedId = null;
+      _selectedIds = {};
       _undoStack.clear();
       _redoStack.clear();
-      _dragBackup = null;
+      _transformBackup = null;
+      _history = [];
+      _currentEntryId = null;
       _titleCtrl.text = design.eventTitle ?? '';
       _guestCtrl.text = '${design.guestCount}';
       _lengthCtrl.text = _fmt(design.lengthM);
@@ -217,16 +241,21 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _layoutMode = design.layoutMode;
       _openSky = design.openSky;
     });
+    if (design.designId.isNotEmpty) {
+      await _refreshHistory(design.designId);
+    }
   }
 
   void _newPlan() {
     if (_saving) return;
     setState(() {
       _current = null;
-      _selectedId = null;
+      _selectedIds = {};
       _undoStack.clear();
       _redoStack.clear();
-      _dragBackup = null;
+      _transformBackup = null;
+      _history = [];
+      _currentEntryId = null;
     });
   }
 
@@ -279,16 +308,21 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
           'eventTitle': _titleCtrl.text.trim(),
         if (_layoutMode != 'auto') 'layoutMode': _layoutMode,
       };
-      final plan = await _api.generate(body);
+      final result = await _api.generate(body);
+      final plan = result.design;
       if (!mounted) return;
       setState(() {
         _current = plan;
-        _selectedId = null;
+        _selectedIds = {};
         _replaceInList(plan);
         _undoStack.clear();
         _redoStack.clear();
-        _generating = false;
+        _transformBackup = null;
+        _currentEntryId = result.historyEntryId;
       });
+      if (plan.designId.isNotEmpty) await _refreshHistory(plan.designId);
+      if (!mounted) return;
+      setState(() => _generating = false);
       if (!plan.validation.passed) {
         _showMessage(
           'Plan generated with ${plan.validation.errorCount} check${plan.validation.errorCount == 1 ? '' : 's'} to review. Drag items or enlarge the room, then check again.',
@@ -306,33 +340,42 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   Future<bool> _applyOperations(
     List<Map<String, dynamic>> operations, {
     DesignPlanModel? backup,
-    _MoveUndo? moveUndo,
+    String? label,
     bool recordUndo = true,
   }) async {
     final plan = _current;
     if (plan == null || plan.designId.isEmpty || _saving) return false;
     setState(() => _saving = true);
     try {
-      final updated = await _api.revise(plan.designId, operations);
+      final result = await _api.revise(
+        plan.designId,
+        operations,
+        expectedVersion: plan.version,
+        label: label,
+      );
       if (!mounted) return true;
+      final updated = result.design;
       setState(() {
+        final previousEntryId = _currentEntryId ?? result.previousEntryId;
+        if (recordUndo && previousEntryId != null) {
+          _undoStack.add(previousEntryId);
+          _redoStack.clear();
+        } else if (recordUndo) {
+          _redoStack.clear();
+        }
         _current = updated;
         _replaceInList(updated);
         _saving = false;
-        if (moveUndo != null) {
-          if (recordUndo) {
-            _undoStack.add(moveUndo);
-            _redoStack.clear();
-          }
-        } else if (recordUndo) {
-          // Non-move edits invalidate move-based redo history.
-          _redoStack.clear();
+        if (result.historyEntryId != null) {
+          _currentEntryId = result.historyEntryId;
         }
-        if (_selectedId != null &&
-            !updated.objects.any((o) => o.id == _selectedId)) {
-          _selectedId = null;
-        }
+        final existingIds = updated.objects.map((o) => o.id).toSet();
+        _selectedIds.removeWhere((id) => !existingIds.contains(id));
+        _clipboardIds.removeWhere(
+          (id) => !existingIds.contains(id) && _clipboardIds.isNotEmpty,
+        );
       });
+      await _refreshHistory(updated.designId);
       return true;
     } catch (e) {
       if (!mounted) return false;
@@ -345,88 +388,115 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     }
   }
 
-  void _onDragPreview(String id, double x, double y) {
+  Future<void> _onObjectsPreview(Map<String, DesignObjectModel> updated) async {
     final plan = _current;
     if (plan == null || _saving) return;
-    _dragBackup ??= plan;
-    final updatedObjects = plan.objects
-        .map((o) => o.id == id ? o.copyWith(x: x, y: y) : o)
-        .toList();
+    _transformBackup ??= plan;
+    final objects = plan.objects.map((o) => updated[o.id] ?? o).toList();
     setState(() {
-      _current = plan.copyWith(objects: updatedObjects);
-      _selectedId = id;
+      _current = plan.copyWith(objects: objects);
     });
   }
 
-  Future<void> _onDragEnd(String id, double x, double y) async {
-    final backup = _dragBackup;
-    _dragBackup = null;
-    final plan = _current;
-    if (backup == null || plan == null) return;
-    DesignObjectModel? before;
-    for (final o in backup.objects) {
-      if (o.id == id) before = o;
+  Future<void> _onObjectsCommit(
+    Map<String, DesignObjectModel> updated,
+    String label,
+  ) async {
+    final backup = _transformBackup;
+    _transformBackup = null;
+    if (backup == null) return;
+    final beforeById = {for (final o in backup.objects) o.id: o};
+    final ops = <Map<String, dynamic>>[];
+    for (final entry in updated.entries) {
+      final before = beforeById[entry.key];
+      final after = entry.value;
+      if (before == null) continue;
+      final patch = <String, dynamic>{};
+      if ((before.x - after.x).abs() > 0.0001) patch['x'] = after.x;
+      if ((before.y - after.y).abs() > 0.0001) patch['y'] = after.y;
+      if ((before.width - after.width).abs() > 0.0001) {
+        patch['width'] = after.width;
+      }
+      if ((before.depth - after.depth).abs() > 0.0001) {
+        patch['depth'] = after.depth;
+      }
+      if ((before.rotation - after.rotation).abs() > 0.0001) {
+        patch['rotation'] = after.rotation;
+      }
+      if (patch.isEmpty) continue;
+      ops.add({'op': 'update', 'objectId': after.id, 'patch': patch});
     }
-    DesignObjectModel? moved;
-    for (final o in plan.objects) {
-      if (o.id == id) moved = o;
-    }
-    if (before == null || moved == null) return;
-    if ((before.x - moved.x).abs() < 0.001 &&
-        (before.y - moved.y).abs() < 0.001)
-      return;
-    await _applyOperations(
-      [
-        {'op': 'move', 'objectId': id, 'x': moved.x, 'y': moved.y},
-      ],
-      backup: backup,
-      moveUndo: _MoveUndo(
-        objectId: id,
-        prevX: before.x,
-        prevY: before.y,
-        nextX: moved.x,
-        nextY: moved.y,
-      ),
-    );
+    if (ops.isEmpty) return;
+    await _applyOperations(ops, backup: backup, label: label);
   }
 
   Future<void> _undo() async {
     if (_undoStack.isEmpty || _saving || _current == null) return;
-    final entry = _undoStack.last;
-    final ok = await _applyOperations([
-      {
-        'op': 'move',
-        'objectId': entry.objectId,
-        'x': entry.prevX,
-        'y': entry.prevY,
-      },
-    ], recordUndo: false);
+    final currentBefore = _currentEntryId;
+    final target = _undoStack.last;
+    final ok = await _restoreEntryId(target);
     if (ok && mounted) {
       setState(() {
-        _undoStack.removeLast();
-        _redoStack.add(entry);
-        _selectedId = entry.objectId;
+        if (_undoStack.isNotEmpty && _undoStack.last == target) {
+          _undoStack.removeLast();
+        } else {
+          _undoStack.remove(target);
+        }
+        if (currentBefore != null) _redoStack.add(currentBefore);
       });
     }
   }
 
   Future<void> _redo() async {
     if (_redoStack.isEmpty || _saving || _current == null) return;
-    final entry = _redoStack.last;
-    final ok = await _applyOperations([
-      {
-        'op': 'move',
-        'objectId': entry.objectId,
-        'x': entry.nextX,
-        'y': entry.nextY,
-      },
-    ], recordUndo: false);
+    final currentBefore = _currentEntryId;
+    final target = _redoStack.last;
+    final ok = await _restoreEntryId(target);
     if (ok && mounted) {
       setState(() {
-        _redoStack.removeLast();
-        _undoStack.add(entry);
-        _selectedId = entry.objectId;
+        if (_redoStack.isNotEmpty && _redoStack.last == target) {
+          _redoStack.removeLast();
+        } else {
+          _redoStack.remove(target);
+        }
+        if (currentBefore != null) _undoStack.add(currentBefore);
       });
+    }
+  }
+
+  Future<bool> _restoreEntryId(String entryId) async {
+    final plan = _current;
+    if (plan == null || plan.designId.isEmpty || _saving) return false;
+    setState(() => _saving = true);
+    try {
+      final result = await _api.restore(plan.designId, entryId);
+      if (!mounted) return true;
+      setState(() {
+        _current = result.design;
+        _replaceInList(result.design);
+        _saving = false;
+        _selectedIds = {};
+        _transformBackup = null;
+        _currentEntryId = result.historyEntryId;
+      });
+      await _refreshHistory(result.design.designId);
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+      setState(() => _saving = false);
+      _showMessage(e.toString());
+      return false;
+    }
+  }
+
+  Future<void> _restoreHistoryEntry(DesignHistoryEntryModel entry) async {
+    if (_saving || _current == null) return;
+    if (entry.entryId == _currentEntryId) return;
+    final ok = await _restoreEntryId(entry.entryId);
+    if (ok && mounted) {
+      _showMessage(
+        'Restored version ${entry.version} / revision ${entry.revision} as a new revision.',
+      );
     }
   }
 
@@ -439,18 +509,29 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     return null;
   }
 
+  List<DesignObjectModel> get _selectedObjects {
+    final plan = _current;
+    if (plan == null) return const [];
+    return plan.objects.where((o) => _selectedIds.contains(o.id)).toList();
+  }
+
   Future<void> _toggleLock() async {
     final obj = _selected;
     if (obj == null) return;
-    final ok = await _applyOperations([
-      {'op': 'lock', 'objectId': obj.id, 'locked': !obj.locked},
-    ]);
-    if (ok)
+    final ok = await _applyOperations(
+      [
+        {'op': 'lock', 'objectId': obj.id, 'locked': !obj.locked},
+      ],
+      backup: _current,
+      label: obj.locked ? 'Unlocked ${obj.label}' : 'Locked ${obj.label}',
+    );
+    if (ok) {
       _showMessage(
         obj.locked
             ? 'Object unlocked.'
             : 'Object locked. Unlock to move or edit it.',
       );
+    }
   }
 
   Future<void> _rotateSelected() async {
@@ -461,13 +542,17 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       return;
     }
     final nextRot = ((obj.rotation + 15) % 360);
-    await _applyOperations([
-      {
-        'op': 'update',
-        'objectId': obj.id,
-        'patch': {'rotation': nextRot},
-      },
-    ]);
+    await _applyOperations(
+      [
+        {
+          'op': 'update',
+          'objectId': obj.id,
+          'patch': {'rotation': nextRot},
+        },
+      ],
+      backup: _current,
+      label: 'Rotated ${obj.label}',
+    );
   }
 
   Future<void> _editSelected() async {
@@ -482,28 +567,244 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       builder: (_) => _EditObjectDialog(object: obj),
     );
     if (patch == null || patch.isEmpty) return;
-    await _applyOperations([
-      {'op': 'update', 'objectId': obj.id, 'patch': patch},
-    ]);
+    await _applyOperations(
+      [
+        {'op': 'update', 'objectId': obj.id, 'patch': patch},
+      ],
+      backup: _current,
+      label: 'Edited ${obj.label}',
+    );
   }
 
   Future<void> _deleteSelected() async {
-    final obj = _selected;
-    if (obj == null) return;
-    if (obj.locked) {
-      _showMessage('Unlock this object before deleting it.');
+    final objs = _selectedObjects;
+    if (objs.isEmpty) return;
+    if (objs.any((o) => o.locked)) {
+      _showMessage(
+        'One or more selected objects are locked. Unlock them before deleting.',
+      );
       return;
     }
     final confirmed = await _confirm(
-      'Remove this object?',
-      '"${obj.label}" will be removed from the layout. Capacity and BOM are recalculated on the server.',
-      confirmLabel: 'Remove object',
+      objs.length == 1
+          ? 'Remove this object?'
+          : 'Remove ${objs.length} objects?',
+      objs.length == 1
+          ? '"${objs.first.label}" will be removed from the layout. Capacity and BOM are recalculated on the server.'
+          : '${objs.length} selected objects will be removed from the layout. Capacity and BOM are recalculated on the server.',
+      confirmLabel: objs.length == 1 ? 'Remove object' : 'Remove objects',
       destructive: true,
     );
     if (!confirmed) return;
-    await _applyOperations([
-      {'op': 'remove', 'objectId': obj.id},
-    ]);
+    final ok = await _applyOperations(
+      [
+        for (final o in objs) {'op': 'remove', 'objectId': o.id},
+      ],
+      backup: _current,
+      label: objs.length == 1
+          ? 'Removed ${objs.first.label}'
+          : 'Removed ${objs.length} objects',
+    );
+    if (ok && mounted) {
+      setState(() => _selectedIds = {});
+    }
+  }
+
+  Future<void> _alignSelected(String mode) async {
+    final objs = _selectedObjects.where((o) => !o.locked).toList();
+    if (objs.length < 2) return;
+    final ops = <Map<String, dynamic>>[];
+    if (mode == 'left') {
+      final target = objs.map((o) => o.x - o.width / 2).reduce(math.min);
+      for (final o in objs) {
+        ops.add({
+          'op': 'update',
+          'objectId': o.id,
+          'patch': {'x': (target + o.width / 2 * 1.0)},
+        });
+      }
+    } else if (mode == 'right') {
+      final target = objs.map((o) => o.x + o.width / 2).reduce(math.max);
+      for (final o in objs) {
+        ops.add({
+          'op': 'update',
+          'objectId': o.id,
+          'patch': {'x': (target - o.width / 2)},
+        });
+      }
+    } else if (mode == 'hcenter') {
+      final target = objs.map((o) => o.x).reduce((a, b) => a + b) / objs.length;
+      for (final o in objs) {
+        ops.add({
+          'op': 'update',
+          'objectId': o.id,
+          'patch': {'x': target},
+        });
+      }
+    } else if (mode == 'top') {
+      final target = objs.map((o) => o.y - o.depth / 2).reduce(math.min);
+      for (final o in objs) {
+        ops.add({
+          'op': 'update',
+          'objectId': o.id,
+          'patch': {'y': (target + o.depth / 2)},
+        });
+      }
+    } else if (mode == 'vcenter') {
+      final target = objs.map((o) => o.y).reduce((a, b) => a + b) / objs.length;
+      for (final o in objs) {
+        ops.add({
+          'op': 'update',
+          'objectId': o.id,
+          'patch': {'y': target},
+        });
+      }
+    }
+    if (ops.isEmpty) return;
+    await _applyOperations(
+      ops,
+      backup: _current,
+      label: 'Aligned ${objs.length} objects ($mode)',
+    );
+  }
+
+  Future<void> _distributeSelected(bool horizontal) async {
+    final objs = _selectedObjects.where((o) => !o.locked).toList();
+    if (objs.length < 3) {
+      _showMessage('Select at least 3 unlocked objects to distribute.');
+      return;
+    }
+    objs.sort((a, b) => horizontal ? a.x.compareTo(b.x) : a.y.compareTo(b.y));
+    final first = horizontal ? objs.first.x : objs.first.y;
+    final last = horizontal ? objs.last.x : objs.last.y;
+    final step = (last - first) / (objs.length - 1);
+    final ops = <Map<String, dynamic>>[];
+    for (var i = 1; i < objs.length - 1; i++) {
+      final value = first + step * i;
+      ops.add({
+        'op': 'update',
+        'objectId': objs[i].id,
+        'patch': {horizontal ? 'x' : 'y': value},
+      });
+    }
+    await _applyOperations(
+      ops,
+      backup: _current,
+      label:
+          'Distributed ${objs.length} objects ${horizontal ? 'horizontally' : 'vertically'}',
+    );
+  }
+
+  void _copySelected() {
+    if (_selectedIds.isEmpty) return;
+    _clipboardIds = _selectedIds.toList();
+    _showMessage(
+      'Copied ${_clipboardIds.length} object(s). Paste to duplicate.',
+    );
+  }
+
+  Future<void> _pasteClipboard() async {
+    final plan = _current;
+    if (plan == null || plan.designId.isEmpty || _saving) return;
+    final ids = _clipboardIds
+        .where((id) => plan.objects.any((o) => o.id == id))
+        .toList();
+    if (ids.isEmpty) {
+      _showMessage('Nothing to paste. Select object(s) and copy first.');
+      return;
+    }
+    const offset = 0.5;
+    final oldIds = plan.objects.map((o) => o.id).toSet();
+    final before = plan;
+    final ok = await _applyOperations(
+      [
+        for (final id in ids)
+          {
+            'op': 'duplicate',
+            'objectId': id,
+            'offsetX': offset,
+            'offsetY': offset,
+          },
+      ],
+      backup: before,
+      label: 'Pasted ${ids.length} object${ids.length == 1 ? '' : 's'}',
+    );
+    if (ok && mounted && _current != null) {
+      final created = _current!.objects
+          .where((o) => !oldIds.contains(o.id))
+          .map((o) => o.id)
+          .toList();
+      if (created.isNotEmpty) {
+        setState(() {
+          _selectedIds = created.toSet();
+          _clipboardIds = created;
+        });
+      }
+    }
+  }
+
+  Future<void> _selectAllVisible() async {
+    final plan = _current;
+    if (plan == null || _saving) return;
+    setState(() {
+      _selectedIds = plan.objects
+          .where((o) => !_hiddenLayers.contains(o.layer))
+          .map((o) => o.id)
+          .toSet();
+    });
+  }
+
+  bool _typingInField() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    if (ctx.widget is EditableText) return true;
+    return ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (_typingInField()) return KeyEventResult.ignored;
+    final kb = HardwareKeyboard.instance;
+    final ctrl = kb.isControlPressed || kb.isMetaPressed;
+    final key = event.logicalKey;
+    if (ctrl && key == LogicalKeyboardKey.keyZ) {
+      if (kb.isShiftPressed) {
+        _redo();
+      } else {
+        _undo();
+      }
+      return KeyEventResult.handled;
+    }
+    if (ctrl && key == LogicalKeyboardKey.keyY) {
+      _redo();
+      return KeyEventResult.handled;
+    }
+    if (ctrl && key == LogicalKeyboardKey.keyC) {
+      _copySelected();
+      return KeyEventResult.handled;
+    }
+    if (ctrl && key == LogicalKeyboardKey.keyV) {
+      _pasteClipboard();
+      return KeyEventResult.handled;
+    }
+    if (ctrl && key == LogicalKeyboardKey.keyA) {
+      _selectAllVisible();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
+      if (_selectedIds.isNotEmpty) {
+        _deleteSelected();
+        return KeyEventResult.handled;
+      }
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      if (_selectedIds.isNotEmpty) {
+        setState(() => _selectedIds = {});
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   bool _overlaps(double x, double y, double w, double d, DesignPlanModel plan) {
@@ -563,23 +864,36 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       item.footprintDepthM,
       plan,
     );
-    final ok = await _applyOperations([
-      {
-        'op': 'add',
-        'object': {
-          'type': item.category,
-          'label': item.name,
-          'x': spot.dx,
-          'y': spot.dy,
-          'width': item.footprintWidthM,
-          'depth': item.footprintDepthM,
-          'heightM': item.heightM,
-          'equipmentId': item.equipmentId,
+    final oldIds = plan.objects.map((o) => o.id).toSet();
+    final ok = await _applyOperations(
+      [
+        {
+          'op': 'add',
+          'object': {
+            'type': item.category,
+            'label': item.name,
+            'x': spot.dx,
+            'y': spot.dy,
+            'width': item.footprintWidthM,
+            'depth': item.footprintDepthM,
+            'heightM': item.heightM,
+            'equipmentId': item.equipmentId,
+          },
         },
-      },
-    ], backup: plan);
+      ],
+      backup: plan,
+      label: 'Added ${item.name}',
+    );
     if (ok && mounted && _current != null && _current!.objects.isNotEmpty) {
-      setState(() => _selectedId = _current!.objects.last.id);
+      final addedIds = _current!.objects
+          .where((o) => !oldIds.contains(o.id))
+          .map((o) => o.id)
+          .toSet();
+      setState(() {
+        _selectedIds = addedIds.isNotEmpty
+            ? addedIds
+            : {_current!.objects.last.id};
+      });
       _showMessage(
         'Added "${item.name}" using verified catalog dimensions and price.',
       );
@@ -602,9 +916,11 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       setState(() {
         _designs = _designs.where((d) => d.designId != plan.designId).toList();
         _current = _designs.isNotEmpty ? _designs.first : null;
-        _selectedId = null;
+        _selectedIds = {};
         _undoStack.clear();
         _redoStack.clear();
+        _history = [];
+        _currentEntryId = null;
       });
       _showMessage('Plan deleted.');
     } catch (e) {
@@ -618,18 +934,23 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     try {
       final file = await _api.export(plan.designId, format);
       if (!mounted) return;
-      final isText = format == 'svg' || format == 'json';
+      final isText = format == 'svg' || format == 'json' || format == 'dxf';
+      final label = switch (format) {
+        'svg' => '2D plan SVG',
+        'png' => '2D plan PNG image',
+        'pdf' => 'PDF plan pack',
+        'dxf' => 'DXF CAD drawing',
+        'svg3d' => '3D snapshot SVG',
+        'scene3d' || 'json' => '3D scene JSON',
+        _ => 'Plan export',
+      };
       await ArtifactActionService.downloadTextOrBytes(
         context,
         bytes: file.bytes,
         fileName: file.fileName,
         mimeType: file.mimeType,
         clipboardFallbackText: isText ? file.text : null,
-        label: format == 'svg'
-            ? '2D plan SVG'
-            : format == 'svg3d'
-            ? '3D snapshot SVG'
-            : '3D scene JSON',
+        label: label,
       );
     } catch (e) {
       _showMessage(e.toString());
@@ -638,136 +959,170 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKeyEvent,
+      child: Scaffold(
         backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.textPrimary,
-          ),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: const Row(
-          children: [
-            Icon(
-              Icons.architecture_rounded,
-              size: 19,
-              color: AppColors.primary,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.textPrimary,
             ),
-            SizedBox(width: 9),
-            Flexible(
-              child: Text(
-                '2D Space Planner',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
+          title: const Row(
+            children: [
+              Icon(
+                Icons.architecture_rounded,
+                size: 19,
+                color: AppColors.primary,
+              ),
+              SizedBox(width: 9),
+              Flexible(
+                child: Text(
+                  '2D Space Planner',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          if (_current != null) ...[
-            IconButton(
-              tooltip: 'Undo move',
-              onPressed: _undoStack.isEmpty || _saving ? null : _undo,
-              icon: Icon(
-                Icons.undo_rounded,
-                size: 20,
-                color: _undoStack.isEmpty || _saving
-                    ? AppColors.textSecondary.withValues(alpha: 0.4)
-                    : AppColors.textPrimary,
+            ],
+          ),
+          actions: [
+            if (_current != null) ...[
+              IconButton(
+                tooltip: 'Undo (Ctrl+Z)',
+                onPressed: _undoStack.isEmpty || _saving ? null : _undo,
+                icon: Icon(
+                  Icons.undo_rounded,
+                  size: 20,
+                  color: _undoStack.isEmpty || _saving
+                      ? AppColors.textSecondary.withValues(alpha: 0.4)
+                      : AppColors.textPrimary,
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Redo move',
-              onPressed: _redoStack.isEmpty || _saving ? null : _redo,
-              icon: Icon(
-                Icons.redo_rounded,
-                size: 20,
-                color: _redoStack.isEmpty || _saving
-                    ? AppColors.textSecondary.withValues(alpha: 0.4)
-                    : AppColors.textPrimary,
+              IconButton(
+                tooltip: 'Redo (Ctrl+Shift+Z)',
+                onPressed: _redoStack.isEmpty || _saving ? null : _redo,
+                icon: Icon(
+                  Icons.redo_rounded,
+                  size: 20,
+                  color: _redoStack.isEmpty || _saving
+                      ? AppColors.textSecondary.withValues(alpha: 0.4)
+                      : AppColors.textPrimary,
+                ),
               ),
-            ),
-            PopupMenuButton<String>(
-              tooltip: 'Export exact render',
-              color: AppColors.surfaceLighter,
+              PopupMenuButton<String>(
+                tooltip: 'Export exact renders',
+                color: AppColors.surfaceLighter,
+                icon: const Icon(
+                  Icons.download_rounded,
+                  color: AppColors.textPrimary,
+                  size: 21,
+                ),
+                onSelected: _download,
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'png',
+                    child: Text(
+                      'Download 2D plan image (PNG)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'pdf',
+                    child: Text(
+                      'Download plan pack (PDF)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'dxf',
+                    child: Text(
+                      'Download CAD drawing (DXF)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'svg',
+                    child: Text(
+                      'Download 2D plan (SVG)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'svg3d',
+                    child: Text(
+                      'Download 3D snapshot (SVG)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'scene3d',
+                    child: Text(
+                      'Download 3D scene (JSON)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              IconButton(
+                tooltip: 'Delete saved plan',
+                onPressed: _saving ? null : _deleteCurrentPlan,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.error,
+                  size: 20,
+                ),
+              ),
+            ],
+            IconButton(
+              tooltip: 'New plan',
+              onPressed: _saving ? null : _newPlan,
               icon: const Icon(
-                Icons.download_rounded,
-                color: AppColors.textPrimary,
+                Icons.add_circle_outline_rounded,
+                color: AppColors.primary,
                 size: 21,
               ),
-              onSelected: _download,
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'svg',
-                  child: Text(
-                    'Download 2D plan (SVG)',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'svg3d',
-                  child: Text(
-                    'Download 3D snapshot (SVG)',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'scene3d',
-                  child: Text(
-                    'Download 3D scene (JSON)',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
             ),
-            IconButton(
-              tooltip: 'Delete saved plan',
-              onPressed: _saving ? null : _deleteCurrentPlan,
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.error,
-                size: 20,
-              ),
-            ),
+            const SizedBox(width: 6),
           ],
-          IconButton(
-            tooltip: 'New plan',
-            onPressed: _saving ? null : _newPlan,
-            icon: const Icon(
-              Icons.add_circle_outline_rounded,
-              color: AppColors.primary,
-              size: 21,
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
+        ),
+        body: _buildBody(),
       ),
-      body: _buildBody(),
     );
   }
 
@@ -844,11 +1199,15 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _buildLayerPanel(),
+                      const SizedBox(height: 12),
                       _buildSelectedPanel(),
                       const SizedBox(height: 12),
                       _buildValidationPanel(),
                       const SizedBox(height: 12),
                       _buildBomPanel(),
+                      const SizedBox(height: 12),
+                      _buildHistoryPanel(),
                     ],
                   ),
                 ),
@@ -866,11 +1225,15 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                 const SizedBox(height: 8),
                 SizedBox(height: 370, child: _buildCanvasCard()),
                 const SizedBox(height: 12),
+                _buildLayerPanel(),
+                const SizedBox(height: 12),
                 _buildSelectedPanel(),
                 const SizedBox(height: 12),
                 _buildValidationPanel(),
                 const SizedBox(height: 12),
                 _buildBomPanel(),
+                const SizedBox(height: 12),
+                _buildHistoryPanel(),
                 const SizedBox(height: 14),
               ] else ...[
                 _buildEmptyCanvas(),
@@ -1549,6 +1912,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             'v${plan.version} / r${plan.revision}',
             AppColors.textSecondary,
           ),
+          if (_selectedIds.isNotEmpty)
+            _tagChip('${_selectedIds.length} selected', AppColors.primary),
           if (_saving) ...[
             const SizedBox(
               width: 13,
@@ -1604,16 +1969,29 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       child: Column(
         children: [
           Expanded(
-            child: DesignCanvas(
-              plan: plan,
-              selectedObjectId: _selectedId,
-              enabled: !_saving,
-              onSelect: (id) {
-                if (_saving) return;
-                setState(() => _selectedId = id);
-              },
-              onDragPreview: _onDragPreview,
-              onDragEnd: _onDragEnd,
+            child: Focus(
+              focusNode: _canvasFocus,
+              onKeyEvent: _onKeyEvent,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) => _canvasFocus.requestFocus(),
+                child: DesignCanvas(
+                  plan: plan,
+                  selectedIds: _selectedIds,
+                  enabled: !_saving,
+                  showGrid: _showGrid,
+                  showLabels: _showLabels,
+                  showDimensions: _showDimensions,
+                  snapToGrid: _snapToGrid,
+                  hiddenLayers: _hiddenLayers,
+                  onSelectionChanged: (ids) {
+                    if (_saving) return;
+                    setState(() => _selectedIds = ids);
+                  },
+                  onObjectsPreview: _onObjectsPreview,
+                  onObjectsCommit: _onObjectsCommit,
+                ),
+              ),
             ),
           ),
           Container(
@@ -1632,7 +2010,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
-                    'Drag items to move (0.25m snap). Tap to select. Red = collision or blocked exit.',
+                    'Drag to move (shift/ctrl tap = multi-select, drag empty floor = marquee). Corner handles resize; top handle rotates. Ctrl+C/V copies/pastes.',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11.2,
@@ -1679,8 +2057,345 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     );
   }
 
+  Widget _checkChip(String label, bool value, ValueChanged<bool> onChanged) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              value
+                  ? Icons.check_box_rounded
+                  : Icons.check_box_outline_blank_rounded,
+              size: 16,
+              color: value ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: value ? AppColors.textPrimary : AppColors.textSecondary,
+                fontSize: 11.8,
+                fontWeight: value ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLayerPanel() {
+    final plan = _current;
+    return _panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.layers_outlined, size: 16, color: AppColors.info),
+              SizedBox(width: 7),
+              Text(
+                'Layers & view',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (plan == null)
+            const Text(
+              'Open or generate a plan to toggle layers and view options.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.8,
+                height: 1.4,
+              ),
+            )
+          else ...[
+            Wrap(
+              spacing: 12,
+              runSpacing: 0,
+              children: [
+                _checkChip(
+                  'Grid',
+                  _showGrid,
+                  (v) => setState(() => _showGrid = v),
+                ),
+                _checkChip(
+                  'Labels',
+                  _showLabels,
+                  (v) => setState(() => _showLabels = v),
+                ),
+                _checkChip(
+                  'Dimensions',
+                  _showDimensions,
+                  (v) => setState(() => _showDimensions = v),
+                ),
+                _checkChip(
+                  'Snap 0.25m',
+                  _snapToGrid,
+                  (v) => setState(() => _snapToGrid = v),
+                ),
+              ],
+            ),
+            const Divider(color: AppColors.glassBorder, height: 14),
+            ...(() {
+              const labels = <String, String>{
+                'stage': 'Stage',
+                'seating': 'Seating',
+                'foh': 'FOH',
+                'circulation': 'Circulation',
+                'decor': 'Décor',
+                'catering': 'Catering',
+                'equipment': 'Equipment',
+                'power': 'Power',
+                'rigging': 'Rigging',
+                'annotation': 'Annotation',
+                'aisles': 'Aisles',
+              };
+              final counts = <String, int>{};
+              for (final o in plan.objects) {
+                counts[o.layer] = (counts[o.layer] ?? 0) + 1;
+              }
+              final layers = <String>[
+                ...counts.keys,
+                if (plan.aisles.isNotEmpty) 'aisles',
+              ];
+              return layers.map((layer) {
+                final visible = !_hiddenLayers.contains(layer);
+                final count = layer == 'aisles'
+                    ? plan.aisles.length
+                    : counts[layer] ?? 0;
+                return InkWell(
+                  onTap: _saving
+                      ? null
+                      : () => setState(() {
+                          final next = {..._hiddenLayers};
+                          if (visible) {
+                            next.add(layer);
+                            _selectedIds = _selectedIds
+                                .where(
+                                  (id) => plan.objects.every(
+                                    (o) => o.id != id || o.layer != layer,
+                                  ),
+                                )
+                                .toSet();
+                          } else {
+                            next.remove(layer);
+                          }
+                          _hiddenLayers
+                            ..clear()
+                            ..addAll(next);
+                        }),
+                  borderRadius: BorderRadius.circular(7),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          visible
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 15,
+                          color: visible
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            labels[layer] ?? layer,
+                            style: TextStyle(
+                              color: visible
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary.withValues(
+                                      alpha: 0.6,
+                                    ),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '$count',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList();
+            })(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistoryPanel() {
+    final plan = _current;
+    return _panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.history_rounded,
+                size: 16,
+                color: AppColors.info,
+              ),
+              const SizedBox(width: 7),
+              const Expanded(
+                child: Text(
+                  'Version history',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                '${_history.length}',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Every saved edit is a restorable version. Restore creates a new revision — old versions are never overwritten.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.2,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (plan == null)
+            const Text(
+              'Open a plan to see its versions.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11.8),
+            )
+          else if (_history.isEmpty)
+            const Text(
+              'No history loaded yet.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11.8),
+            )
+          else
+            ..._history.take(40).map((entry) {
+              final isCurrent = entry.entryId == _currentEntryId;
+              final dt = DateTime.tryParse(entry.createdAt)?.toLocal();
+              final when = dt == null
+                  ? ''
+                  : DateFormat('dd MMM, HH:mm').format(dt);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.fromLTRB(9, 7, 6, 7),
+                decoration: BoxDecoration(
+                  color: isCurrent
+                      ? AppColors.primary.withValues(alpha: 0.08)
+                      : AppColors.surfaceLighter.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isCurrent
+                        ? AppColors.primary.withValues(alpha: 0.45)
+                        : AppColors.glassBorder,
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 11.8,
+                              fontWeight: isCurrent
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'v${entry.version} · r${entry.revision}${when.isEmpty ? '' : ' · $when'}${entry.restoredFrom != null ? ' · restored' : ''}',
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 10.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isCurrent)
+                      Container(
+                        margin: const EdgeInsets.only(left: 4, top: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: const Text(
+                          'Current',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: 'Restore this version',
+                        onPressed: _saving
+                            ? null
+                            : () => _restoreHistoryEntry(entry),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 30,
+                          minHeight: 30,
+                        ),
+                        icon: const Icon(
+                          Icons.restore_rounded,
+                          size: 17,
+                          color: AppColors.info,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSelectedPanel() {
-    final obj = _selected;
+    final objs = _selectedObjects;
+    final obj = objs.length == 1 ? objs.first : null;
     return _panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1700,16 +2415,118 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             ],
           ),
           const SizedBox(height: 9),
-          if (obj == null)
+          if (objs.isEmpty)
             const Text(
-              'Tap an item on the floorplan to select it. Drag to move; use the buttons here to lock, resize, rename, rotate or remove it.',
+              'Tap an item on the floorplan to select it. Drag to move; use the buttons here to lock, resize, rename, rotate or remove it. Shift/ctrl tap or drag on empty floor selects multiple.',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,
                 height: 1.4,
               ),
             )
-          else ...[
+          else if (objs.length > 1) ...[
+            Text(
+              '${objs.length} objects selected',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              objs.take(4).map((o) => o.label).join(', ') +
+                  (objs.length > 4 ? ' +${objs.length - 4} more' : ''),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.5,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: [
+                _tagChip('${objs.length} selected', AppColors.primary),
+                if (objs.any((o) => o.locked))
+                  _tagChip(
+                    '${objs.where((o) => o.locked).length} locked',
+                    AppColors.warning,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _miniAction(
+                  icon: Icons.align_horizontal_left_rounded,
+                  label: 'Left',
+                  onTap: _saving ? null : () => _alignSelected('left'),
+                ),
+                _miniAction(
+                  icon: Icons.align_horizontal_center_rounded,
+                  label: 'H centre',
+                  onTap: _saving ? null : () => _alignSelected('hcenter'),
+                ),
+                _miniAction(
+                  icon: Icons.align_horizontal_right_rounded,
+                  label: 'Right',
+                  onTap: _saving ? null : () => _alignSelected('right'),
+                ),
+                _miniAction(
+                  icon: Icons.align_vertical_top_rounded,
+                  label: 'Top',
+                  onTap: _saving ? null : () => _alignSelected('top'),
+                ),
+                _miniAction(
+                  icon: Icons.align_vertical_center_rounded,
+                  label: 'V centre',
+                  onTap: _saving ? null : () => _alignSelected('vcenter'),
+                ),
+                _miniAction(
+                  icon: Icons.horizontal_distribute_rounded,
+                  label: 'Distribute H',
+                  onTap: _saving ? null : () => _distributeSelected(true),
+                ),
+                _miniAction(
+                  icon: Icons.vertical_distribute_rounded,
+                  label: 'Distribute V',
+                  onTap: _saving ? null : () => _distributeSelected(false),
+                ),
+                _miniAction(
+                  icon: Icons.copy_all_rounded,
+                  label: 'Copy',
+                  onTap: _saving ? null : _copySelected,
+                ),
+                if (_clipboardIds.isNotEmpty)
+                  _miniAction(
+                    icon: Icons.content_paste_rounded,
+                    label: 'Paste',
+                    onTap: _saving ? null : _pasteClipboard,
+                  ),
+                _miniAction(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Remove',
+                  color: AppColors.error,
+                  onTap: _saving ? null : _deleteSelected,
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            const Text(
+              'Drag any selected item to move the whole selection together. Locked items stay fixed.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.2,
+                height: 1.35,
+              ),
+            ),
+          ] else if (obj != null) ...[
             Text(
               obj.label,
               style: const TextStyle(
@@ -1775,6 +2592,17 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   label: 'Size / label',
                   onTap: _saving || obj.locked ? null : _editSelected,
                 ),
+                _miniAction(
+                  icon: Icons.copy_all_rounded,
+                  label: 'Copy',
+                  onTap: _saving ? null : _copySelected,
+                ),
+                if (_clipboardIds.isNotEmpty)
+                  _miniAction(
+                    icon: Icons.content_paste_rounded,
+                    label: 'Paste',
+                    onTap: _saving ? null : _pasteClipboard,
+                  ),
                 _miniAction(
                   icon: Icons.delete_outline_rounded,
                   label: 'Remove',

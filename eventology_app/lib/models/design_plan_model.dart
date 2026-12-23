@@ -262,7 +262,14 @@ class DesignObjectModel {
     );
   }
 
-  DesignObjectModel copyWith({double? x, double? y}) {
+  DesignObjectModel copyWith({
+    double? x,
+    double? y,
+    double? width,
+    double? depth,
+    double? rotation,
+    bool? locked,
+  }) {
     return DesignObjectModel(
       id: id,
       type: type,
@@ -271,11 +278,11 @@ class DesignObjectModel {
       shape: shape,
       x: x ?? this.x,
       y: y ?? this.y,
-      width: width,
-      depth: depth,
-      rotation: rotation,
+      width: width ?? this.width,
+      depth: depth ?? this.depth,
+      rotation: rotation ?? this.rotation,
       heightM: heightM,
-      locked: locked,
+      locked: locked ?? this.locked,
       equipmentId: equipmentId,
       source: source,
       metadata: metadata,
@@ -432,6 +439,41 @@ class DesignValidationModel {
           : const [],
       errorCount: DesignPlanModel._i(json['errorCount']),
       warningCount: DesignPlanModel._i(json['warningCount']),
+    );
+  }
+}
+
+class DesignHistoryEntryModel {
+  final String entryId;
+  final String designId;
+  final int version;
+  final int revision;
+  final String label;
+  final int operationCount;
+  final String? restoredFrom;
+  final String createdAt;
+
+  const DesignHistoryEntryModel({
+    required this.entryId,
+    required this.designId,
+    required this.version,
+    required this.revision,
+    required this.label,
+    required this.operationCount,
+    required this.restoredFrom,
+    required this.createdAt,
+  });
+
+  factory DesignHistoryEntryModel.fromJson(Map<String, dynamic> json) {
+    return DesignHistoryEntryModel(
+      entryId: (json['entryId'] ?? '').toString(),
+      designId: (json['designId'] ?? '').toString(),
+      version: DesignPlanModel._i(json['version']),
+      revision: DesignPlanModel._i(json['revision']),
+      label: (json['label'] ?? 'Revision').toString(),
+      operationCount: DesignPlanModel._i(json['operationCount']),
+      restoredFrom: json['restoredFrom']?.toString(),
+      createdAt: (json['createdAt'] ?? '').toString(),
     );
   }
 }
