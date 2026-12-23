@@ -389,3 +389,7 @@ git checkout main
 - Added PDF/image spec-file draft reader (magic/size/base64 validation, bounded PDF inflate, vision fallback, unverified drafts), authenticated agent planner tool service/endpoints, logistics/technical-review sync endpoints + UI.
 - Hardened vendor profile ownership/status checks, CSV formula neutralisation/row cap, DXF escaping, per-route rate limits, 2,000-object layout cap, explicit Firestore denies, npm audit 0 vulnerabilities.
 - Full backend Jest: 63 suites / 732 tests passed; only 2 emulator suites (37 tests) failed due no local Firebase emulator. Design/security suites pass; tsc clean; web build/deployed; Flutter tests pass. APK memory retry results recorded separately.
+
+### 23 Dec 2026 - Android APK validation
+- Android Gradle Plugin 9.1.1 + Gradle heap reduced to 2 GB (metaspace 1 GB, parallel off, 2 workers).
+- `flutter build apk --debug --no-pub` succeeded in 212.5s → `build/app/outputs/flutter-apk/app-debug.apk`. Only non-blocking Flutter warnings about future Kotlin/plugin migrations and Android SDK XML version.

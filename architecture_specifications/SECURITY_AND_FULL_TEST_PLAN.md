@@ -173,3 +173,7 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Vision image extraction depends on configured LLM provider keys; without keys it fails closed and asks for pasted text/manual entry.
 - Emulator suites require a running Firebase emulator; they are environment-gated, not skipped silently.
 - Existing 14-agent chat graph has secure planner tools available via authenticated tool service/factory but is not yet force-calling them on every conversational turn.
+
+### 23 Dec 2026 - Android APK validation
+- Android Gradle Plugin 9.1.1 + Gradle heap reduced to 2 GB (metaspace 1 GB, parallel off, 2 workers).
+- `flutter build apk --debug --no-pub` succeeded in 212.5s → `build/app/outputs/flutter-apk/app-debug.apk`. Only non-blocking Flutter warnings about future Kotlin/plugin migrations and Android SDK XML version.
