@@ -364,3 +364,9 @@ git checkout main
 - Full server-backed undo/redo via revision history collection; GET history + POST restore; expectedVersion optimistic locking (409 on conflict).
 - Added PNG, PDF (floorplan + schedule pages) and DXF exports; sharp dependency for PNG.
 - 39 design tests pass; tsc clean; Flutter web build succeeds.
+
+### 23 Dec 2026 - Priority 2A: picker, templates, kits, CSV upload
+- Space Planner picker for venue spatial profiles and customer events (new /api/design/venues & /events); links eventId/workflowId/venueId.
+- Added cabaret, classroom and cocktail deterministic layouts + equipment templates.
+- Added Admin Kits (equipment_kits CRUD + /api/design/kits catalog, Admin → Kits tab) and CSV file picker on web.
+- 42 design tests pass; tsc clean; Flutter web build succeeds.

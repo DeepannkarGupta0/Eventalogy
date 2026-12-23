@@ -24,7 +24,9 @@ jest.mock("firebase-admin/firestore", () => ({
 
 var mockStore: Record<string, Record<string, any>> = {
   venues: {},
+  events: {},
   equipment_items: {},
+  equipment_kits: {},
   event_designs: {},
   event_design_revisions: {},
 };
@@ -126,7 +128,9 @@ let baseUrl = "";
 
 function resetStore() {
   mockStore.venues = {};
+  mockStore.events = {};
   mockStore.equipment_items = {};
+  mockStore.equipment_kits = {};
   mockStore.event_designs = {};
   mockStore.event_design_revisions = {};
   mockCounter = 1;
@@ -263,6 +267,119 @@ describe("Admin Equipment & Kits Library API", () => {
     expect(badCsv.status).toBe(400);
   });
 
+  it("manages equipment kits/packages and exposes verified active kits with priced items", async () => {
+    mockUser = { uid: "admin-1", role: "admin" };
+    const table = await createEquipment({
+      name: "Round Table 6ft",
+      category: "round_table",
+      footprintWidthM: 1.8,
+      footprintDepthM: 1.8,
+      unitPricePaise: 150000,
+    });
+    const chair = await createEquipment({
+      name: "Banquet Chair",
+      category: "chair",
+      footprintWidthM: 0.5,
+      footprintDepthM: 0.5,
+      unitPricePaise: 5000,
+    });
+    const unverified = await createEquipment({
+      name: "Draft Speaker",
+      category: "speaker",
+      footprintWidthM: 0.5,
+      footprintDepthM: 0.5,
+      verified: false,
+    });
+
+    const created = await request("post", "/api/admin/equipment/kits", {
+      name: "Table + 8 Chairs",
+      description: "Standard banquet set",
+      items: [
+        { equipmentId: table.equipmentId, quantity: 1 },
+        { equipmentId: chair.equipmentId, quantity: 8 },
+      ],
+    });
+    expect(created.status).toBe(201);
+    expect(created.data.kit).toMatchObject({
+      name: "Table + 8 Chairs",
+      verified: true,
+      active: true,
+      description: "Standard banquet set",
+    });
+    const kitId = created.data.kit.kitId;
+
+    const emptyItems = await request("post", "/api/admin/equipment/kits", {
+      name: "Empty Kit",
+      items: [],
+    });
+    expect(emptyItems.status).toBe(400);
+    expect(emptyItems.data.code).toBe("KIT_INVALID");
+
+    const badQty = await request("post", "/api/admin/equipment/kits", {
+      name: "Bad Quantity Kit",
+      items: [{ equipmentId: chair.equipmentId, quantity: 0 }],
+    });
+    expect(badQty.status).toBe(400);
+
+    const unverifiedKit = await request("post", "/api/admin/equipment/kits", {
+      name: "Unverified Kit",
+      items: [{ equipmentId: unverified.equipmentId, quantity: 1 }],
+    });
+    expect(unverifiedKit.status).toBe(400);
+    expect(unverifiedKit.data.code).toBe("KIT_ITEM_INVALID");
+
+    const adminList = await request("get", "/api/admin/equipment/kits");
+    expect(adminList.status).toBe(200);
+    expect(adminList.data.kits).toHaveLength(1);
+
+    // Customer planning catalog is expanded and priced
+    mockUser = { uid: "customer-1", role: "user" };
+    const catalog = await request("get", "/api/design/kits");
+    expect(catalog.status).toBe(200);
+    expect(catalog.data.kits).toHaveLength(1);
+    expect(catalog.data.kits[0]).toMatchObject({
+      kitId,
+      name: "Table + 8 Chairs",
+      totalPricePaise: 150000 + 8 * 5000,
+      hasUnpricedItems: false,
+    });
+    expect(catalog.data.kits[0].items).toHaveLength(2);
+    expect(catalog.data.kits[0].items[0]).toMatchObject({
+      equipmentId: table.equipmentId,
+      quantity: 1,
+      name: "Round Table 6ft",
+    });
+
+    // Deactivating hides from customer catalog; editing quantities updates price
+    mockUser = { uid: "admin-1", role: "admin" };
+    const updated = await request("patch", `/api/admin/equipment/kits/${kitId}`, {
+      active: false,
+      items: [
+        { equipmentId: table.equipmentId, quantity: 1 },
+        { equipmentId: chair.equipmentId, quantity: 10 },
+      ],
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.data.kit.active).toBe(false);
+
+    mockUser = { uid: "customer-1", role: "user" };
+    const hidden = await request("get", "/api/design/kits");
+    expect(hidden.data.kits).toHaveLength(0);
+
+    mockUser = { uid: "admin-1", role: "admin" };
+    const reactivated = await request("patch", `/api/admin/equipment/kits/${kitId}`, {
+      active: true,
+    });
+    expect(reactivated.status).toBe(200);
+    const repriced = await request("get", "/api/admin/equipment/kits");
+    expect(repriced.data.kits[0].items[1].quantity).toBe(10);
+
+    const removed = await request("delete", `/api/admin/equipment/kits/${kitId}`);
+    expect(removed.status).toBe(200);
+    const missing = await request("delete", `/api/admin/equipment/kits/${kitId}`);
+    expect(missing.status).toBe(404);
+  });
+
   it("serves category templates and validates empty CSV/body errors", async () => {
     const templates = await request("get", "/api/admin/equipment/templates");
     expect(templates.status).toBe(200);
@@ -395,6 +512,79 @@ describe("Design / 2D Space Planning API", () => {
     });
     expect(stillNoDims.status).toBe(400);
     expect(stillNoDims.data.code).toBe("ROOM_DIMENSIONS_MISSING");
+  });
+
+  it("lists venue spatial profiles and the signed-in user's events for the planner picker", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    mockStore.venues["venue-1"] = {
+      name: "Grand Hall",
+      technicalSpecifications: { spatial: { lengthM: 30, widthM: 24, ceilingHeightM: 4.2, source: "Plan A-1" } },
+    };
+    mockStore.venues["venue-open"] = {
+      name: "Open Lawns",
+      technicalSpecifications: { spatial: { lengthM: 40, widthM: 30, openSky: true, source: "Site plan" } },
+    };
+    mockStore.venues["venue-nodims"] = {
+      name: "No Dimensions Hall",
+      technicalSpecifications: { spatial: { areaM2: 300 } },
+    };
+    mockStore.events["evt-1"] = {
+      customerId: "customer-1",
+      title: "Riya & Kabir Wedding",
+      status: "draft",
+      guestCount: 220,
+      eventDate: "2027-02-14T00:00:00.000Z",
+      venueId: "venue-1",
+      workflowId: "wf-9",
+      requirements: { eventType: "wedding" },
+    };
+    mockStore.events["evt-2"] = {
+      customerId: "other-user",
+      title: "Other Event",
+      guestCount: 50,
+    };
+
+    const venues = await request("get", "/api/design/venues");
+    expect(venues.status).toBe(200);
+    expect(venues.data.venues.map((v: any) => v.venueId)).toEqual(["venue-1", "venue-open"]);
+    expect(venues.data.venues[0]).toMatchObject({
+      name: "Grand Hall",
+      lengthM: 30,
+      widthM: 24,
+      ceilingHeightM: 4.2,
+      openSky: false,
+    });
+    expect(venues.data.venues[1]).toMatchObject({ openSky: true });
+    expect(venues.data.venues[1].ceilingHeightM).toBeUndefined();
+
+    const events = await request("get", "/api/design/events");
+    expect(events.status).toBe(200);
+    expect(events.data.events).toHaveLength(1);
+    expect(events.data.events[0]).toMatchObject({
+      eventId: "evt-1",
+      title: "Riya & Kabir Wedding",
+      guestCount: 220,
+      eventType: "wedding",
+      venueId: "venue-1",
+      workflowId: "wf-9",
+    });
+    expect(events.data.events.some((e: any) => e.title === "Other Event")).toBe(false);
+
+    // Event with only userId (legacy) still works via fallback
+    mockStore.events = {
+      "evt-legacy": {
+        userId: "customer-1",
+        title: "Legacy Birthday",
+        guestCount: 60,
+        requirements: { eventType: "birthday" },
+      },
+    };
+    const fallback = await request("get", "/api/design/events");
+    expect(fallback.data.events[0]).toMatchObject({
+      eventId: "evt-legacy",
+      eventType: "birthday",
+      guestCount: 60,
+    });
   });
 
   it("generates open-ground plans with no ceiling limit from a venue or direct request", async () => {

@@ -14,6 +14,7 @@ import { Router, Request, Response } from "express";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { DesignService } from "../services/design/design_service";
 import { EquipmentService } from "../services/design/equipment_service";
+import { EquipmentKitService } from "../services/design/equipment_kits";
 import {
   buildDesignScene3d,
   renderDesignSvg2d,
@@ -71,6 +72,33 @@ designRouter.get("/equipment", async (req: Request, res: Response) => {
     });
   } catch (err) {
     sendError(res, err, "Could not load equipment catalog.");
+  }
+});
+
+designRouter.get("/kits", async (_req: Request, res: Response) => {
+  try {
+    const kits = await EquipmentKitService.catalog();
+    res.json({ kits });
+  } catch (err) {
+    sendError(res, err, "Could not load equipment kits.");
+  }
+});
+
+designRouter.get("/venues", async (_req: Request, res: Response) => {
+  try {
+    const venues = await DesignService.listVenueOptions();
+    res.json({ venues });
+  } catch (err) {
+    sendError(res, err, "Could not load venue spatial profiles.");
+  }
+});
+
+designRouter.get("/events", async (req: Request, res: Response) => {
+  try {
+    const events = await DesignService.listEventOptions((req as any).user?.uid ?? "");
+    res.json({ events });
+  } catch (err) {
+    sendError(res, err, "Could not load your events.");
   }
 });
 

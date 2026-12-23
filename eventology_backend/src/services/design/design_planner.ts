@@ -63,22 +63,29 @@ export function normalizeEventType(raw: unknown): CanonicalEventType {
   );
 }
 
+export type NormalizedLayoutMode = "banquet" | "theatre" | "cabaret" | "classroom" | "cocktail";
+
 export function normalizeLayoutMode(
   raw: unknown,
   eventType: CanonicalEventType
-): "banquet" | "theatre" {
-  const fallback = eventType === "corporate_conference" ? "theatre" : "banquet";
+): NormalizedLayoutMode {
+  const fallback: NormalizedLayoutMode = eventType === "corporate_conference" ? "theatre" : "banquet";
   if (raw === undefined || raw === null || raw === "") return fallback;
   if (typeof raw !== "string") throw new DesignInputError("layoutMode must be a string.");
-  const v = raw.trim().toLowerCase();
+  const v = raw.trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (["banquet", "rounds", "round_tables", "dinner", "gala"].includes(v)) return "banquet";
-  if (["theatre", "theater", "auditorium", "rows", "classroom"].includes(v)) return "theatre";
-  if (["cabaret", "cocktail", "standing"].includes(v)) {
+  if (["theatre", "theater", "auditorium", "rows"].includes(v)) return "theatre";
+  if (["cabaret", "cabaret_rounds"].includes(v)) return "cabaret";
+  if (["classroom", "class", "training", "training_tables"].includes(v)) return "classroom";
+  if (["cocktail", "standing", "reception", "cocktail_standing"].includes(v)) return "cocktail";
+  if (["exhibition", "expo", "booths"].includes(v)) {
     throw new DesignInputError(
-      `layoutMode "${raw}" is not available yet. Supported modes: banquet, theatre. Cabaret/cocktail templates are planned next.`
+      `layoutMode "${raw}" is not available yet. Supported modes: banquet, theatre, cabaret, classroom, cocktail.`
     );
   }
-  throw new DesignInputError(`Unsupported layoutMode "${raw}". Supported: banquet, theatre.`);
+  throw new DesignInputError(
+    `Unsupported layoutMode "${raw}". Supported: banquet, theatre, cabaret, classroom, cocktail.`
+  );
 }
 
 function positive(raw: unknown, label: string): number {
@@ -532,7 +539,6 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
   }
 
   const library = request.equipmentLibrary ?? [];
-  const tableItem = findEquipment(library, "round_table");
   const chairItem = findEquipment(library, "chair");
   const fohItem = findEquipment(library, "foh_desk");
 
@@ -685,15 +691,24 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
 
   let seatedCapacity = 0;
   if (seatZone.width > 1 && seatZone.depth > 1) {
-    if (layoutMode === "banquet") {
-      const tableDiameter = tableItem
-        ? clamp(tableItem.footprintWidthM, 1.2, 2.4)
-        : 1.8;
+    if (layoutMode === "banquet" || layoutMode === "cabaret" || layoutMode === "cocktail") {
+      const roundMode = layoutMode;
+      const tableCategory =
+        roundMode === "cocktail" ? "cocktail_table" : roundMode === "cabaret" ? "cabaret_table" : "round_table";
+      const tableItem = findEquipment(library, tableCategory);
+      const defaultDiameter = roundMode === "banquet" ? 1.8 : roundMode === "cabaret" ? 1.5 : 0.8;
+      const tableDiameter = tableItem ? clamp(tableItem.footprintWidthM, 0.6, 2.4) : defaultDiameter;
+      const seatsPerTable = roundMode === "banquet" ? 8 : roundMode === "cabaret" ? 6 : 4;
+      const gapDefault = roundMode === "banquet" ? CELL_GAP_M : roundMode === "cabaret" ? 1.4 : 1.0;
+      const roundLabel = roundMode === "banquet" ? "Round table" : roundMode === "cabaret" ? "Cabaret table" : "Cocktail highboy";
       if (!tableItem) {
-        assumptions.push("Round tables assumed as 1.8m diameter with 1.2m chair/spacing gap (no verified round_table in equipment library).");
+        assumptions.push(
+          `${roundLabel}s assumed as ${defaultDiameter}m diameter with ${gapDefault}m spacing gap and ${seatsPerTable} ${roundMode === "cocktail" ? "standing guests" : "seats"} per table (no verified ${tableCategory} in equipment library).`
+        );
       }
-      const seatsPerTable = eventType === "birthday" ? 8 : 8;
-      const gap = tableItem?.clearanceM ? clamp(tableItem.clearanceM, CELL_GAP_M, 2.0) : CELL_GAP_M;
+      const gap = tableItem?.clearanceM
+        ? clamp(tableItem.clearanceM, gapDefault, 2.0)
+        : gapDefault;
       const cell = tableDiameter + gap;
       const cols = Math.floor((seatZone.width + gap) / cell);
       const rows = Math.floor((seatZone.depth + gap) / cell);
@@ -702,20 +717,23 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
       const placeCount = Math.min(requiredTables, maxTables);
       const chairPriced =
         chairItem?.unitPricePaise !== null && chairItem?.unitPricePaise !== undefined;
-      const seatBom = {
-        itemType: "chair",
-        label: chairItem?.name ?? "Banquet chair (preliminary, linked to round tables)",
-        quantityPerObject: seatsPerTable,
-        unit: "seat",
-        equipmentId: chairItem?.equipmentId,
-        unitPricePaise: chairItem?.unitPricePaise ?? null,
-        vendorId: chairItem?.vendorId ?? null,
-        pricingStatus: chairItem
-          ? chairPriced
-            ? "catalog_priced"
-            : "missing_catalog_price"
-          : "solver_estimate_not_priced",
-      };
+      const seatBom =
+        roundMode === "cocktail"
+          ? null
+          : {
+              itemType: "chair",
+              label: chairItem?.name ?? `${roundMode === "cabaret" ? "Cabaret" : "Banquet"} chair (preliminary, linked to tables)`,
+              quantityPerObject: seatsPerTable,
+              unit: "seat",
+              equipmentId: chairItem?.equipmentId,
+              unitPricePaise: chairItem?.unitPricePaise ?? null,
+              vendorId: chairItem?.vendorId ?? null,
+              pricingStatus: chairItem
+                ? chairPriced
+                  ? "catalog_priced"
+                  : "missing_catalog_price"
+                : "solver_estimate_not_priced",
+            };
       const usedRows = placeCount > 0 ? Math.ceil(placeCount / cols) : 0;
       const gridHeight = usedRows > 0 ? usedRows * tableDiameter + (usedRows - 1) * gap : 0;
       const gridStartY = seatZone.y + Math.max(0, (seatZone.depth - gridHeight) / 2);
@@ -732,22 +750,105 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
           const priced = tableItem?.unitPricePaise !== null && tableItem?.unitPricePaise !== undefined;
           objects.push({
             id: `table-${String(objSeq).padStart(2, "0")}`,
-            type: "round_table",
-            label: `Round table ${objSeq} (${seatsPerTable} seats)`,
+            type: tableCategory,
+            label: `${roundLabel} ${objSeq} (${seatsPerTable} ${roundMode === "cocktail" ? "standing" : "seats"})`,
             layer: "seating",
             shape: "circle",
             x: round(x),
             y: round(y),
             width: round(tableDiameter),
             depth: round(tableDiameter),
+            heightM: tableItem?.heightM ?? (roundMode === "cocktail" ? 1.05 : 0.75),
+            equipmentId: tableItem?.equipmentId,
+            source: tableItem ? "catalog" : "solver",
+            metadata: {
+              seats: seatsPerTable,
+              billable: true,
+              bomItemType: tableCategory,
+              bomLabel: tableItem?.name ?? `${roundLabel} (preliminary)`,
+              bomQuantity: 1,
+              bomUnit: "table",
+              unitPricePaise: tableItem?.unitPricePaise ?? null,
+              vendorId: tableItem?.vendorId ?? null,
+              pricingStatus: tableItem
+                ? priced
+                  ? "catalog_priced"
+                  : "missing_catalog_price"
+                : "solver_estimate_not_priced",
+              ...(seatBom ? { seatBom } : {}),
+            },
+          });
+          objSeq++;
+        }
+        remaining -= inRow;
+      }
+      seatedCapacity = placeCount * seatsPerTable;
+    } else if (layoutMode === "classroom") {
+      // Classroom rows: rectangular tables with 2 seats each, linked chair seats in BOM.
+      const tableItem = findEquipment(library, "classroom_table");
+      const tableWidth = tableItem ? clamp(tableItem.footprintWidthM, 1.0, 2.4) : 1.8;
+      const tableDepth = tableItem ? clamp(tableItem.footprintDepthM, 0.35, 0.8) : 0.5;
+      const gapX = 0.25;
+      const gapY = 1.0;
+      const seatsPerTable = 2;
+      if (!tableItem) {
+        assumptions.push(
+          `Classroom tables assumed as 1.8m x 0.5m with 2 seats each and 1.0m row circulation gap (no verified classroom_table in equipment library).`
+        );
+      }
+      const cols = Math.floor((seatZone.width + gapX) / (tableWidth + gapX));
+      const rows = Math.floor((seatZone.depth + gapY) / (tableDepth + gapY));
+      const maxTables = Math.max(0, cols * rows);
+      const requiredTables = Math.ceil(guestCount / seatsPerTable);
+      const placeCount = Math.min(requiredTables, maxTables);
+      const chairPriced =
+        chairItem?.unitPricePaise !== null && chairItem?.unitPricePaise !== undefined;
+      const seatBom = {
+        itemType: "chair",
+        label: chairItem?.name ?? "Classroom chair (preliminary, linked to tables)",
+        quantityPerObject: seatsPerTable,
+        unit: "seat",
+        equipmentId: chairItem?.equipmentId,
+        unitPricePaise: chairItem?.unitPricePaise ?? null,
+        vendorId: chairItem?.vendorId ?? null,
+        pricingStatus: chairItem
+          ? chairPriced
+            ? "catalog_priced"
+            : "missing_catalog_price"
+          : "solver_estimate_not_priced",
+      };
+      const usedRows = placeCount > 0 ? Math.ceil(placeCount / cols) : 0;
+      const gridHeight = usedRows > 0 ? usedRows * tableDepth + (usedRows - 1) * gapY : 0;
+      const gridStartY = seatZone.y + Math.max(0, (seatZone.depth - gridHeight) / 2);
+      let remaining = placeCount;
+      let objSeq = 1;
+      for (let r = 0; r < usedRows; r++) {
+        const inRow = Math.min(cols, remaining);
+        if (inRow <= 0) break;
+        const rowWidth = inRow * tableWidth + (inRow - 1) * gapX;
+        const startX = seatZone.x + (seatZone.width - rowWidth) / 2 + tableWidth / 2;
+        for (let c = 0; c < inRow; c++) {
+          const x = startX + c * (tableWidth + gapX);
+          const y = gridStartY + tableDepth / 2 + r * (tableDepth + gapY);
+          const priced = tableItem?.unitPricePaise !== null && tableItem?.unitPricePaise !== undefined;
+          objects.push({
+            id: `table-${String(objSeq).padStart(2, "0")}`,
+            type: "classroom_table",
+            label: `Classroom table ${objSeq} (2 seats)`,
+            layer: "seating",
+            shape: "rect",
+            x: round(x),
+            y: round(y),
+            width: round(tableWidth),
+            depth: round(tableDepth),
             heightM: tableItem?.heightM ?? 0.75,
             equipmentId: tableItem?.equipmentId,
             source: tableItem ? "catalog" : "solver",
             metadata: {
               seats: seatsPerTable,
               billable: true,
-              bomItemType: "round_table",
-              bomLabel: tableItem?.name ?? "Round table (preliminary)",
+              bomItemType: "classroom_table",
+              bomLabel: tableItem?.name ?? "Classroom table (preliminary)",
               bomQuantity: 1,
               bomUnit: "table",
               unitPricePaise: tableItem?.unitPricePaise ?? null,

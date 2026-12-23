@@ -510,3 +510,34 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - Full plan pack composer + AI agents.
 - Kits, vendor gear upload/AI spec reader, venue/event picker UI.
 - Golden-set evaluation/feedback loop, Android parity, UI automated tests.
+
+---
+
+## 22. Priority 2A — Picker, templates, kits & CSV upload (23 Dec 2026)
+
+**Venue & event picker (customer Space Planner)**
+- New `GET /api/design/venues` returns venues that have a usable spatial profile (dimensions/ceiling/openSky/source); venues without dimensions are excluded.
+- New `GET /api/design/events` returns the signed-in user's events (title, guest count, date, mapped event type where known, venueId, workflowId), with legacy `userId` fallback query.
+- Setup panel now has optional **Load from saved event** and **Use venue spatial profile** dropdowns. Selecting an event fills title/guest count/event type and links `eventId`/`workflowId`; selecting its venue or a venue loads length/width/ceiling/open ground. Generated plans persist linked `eventId`, `workflowId`, `venueId`.
+
+**More layout templates**
+- Added `cabaret` (1.5m tables, 6 seats, 1.4m spacing), `classroom` (1.8m × 0.5m tables, 2 seats each, 1.0m row gap) and `cocktail` (0.8m highboy tables, 4 standing guests each, no chair BOM line).
+- Planner uses matching verified equipment categories (`cabaret_table`, `cocktail_table`, `classroom_table`) when present or marks clear assumptions; new category templates added to Admin equipment.
+- Capacity shortfall stays explicit; UI labels cocktail mode as highboy standing capacity. Exhibition mode still returns a clear "not available yet" error.
+
+**Admin Kits / Packages**
+- New Firestore `equipment_kits` + `EquipmentKitService`; kit CRUD under `/api/admin/equipment/kits`; customer planning catalog `/api/design/kits` expands verified+active kits with item dimensions/prices and a total only when all items are priced.
+- Kits require at least one item, whole quantities 1–1000, and only verified+active equipment; duplicate lines merge quantities.
+- Admin → Catalog & KYC → **Kits** tab: create/edit/delete kits, select equipment with quantities, verified/active controls, total price preview and ready/inactive status.
+
+**CSV file upload**
+- Admin equipment CSV import now has a **Choose CSV file** picker on web (reads file text into the reviewed textarea) in addition to paste import; per-row validation report unchanged.
+
+**Tests/verification**
+- Backend design suites: 42 tests pass across planner and route suites (incl. new layout modes, venue/event picker, kits catalog).
+- `npx tsc --noEmit` clean; Flutter web release build succeeds.
+
+**Still open**
+- Vendor gear-list submission/approval workflow, AI spec-sheet draft reader, exhibitor/booth layout mode.
+- Planner-side adding full kits as one action (kits are currently exposed in admin + catalog API).
+- Stage plot/flow + ROS/logistics/safety wiring; interactive 3D/GLB; full plan pack + AI agents; golden-set evaluation; Android/UI tests.

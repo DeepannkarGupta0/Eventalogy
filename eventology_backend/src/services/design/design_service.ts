@@ -432,6 +432,113 @@ export class DesignService {
     };
   }
 
+  static async listVenueOptions(): Promise<
+    Array<{
+      venueId: string;
+      name: string;
+      lengthM: number;
+      widthM: number;
+      ceilingHeightM?: number;
+      openSky: boolean;
+      source?: string;
+    }>
+  > {
+    const snap = await db.collection("venues").limit(100).get();
+    const options: Array<{
+      venueId: string;
+      name: string;
+      lengthM: number;
+      widthM: number;
+      ceilingHeightM?: number;
+      openSky: boolean;
+      source?: string;
+    }> = [];
+    snap.forEach((doc: any) => {
+      const data = doc.data();
+      const { room, venueName } = extractRoomFromVenue(data);
+      if (!room) return;
+      options.push({
+        venueId: doc.id,
+        name: (venueName || data?.name || "Venue").toString(),
+        lengthM: room.lengthM,
+        widthM: room.widthM,
+        ...(room.ceilingHeightM !== undefined ? { ceilingHeightM: room.ceilingHeightM } : {}),
+        openSky: room.openSky === true,
+        ...(room.source ? { source: room.source } : {}),
+      });
+    });
+    return options.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  static async listEventOptions(userId: string): Promise<
+    Array<{
+      eventId: string;
+      title: string;
+      status?: string;
+      guestCount?: number;
+      eventType?: string;
+      eventDate?: string;
+      venueId?: string;
+      workflowId?: string;
+    }>
+  > {
+    if (!userId) return [];
+    const byId = new Map<
+      string,
+      {
+        eventId: string;
+        title: string;
+        status?: string;
+        guestCount?: number;
+        eventType?: string;
+        eventDate?: string;
+        venueId?: string;
+        workflowId?: string;
+      }
+    >();
+    const collect = (snap: any) => {
+      snap.forEach((doc: any) => {
+        const id = doc.id;
+        if (byId.has(id)) return;
+        const data = doc.data() ?? {};
+        const reqs = data.requirements && typeof data.requirements === "object" ? data.requirements : {};
+        const rawType = String(reqs.eventType ?? data.eventType ?? data.eventTypeId ?? "").toLowerCase();
+        const eventType = rawType.includes("wedding")
+          ? "wedding"
+          : rawType.includes("conference") || rawType.includes("corporate") || rawType.includes("summit")
+            ? "corporate_conference"
+            : rawType.includes("birthday") || rawType.includes("party") || rawType.includes("anniversary")
+              ? "birthday"
+              : undefined;
+        const guest = Number(data.guestCount ?? reqs.guestCount);
+        const dateVal = data.eventDate;
+        let eventDate: string | undefined;
+        if (dateVal) {
+          if (typeof dateVal === "string") eventDate = dateVal;
+          else if (typeof dateVal.toDate === "function") eventDate = dateVal.toDate().toISOString();
+          else if (typeof dateVal._seconds === "number") eventDate = new Date(dateVal._seconds * 1000).toISOString();
+        }
+        byId.set(id, {
+          eventId: id,
+          title: String(data.title ?? "Untitled event"),
+          ...(data.status ? { status: String(data.status) } : {}),
+          ...(Number.isFinite(guest) && guest > 0 ? { guestCount: Math.floor(guest) } : {}),
+          ...(eventType ? { eventType } : {}),
+          ...(eventDate ? { eventDate } : {}),
+          ...(data.venueId ? { venueId: String(data.venueId) } : {}),
+          ...(data.workflowId ? { workflowId: String(data.workflowId) } : {}),
+        });
+      });
+    };
+    collect(await db.collection("events").where("customerId", "==", userId).limit(50).get());
+    if (byId.size === 0) {
+      collect(await db.collection("events").where("userId", "==", userId).limit(50).get());
+    }
+    return Array.from(byId.values()).sort((a, b) =>
+      String(b.eventDate ?? "").localeCompare(String(a.eventDate ?? "")) || a.title.localeCompare(b.title)
+    );
+  }
+
   static async deleteDesign(designId: string, user: { uid: string; role?: string }): Promise<void> {
     const existing = await this.getDesign(designId);
     if (!existing) {

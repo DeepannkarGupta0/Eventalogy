@@ -7,6 +7,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { EquipmentService, equipmentTemplateList } from "../services/design/equipment_service";
+import { EquipmentKitService } from "../services/design/equipment_kits";
 
 export const adminEquipmentRouter = Router();
 
@@ -74,6 +75,52 @@ adminEquipmentRouter.post("/import", async (req: Request, res: Response) => {
     res.status(200).json(result);
   } catch (err) {
     sendError(res, err, "Could not import equipment CSV.");
+  }
+});
+
+adminEquipmentRouter.get("/kits", async (_req: Request, res: Response) => {
+  try {
+    const kits = await EquipmentKitService.list();
+    res.json({ kits, count: kits.length });
+  } catch (err) {
+    sendError(res, err, "Could not load equipment kits.");
+  }
+});
+
+adminEquipmentRouter.post("/kits", async (req: Request, res: Response) => {
+  try {
+    const kit = await EquipmentKitService.create(req.body ?? {}, { isAdmin: true });
+    res.status(201).json({ kit });
+  } catch (err) {
+    sendError(res, err, "Could not save equipment kit.");
+  }
+});
+
+adminEquipmentRouter.patch("/kits/:kitId", async (req: Request, res: Response) => {
+  try {
+    const kit = await EquipmentKitService.update(String(req.params.kitId), req.body ?? {}, {
+      isAdmin: true,
+    });
+    if (!kit) {
+      res.status(404).json({ error: "Equipment kit not found." });
+      return;
+    }
+    res.json({ kit });
+  } catch (err) {
+    sendError(res, err, "Could not update equipment kit.");
+  }
+});
+
+adminEquipmentRouter.delete("/kits/:kitId", async (req: Request, res: Response) => {
+  try {
+    const removed = await EquipmentKitService.remove(String(req.params.kitId));
+    if (!removed) {
+      res.status(404).json({ error: "Equipment kit not found." });
+      return;
+    }
+    res.json({ success: true });
+  } catch (err) {
+    sendError(res, err, "Could not delete equipment kit.");
   }
 });
 

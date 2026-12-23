@@ -125,12 +125,63 @@ describe("Event type & venue resolution", () => {
     expect(() => normalizeEventType("")).toThrow(/eventType is required/);
   });
 
-  it("chooses sensible default layout modes and blocks not-yet-supported cabaret honestly", () => {
+  it("chooses sensible defaults and supports cabaret, classroom and cocktail while rejecting unknown/exhibition", () => {
     expect(normalizeLayoutMode(undefined, "corporate_conference")).toBe("theatre");
     expect(normalizeLayoutMode(undefined, "wedding")).toBe("banquet");
     expect(normalizeLayoutMode("theatre", "wedding")).toBe("theatre");
-    expect(() => normalizeLayoutMode("cabaret", "birthday")).toThrow(/not available yet/);
+    expect(normalizeLayoutMode("cabaret", "wedding")).toBe("cabaret");
+    expect(normalizeLayoutMode("training tables", "corporate_conference")).toBe("classroom");
+    expect(normalizeLayoutMode("standing", "birthday")).toBe("cocktail");
+    expect(() => normalizeLayoutMode("exhibition", "corporate_conference")).toThrow(/not available yet/);
     expect(() => normalizeLayoutMode("floating", "wedding")).toThrow(/Unsupported layoutMode/);
+  });
+
+  it("generates cabaret, classroom and cocktail layouts deterministically with honest capacity", () => {
+    const cabaret = generateDesignPlan({
+      eventType: "wedding",
+      guestCount: 120,
+      layoutMode: "cabaret",
+      room: { lengthM: 30, widthM: 26 },
+    });
+    expect(cabaret.layoutMode).toBe("cabaret");
+    expect(cabaret.validation.passed).toBe(true);
+    expect(cabaret.seatedCapacity).toBeGreaterThanOrEqual(120);
+    expect(cabaret.objects.some((o) => o.type === "cabaret_table" && o.metadata?.seats === 6)).toBe(true);
+    expect(cabaret.bom.find((b) => b.itemType === "chair")!.quantity).toBe(cabaret.seatedCapacity);
+
+    const classroom = generateDesignPlan({
+      eventType: "corporate_conference",
+      guestCount: 100,
+      layoutMode: "classroom",
+      room: { lengthM: 26, widthM: 20 },
+    });
+    expect(classroom.layoutMode).toBe("classroom");
+    expect(classroom.validation.passed).toBe(true);
+    expect(classroom.seatedCapacity).toBeGreaterThanOrEqual(100);
+    expect(classroom.objects.some((o) => o.type === "classroom_table" && o.metadata?.seats === 2)).toBe(true);
+
+    const cocktail = generateDesignPlan({
+      eventType: "birthday",
+      guestCount: 150,
+      layoutMode: "cocktail",
+      room: { lengthM: 30, widthM: 24 },
+    });
+    expect(cocktail.layoutMode).toBe("cocktail");
+    expect(cocktail.validation.passed).toBe(true);
+    expect(cocktail.seatedCapacity).toBeGreaterThanOrEqual(150);
+    expect(cocktail.objects.some((o) => o.type === "cocktail_table" && o.metadata?.seats === 4)).toBe(true);
+    expect(cocktail.bom.some((b) => b.itemType === "chair")).toBe(false);
+    expect(cocktail.assumptions.join(" ")).toMatch(/Cocktail highboys/);
+
+    // Honest shortfall for a cramped classroom
+    const cramped = generateDesignPlan({
+      eventType: "corporate_conference",
+      guestCount: 120,
+      layoutMode: "classroom",
+      room: { lengthM: 8, widthM: 8 },
+    });
+    expect(cramped.validation.passed).toBe(false);
+    expect(cramped.validation.issues.map((i) => i.code)).toContain("CAPACITY_SHORTFALL");
   });
 
   it("extracts real venue dimensions and exits from technicalSpecifications.spatial", () => {
