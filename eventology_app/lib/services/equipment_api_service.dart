@@ -300,6 +300,61 @@ class EquipmentApiService {
     );
   }
 
+  Future<SpecDraftResult> draftFromSpecFile({
+    required String fileName,
+    required String mimeType,
+    required String base64Data,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/spec-file-draft'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'fileName': fileName,
+            'mimeType': mimeType,
+            'dataBase64': base64Data,
+          }),
+        )
+        .timeout(const Duration(seconds: 90));
+    if (res.statusCode == 422 || res.statusCode == 413) {
+      String message = 'Could not read required fields from the spec file.';
+      final missing = <String>[];
+      try {
+        final body = jsonDecode(res.body);
+        if (body is Map) {
+          if (body['error'] != null) message = body['error'].toString();
+          if (body['missingFields'] is List) {
+            missing.addAll(
+              (body['missingFields'] as List).map((e) => e.toString()),
+            );
+          }
+        }
+      } catch (_) {}
+      return SpecDraftResult(
+        ok: false,
+        item: null,
+        missingFields: missing,
+        message: message,
+      );
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not extract a draft from the spec file.');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    final item = data['item'] is Map
+        ? EquipmentItemModel.fromJson(
+            Map<String, dynamic>.from(data['item'] as Map),
+          )
+        : null;
+    return SpecDraftResult(
+      ok: item != null,
+      item: item,
+      missingFields: const [],
+      message: (data['message'] ?? 'Draft created. Review before approval.')
+          .toString(),
+    );
+  }
+
   Future<EquipmentImportResult> importCsv(String csv) async {
     final res = await _client
         .post(

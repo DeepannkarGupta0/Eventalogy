@@ -300,6 +300,14 @@ service cloud.firestore {
     match /vendor_rfqs/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /rfq_batches/{docId} { allow read: if isAdmin(); allow write: if false; }
 
+    // Equipment & space planning collections — all reads/writes go through backend APIs.
+    match /equipment_items/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /equipment_kits/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /event_designs/{docId} { allow read, write: if false; }
+    match /event_design_revisions/{docId} { allow read, write: if false; }
+    match /event_design_feedback/{docId} { allow read, write: if false; }
+    match /event_design_evaluation_runs/{docId} { allow read, write: if false; }
+
     // Default deny catch-all
     match /{document=**} {
       allow read, write: if false;

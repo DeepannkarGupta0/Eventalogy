@@ -70,6 +70,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   Map<String, dynamic>? _planDetails;
   Map<String, dynamic>? _aiReview;
   bool _aiReviewLoading = false;
+  bool _syncBusy = false;
 
   String? get _selectedId =>
       _selectedIds.length == 1 ? _selectedIds.first : null;
@@ -405,6 +406,32 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _aiReview = null;
       _show3d = false;
     });
+  }
+
+  Future<void> _syncOperations() async {
+    final plan = _current;
+    if (plan == null || plan.designId.isEmpty || _syncBusy) return;
+    setState(() => _syncBusy = true);
+    try {
+      final res = await _api.syncOperations(plan.designId);
+      if (!mounted) return;
+      final reviews = res['reviews'] is Map
+          ? Map<String, dynamic>.from(res['reviews'] as Map)
+          : <String, dynamic>{};
+      final holds = reviews['holds'] is List
+          ? (reviews['holds'] as List).length
+          : 0;
+      _showMessage(
+        reviews['requested'] == true
+            ? '$holds technical review request(s) queued. Qualified human sign-off is still required.'
+            : (reviews['note'] ?? 'No technical review request needed.')
+                  .toString(),
+      );
+    } catch (e) {
+      if (mounted) _showMessage(e.toString());
+    } finally {
+      if (mounted) setState(() => _syncBusy = false);
+    }
   }
 
   Future<void> _generateAiReview() async {
@@ -3125,6 +3152,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   label: _aiReviewLoading ? 'Reviewing…' : 'AI review ideas',
                   color: AppColors.info,
                   onTap: _aiReviewLoading || _saving ? null : _generateAiReview,
+                ),
+                _miniAction(
+                  icon: Icons.sync_rounded,
+                  label: _syncBusy ? 'Queueing…' : 'Queue logistics & review',
+                  color: AppColors.info,
+                  onTap: _syncBusy || _saving ? null : _syncOperations,
                 ),
               ],
             ),

@@ -5,6 +5,8 @@ import '../../models/equipment_item_model.dart';
 import '../../services/equipment_api_service.dart';
 import '../../services/csv_picker_stub.dart'
     if (dart.library.js_interop) '../../services/csv_picker_web.dart';
+import '../../services/spec_file_picker_stub.dart'
+    if (dart.library.js_interop) '../../services/spec_file_picker_web.dart';
 import 'admin_widgets.dart';
 
 /// Admin → Equipment & Kits Library.
@@ -1673,8 +1675,54 @@ class _SpecDraftDialog extends StatefulWidget {
 class _SpecDraftDialogState extends State<_SpecDraftDialog> {
   final TextEditingController _text = TextEditingController();
   bool _busy = false;
+  bool _picking = false;
   String? _error;
   List<String> _missingFields = const [];
+
+  Future<void> _pickFile() async {
+    if (_busy || _picking) return;
+    setState(() {
+      _picking = true;
+      _error = null;
+      _missingFields = const [];
+    });
+    try {
+      final file = await pickSpecFile();
+      if (!mounted) return;
+      if (file == null) {
+        setState(() => _picking = false);
+        return;
+      }
+      if (file.tooLarge) {
+        setState(() {
+          _picking = false;
+          _error = 'File is larger than 5 MB. Use a smaller PDF or image.';
+        });
+        return;
+      }
+      final result = await widget.api.draftFromSpecFile(
+        fileName: file.name,
+        mimeType: file.mimeType,
+        base64Data: file.dataBase64,
+      );
+      if (!mounted) return;
+      if (result.ok) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() {
+        _picking = false;
+        _error = result.message;
+        _missingFields = result.missingFields;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        _error = e.toString();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -1745,6 +1793,49 @@ class _SpecDraftDialogState extends State<_SpecDraftDialog> {
                 ),
               ),
               const SizedBox(height: 8),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy || _picking ? null : _pickFile,
+                    icon: const Icon(
+                      Icons.attach_file_rounded,
+                      size: 16,
+                      color: AppColors.textPrimary,
+                    ),
+                    label: Text(
+                      _picking ? 'Reading file…' : 'Choose PDF / image',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.glassBorder),
+                      minimumSize: const Size(0, 40),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'PDF, PNG, JPEG or WebP up to 5 MB',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              const Text(
+                'Or paste text below:',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.5,
+                ),
+              ),
+              const SizedBox(height: 6),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(9),

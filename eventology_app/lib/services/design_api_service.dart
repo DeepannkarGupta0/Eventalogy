@@ -180,6 +180,23 @@ class DesignApiService {
     return <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>> syncOperations(String designId) async {
+    final res = await _client
+        .post(
+          Uri.parse(
+            '$_baseUrl/${Uri.encodeComponent(designId)}/sync-operations',
+          ),
+          headers: await _headers(),
+          body: jsonEncode({}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not prepare logistics and review queue.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> planDetails(String designId) async {
     final res = await _client
         .get(
