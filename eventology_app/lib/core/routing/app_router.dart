@@ -23,6 +23,7 @@ import '../../features/vendor/bookings/vendor_bookings_view.dart';
 import '../../features/vendor/settlements/vendor_settlements_ledger_view.dart';
 import '../../features/vendor/profile/vendor_profile_view.dart';
 import '../../features/vendor/availability/vendor_availability_view.dart';
+import '../../features/vendor/gear/vendor_gear_view.dart';
 import '../../features/auth/signup_screen.dart';
 import '../../services/auth_state_notifier.dart';
 import '../../features/user/whatsapp/whatsapp_link_screen.dart';
@@ -209,6 +210,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/vendor/availability',
       builder: (context, state) => const VendorAvailabilityView(),
+    ),
+    GoRoute(
+      path: '/vendor/gear',
+      builder: (context, state) => const VendorGearView(),
     ),
     GoRoute(
       path: '/vendor/rfqs',

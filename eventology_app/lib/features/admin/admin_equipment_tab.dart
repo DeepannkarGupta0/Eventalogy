@@ -26,6 +26,7 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
   bool _loading = true;
   String? _error;
   String _search = '';
+  bool _pendingOnly = false;
 
   @override
   void initState() {
@@ -83,6 +84,29 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
     }
   }
 
+  Future<void> _approveVendor(EquipmentItemModel item) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Approve vendor gear?',
+      message:
+          'Approve "${item.name}" from ${item.vendorId ?? 'vendor'}? It will become verified + active and available to Space Planner immediately.',
+      confirmLabel: 'Approve gear',
+    );
+    if (!confirmed) return;
+    try {
+      await _api.update(item.equipmentId, {'verified': true, 'active': true});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Approved "${item.name}" for planning.')),
+      );
+      await _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   Future<void> _delete(EquipmentItemModel item) async {
     final confirmed = await showAdminConfirm(
       context,
@@ -109,9 +133,15 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
   @override
   Widget build(BuildContext context) {
     final query = _search.trim().toLowerCase();
+    final pendingCount = _items
+        .where((i) => i.source == 'vendor' && !i.verified)
+        .length;
+    final base = _pendingOnly
+        ? _items.where((i) => i.source == 'vendor' && !i.verified).toList()
+        : _items;
     final filtered = query.isEmpty
-        ? _items
-        : _items
+        ? base
+        : base
               .where(
                 (item) =>
                     item.name.toLowerCase().contains(query) ||
@@ -221,6 +251,22 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
               color: AppColors.success,
               icon: Icons.verified_outlined,
             ),
+            Tooltip(
+              message: 'Show only vendor submissions waiting for review',
+              child: InkWell(
+                onTap: () => setState(() => _pendingOnly = !_pendingOnly),
+                borderRadius: BorderRadius.circular(7),
+                child: AdminStatusPill(
+                  label: _pendingOnly
+                      ? 'Showing pending vendor gear'
+                      : 'Pending vendor gear ($pendingCount)',
+                  color: pendingCount > 0
+                      ? AppColors.warning
+                      : AppColors.textSecondary,
+                  icon: Icons.pending_actions_outlined,
+                ),
+              ),
+            ),
           ],
         ),
         const Padding(
@@ -258,6 +304,10 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
         item: filtered[index],
         onEdit: () => _openForm(existing: filtered[index]),
         onDelete: () => _delete(filtered[index]),
+        onApprove:
+            filtered[index].source == 'vendor' && !filtered[index].verified
+            ? () => _approveVendor(filtered[index])
+            : null,
       ),
     );
   }
@@ -302,11 +352,13 @@ class _EquipmentCard extends StatelessWidget {
   final EquipmentItemModel item;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onApprove;
 
   const _EquipmentCard({
     required this.item,
     required this.onEdit,
     required this.onDelete,
+    this.onApprove,
   });
 
   IconData get _icon {
@@ -433,6 +485,18 @@ class _EquipmentCard extends StatelessWidget {
                         label: item.categoryLabel,
                         color: AppColors.info,
                       ),
+                      if (item.source == 'vendor')
+                        AdminStatusPill(
+                          label: item.verified
+                              ? 'Vendor · approved'
+                              : 'Vendor · pending review',
+                          color: item.verified
+                              ? AppColors.success
+                              : AppColors.warning,
+                          icon: item.verified
+                              ? Icons.verified_user_outlined
+                              : Icons.pending_actions_outlined,
+                        ),
                       if (item.verified && item.active)
                         const AdminStatusPill(
                           label: 'Planner-ready',
@@ -513,6 +577,16 @@ class _EquipmentCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (onApprove != null)
+              IconButton(
+                tooltip: 'Approve vendor gear',
+                onPressed: onApprove,
+                icon: const Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 19,
+                  color: AppColors.success,
+                ),
+              ),
             IconButton(
               tooltip: 'Edit equipment',
               onPressed: onEdit,

@@ -515,6 +515,93 @@ class DesignEventOptionModel {
   }
 }
 
+class DesignKitItemModel {
+  final String equipmentId;
+  final int quantity;
+  final String? name;
+  final String? category;
+  final double? footprintWidthM;
+  final double? footprintDepthM;
+  final double? heightM;
+  final int? unitPricePaise;
+
+  const DesignKitItemModel({
+    required this.equipmentId,
+    required this.quantity,
+    required this.name,
+    required this.category,
+    required this.footprintWidthM,
+    required this.footprintDepthM,
+    required this.heightM,
+    required this.unitPricePaise,
+  });
+
+  factory DesignKitItemModel.fromJson(Map<String, dynamic> json) {
+    final qty = json['quantity'];
+    final price = json['unitPricePaise'];
+    return DesignKitItemModel(
+      equipmentId: (json['equipmentId'] ?? '').toString(),
+      quantity: qty is num ? qty.toInt() : int.tryParse('$qty') ?? 1,
+      name: json['name']?.toString(),
+      category: json['category']?.toString(),
+      footprintWidthM: json['footprintWidthM'] == null
+          ? null
+          : DesignPlanModel._d(json['footprintWidthM']),
+      footprintDepthM: json['footprintDepthM'] == null
+          ? null
+          : DesignPlanModel._d(json['footprintDepthM']),
+      heightM: json['heightM'] == null
+          ? null
+          : DesignPlanModel._d(json['heightM']),
+      unitPricePaise: price is num
+          ? price.round()
+          : int.tryParse(price?.toString() ?? ''),
+    );
+  }
+}
+
+class DesignKitModel {
+  final String kitId;
+  final String name;
+  final String? description;
+  final List<DesignKitItemModel> items;
+  final int? totalPricePaise;
+  final bool hasUnpricedItems;
+
+  const DesignKitModel({
+    required this.kitId,
+    required this.name,
+    required this.description,
+    required this.items,
+    required this.totalPricePaise,
+    required this.hasUnpricedItems,
+  });
+
+  factory DesignKitModel.fromJson(Map<String, dynamic> json) {
+    final rawTotal = json['totalPricePaise'];
+    return DesignKitModel(
+      kitId: (json['kitId'] ?? '').toString(),
+      name: (json['name'] ?? 'Kit').toString(),
+      description: json['description']?.toString(),
+      items: (json['items'] is List)
+          ? (json['items'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) =>
+                      DesignKitItemModel.fromJson(Map<String, dynamic>.from(e)),
+                )
+                .toList()
+          : const [],
+      totalPricePaise: rawTotal is num
+          ? rawTotal.round()
+          : int.tryParse(rawTotal?.toString() ?? ''),
+      hasUnpricedItems: json['hasUnpricedItems'] == true,
+    );
+  }
+
+  int get totalUnits => items.fold<int>(0, (sum, i) => sum + i.quantity);
+}
+
 class DesignHistoryEntryModel {
   final String entryId;
   final String designId;

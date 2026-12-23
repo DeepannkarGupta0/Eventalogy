@@ -44,6 +44,14 @@ class VendorDashboardView extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(
+              Icons.inventory_2_outlined,
+              color: AppColors.textPrimary,
+            ),
+            tooltip: 'Gear & equipment submissions',
+            onPressed: () => context.push('/vendor/gear'),
+          ),
+          IconButton(
+            icon: const Icon(
               Icons.notifications_outlined,
               color: AppColors.textPrimary,
             ),

@@ -41,6 +41,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
 
   List<DesignPlanModel> _designs = [];
   List<EquipmentItemModel> _equipment = [];
+  List<DesignKitModel> _kits = [];
   List<DesignVenueOptionModel> _venues = [];
   List<DesignEventOptionModel> _events = [];
   String _selectedVenueId = '';
@@ -104,12 +105,14 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         _api.equipmentCatalog(),
         _api.venues(),
         _api.events(),
+        _api.kits(),
       ]);
       if (!mounted) return;
       final designs = results[0] as List<DesignPlanModel>;
       final equipment = results[1] as List<EquipmentItemModel>;
       final venues = results[2] as List<DesignVenueOptionModel>;
       final events = results[3] as List<DesignEventOptionModel>;
+      final kits = results[4] as List<DesignKitModel>;
       DesignPlanModel? current;
       if (widget.initialDesignId != null &&
           widget.initialDesignId!.isNotEmpty) {
@@ -130,6 +133,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       setState(() {
         _designs = designs;
         _equipment = equipment;
+        _kits = kits;
         _venues = venues;
         _events = events;
         _current = current;
@@ -920,7 +924,14 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     return KeyEventResult.ignored;
   }
 
-  bool _overlaps(double x, double y, double w, double d, DesignPlanModel plan) {
+  bool _overlaps(
+    double x,
+    double y,
+    double w,
+    double d,
+    DesignPlanModel plan, {
+    List<Rect> extraRects = const [],
+  }) {
     final left = x - w / 2;
     final right = x + w / 2;
     final top = y - d / 2;
@@ -948,10 +959,18 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       ))
         return true;
     }
+    for (final r in extraRects) {
+      if (hit(r.left, r.top, r.width, r.height)) return true;
+    }
     return false;
   }
 
-  Offset _findFreeSpot(double w, double d, DesignPlanModel plan) {
+  Offset _findFreeSpot(
+    double w,
+    double d,
+    DesignPlanModel plan, {
+    List<Rect> extraRects = const [],
+  }) {
     final minX = w / 2 + 0.25;
     final maxX = plan.widthM - w / 2 - 0.25;
     final minY = d / 2 + 0.25;
@@ -959,11 +978,80 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     if (minX <= maxX && minY <= maxY) {
       for (double y = minY; y <= maxY + 0.001; y += 0.25) {
         for (double x = minX; x <= maxX + 0.001; x += 0.25) {
-          if (!_overlaps(x, y, w, d, plan)) return Offset(x, y);
+          if (!_overlaps(x, y, w, d, plan, extraRects: extraRects)) {
+            return Offset(x, y);
+          }
         }
       }
     }
     return Offset(plan.widthM / 2, plan.lengthM / 2);
+  }
+
+  Future<void> _addKit(DesignKitModel kit) async {
+    final plan = _current;
+    if (plan == null || _saving) {
+      _showMessage('Create or open a plan first.');
+      return;
+    }
+    if (kit.totalUnits > 60) {
+      _showMessage(
+        'This kit has ${kit.totalUnits} individual units. Split it into smaller kits (max 60 units per add).',
+      );
+      return;
+    }
+    for (final line in kit.items) {
+      if (line.footprintWidthM == null ||
+          line.footprintDepthM == null ||
+          line.footprintWidthM! <= 0 ||
+          line.footprintDepthM! <= 0) {
+        _showMessage(
+          'Kit "${kit.name}" has an item with missing dimensions. Fix it in Admin → Equipment.',
+        );
+        return;
+      }
+    }
+    final oldIds = plan.objects.map((o) => o.id).toSet();
+    final extraRects = <Rect>[];
+    final ops = <Map<String, dynamic>>[];
+    for (final line in kit.items) {
+      final w = line.footprintWidthM!;
+      final d = line.footprintDepthM!;
+      for (var i = 0; i < line.quantity; i++) {
+        final spot = _findFreeSpot(w, d, plan, extraRects: extraRects);
+        extraRects.add(Rect.fromCenter(center: spot, width: w, height: d));
+        ops.add({
+          'op': 'add',
+          'object': {
+            'type': line.category ?? 'equipment',
+            'label': line.name ?? kit.name,
+            'x': spot.dx,
+            'y': spot.dy,
+            'width': w,
+            'depth': d,
+            'heightM': line.heightM,
+            'equipmentId': line.equipmentId,
+          },
+        });
+      }
+    }
+    if (ops.isEmpty) return;
+    final ok = await _applyOperations(
+      ops,
+      backup: plan,
+      label: 'Added kit ${kit.name}',
+    );
+    if (ok && mounted && _current != null) {
+      final added = _current!.objects
+          .where((o) => !oldIds.contains(o.id))
+          .map((o) => o.id)
+          .toSet();
+      setState(() {
+        _selectedIds = added;
+      });
+      _showMessage(
+        'Added ${kit.name} (${kit.totalUnits} items). Drag to arrange; checks show any conflicts.',
+      );
+    }
   }
 
   Future<void> _addEquipment(EquipmentItemModel item) async {
@@ -1953,6 +2041,113 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             ),
           ),
           const SizedBox(height: 9),
+          if (_kits.isNotEmpty) ...[
+            const Row(
+              children: [
+                Icon(Icons.redeem_outlined, size: 15, color: AppColors.primary),
+                SizedBox(width: 7),
+                Text(
+                  'Kits & packages',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'Add a whole bundle in one action. Units auto-place into free floor space; drag to rearrange.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 7),
+            ..._kits.map((kit) {
+              final summary = kit.items
+                  .map((i) => '${i.quantity}× ${i.name ?? i.equipmentId}')
+                  .join(', ');
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              kit.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              summary,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 10.5,
+                                height: 1.3,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              kit.totalPricePaise != null
+                                  ? _inr.format(kit.totalPricePaise! / 100)
+                                  : kit.hasUnpricedItems
+                                  ? 'Some items unpriced'
+                                  : 'Price not set',
+                              style: TextStyle(
+                                color: kit.totalPricePaise != null
+                                    ? AppColors.textPrimary
+                                    : AppColors.warning,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: _current == null
+                            ? 'Open a plan first'
+                            : 'Add kit to plan',
+                        onPressed: _current == null || _saving
+                            ? null
+                            : () => _addKit(kit),
+                        icon: Icon(
+                          Icons.add_circle_outline_rounded,
+                          size: 19,
+                          color: _current == null || _saving
+                              ? AppColors.textSecondary.withValues(alpha: 0.35)
+                              : AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const Divider(color: AppColors.glassBorder, height: 16),
+          ],
           if (_equipment.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
