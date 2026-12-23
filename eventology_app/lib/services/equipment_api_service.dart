@@ -173,6 +173,72 @@ class EquipmentApiService {
     }
   }
 
+  Future<List<EquipmentKitModel>> listKits() async {
+    final res = await _client
+        .get(Uri.parse('$_baseUrl/kits'), headers: await _headers(json: false))
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load equipment kits.');
+    }
+    final data = jsonDecode(res.body);
+    final raw = data is Map && data['kits'] is List
+        ? data['kits'] as List
+        : const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => EquipmentKitModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<EquipmentKitModel> createKit(Map<String, dynamic> payload) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/kits'),
+          headers: await _headers(),
+          body: jsonEncode(payload),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not save equipment kit.');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return EquipmentKitModel.fromJson(
+      Map<String, dynamic>.from(data['kit'] as Map),
+    );
+  }
+
+  Future<EquipmentKitModel> updateKit(
+    String kitId,
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await _client
+        .patch(
+          Uri.parse('$_baseUrl/kits/${Uri.encodeComponent(kitId)}'),
+          headers: await _headers(),
+          body: jsonEncode(payload),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not update equipment kit.');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return EquipmentKitModel.fromJson(
+      Map<String, dynamic>.from(data['kit'] as Map),
+    );
+  }
+
+  Future<void> deleteKit(String kitId) async {
+    final res = await _client
+        .delete(
+          Uri.parse('$_baseUrl/kits/${Uri.encodeComponent(kitId)}'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not delete equipment kit.');
+    }
+  }
+
   Future<EquipmentImportResult> importCsv(String csv) async {
     final res = await _client
         .post(

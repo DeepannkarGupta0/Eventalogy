@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 
 import 'admin_locations_tab.dart';
 import 'admin_equipment_tab.dart';
+import 'admin_kits_tab.dart';
 import 'admin_services_tab.dart';
 import 'admin_vendors_tab.dart';
 import 'admin_venues_tab.dart';
@@ -965,6 +966,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'Packages',
       'Locations',
       'Equipment & Kits',
+      'Kits',
     ];
     return Column(
       children: [
@@ -980,7 +982,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             2 => const AdminServicesTab(),
             3 => const AdminPackagesTab(),
             4 => const AdminLocationsTab(),
-            _ => const AdminEquipmentTab(),
+            5 => const AdminEquipmentTab(),
+            _ => const AdminKitsTab(),
           },
         ),
       ],

@@ -162,6 +162,50 @@ class DesignApiService {
         .toList();
   }
 
+  Future<List<DesignVenueOptionModel>> venues() async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/venues'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load venue spatial profiles.');
+    }
+    final data = jsonDecode(res.body);
+    final raw = data is Map && data['venues'] is List
+        ? data['venues'] as List
+        : const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (e) => DesignVenueOptionModel.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList();
+  }
+
+  Future<List<DesignEventOptionModel>> events() async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/events'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load your events.');
+    }
+    final data = jsonDecode(res.body);
+    final raw = data is Map && data['events'] is List
+        ? data['events'] as List
+        : const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (e) => DesignEventOptionModel.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList();
+  }
+
   Future<List<DesignPlanModel>> list() async {
     final res = await _client
         .get(Uri.parse(_baseUrl), headers: await _headers(json: false))

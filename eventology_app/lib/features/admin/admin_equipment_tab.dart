@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/equipment_item_model.dart';
 import '../../services/equipment_api_service.dart';
+import '../../services/csv_picker_stub.dart'
+    if (dart.library.js_interop) '../../services/csv_picker_web.dart';
 import 'admin_widgets.dart';
 
 /// Admin → Equipment & Kits Library.
@@ -311,6 +313,11 @@ class _EquipmentCard extends StatelessWidget {
     switch (item.category) {
       case 'round_table':
         return Icons.table_restaurant_outlined;
+      case 'cabaret_table':
+      case 'cocktail_table':
+        return Icons.local_bar_outlined;
+      case 'classroom_table':
+        return Icons.event_seat_outlined;
       case 'chair':
         return Icons.chair_alt_outlined;
       case 'speaker':
@@ -1220,8 +1227,34 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
     text: 'name,category,footprintWidthM,footprintDepthM,heightM,clearanceM,weightKg,powerDrawW,unitPriceInr,vendorId,verified,notes',
   );
   bool _importing = false;
+  bool _picking = false;
+  String? _fileName;
   EquipmentImportResult? _result;
   String? _error;
+
+  Future<void> _pickFile() async {
+    if (_picking || _importing) return;
+    setState(() => _picking = true);
+    try {
+      final file = await pickCsvFile();
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        if (file != null) {
+          _csv.text = file.content;
+          _fileName = file.name;
+          _error = null;
+          _result = null;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        _error = 'Could not read that file. Try pasting the CSV text instead.';
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -1309,7 +1342,49 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _importing || _picking ? null : _pickFile,
+                    icon: const Icon(
+                      Icons.folder_open_rounded,
+                      size: 16,
+                      color: AppColors.textPrimary,
+                    ),
+                    label: Text(
+                      _picking ? 'Reading file…' : 'Choose CSV file',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.glassBorder),
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ),
+                  if (_fileName != null) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Loaded: $_fileName — review before importing.',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.success,
+                          fontSize: 11.8,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _csv,
                 minLines: 9,

@@ -1,4 +1,65 @@
 /// Equipment & Kits Library item managed from Admin → Equipment & Kits.
+class EquipmentKitItemModel {
+  final String equipmentId;
+  final int quantity;
+
+  const EquipmentKitItemModel({
+    required this.equipmentId,
+    required this.quantity,
+  });
+
+  factory EquipmentKitItemModel.fromJson(Map<String, dynamic> json) {
+    final qty = json['quantity'];
+    return EquipmentKitItemModel(
+      equipmentId: (json['equipmentId'] ?? '').toString(),
+      quantity: qty is num ? qty.toInt() : int.tryParse('$qty') ?? 1,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'equipmentId': equipmentId,
+    'quantity': quantity,
+  };
+}
+
+class EquipmentKitModel {
+  final String kitId;
+  final String name;
+  final String? description;
+  final List<EquipmentKitItemModel> items;
+  final bool verified;
+  final bool active;
+
+  const EquipmentKitModel({
+    required this.kitId,
+    required this.name,
+    required this.description,
+    required this.items,
+    required this.verified,
+    required this.active,
+  });
+
+  factory EquipmentKitModel.fromJson(Map<String, dynamic> json) {
+    return EquipmentKitModel(
+      kitId: (json['kitId'] ?? '').toString(),
+      name: (json['name'] ?? 'Kit').toString(),
+      description: json['description']?.toString(),
+      items: (json['items'] is List)
+          ? (json['items'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) => EquipmentKitItemModel.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .toList()
+          : const [],
+      verified: json['verified'] == true,
+      active: json['active'] != false,
+    );
+  }
+}
+
 class EquipmentItemModel {
   final String equipmentId;
   final String name;

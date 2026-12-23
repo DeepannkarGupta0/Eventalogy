@@ -41,6 +41,11 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
 
   List<DesignPlanModel> _designs = [];
   List<EquipmentItemModel> _equipment = [];
+  List<DesignVenueOptionModel> _venues = [];
+  List<DesignEventOptionModel> _events = [];
+  String _selectedVenueId = '';
+  String _selectedEventId = '';
+  String _selectedWorkflowId = '';
   DesignPlanModel? _current;
   Set<String> _selectedIds = {};
 
@@ -94,10 +99,17 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       });
     }
     try {
-      final results = await Future.wait([_api.list(), _api.equipmentCatalog()]);
+      final results = await Future.wait([
+        _api.list(),
+        _api.equipmentCatalog(),
+        _api.venues(),
+        _api.events(),
+      ]);
       if (!mounted) return;
       final designs = results[0] as List<DesignPlanModel>;
       final equipment = results[1] as List<EquipmentItemModel>;
+      final venues = results[2] as List<DesignVenueOptionModel>;
+      final events = results[3] as List<DesignEventOptionModel>;
       DesignPlanModel? current;
       if (widget.initialDesignId != null &&
           widget.initialDesignId!.isNotEmpty) {
@@ -118,8 +130,13 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       setState(() {
         _designs = designs;
         _equipment = equipment;
+        _venues = venues;
+        _events = events;
         _current = current;
         _selectedIds = {};
+        _selectedVenueId = current?.venueId ?? '';
+        _selectedEventId = current?.eventId ?? '';
+        _selectedWorkflowId = current?.workflowId ?? '';
         _history = history;
         _currentEntryId = entryId;
         _undoStack.clear();
@@ -240,10 +257,24 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _eventType = design.eventType;
       _layoutMode = design.layoutMode;
       _openSky = design.openSky;
+      _selectedVenueId = design.venueId ?? '';
+      _selectedEventId = design.eventId ?? '';
+      _selectedWorkflowId = design.workflowId ?? '';
     });
     if (design.designId.isNotEmpty) {
       await _refreshHistory(design.designId);
     }
+  }
+
+  Future<void> _refreshReferenceData() async {
+    try {
+      final results = await Future.wait([_api.venues(), _api.events()]);
+      if (!mounted) return;
+      setState(() {
+        _venues = results[0] as List<DesignVenueOptionModel>;
+        _events = results[1] as List<DesignEventOptionModel>;
+      });
+    } catch (_) {}
   }
 
   void _newPlan() {
@@ -256,7 +287,81 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _transformBackup = null;
       _history = [];
       _currentEntryId = null;
+      _selectedVenueId = '';
+      _selectedEventId = '';
+      _selectedWorkflowId = '';
     });
+  }
+
+  void _selectEvent(String? eventId) {
+    final id = eventId ?? '';
+    setState(() {
+      _selectedEventId = id;
+      _selectedWorkflowId = '';
+      if (id.isEmpty) return;
+      DesignEventOptionModel? event;
+      for (final e in _events) {
+        if (e.eventId == id) {
+          event = e;
+          break;
+        }
+      }
+      if (event == null) return;
+      _titleCtrl.text = event.title;
+      if (event.guestCount != null && event.guestCount! > 0) {
+        _guestCtrl.text = '${event.guestCount}';
+      }
+      if (event.eventType != null &&
+          [
+            'wedding',
+            'corporate_conference',
+            'birthday',
+          ].contains(event.eventType)) {
+        _eventType = event.eventType!;
+      }
+      _selectedWorkflowId = event.workflowId ?? '';
+      final venueId = event.venueId;
+      if (venueId != null && venueId.isNotEmpty) {
+        _selectedVenueId = venueId;
+        for (final v in _venues) {
+          if (v.venueId == venueId) {
+            _lengthCtrl.text = _fmt(v.lengthM);
+            _widthCtrl.text = _fmt(v.widthM);
+            _openSky = v.openSky;
+            _ceilingCtrl.text = v.openSky ? '' : _fmt(v.ceilingHeightM ?? 3.5);
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  void _selectVenue(String? venueId) {
+    final id = venueId ?? '';
+    setState(() {
+      _selectedVenueId = id;
+      if (id.isEmpty) return;
+      for (final v in _venues) {
+        if (v.venueId == id) {
+          _lengthCtrl.text = _fmt(v.lengthM);
+          _widthCtrl.text = _fmt(v.widthM);
+          _openSky = v.openSky;
+          _ceilingCtrl.text = v.openSky ? '' : _fmt(v.ceilingHeightM ?? 3.5);
+          break;
+        }
+      }
+    });
+  }
+
+  String _layoutLabel(String mode) {
+    return const {
+          'banquet': 'Banquet',
+          'theatre': 'Theatre',
+          'cabaret': 'Cabaret',
+          'classroom': 'Classroom',
+          'cocktail': 'Cocktail standing',
+        }[mode] ??
+        mode;
   }
 
   String _fmt(double v) {
@@ -307,6 +412,9 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         if (_titleCtrl.text.trim().isNotEmpty)
           'eventTitle': _titleCtrl.text.trim(),
         if (_layoutMode != 'auto') 'layoutMode': _layoutMode,
+        if (_selectedVenueId.isNotEmpty) 'venueId': _selectedVenueId,
+        if (_selectedEventId.isNotEmpty) 'eventId': _selectedEventId,
+        if (_selectedWorkflowId.isNotEmpty) 'workflowId': _selectedWorkflowId,
       };
       final result = await _api.generate(body);
       final plan = result.design;
@@ -322,7 +430,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       });
       if (plan.designId.isNotEmpty) await _refreshHistory(plan.designId);
       if (!mounted) return;
-      setState(() => _generating = false);
+      setState(() {
+        _generating = false;
+        _selectedVenueId = plan.venueId ?? _selectedVenueId;
+        _selectedEventId = plan.eventId ?? _selectedEventId;
+        _selectedWorkflowId = plan.workflowId ?? _selectedWorkflowId;
+      });
       if (!plan.validation.passed) {
         _showMessage(
           'Plan generated with ${plan.validation.errorCount} check${plan.validation.errorCount == 1 ? '' : 's'} to review. Drag items or enlarge the room, then check again.',
@@ -1346,6 +1459,15 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   }
 
   Widget _buildSetupPanel() {
+    final eventValue = _events.any((e) => e.eventId == _selectedEventId)
+        ? _selectedEventId
+        : '';
+    final venueValue = _venues.any((v) => v.venueId == _selectedVenueId)
+        ? _selectedVenueId
+        : '';
+    final selectedVenue = venueValue.isEmpty
+        ? null
+        : _venues.firstWhere((v) => v.venueId == venueValue);
     return _panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1374,6 +1496,74 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: eventValue,
+            isExpanded: true,
+            dropdownColor: AppColors.surface,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12.5,
+            ),
+            decoration: _fieldDec('Load from saved event (optional)'),
+            items: [
+              const DropdownMenuItem(
+                value: '',
+                child: Text('No saved event', style: TextStyle(fontSize: 12.5)),
+              ),
+              for (final e in _events)
+                DropdownMenuItem(
+                  value: e.eventId,
+                  child: Text(
+                    '${e.title}${e.guestCount != null ? ' · ${e.guestCount} guests' : ''}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+            ],
+            onChanged: _saving ? null : _selectEvent,
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: venueValue,
+            isExpanded: true,
+            dropdownColor: AppColors.surface,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12.5,
+            ),
+            decoration: _fieldDec('Use venue spatial profile (optional)'),
+            items: [
+              const DropdownMenuItem(
+                value: '',
+                child: Text(
+                  'Manual room dimensions',
+                  style: TextStyle(fontSize: 12.5),
+                ),
+              ),
+              for (final v in _venues)
+                DropdownMenuItem(
+                  value: v.venueId,
+                  child: Text(
+                    '${v.name} · ${_fmt(v.lengthM)}×${_fmt(v.widthM)}m${v.openSky ? ' · open ground' : ''}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+            ],
+            onChanged: _saving ? null : _selectVenue,
+          ),
+          if (selectedVenue != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              '${selectedVenue.name}: ${_fmt(selectedVenue.lengthM)}m × ${_fmt(selectedVenue.widthM)}m loaded from venue profile${selectedVenue.source != null ? ' (${selectedVenue.source})' : ''}. You can still adjust dimensions before generating.',
+              style: const TextStyle(
+                color: AppColors.success,
+                fontSize: 10.9,
+                height: 1.35,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             value: _eventType,
             isExpanded: true,
@@ -1439,6 +1629,15 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                     DropdownMenuItem(value: 'auto', child: Text('Auto')),
                     DropdownMenuItem(value: 'banquet', child: Text('Banquet')),
                     DropdownMenuItem(value: 'theatre', child: Text('Theatre')),
+                    DropdownMenuItem(value: 'cabaret', child: Text('Cabaret')),
+                    DropdownMenuItem(
+                      value: 'classroom',
+                      child: Text('Classroom'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'cocktail',
+                      child: Text('Cocktail standing'),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _layoutMode = v ?? 'auto'),
                 ),
@@ -1696,7 +1895,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'v${d.version} · ${d.layoutMode} · ${d.guestCount} guests · ${d.widthM.toStringAsFixed(0)}×${d.lengthM.toStringAsFixed(0)}m',
+                                'v${d.version} · ${_layoutLabel(d.layoutMode)} · ${d.guestCount} guests · ${d.widthM.toStringAsFixed(0)}×${d.lengthM.toStringAsFixed(0)}m',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1898,10 +2097,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             ),
           ),
           _tagChip(plan.eventTypeLabel, AppColors.info),
-          _tagChip(
-            plan.layoutMode == 'theatre' ? 'Theatre' : 'Banquet',
-            AppColors.info,
-          ),
+          _tagChip(_layoutLabel(plan.layoutMode), AppColors.info),
           _tagChip(
             plan.openSky
                 ? 'Open ground · no ceiling limit'
@@ -2888,10 +3084,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                 ),
               ),
               const SizedBox(width: 7),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'seated guests in placed layout',
-                  style: TextStyle(
+                  plan.layoutMode == 'cocktail'
+                      ? 'guests accommodated at highboy tables'
+                      : 'seated guests in placed layout',
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11.5,
                   ),

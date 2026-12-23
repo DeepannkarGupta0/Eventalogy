@@ -443,6 +443,78 @@ class DesignValidationModel {
   }
 }
 
+class DesignVenueOptionModel {
+  final String venueId;
+  final String name;
+  final double lengthM;
+  final double widthM;
+  final double? ceilingHeightM;
+  final bool openSky;
+  final String? source;
+
+  const DesignVenueOptionModel({
+    required this.venueId,
+    required this.name,
+    required this.lengthM,
+    required this.widthM,
+    required this.ceilingHeightM,
+    required this.openSky,
+    required this.source,
+  });
+
+  factory DesignVenueOptionModel.fromJson(Map<String, dynamic> json) {
+    return DesignVenueOptionModel(
+      venueId: (json['venueId'] ?? '').toString(),
+      name: (json['name'] ?? 'Venue').toString(),
+      lengthM: DesignPlanModel._d(json['lengthM']),
+      widthM: DesignPlanModel._d(json['widthM']),
+      ceilingHeightM: json['ceilingHeightM'] == null
+          ? null
+          : DesignPlanModel._d(json['ceilingHeightM']),
+      openSky: json['openSky'] == true,
+      source: DesignPlanModel._str(json['source']),
+    );
+  }
+}
+
+class DesignEventOptionModel {
+  final String eventId;
+  final String title;
+  final String? status;
+  final int? guestCount;
+  final String? eventType;
+  final String? eventDate;
+  final String? venueId;
+  final String? workflowId;
+
+  const DesignEventOptionModel({
+    required this.eventId,
+    required this.title,
+    required this.status,
+    required this.guestCount,
+    required this.eventType,
+    required this.eventDate,
+    required this.venueId,
+    required this.workflowId,
+  });
+
+  factory DesignEventOptionModel.fromJson(Map<String, dynamic> json) {
+    final rawGuest = json['guestCount'];
+    return DesignEventOptionModel(
+      eventId: (json['eventId'] ?? '').toString(),
+      title: (json['title'] ?? 'Untitled event').toString(),
+      status: DesignPlanModel._str(json['status']),
+      guestCount: rawGuest is num
+          ? rawGuest.toInt()
+          : int.tryParse(rawGuest?.toString() ?? ''),
+      eventType: DesignPlanModel._str(json['eventType']),
+      eventDate: DesignPlanModel._str(json['eventDate']),
+      venueId: DesignPlanModel._str(json['venueId']),
+      workflowId: DesignPlanModel._str(json['workflowId']),
+    );
+  }
+}
+
 class DesignHistoryEntryModel {
   final String entryId;
   final String designId;
