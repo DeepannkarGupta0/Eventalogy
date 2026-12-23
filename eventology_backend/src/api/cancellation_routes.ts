@@ -274,7 +274,9 @@ cancellationRoutes.post("/admin/:id/execute-refund", verifyFirebaseToken, async 
       success: true,
       request: result.request,
       refundExecution: result.refundExecution,
-      message: "Simulated refund successfully executed in sandbox test-double mode.",
+      message: result.refundExecution.isSimulated
+        ? "Simulated refund successfully executed in sandbox test-double mode."
+        : `Refund submitted to Razorpay (${result.refundExecution.providerRefundId}).`,
     });
   } catch (error: any) {
     console.error("[CancellationRoutes] Execute Refund Error:", error?.message || error);
@@ -283,6 +285,9 @@ cancellationRoutes.post("/admin/:id/execute-refund", verifyFirebaseToken, async 
     }
     if (error.message?.includes("disabled by system policy") || error.message?.includes("Cannot execute")) {
       return res.status(400).json({ error: error.message });
+    }
+    if (error.message?.includes("Live refund provider rejected")) {
+      return res.status(502).json({ error: error.message });
     }
     return res.status(500).json({ error: error?.message || "Failed to execute refund." });
   }

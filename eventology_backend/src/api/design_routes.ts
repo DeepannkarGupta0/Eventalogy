@@ -45,11 +45,9 @@ import {
   DesignEvaluationService,
   runGoldenSetEvaluation,
 } from "../services/design/design_evaluation_service";
+import { DesignCollaborationService } from "../services/design/design_collaboration_service";
 
 export const designRouter = Router();
-
-designRouter.use(verifyFirebaseToken);
-designRouter.use("/vendor/equipment", vendorGearRouter);
 
 const previewLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -76,6 +74,50 @@ const feedbackLimiter = createRateLimiter({
   maxRequests: 60,
   message: "Too many feedback submissions. Try again later.",
 });
+const shareLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 40,
+  message: "Too many share link requests. Try again later.",
+});
+const sharedViewLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 300,
+  message: "Too many shared plan requests. Try again later.",
+});
+const sharedCommentLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 60,
+  message: "Too many shared plan comments. Try again later.",
+});
+
+// Public read-only shared plan endpoints (token-gated; must be registered before auth middleware).
+designRouter.get("/shared/:token", sharedViewLimiter, async (req: Request, res: Response) => {
+  try {
+    const shared = await DesignCollaborationService.getSharedPlan(String(req.params.token || ""));
+    res.json({ success: true, ...shared });
+  } catch (err) {
+    sendError(res, err, "Could not load the shared plan.");
+  }
+});
+
+designRouter.post(
+  "/shared/:token/comments",
+  sharedCommentLimiter,
+  async (req: Request, res: Response) => {
+    try {
+      const comment = await DesignCollaborationService.addSharedComment(
+        String(req.params.token || ""),
+        req.body ?? {}
+      );
+      res.status(201).json({ success: true, comment });
+    } catch (err) {
+      sendError(res, err, "Could not add the comment.");
+    }
+  }
+);
+
+designRouter.use(verifyFirebaseToken);
+designRouter.use("/vendor/equipment", vendorGearRouter);
 
 function sendError(res: Response, err: any, fallback = "Design request failed."): void {
   const status = typeof err?.status === "number" ? err.status : 500;
@@ -393,6 +435,74 @@ designRouter.post("/:id/sync-operations", mutationLimiter, async (req: Request, 
     });
   } catch (err) {
     sendError(res, err, "Could not sync plan operations.");
+  }
+});
+
+designRouter.post("/:id/share", shareLimiter, async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const share = await DesignCollaborationService.createShare(
+      String(req.params.id),
+      user,
+      req.body?.permission
+    );
+    res.status(201).json({
+      success: true,
+      share,
+      path: `/shared-plan/${share.token}`,
+    });
+  } catch (err) {
+    sendError(res, err, "Could not create a share link.");
+  }
+});
+
+designRouter.get("/:id/shares", async (req: Request, res: Response) => {
+  try {
+    const shares = await DesignCollaborationService.listShares(
+      String(req.params.id),
+      (req as any).user
+    );
+    res.json({ success: true, shares });
+  } catch (err) {
+    sendError(res, err, "Could not load share links.");
+  }
+});
+
+designRouter.delete("/:id/shares/:token", shareLimiter, async (req: Request, res: Response) => {
+  try {
+    const result = await DesignCollaborationService.revokeShare(
+      String(req.params.id),
+      String(req.params.token),
+      (req as any).user
+    );
+    res.json({ success: true, ...result });
+  } catch (err) {
+    sendError(res, err, "Could not revoke the share link.");
+  }
+});
+
+designRouter.get("/:id/comments", async (req: Request, res: Response) => {
+  try {
+    const comments = await DesignCollaborationService.listComments(
+      String(req.params.id),
+      (req as any).user
+    );
+    res.json({ success: true, comments });
+  } catch (err) {
+    sendError(res, err, "Could not load plan comments.");
+  }
+});
+
+designRouter.post("/:id/comments", feedbackLimiter, async (req: Request, res: Response) => {
+  try {
+    const comment = await DesignCollaborationService.addComment(
+      String(req.params.id),
+      (req as any).user,
+      req.body ?? {}
+    );
+    res.status(201).json({ success: true, comment });
+  } catch (err) {
+    sendError(res, err, "Could not add the comment.");
   }
 });
 

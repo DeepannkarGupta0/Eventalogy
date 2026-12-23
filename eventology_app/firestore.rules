@@ -310,6 +310,10 @@ service cloud.firestore {
     match /event_design_revisions/{docId} { allow read, write: if false; }
     match /event_design_feedback/{docId} { allow read, write: if false; }
     match /event_design_evaluation_runs/{docId} { allow read, write: if false; }
+    match /event_design_shares/{docId} { allow read, write: if false; }
+    match /event_design_comments/{docId} { allow read, write: if false; }
+    match /agent_jobs/{docId} { allow read, write: if false; }
+    match /device_tokens/{docId} { allow read, write: if false; }
 
     // Default deny catch-all
     match /{document=**} {

@@ -1367,6 +1367,88 @@ describe("Design / 2D Space Planning API", () => {
     expect(mockStore.events["evt_design_link"].requirements.artifacts.filter((a: any) => a.artifactId === `space-plan-${id}`).length).toBe(1);
   });
 
+  it("shares plans with view/comment tokens, supports comments, and revokes links securely", async () => {
+    mockUser = { uid: "customer-share-1", role: "user" };
+    const created = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 80,
+      eventTitle: "Shared Plan Test",
+      room: { lengthM: 20, widthM: 16 },
+    });
+    expect(created.status).toBe(201);
+    const id = created.data.design.designId;
+
+    // Owner creates view-only + comment-enabled links
+    const viewShare = await request("post", `/api/design/${id}/share`, { permission: "view" });
+    expect(viewShare.status).toBe(201);
+    expect(viewShare.data.share.permission).toBe("view");
+    const viewToken = viewShare.data.share.token;
+    expect(viewToken).toMatch(/^[a-f0-9]{48}$/);
+
+    const commentShare = await request("post", `/api/design/${id}/share`, { permission: "comment" });
+    expect(commentShare.status).toBe(201);
+    const commentToken = commentShare.data.share.token;
+
+    const listed = await request("get", `/api/design/${id}/shares`);
+    expect(listed.status).toBe(200);
+    expect(listed.data.shares.length).toBeGreaterThanOrEqual(2);
+
+    // Unauthenticated visitor reads only the shared plan (no ownerId)
+    mockUser = null as any;
+    const shared = await request("get", `/api/design/shared/${viewToken}`);
+    expect(shared.status).toBe(200);
+    expect(shared.data.permission).toBe("view");
+    expect(shared.data.design.designId).toBe(id);
+    expect(shared.data.design.ownerId).toBeUndefined();
+    expect(shared.data.design.bom.length).toBeGreaterThan(0);
+    expect(shared.data.details.critique).toBeDefined();
+
+    // View-only token rejects comments; comment token accepts named review comments
+    const rejected = await request("post", `/api/design/shared/${viewToken}/comments`, {
+      authorName: "Reviewer",
+      text: "Not allowed on view-only link",
+    });
+    expect(rejected.status).toBe(403);
+    expect(rejected.data.code).toBe("DESIGN_SHARE_VIEW_ONLY");
+
+    const added = await request("post", `/api/design/shared/${commentToken}/comments`, {
+      authorName: "Priya Reviewer",
+      text: "Please widen the center aisle slightly.",
+    });
+    expect(added.status).toBe(201);
+    expect(added.data.comment.authorName).toBe("Priya Reviewer");
+    expect(added.data.comment.viaShare).toBe(true);
+
+    // Owner can add a comment and read the thread; comments never alter geometry
+    mockUser = { uid: "customer-share-1", role: "user" };
+    const ownerComment = await request("post", `/api/design/${id}/comments`, {
+      text: "Acknowledged - will review with the venue.",
+    });
+    expect(ownerComment.status).toBe(201);
+    const thread = await request("get", `/api/design/${id}/comments`);
+    expect(thread.status).toBe(200);
+    expect(thread.data.comments.length).toBe(2);
+    const afterComments = await request("get", `/api/design/${id}`);
+    expect(afterComments.data.design.version).toBe(created.data.design.version);
+    expect(afterComments.data.design.revision).toBe(created.data.design.revision);
+
+    // Another user cannot create/revoke shares
+    mockUser = { uid: "customer-share-2", role: "user" };
+    expect((await request("post", `/api/design/${id}/share`, { permission: "view" })).status).toBe(403);
+    expect((await request("delete", `/api/design/${id}/shares/${viewToken}`)).status).toBe(403);
+
+    // Revocation takes effect immediately for public access
+    mockUser = { uid: "customer-share-1", role: "user" };
+    const revoked = await request("delete", `/api/design/${id}/shares/${viewToken}`);
+    expect(revoked.status).toBe(200);
+    expect(revoked.data.revoked).toBe(true);
+    mockUser = null as any;
+    const afterRevoke = await request("get", `/api/design/shared/${viewToken}`);
+    expect(afterRevoke.status).toBe(404);
+    expect(afterRevoke.data.code).toBe("DESIGN_SHARE_REVOKED");
+    expect((await request("get", `/api/design/shared/not-a-token`)).status).toBe(404);
+  });
+
   it("extracts spec-sheet text into unverified draft equipment and imports vendor CSV drafts safely", async () => {
     mockUser = { uid: "admin-1", role: "admin" };
     const spec = await request("post", "/api/admin/equipment/spec-draft", {

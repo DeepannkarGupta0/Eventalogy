@@ -27,6 +27,10 @@ import { publicRouter } from "./api/public_routes";
 import { mcpRouter, mcpWellKnownRouter, connectorKeysRouter } from "./api/mcp_routes";
 import { createRateLimiter } from "./middleware/rateLimit";
 import { isMasterSeedAllowed } from "./config/seed_guard";
+import { observabilityMiddleware } from "./services/observability_service";
+import { observabilityRouter } from "./api/observability_routes";
+import { AgentJobService } from "./services/agent_job_service";
+import { notificationsRouter } from "./api/notifications_routes";
 
 dotenv.config();
 
@@ -96,6 +100,7 @@ app.use(
   })
 );
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(observabilityMiddleware);
 
 const authLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -107,6 +112,8 @@ const apiLimiter = createRateLimiter({
   maxRequests: 300,
 });
 
+app.use("/api/metrics", observabilityRouter);
+app.use("/api/notifications", notificationsRouter);
 app.use("/api/", apiLimiter);
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/agent", agentRouter);
@@ -248,7 +255,12 @@ app.get('/api/seed', async (req, res) => {
 
 // Basic health check
 app.get("/health", (req, res) => {
-  res.json({ status: "ok", service: "eventology-agent-runtime" });
+  res.json({
+    status: "ok",
+    service: "eventology-agent-runtime",
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
 });
 
 const PORT = parseInt(process.env.PORT as string) || 3000;
@@ -256,4 +268,5 @@ const PORT = parseInt(process.env.PORT as string) || 3000;
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Eventalogy LangGraph Agent Runtime running on port ${PORT}`);
 });
+AgentJobService.startWorker(5000);
 server.setTimeout(600000); // 10 minute timeout

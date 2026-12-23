@@ -654,3 +654,37 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - `npx tsc --noEmit` clean.
 - Flutter full suite: **23 test files / 161 tests passed**; added Admin QA widget test; web release build succeeded and deployed.
 - Honest remaining gaps: live payouts/live refunds still disabled (`payout_not_configured`) pending RazorpayX/credentials and policy approval; Firebase console sign-in providers/domains and real authenticated production click-through still need account/console access; signed Android release/Play upload and iOS TestFlight still need signing keys/macOS; 3D is still deterministic boxes (no detailed equipment GLB models), room geometry is rectangular only, planner sharing/comments are not built, long AI runs remain synchronous (no external job queue), and no external monitoring/alerting/cost dashboards are configured.
+
+---
+
+## 27. Second Gap Pass - Live Payment Adapters, Sharing, Walkthrough, Jobs & Observability (24 Dec 2026)
+
+**Payments**
+- Added `payment_provider_service.ts`: RazorpayX payout flow (contact -> fund account -> payout with idempotency header) and Razorpay refund API with Basic auth; all credentials read from env and fail closed (`payout_not_configured`) when absent or placeholder.
+- `settlement_service.executeDisbursement` now submits live RazorpayX payouts when configured, stores provider payout reference/status in settlement metadata, blocks incomplete vendor bank details honestly, and is idempotent on duplicate disburse calls. Added verified `POST /api/settlements/webhook/razorpayx` (HMAC, payout.processed -> reconcile paid; payout.failed/reversed -> failed with audit).
+- `cancellation_service.executeRefund` now sends real Razorpay refunds when live payment credentials are configured, and never simulates refunds in production; dev/test simulation remains explicit. Route message differs for simulated vs live.
+
+**Planner collaboration, 3D & evaluation loop**
+- Added owner/admin share links (`view` / `comment`), list/revoke, plan comments, and public token-gated read-only shared plan endpoints; revoked links fail immediately; share tokens are high-entropy and collections are backend-only. Flutter gained Share & comments dialog, public `?sharedPlan=` query / `/shared-plan/:token` read-only screen using disabled DesignCanvas, comments UI, and DesignApiService methods. New widget tests cover sharing and shared comments.
+- Enhanced Design3DViewer: equipment-aware geometry (round tables as cylinders, chairs with backrests, bright LED walls, speaker grilles, stage decks with trim, truss end frames, lighting fixtures), floor shadows, and first-person **Walk** mode at 1.65m eye height with on-screen movement controls. GLB exporter now includes KHR_lights_punctual directional lights, perspective camera, and per-object/material metadata extras alongside COLOR_0 geometry.
+- Space Planner kit adds carry kit id/name/item grouping metadata on placed objects.
+- AI review prompt now retrieves aggregated feedback summary and latest golden evaluation failure clusters as non-authoritative hints (`DesignEvaluationService`), never overriding deterministic geometry/BOM/safety.
+
+**Durable jobs, observability, notifications**
+- Added `agent_jobs` durable Firestore job queue + `POST /api/agent/jobs`, `GET /api/agent/jobs`, `GET /api/agent/jobs/:jobId`; worker polls queued jobs, claims them, stores completed / awaiting_approval / failed states, and polls on startup (`AgentJobService.startWorker`). Graph interrupts mark jobs awaiting approval instead of losing work.
+- Added request metrics middleware and `/api/metrics` Prometheus text + `/api/metrics/summary` (optional `METRICS_TOKEN`), integration configured gauges, uptime, route counts/errors/duration; optional throttled webhook alerts via `ALERT_WEBHOOK_URL`. `/health` now reports uptime/timestamp.
+- Added notification delivery adapters: Resend email (fail closed / honest errors), Firebase Cloud Messaging multicast push when configured, device token registration/removal endpoints, delivery-status endpoint, and procurement email dispatch hook. New env keys documented in `.env.example`.
+- Android Gradle release signing now reads `android/key.properties` if present (example file added); no keystore generated.
+
+**Verification**
+- Backend non-emulator: **71 suites / 761 tests passed** (added provider live, settlement live payout, observability, notification delivery, agent job service, design collaboration tests).
+- Emulator suites: **2 suites / 37 tests passed** → combined **73 suites / 798 tests**.
+- `npx tsc --noEmit` clean.
+- Flutter: **24 test files / 164 tests passed** (new design collaboration/3D walk tests); analyzer clean for changed areas.
+
+**Still external / not claimed**
+- Actual RazorpayX payouts/refunds require production credentials + nodal/policy sign-off; configured paths are tested with mocked providers only.
+- Firebase Console sign-in provider/domain verification and authenticated production click-through need real credentials/console access.
+- Signed release APK/AAB and iOS TestFlight require an upload keystore/passwords, Play account, macOS/Xcode/signing; only the signing hook + debug APK are available.
+- Rooms remain rectangular-only; 3D is stylized primitive geometry (not photorealistic equipment CAD models); shared plans are read-only + comments (no live multi-user co-editing).
+- Job worker is Firestore-backed polling in the backend process (no external Redis/BullMQ), and external monitoring/alert service, real email/FCM providers, WhatsApp/Instagram tokens still require deployment credentials.

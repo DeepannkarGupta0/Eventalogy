@@ -1,6 +1,7 @@
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { db } from "../config/firebase";
 import { razorpayService } from "./razorpay_service";
+import { paymentProviderService } from "./payment_provider_service";
 
 export type CancellationLifecycleStatus =
   | "cancellation_requested"
@@ -855,25 +856,66 @@ export class CancellationService {
       throw new Error("Cannot execute refund: Approved refund amount is zero.");
     }
 
-    // Live mode boundary protection
-    if (!razorpayService.isUsingTestDouble()) {
+    // Execution mode selection:
+    // - Live Razorpay credentials configured → real gateway refund API.
+    // - No live credentials in production → fail closed (never simulate money).
+    // - Development/test without credentials → existing sandbox simulation.
+    const liveRefundConfigured = paymentProviderService.isRefundConfigured();
+    let liveRefundId: string | null = null;
+    let liveRefundStatus = "";
+    if (liveRefundConfigured) {
+      const paymentsSnap = await db
+        .collection("payments")
+        .where("bookingId", "==", request.bookingId)
+        .where("status", "==", "paid")
+        .limit(1)
+        .get();
+      if (paymentsSnap.empty) {
+        throw new Error(
+          "Cannot execute live refund: no paid payment record was found for this booking."
+        );
+      }
+      const payment = paymentsSnap.docs[0].data() as any;
+      const providerPaymentId = String(payment.razorpayPaymentId || payment.transactionId || "").trim();
+      if (!providerPaymentId) {
+        throw new Error(
+          "Cannot execute live refund: payment record has no Razorpay payment ID."
+        );
+      }
+      try {
+        const refund = await paymentProviderService.createRefund({
+          paymentId: providerPaymentId,
+          amountPaise: refundAmountPaise,
+          requestId,
+          bookingId: request.bookingId,
+          notes: { policyVersion: request.calculation?.policyVersion || "" },
+        });
+        liveRefundId = refund.refundId;
+        liveRefundStatus = refund.status;
+      } catch (err: any) {
+        throw new Error(
+          `Live refund provider rejected the request: ${err?.message || "unknown error"}`
+        );
+      }
+    } else if (process.env.NODE_ENV === "production" || !razorpayService.isUsingTestDouble()) {
       throw new Error(
         "Live automated payment gateway refunds are currently disabled by system policy (payout_not_configured). Real-money provider disbursements remain unconfigured."
       );
     }
 
-    // Sandbox simulated refund execution
     const now = Timestamp.now();
-    const providerRefundId = `rfnd_sim_${requestId}_${Date.now()}`;
+    const isLiveRefund = Boolean(liveRefundId);
+    const providerRefundId = liveRefundId || `rfnd_sim_${requestId}_${Date.now()}`;
     const refundExecution: RefundExecutionDetails = {
       executedBy: adminUser.uid,
       executedAt: now,
       amountPaise: refundAmountPaise,
-      mode: "sandbox_simulated",
+      mode: isLiveRefund ? "real_gateway" : "sandbox_simulated",
       providerRefundId,
-      isSimulated: true,
-      disclaimer:
-        "SIMULATED REFUND: Internal test-double simulation only. Zero actual bank or gateway funds transferred.",
+      isSimulated: !isLiveRefund,
+      disclaimer: isLiveRefund
+        ? `LIVE RAZORPAY REFUND: Refund ${providerRefundId} submitted to Razorpay (status: ${liveRefundStatus}). Bank credit timing follows the gateway.`
+        : "SIMULATED REFUND: Internal test-double simulation only. Zero actual bank or gateway funds transferred.",
     };
 
     return await db.runTransaction(async (transaction) => {
@@ -912,7 +954,7 @@ export class CancellationService {
       // 4. Audit Log
       const auditRef = db.collection("audit_logs").doc();
       transaction.set(auditRef, {
-        action: "execute_simulated_refund",
+        action: isLiveRefund ? "execute_refund" : "execute_simulated_refund",
         targetId: requestId,
         targetType: "cancellation_request",
         adminId: adminUser.uid,
@@ -922,7 +964,8 @@ export class CancellationService {
           bookingId: request.bookingId,
           refundAmountPaise,
           providerRefundId,
-          isSimulated: true,
+          isSimulated: !isLiveRefund,
+          mode: refundExecution.mode,
         },
       });
 

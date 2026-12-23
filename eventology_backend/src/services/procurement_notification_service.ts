@@ -6,6 +6,7 @@
 
 import { FieldValue } from "firebase-admin/firestore";
 import { db, hasFirestoreCredentials, isEmulatorMode } from "../config/firebase";
+import { NotificationDeliveryService } from "./notification_delivery_service";
 
 export type ProcurementEventType =
   | "rfq_batch_dispatched"
@@ -103,6 +104,18 @@ export class ProcurementNotificationService {
         });
       } catch {
         // Non-blocking catch
+      }
+    }
+
+    // 3. Optional external delivery: email when recipient address + provider are configured.
+    if (payload.recipientEmail && NotificationDeliveryService.isEmailConfigured()) {
+      const attempt = await NotificationDeliveryService.sendEmail({
+        to: payload.recipientEmail,
+        subject: payload.title,
+        text: payload.body,
+      }).catch(() => null);
+      if (attempt) {
+        (record as any).delivery = { ...((record as any).delivery ?? {}), email: attempt };
       }
     }
 

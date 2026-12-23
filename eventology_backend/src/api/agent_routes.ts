@@ -8,6 +8,7 @@ import { verifyFirebaseToken } from "../middleware/auth";
 import { db } from "../config/firebase";
 import { EngineeringHoldService, ReviewerContext } from "../services/engineering_hold_service";
 import { EngineeringReviewerService } from "../services/engineering_reviewer_service";
+import { AgentJobService } from "../services/agent_job_service";
 
 export const agentRouter = express.Router();
 
@@ -1211,6 +1212,127 @@ agentRouter.get("/event/:eventId", verifyFirebaseToken, async (req: express.Requ
   } catch (err: any) {
     console.error("[AgentRouter] /event/:eventId error:", err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── Async Agent Jobs (durable queue for long graph runs) ────────────────────
+
+agentRouter.post("/jobs", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
+  try {
+    const { message, conversationId, eventId, initialRequirements, artifactOptions, spacePlanRequest } = req.body ?? {};
+    if (!message || typeof message !== "string" || !message.trim()) {
+      res.status(400).json({ error: "message is required and must be a non-empty string." });
+      return;
+    }
+    if (message.length > 8000) {
+      res.status(413).json({ error: "message is too long (max 8,000 characters)." });
+      return;
+    }
+    const user = (req as any).user;
+    const job = await AgentJobService.createJob({
+      userId: user.uid,
+      role: typeof user.role === "string" ? user.role : undefined,
+      input: {
+        message: message.trim(),
+        ...(typeof conversationId === "string" && conversationId.trim()
+          ? { conversationId: conversationId.trim().slice(0, 160) }
+          : {}),
+        ...(typeof eventId === "string" && eventId.trim() ? { eventId: eventId.trim().slice(0, 160) } : {}),
+        ...(initialRequirements && typeof initialRequirements === "object"
+          ? { initialRequirements }
+          : {}),
+        ...(artifactOptions && typeof artifactOptions === "object" ? { artifactOptions } : {}),
+        ...(spacePlanRequest && typeof spacePlanRequest === "object" ? { spacePlanRequest } : {}),
+      },
+    });
+    res.status(202).json({
+      success: true,
+      job: {
+        jobId: job.jobId,
+        status: job.status,
+        createdAt: job.createdAt,
+      },
+      pollUrl: `/api/agent/jobs/${job.jobId}`,
+    });
+  } catch (err: any) {
+    console.error("[AgentRouter] POST /jobs error:", err);
+    res.status(500).json({ error: err?.message || "Could not enqueue agent job." });
+  }
+});
+
+agentRouter.get("/jobs", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
+  try {
+    const user = (req as any).user;
+    const jobs = await AgentJobService.listJobsForUser(user.uid, user.role === "admin");
+    res.json({ success: true, jobs });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || "Could not list agent jobs." });
+  }
+});
+
+agentRouter.get("/jobs/:jobId", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
+  try {
+    const user = (req as any).user;
+    const job = await AgentJobService.getJob(String(req.params.jobId || ""), user);
+    if (!job) {
+      res.status(404).json({ error: "Agent job not found." });
+      return;
+    }
+    res.json({ success: true, job });
+  } catch (err: any) {
+    const status = typeof err?.status === "number" ? err.status : 500;
+    res.status(status).json({ error: err?.message || "Could not load agent job." });
+  }
+});
+
+AgentJobService.setExecutor(async (job) => {
+  const prepared = await prepareChatExecution({
+    message: job.input.message,
+    conversationId: job.input.conversationId,
+    eventId: job.input.eventId,
+    userId: job.userId,
+    role: job.role,
+    initialRequirements: job.input.initialRequirements,
+    artifactOptions: job.input.artifactOptions,
+    spacePlanRequest: job.input.spacePlanRequest,
+  });
+  if (!prepared.ok || !prepared.data) {
+    throw new Error(prepared.error || "Invalid agent job request.");
+  }
+  try {
+    const result = await eventologyAgentApp.invoke(prepared.data.initialState, prepared.data.config);
+    await bindConversationToEvent(job.input.eventId, prepared.data.wfId);
+    await syncArtifactsToEvent(result?.eventId ?? job.input.eventId, result);
+    return {
+      status: "completed",
+      conversationId: prepared.data.wfId,
+      interrupted: false,
+      state: extractPublicState(result),
+    };
+  } catch (err: any) {
+    if (err?.name === "GraphInterrupt" || err?.lc_error_code === "GRAPH_RECURSION_LIMIT") {
+      await bindConversationToEvent(job.input.eventId, prepared.data.wfId);
+      try {
+        const snapshot = await eventologyAgentApp.getState(prepared.data.config);
+        if (snapshot.values) {
+          await syncArtifactsToEvent(snapshot.values.eventId ?? job.input.eventId, snapshot.values);
+        }
+        return {
+          status: "awaiting_approval",
+          conversationId: prepared.data.wfId,
+          interrupted: true,
+          state: snapshot.values ? extractPublicState(snapshot.values) : null,
+        };
+      } catch {
+        return {
+          status: "awaiting_approval",
+          conversationId: prepared.data.wfId,
+          interrupted: true,
+          state: null,
+        };
+      }
+    }
+    throw err;
   }
 });
 

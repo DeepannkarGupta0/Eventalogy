@@ -266,6 +266,133 @@ class DesignApiService {
     return <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>> createShareLink(
+    String designId, {
+    String permission = 'view',
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/share'),
+          headers: await _headers(),
+          body: jsonEncode({'permission': permission}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not create a share link.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<List<Map<String, dynamic>>> listShareLinks(String designId) async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/shares'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load share links.');
+    }
+    final data = jsonDecode(res.body);
+    final raw = data is Map && data['shares'] is List
+        ? data['shares'] as List
+        : const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<void> revokeShareLink(String designId, String token) async {
+    final res = await _client
+        .delete(
+          Uri.parse(
+            '$_baseUrl/${Uri.encodeComponent(designId)}/shares/${Uri.encodeComponent(token)}',
+          ),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not revoke the share link.');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> listComments(String designId) async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/comments'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load comments.');
+    }
+    final data = jsonDecode(res.body);
+    final raw = data is Map && data['comments'] is List
+        ? data['comments'] as List
+        : const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> addComment(
+    String designId, {
+    required String text,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/comments'),
+          headers: await _headers(),
+          body: jsonEncode({'text': text}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not add the comment.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map && data['comment'] is Map
+        ? Map<String, dynamic>.from(data['comment'] as Map)
+        : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> getSharedPlan(String token) async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/shared/${Uri.encodeComponent(token)}'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load the shared plan.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> addSharedComment(
+    String token, {
+    required String authorName,
+    required String text,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/shared/${Uri.encodeComponent(token)}/comments'),
+          headers: await _headers(),
+          body: jsonEncode({'authorName': authorName, 'text': text}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not add the comment.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map && data['comment'] is Map
+        ? Map<String, dynamic>.from(data['comment'] as Map)
+        : <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> submitFeedback(
     String designId, {
     required String decision,

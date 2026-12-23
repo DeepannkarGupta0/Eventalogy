@@ -1,5 +1,6 @@
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { db } from "../config/firebase";
+import { paymentProviderService, PaymentProviderError } from "./payment_provider_service";
 
 export type SettlementStatus =
   | "draft"
@@ -941,6 +942,27 @@ export class SettlementService {
 
     const settlement = settlementDoc.data() as SettlementModel;
 
+    // Idempotent duplicate submits: never create a second transfer after a
+    // payout was already queued or reconciled as paid.
+    if (settlement.status === "paid" && settlement.payoutReference) {
+      return {
+        success: true,
+        status: "paid",
+        disbursementBlocked: false,
+        message: "Settlement is already paid and reconciled.",
+        settlement,
+      };
+    }
+    if (settlement.status === "processing" && settlement.payoutReference) {
+      return {
+        success: true,
+        status: "processing",
+        disbursementBlocked: false,
+        message: `Payout already submitted to the provider (reference ${settlement.payoutReference}).`,
+        settlement,
+      };
+    }
+
     if (settlement.status !== "approved") {
       throw new Error(
         `Cannot execute disbursement for settlement with status '${settlement.status}'. Only approved settlements can be disbursed.`
@@ -967,9 +989,7 @@ export class SettlementService {
     }
 
     // Provider Boundary: Verify if live provider payout credentials exist
-    const hasLivePayoutCredentials = !!(
-      process.env.RAZORPAY_PAYOUT_KEY_ID && process.env.RAZORPAY_PAYOUT_KEY_SECRET
-    );
+    const hasLivePayoutCredentials = paymentProviderService.isPayoutConfigured();
 
     if (!hasLivePayoutCredentials) {
       return {
@@ -982,14 +1002,141 @@ export class SettlementService {
       };
     }
 
-    // In this task, live payout execution is strictly out of scope
-    return {
-      success: false,
-      status: "payout_not_configured",
-      disbursementBlocked: true,
-      message: "Automated real-money transfer disabled. Manual reconciliation required.",
-      settlement,
-    };
+    // Load the payee's bank details from the verified vendor profile.
+    const vendorDoc = await db.collection("vendors").doc(settlement.vendorId).get();
+    const vendor = vendorDoc.exists ? (vendorDoc.data() as Record<string, any>) : null;
+    const accountHolderName = String(vendor?.bankAccountHolder || vendor?.ownerName || "").trim();
+    const accountNumber = String(vendor?.accountNumber || "").trim();
+    const ifscCode = String(vendor?.ifscCode || "").trim();
+    const now = Timestamp.now();
+
+    if (!vendor || !accountHolderName || !accountNumber || !ifscCode) {
+      const blockedReason =
+        "Live payout blocked: vendor bank details (account holder, account number, IFSC) are incomplete. Settlement remains approved.";
+      await settlementRef.update({
+        disbursementStatus: "failed",
+        disbursementBlockedReason: blockedReason,
+        updatedAt: now,
+      });
+      await db.collection("audit_logs").add({
+        action: "execute_disbursement_blocked",
+        targetId: settlementId,
+        targetType: "settlement",
+        adminId: adminUser.uid,
+        timestamp: now,
+        details: { reason: "vendor_bank_details_incomplete" },
+      });
+      return {
+        success: false,
+        status: "failed",
+        disbursementBlocked: true,
+        message: blockedReason,
+        settlement: {
+          ...settlement,
+          disbursementStatus: "failed",
+          disbursementBlockedReason: blockedReason,
+        },
+      };
+    }
+
+    try {
+      const payout = await paymentProviderService.createPayout({
+        settlementId,
+        vendorId: settlement.vendorId,
+        vendorName: String(vendor.businessName || vendor.tradeName || accountHolderName),
+        amountPaise: settlement.netAmountPaise,
+        currency: "INR",
+        referenceId: settlementId,
+        narration: `Eventology settlement ${settlementId}`.slice(0, 30),
+        accountHolderName,
+        accountNumber,
+        ifscCode,
+        email: typeof vendor.email === "string" ? vendor.email : undefined,
+        phone: typeof vendor.phone === "string" ? vendor.phone : undefined,
+        vendorBankName: typeof vendor.bankName === "string" ? vendor.bankName : undefined,
+      });
+
+      const updated: SettlementModel = {
+        ...settlement,
+        status: "processing",
+        disbursementStatus: "queued",
+        payoutReference: payout.payoutId,
+        disbursementBlockedReason: undefined,
+        metadata: {
+          ...(settlement.metadata ?? {}),
+          payoutProvider: "razorpayx",
+          providerPayoutId: payout.payoutId,
+          providerPayoutStatus: payout.status,
+          providerUtr: payout.utr ?? null,
+          providerContactId: payout.contactId ?? null,
+          providerFundAccountId: payout.fundAccountId ?? null,
+          payoutSubmittedAt: now,
+        },
+        updatedAt: now,
+      };
+      const updatePayload: Record<string, any> = { ...updated };
+      delete updatePayload.settlementId;
+      for (const key of Object.keys(updatePayload)) {
+        if (updatePayload[key] === undefined) delete updatePayload[key];
+      }
+      await settlementRef.update(updatePayload);
+
+      await db.collection("audit_logs").add({
+        action: "execute_disbursement",
+        targetId: settlementId,
+        targetType: "settlement",
+        adminId: adminUser.uid,
+        timestamp: now,
+        details: {
+          provider: "razorpayx",
+          providerPayoutId: payout.payoutId,
+          providerStatus: payout.status,
+          amountPaise: settlement.netAmountPaise,
+        },
+      });
+
+      return {
+        success: true,
+        status: "processing",
+        disbursementBlocked: false,
+        message: `Payout submitted to RazorpayX (${payout.payoutId}, status: ${payout.status}). Await payout.processed webhook or reconcile with the provider reference.`,
+        settlement: updated,
+      };
+    } catch (err: any) {
+      const providerMessage =
+        err instanceof PaymentProviderError ? err.message : err?.message || "Payout provider request failed.";
+      const blockedReason = `Live payout failed before completion: ${providerMessage}`;
+      await settlementRef.update({
+        disbursementStatus: "failed",
+        disbursementBlockedReason: blockedReason,
+        metadata: {
+          ...(settlement.metadata ?? {}),
+          payoutProvider: "razorpayx",
+          payoutError: providerMessage.slice(0, 500),
+          payoutAttemptedAt: now,
+        },
+        updatedAt: now,
+      });
+      await db.collection("audit_logs").add({
+        action: "execute_disbursement_failed",
+        targetId: settlementId,
+        targetType: "settlement",
+        adminId: adminUser.uid,
+        timestamp: now,
+        details: { provider: "razorpayx", error: providerMessage.slice(0, 500) },
+      });
+      return {
+        success: false,
+        status: "failed",
+        disbursementBlocked: true,
+        message: blockedReason,
+        settlement: {
+          ...settlement,
+          disbursementStatus: "failed",
+          disbursementBlockedReason: blockedReason,
+        },
+      };
+    }
   }
 
   /**

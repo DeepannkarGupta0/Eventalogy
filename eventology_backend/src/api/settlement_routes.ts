@@ -1,9 +1,94 @@
 import { Router, Request, Response } from "express";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { settlementService } from "../services/settlement_service";
+import { paymentProviderService } from "../services/payment_provider_service";
 import { db } from "../config/firebase";
+import { Timestamp } from "firebase-admin/firestore";
 
 export const settlementRoutes = Router();
+
+/**
+ * POST /api/settlements/webhook/razorpayx
+ * Verifies RazorpayX payout webhooks and reconciles settlements idempotently.
+ * Fail closed when RAZORPAYX_WEBHOOK_SECRET is not configured.
+ */
+settlementRoutes.post("/webhook/razorpayx", async (req: Request, res: Response) => {
+  try {
+    const signature = String(req.headers["x-razorpay-signature"] || "");
+    const rawBody = (req as any).rawBody ?? JSON.stringify(req.body ?? {});
+    if (!paymentProviderService.verifyPayoutWebhookSignature(rawBody, signature)) {
+      return res.status(400).json({ error: "Invalid RazorpayX webhook signature." });
+    }
+    const event = req.body || {};
+    const eventName = typeof event.event === "string" ? event.event : "";
+    if (!eventName.startsWith("payout.")) {
+      return res.status(200).json({ received: true, ignored: true });
+    }
+    const entity = event.payload?.payout?.entity || {};
+    const payoutId = String(entity.id || "").trim();
+    if (!payoutId) {
+      return res.status(400).json({ error: "Missing payout entity id." });
+    }
+    const snap = await db
+      .collection("settlements")
+      .where("payoutReference", "==", payoutId)
+      .limit(1)
+      .get();
+    if (snap.empty) {
+      return res.status(200).json({ received: true, matched: false });
+    }
+    const settlementDoc = snap.docs[0];
+    const settlement = settlementDoc.data() as any;
+    const now = Timestamp.now();
+    const utr = entity.utr ? String(entity.utr) : "";
+
+    if (eventName === "payout.processed") {
+      await settlementService.reconcileSettlement(
+        settlementDoc.id,
+        payoutId,
+        `Verified RazorpayX webhook payout.processed (status: ${entity.status || "processed"}, UTR: ${utr || "not provided"})`,
+        { uid: "razorpayx_webhook", role: "admin" }
+      );
+      return res.status(200).json({ received: true, matched: true, status: "paid" });
+    }
+
+    if (eventName === "payout.failed" || eventName === "payout.reversed" || eventName === "payout.cancelled") {
+      if (settlement.status !== "paid") {
+        const reason =
+          entity.failure_reason ||
+          entity.status_details?.description ||
+          entity.status ||
+          eventName;
+        await settlementDoc.ref.update({
+          status: "approved",
+          disbursementStatus: eventName === "payout.reversed" ? "failed" : "failed",
+          disbursementBlockedReason: `RazorpayX ${eventName}: ${String(reason).slice(0, 300)}`,
+          metadata: {
+            ...(settlement.metadata ?? {}),
+            providerPayoutStatus: String(entity.status || eventName),
+            providerFailureReason: String(reason).slice(0, 500),
+            providerWebhookAt: now,
+          },
+          updatedAt: now,
+        });
+        await db.collection("audit_logs").add({
+          action: `payout_webhook_${eventName.replace("payout.", "")}`,
+          targetId: settlementDoc.id,
+          targetType: "settlement",
+          actorId: "razorpayx_webhook",
+          timestamp: now,
+          details: { payoutId, reason: String(reason).slice(0, 300) },
+        });
+      }
+      return res.status(200).json({ received: true, matched: true, status: "failed" });
+    }
+
+    return res.status(200).json({ received: true, ignored: true, event: eventName });
+  } catch (error: any) {
+    console.error("[SettlementRoutes] RazorpayX webhook error:", error?.message || error);
+    return res.status(500).json({ error: "Failed to process RazorpayX webhook." });
+  }
+});
 
 /**
  * Helper to resolve if current user is an admin or the owner of a vendor entity.

@@ -406,3 +406,10 @@ git checkout main
 - **Operations:** `sync-operations` links plan/stage plot/Run-of-Show/logistics to the event, prepares a Live Operations session when none exists, and creates draft procurement packages from the BOM (not dispatched).
 - **Admin/UI:** Space planner QA tab (evaluation + feedback summary), spec-dialog mobile paste fallback, centered 460px signup, legacy backend + unreferenced packages archived, channel guards/live session persistence in Firestore.
 - **Verification:** non-emulator backend 66 suites / 744 tests; emulator 2 suites / 37 tests; combined 68 / 781; Flutter 23 files / 161 tests; tsc clean; web release built/deployed. Remaining limits listed in `architecture_specifications/SECURITY_AND_FULL_TEST_PLAN.md`.
+
+### 24 Dec 2026 - Second gap pass (payments, collaboration, 3D walk, jobs, ops)
+
+- Added fail-closed RazorpayX payout + Razorpay refund adapters with webhook reconciliation and idempotency; configurable live paths tested with mocked providers; unconfigured paths still report `payout_not_configured`.
+- Added Space Plan share links/comments (owner/admin manage; public read-only shared viewer), enhanced equipment-aware 3D viewer + first-person Walk mode, GLB lights/camera/object metadata, kit grouping metadata, and feedback/eval retrieval hints in AI review.
+- Added durable Firestore `agent_jobs` queue/worker endpoints, Prometheus `/api/metrics` + optional alert webhook + uptime health, notification email/FCM adapters + device tokens, and Android release signing hook.
+- Tests: backend non-emulator 71 suites/761 tests; emulator 2/37 -> 73 suites/798 tests; Flutter 24 files/164 tests; tsc clean.

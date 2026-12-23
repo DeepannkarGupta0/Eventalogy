@@ -12,6 +12,7 @@ import '../../../services/artifact_action_service.dart';
 import '../../../services/design_api_service.dart';
 import 'widgets/design_canvas.dart';
 import 'widgets/design_3d_viewer.dart';
+import 'widgets/design_share_dialog.dart';
 
 class DesignStudioScreen extends StatefulWidget {
   final String? initialDesignId;
@@ -408,6 +409,19 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _aiReview = null;
       _show3d = false;
     });
+  }
+
+  Future<void> _openShareDialog() async {
+    final plan = _current;
+    if (plan == null || plan.designId.isEmpty) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => DesignShareDialog(
+        api: _api,
+        designId: plan.designId,
+        planTitle: plan.eventTitle ?? '${plan.eventTypeLabel} Space Plan',
+      ),
+    );
   }
 
   Future<void> _syncOperations() async {
@@ -1225,6 +1239,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             'depth': d,
             'heightM': line.heightM,
             'equipmentId': line.equipmentId,
+            'metadata': {
+              'kitId': kit.kitId,
+              'kitName': kit.name,
+              'kitItem': line.equipmentId,
+              'source': 'kit',
+            },
           },
         });
       }
@@ -3197,6 +3217,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   label: _syncBusy ? 'Queueing…' : 'Queue logistics & review',
                   color: AppColors.info,
                   onTap: _syncBusy || _saving ? null : _syncOperations,
+                ),
+                _miniAction(
+                  icon: Icons.share_outlined,
+                  label: 'Share & comments',
+                  color: AppColors.info,
+                  onTap: _saving ? null : _openShareDialog,
                 ),
                 if (_lastProcurementWorkflowId != null)
                   _miniAction(

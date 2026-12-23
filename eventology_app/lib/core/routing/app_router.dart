@@ -39,6 +39,7 @@ import '../../features/vendor/rfq/vendor_rfq_inbox_view.dart';
 import '../../features/auth/splash_screen.dart';
 import '../../features/user/ai/screens/ai_workspace_screen.dart';
 import '../../features/user/design/design_studio_screen.dart';
+import '../../features/user/design/screens/shared_design_plan_screen.dart';
 
 class LoadingScreen extends StatelessWidget {
   const LoadingScreen({super.key});
@@ -71,6 +72,7 @@ final appRouter = GoRouter(
           state.matchedLocation.startsWith('/planner/') ||
           state.matchedLocation == '/ai-chat' ||
           state.matchedLocation == '/become-vendor' ||
+          state.matchedLocation.startsWith('/shared-plan/') ||
           state.matchedLocation == '/login' ||
           state.matchedLocation == '/signup';
       if (isPublic) return null;
@@ -96,7 +98,8 @@ final appRouter = GoRouter(
         state.matchedLocation == '/planner' ||
         state.matchedLocation.startsWith('/planner/') ||
         state.matchedLocation == '/ai-chat' ||
-        state.matchedLocation == '/become-vendor';
+        state.matchedLocation == '/become-vendor' ||
+        state.matchedLocation.startsWith('/shared-plan/');
 
     // Unauthenticated visitors: allow public browsing, protect private endpoints
     if (!isLoggedIn) {
@@ -111,6 +114,11 @@ final appRouter = GoRouter(
       if (role == 'admin') return '/admin';
       if (role == 'vendor') return '/vendor';
       return '/home';
+    }
+
+    // Shared plan links stay accessible for signed-in users of any role.
+    if (state.matchedLocation.startsWith('/shared-plan/')) {
+      return null;
     }
 
     // 3. Admin Routing
@@ -146,9 +154,21 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(
       path: '/',
-      builder: (context, state) => kIsWeb
-          ? const UserHomeView(showFloatingChat: true)
-          : const SplashScreen(),
+      builder: (context, state) {
+        final sharedToken =
+            state.uri.queryParameters['sharedPlan']?.trim() ?? '';
+        if (kIsWeb && sharedToken.isNotEmpty) {
+          return SharedDesignPlanScreen(token: sharedToken);
+        }
+        return kIsWeb
+            ? const UserHomeView(showFloatingChat: true)
+            : const SplashScreen();
+      },
+    ),
+    GoRoute(
+      path: '/shared-plan/:token',
+      builder: (context, state) =>
+          SharedDesignPlanScreen(token: state.pathParameters['token'] ?? ''),
     ),
     GoRoute(
       path: '/loading',

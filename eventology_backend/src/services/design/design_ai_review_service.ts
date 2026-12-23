@@ -10,6 +10,7 @@
 import { getLLMProvider } from "../../llm/provider";
 import { DesignPlan } from "./design_types";
 import { getPlanDetails, PlanCritique } from "./design_planning_extras";
+import { DesignEvaluationService } from "./design_evaluation_service";
 
 export interface AiDesignReview {
   mode: "llm" | "deterministic_fallback";
@@ -76,6 +77,26 @@ export async function generateAiDesignReview(plan: DesignPlan): Promise<AiDesign
     safetyStatus: details.safety.status,
   };
 
+  // Retrieval step: aggregate stored user feedback and the latest golden-set
+  // failure clusters as non-authoritative hints for the LLM prompt.
+  let learningContext: Record<string, any> = {};
+  try {
+    const [feedback, latestRun] = await Promise.all([
+      DesignEvaluationService.feedbackSummary(),
+      DesignEvaluationService.latestEvaluationRun(),
+    ]);
+    learningContext = {
+      feedbackCount: feedback.total,
+      decisionMix: feedback.byDecision,
+      topTags: (feedback.topTags || []).slice(0, 6),
+      averageCritiqueScore: feedback.averageCritiqueScore,
+      recentFailureClusters: (latestRun?.failureClusters || []).slice(0, 5),
+      note: "Aggregated historical hints only. Never override deterministic geometry, BOM, safety or approvals.",
+    };
+  } catch {
+    learningContext = {};
+  }
+
   try {
     const llm = getLLMProvider({ role: "planning", temperature: 0.25 });
     const response: any = await llm.invoke([
@@ -86,9 +107,10 @@ export async function generateAiDesignReview(plan: DesignPlan): Promise<AiDesign
           "You must NOT invent measurements, prices, bookings, safety approvals or claim compliance. " +
           "Give practical creative and planning suggestions only. Return strict JSON with keys " +
           "themeIdeas (max 3 short strings), layoutSuggestions (max 4 short strings), riskNotes (max 3 short strings). " +
-          "Respect all existing geometry errors, capacity shortfalls, assumed exits and unpriced items.",
+          "Respect all existing geometry errors, capacity shortfalls, assumed exits and unpriced items. " +
+          "If learningContext feedback/error tags are provided, use them only as historical hints and never as authority.",
       },
-      { role: "user", content: JSON.stringify(planSummary) },
+      { role: "user", content: JSON.stringify({ ...planSummary, learningContext }) },
     ]);
     let text = "";
     if (typeof response?.content === "string") text = response.content;

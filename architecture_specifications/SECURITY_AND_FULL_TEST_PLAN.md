@@ -209,3 +209,28 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Signed Android release/AAB and iOS TestFlight need signing keys/macOS; no Play/App Store release was made.
 - 3D viewer/GLB is still deterministic colored boxes (no realistic equipment models/lighting/walkthrough); rooms are rectangular only; planner sharing/comments/collaboration not built.
 - Long AI graph runs remain synchronous HTTP/SSE (no external job queue/webhooks); external monitoring/alerts/cost/load-testing tooling and FCM/email notifications are not configured.
+
+---
+
+## 10. Second Gap Pass - 24 Dec 2026
+
+### Added / fixed
+- **Live payment adapters:** RazorpayX contact/fund-account/payout and Razorpay refund client (`payment_provider_service.ts`), env-gated fail-closed, idempotent settlement submit, missing-bank-details block, RazorpayX webhook with HMAC and payout status handling. Production never simulates refunds; dev/test simulation remains explicit. Unit + settlement service tests added.
+- **Plan collaboration:** `event_design_shares` / `event_design_comments`; owner/admin create/list/revoke view/comment links; public token-gated read-only shared view and named shared comments (rate-limited, sanitized, comments never mutate geometry/BOM/safety); revoked links return 404. Flutter share dialog + public shared plan screen + tests; Firestore deny rules added.
+- **3D / kits / retrieval:** equipment-aware 3D painter (round tables, chairs, LED walls, speakers, stage/truss/light/FOH distinctions), floor shadows, eye-height Walk mode with movement controls; GLB adds KHR_lights_punctual lights, camera, per-object/material metadata extras; kit placement metadata preserves grouping; AI review retrieves feedback/eval hints as non-authoritative context.
+- **Durable jobs:** Firestore `agent_jobs` queue + agent job routes/executor + polling worker; completed/awaiting_approval/failed states, ownership/admin checks, large state omitted safely. Service tests added.
+- **Observability:** request metrics middleware, `/api/metrics` Prometheus exposition (optional bearer/x-metrics-token), `/api/metrics/summary`, integration-configured gauges, uptime health fields, throttled `ALERT_WEBHOOK_URL` alerts; tests added.
+- **Notifications:** Resend email + FCM adapters, device token register/remove, delivery-status route, procurement notification email hook; `.env.example` updated; tests added.
+- **Android signing hook:** `key.properties` support + example; no keystore secret created.
+
+### Verification
+- Backend non-emulator: **71 suites / 761 tests passed**; emulator suites: **2 suites / 37 tests passed** → combined **73 suites / 798 tests**.
+- `npx tsc --noEmit` clean; Flutter full suite **24 files / 164 tests passed**; changed-area analyzer clean.
+- Web/Android updates recorded in deployment report.
+
+### Remaining external / scope limits
+- Real live payouts/refunds need RazorpayX/Razorpay credentials + policy sign-off (mock-tested only).
+- Firebase Console auth providers/domains and real authenticated click-through need credentials/console access.
+- Signed release AAB/APK + iOS TestFlight need keystore/passwords/Play console and macOS/Xcode.
+- Rooms remain rectangular; 3D is stylized primitive geometry not photorealistic equipment CAD; sharing is read-only + comments, not live co-editing.
+- Job worker is Firestore polling inside backend process; no external Redis/queue, external monitoring/alerting service, or live email/FCM/WhatsApp/Instagram credentials configured.

@@ -496,14 +496,89 @@ export function renderDesignGlb(plan: DesignPlan): Buffer {
     maxZ = Math.max(maxZ, posArr[i + 2]);
   }
 
+  const layerColors: Record<string, string> = {};
+  for (const b of scene.boxes) {
+    if (!layerColors[b.layer]) layerColors[b.layer] = b.color;
+  }
+  const objectMetadata = scene.boxes.map((b) => ({
+    id: b.id,
+    label: b.label,
+    type: b.type,
+    layer: b.layer,
+    locked: b.locked === true,
+    color: b.color,
+  }));
+
   const gltf = {
-    asset: { version: "2.0", generator: "Eventology deterministic design exporter" },
+    asset: {
+      version: "2.0",
+      generator: "Eventology deterministic design exporter",
+      extras: {
+        schemaVersion: scene.schemaVersion,
+        units: scene.units,
+        origin: scene.origin,
+        disclaimer: plan.disclaimer,
+        lightingNote: "Preview lighting only; not a photometric or theatrical lighting design.",
+      },
+    },
+    extensionsUsed: ["KHR_lights_punctual"],
+    extensions: {
+      KHR_lights_punctual: {
+        lights: [
+          {
+            name: "Key directional light",
+            type: "directional",
+            color: [1.0, 0.96, 0.9],
+            intensity: 2.2,
+          },
+          {
+            name: "Fill directional light",
+            type: "directional",
+            color: [0.62, 0.72, 0.88],
+            intensity: 0.7,
+          },
+        ],
+      },
+    },
     scene: 0,
-    scenes: [{ nodes: [0] }],
-    nodes: [{ mesh: 0, name: plan.eventTitle || `${plan.eventTypeLabel} Preliminary Space Plan` }],
+    scenes: [{ nodes: [0, 1, 2, 3] }],
+    cameras: [
+      {
+        type: "perspective",
+        perspective: { yfov: 0.8, znear: 0.1, zfar: 250 },
+      },
+    ],
+    nodes: [
+      { mesh: 0, name: plan.eventTitle || `${plan.eventTypeLabel} Preliminary Space Plan` },
+      {
+        name: "Key light",
+        rotation: [-0.5, 0.2, 0, 0.84],
+        extensions: { KHR_lights_punctual: { light: 0 } },
+      },
+      {
+        name: "Fill light",
+        rotation: [0.35, -0.75, 0, 0.56],
+        extensions: { KHR_lights_punctual: { light: 1 } },
+      },
+      {
+        name: "Overview camera",
+        camera: 0,
+        translation: [
+          Math.round((scene.room.widthM * 0.9) * 1000) / 1000,
+          Math.max(4.5, Math.min(8, (scene.room.ceilingHeightM ?? 4.5) + 2)),
+          Math.round((scene.room.lengthM * 1.45) * 1000) / 1000,
+        ],
+      },
+    ],
     meshes: [
       {
         name: "space-plan",
+        extras: {
+          objectCount: scene.boxes.length,
+          objects: objectMetadata,
+          room: scene.room,
+          layerColors,
+        },
         primitives: [
           {
             attributes: { POSITION: 0, COLOR_0: 1 },
@@ -515,11 +590,15 @@ export function renderDesignGlb(plan: DesignPlan): Buffer {
     ],
     materials: [
       {
-        name: "preliminary",
+        name: "preliminary_layered",
         pbrMetallicRoughness: {
           baseColorFactor: [1, 1, 1, 1],
-          metallicFactor: 0,
-          roughnessFactor: 0.9,
+          metallicFactor: 0.05,
+          roughnessFactor: 0.78,
+        },
+        extras: {
+          colorSource: "COLOR_0 vertex colours by deterministic layer palette",
+          layerColors,
         },
       },
     ],
