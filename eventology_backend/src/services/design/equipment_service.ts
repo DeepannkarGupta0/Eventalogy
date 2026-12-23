@@ -208,6 +208,12 @@ export class EquipmentService {
 
   static async importCsv(csvText: string, options: CsvImportOptions = {}): Promise<CsvImportResult> {
     const isAdmin = options.isAdmin !== false;
+    const csvSafeText = (value: string | undefined): string | undefined => {
+      if (!value) return value;
+      const trimmed = value.trim();
+      // Neutralise spreadsheet formula triggers in imported labels/notes.
+      return /^[=+\-@]/.test(trimmed) ? `'${trimmed}` : value;
+    };
     const rows = parseCsv(csvText);
     if (rows.length === 0) {
       const err: any = new Error("CSV is empty. Add a header row and at least one equipment row.");
@@ -226,6 +232,12 @@ export class EquipmentService {
     const created: EquipmentItem[] = [];
     const errors: Array<{ row: number; errors: string[] }> = [];
     const dataRows = rows.slice(1).filter((r) => r.some((cell) => cell.trim() !== ""));
+    if (dataRows.length > 500) {
+      const err: any = new Error("CSV has too many rows for one import (maximum 500). Split into smaller batches.");
+      err.status = 413;
+      err.code = "CSV_TOO_MANY_ROWS";
+      throw err;
+    }
 
     for (let i = 0; i < dataRows.length; i++) {
       const rowNum = i + 2; // 1-based including header
@@ -235,9 +247,9 @@ export class EquipmentService {
       });
 
       const raw: Record<string, any> = {
-        name: values.name,
+        name: csvSafeText(values.name),
         category: values.category,
-        categoryLabel: values.categorylabel || undefined,
+        categoryLabel: csvSafeText(values.categorylabel) || undefined,
         layer: values.layer || undefined,
         footprintWidthM: values.footprintwidthm,
         footprintDepthM: values.footprintdepthm,
@@ -250,8 +262,10 @@ export class EquipmentService {
         riggingRequired: parseBool(values.riggingrequired),
         indoorOutdoor: values.indooroutdoor || undefined,
         vendorId: options.vendorId ?? (values.vendorid || undefined),
-        notes: values.notes || undefined,
-        tags: values.tags ? values.tags.split(/[;|]/).map((t) => t.trim()).filter(Boolean) : undefined,
+        notes: csvSafeText(values.notes) || undefined,
+        tags: values.tags
+          ? values.tags.split(/[;|]/).map((t) => csvSafeText(t.trim()) || "").filter(Boolean)
+          : undefined,
         active: isAdmin ? (values.active === "" ? true : parseBool(values.active)) : false,
         source: options.source ?? "import",
         verified: isAdmin ? (values.verified === "" ? true : parseBool(values.verified)) : false,

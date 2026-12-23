@@ -882,6 +882,8 @@ function ascii(value: string): string {
     .replace(/—/g, "-")
     .replace(/–/g, "-")
     .replace(/·/g, "|")
+    .replace(/</g, "[")
+    .replace(/>/g, "]")
     .replace(/[^\x20-\x7E]/g, "?")
     .replace(/[\r\n]+/g, " ");
 }

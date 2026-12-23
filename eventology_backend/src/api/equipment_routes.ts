@@ -11,7 +11,17 @@ import { EquipmentKitService } from "../services/design/equipment_kits";
 import {
   buildValidatedSpecDraft,
   extractEquipmentSpecDraft,
+  extractSpecWithVision,
+  extractTextFromPdfBuffer,
+  specFileMagicType,
 } from "../services/design/equipment_spec_reader";
+import { createRateLimiter } from "../middleware/rateLimit";
+
+const uploadLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  message: "Too many equipment import/draft attempts. Try again later.",
+});
 
 export const adminEquipmentRouter = Router();
 
@@ -66,7 +76,7 @@ adminEquipmentRouter.post("/", async (req: Request, res: Response) => {
   }
 });
 
-adminEquipmentRouter.post("/import", async (req: Request, res: Response) => {
+adminEquipmentRouter.post("/import", uploadLimiter, async (req: Request, res: Response) => {
   try {
     const csv = typeof req.body?.csv === "string" ? req.body.csv : "";
     if (!csv.trim()) {
@@ -84,7 +94,7 @@ adminEquipmentRouter.post("/import", async (req: Request, res: Response) => {
   }
 });
 
-adminEquipmentRouter.post("/spec-draft", async (req: Request, res: Response) => {
+adminEquipmentRouter.post("/spec-draft", uploadLimiter, async (req: Request, res: Response) => {
   try {
     const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
     if (!rawText) {
@@ -123,6 +133,93 @@ adminEquipmentRouter.post("/spec-draft", async (req: Request, res: Response) => 
     });
   } catch (err) {
     sendError(res, err, "Could not extract a draft from the spec text.");
+  }
+});
+
+adminEquipmentRouter.post("/spec-file-draft", uploadLimiter, async (req: Request, res: Response) => {
+  try {
+    const rawBase64 = typeof req.body?.dataBase64 === "string" ? req.body.dataBase64 : "";
+    if (!rawBase64.trim()) {
+      res.status(400).json({ error: "dataBase64 is required." });
+      return;
+    }
+    const cleanedBase64 = rawBase64.replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleanedBase64)) {
+      res.status(400).json({ error: "dataBase64 is not valid base64." });
+      return;
+    }
+    const buffer = Buffer.from(cleanedBase64, "base64");
+    if (buffer.length === 0) {
+      res.status(400).json({ error: "Uploaded file is empty." });
+      return;
+    }
+    if (buffer.length > 5 * 1024 * 1024) {
+      res.status(413).json({ error: "Spec file is too large. Limit is 5 MB." });
+      return;
+    }
+    const magic = specFileMagicType(buffer);
+    if (!magic) {
+      res.status(400).json({
+        error: "Unsupported file. Upload a PDF, PNG, JPEG or WebP spec sheet.",
+        code: "UNSUPPORTED_FILE",
+      });
+      return;
+    }
+    const fileName = typeof req.body?.fileName === "string" ? req.body.fileName.replace(/[\\/]/g, "_").slice(0, 120) : "spec";
+    let draft;
+    if (magic === "pdf") {
+      const text = extractTextFromPdfBuffer(buffer);
+      if (text.trim().length < 8) {
+        res.status(422).json({
+          error: "No readable text found in this PDF. Upload a clear image/scan or paste the spec text.",
+          code: "PDF_NO_TEXT",
+          missingFields: ["name", "category", "footprintWidthM", "footprintDepthM", "heightM"],
+        });
+        return;
+      }
+      draft = extractEquipmentSpecDraft(text);
+    } else {
+      const mime = magic === "png" ? "image/png" : magic === "webp" ? "image/webp" : "image/jpeg";
+      const vision = await extractSpecWithVision({ mimeType: mime, base64: cleanedBase64 });
+      if (vision.error) {
+        res.status(422).json({
+          error: vision.error,
+          code: "VISION_UNAVAILABLE",
+          missingFields: [],
+          draft: vision.draft,
+        });
+        return;
+      }
+      draft = vision.draft;
+    }
+    const checked = buildValidatedSpecDraft(draft);
+    if (!checked.valid || !checked.payload) {
+      res.status(422).json({
+        error: checked.errors.join(" "),
+        missingFields: checked.missingFields,
+        errors: checked.errors,
+        draft,
+      });
+      return;
+    }
+    const item = await EquipmentService.create(
+      {
+        ...checked.payload,
+        source: "ai_draft",
+        verified: false,
+        active: false,
+        notes: `Draft extracted from ${fileName} (${magic}) — verify all fields before approving.`,
+      },
+      { isAdmin: false, source: "ai_draft" }
+    );
+    res.status(201).json({
+      item,
+      draft,
+      missingFields: [],
+      message: "Draft created from file. Review, verify and activate it before planning use.",
+    });
+  } catch (err) {
+    sendError(res, err, "Could not extract a draft from the spec file.");
   }
 });
 

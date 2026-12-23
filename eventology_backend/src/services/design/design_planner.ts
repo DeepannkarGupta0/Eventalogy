@@ -1056,6 +1056,14 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
     );
   }
 
+  if (objects.length > 2000) {
+    throw new DesignInputError(
+      "This layout needs more than 2000 placed objects. Split the venue/guest count or reduce the room size for an editable interactive plan.",
+      "LAYOUT_TOO_LARGE",
+      413
+    );
+  }
+
   // --- Exits ---
   const exitResult = buildExits(request, widthM, lengthM);
   assumptions.push(...exitResult.assumptions);

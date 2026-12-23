@@ -5,6 +5,8 @@ export * from "./equipment_kits";
 export * from "./design_planning_extras";
 export * from "./design_evaluation_service";
 export * from "./design_ai_review_service";
+export * from "./design_operations_service";
+export * from "./design_agent_tools";
 export * from "./equipment_spec_reader";
 export * from "./design_planner";
 export * from "./design_renderer";

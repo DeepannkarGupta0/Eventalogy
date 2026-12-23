@@ -12,6 +12,7 @@
 
 import { Router, Request, Response } from "express";
 import { verifyFirebaseToken } from "../middleware/auth";
+import { createRateLimiter } from "../middleware/rateLimit";
 import { DesignService } from "../services/design/design_service";
 import { EquipmentService } from "../services/design/equipment_service";
 import { EquipmentKitService } from "../services/design/equipment_kits";
@@ -31,6 +32,15 @@ import {
 import { getPlanDetails } from "../services/design/design_planning_extras";
 import { generateAiDesignReview } from "../services/design/design_ai_review_service";
 import {
+  buildDesignLogisticsDraft,
+  syncDesignTechnicalReviews,
+} from "../services/design/design_operations_service";
+import {
+  createSpacePlanDraftForUser,
+  getSpacePlanSummaryForUser,
+  suggestSpacePlanEditsForUser,
+} from "../services/design/design_agent_tools";
+import {
   DesignEvaluationService,
   runGoldenSetEvaluation,
 } from "../services/design/design_evaluation_service";
@@ -39,6 +49,32 @@ export const designRouter = Router();
 
 designRouter.use(verifyFirebaseToken);
 designRouter.use("/vendor/equipment", vendorGearRouter);
+
+const previewLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 120,
+  message: "Too many plan previews. Try again later.",
+});
+const mutationLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 240,
+  message: "Too many plan edits. Try again later.",
+});
+const exportLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 150,
+  message: "Too many export requests. Try again later.",
+});
+const aiLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  message: "Too many AI review requests. Try again later.",
+});
+const feedbackLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 60,
+  message: "Too many feedback submissions. Try again later.",
+});
 
 function sendError(res: Response, err: any, fallback = "Design request failed."): void {
   const status = typeof err?.status === "number" ? err.status : 500;
@@ -155,7 +191,7 @@ designRouter.get("/feedback-summary", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.post("/preview", async (req: Request, res: Response) => {
+designRouter.post("/preview", previewLimiter, async (req: Request, res: Response) => {
   try {
     const { plan } = await DesignService.resolveRequestAndGenerate(req.body ?? {});
     res.json({ design: plan });
@@ -164,7 +200,7 @@ designRouter.post("/preview", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.post("/generate", async (req: Request, res: Response) => {
+designRouter.post("/generate", mutationLimiter, async (req: Request, res: Response) => {
   try {
     const result = await DesignService.generateAndSave((req as any).user.uid, req.body ?? {});
     res.status(201).json({ design: result.design, historyEntryId: result.historyEntryId });
@@ -201,7 +237,7 @@ designRouter.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.post("/:id/revision", async (req: Request, res: Response) => {
+designRouter.post("/:id/revision", mutationLimiter, async (req: Request, res: Response) => {
   try {
     const operations = req.body?.operations;
     if (!Array.isArray(operations) || operations.length === 0) {
@@ -268,7 +304,7 @@ designRouter.get("/:id/plan-details", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.post("/:id/ai-review", async (req: Request, res: Response) => {
+designRouter.post("/:id/ai-review", aiLimiter, async (req: Request, res: Response) => {
   try {
     const design = await DesignService.getDesign(String(req.params.id));
     if (!design) {
@@ -286,7 +322,78 @@ designRouter.post("/:id/ai-review", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.post("/:id/feedback", async (req: Request, res: Response) => {
+designRouter.post("/agent/create-draft", mutationLimiter, async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const draft = await createSpacePlanDraftForUser(user.uid, req.body ?? {});
+    res.status(201).json({ draft });
+  } catch (err) {
+    sendError(res, err, "Could not create space plan draft.");
+  }
+});
+
+designRouter.get("/agent/:id/summary", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const summary = await getSpacePlanSummaryForUser(user.uid, user.role, String(req.params.id));
+    res.json({ summary });
+  } catch (err) {
+    sendError(res, err, "Could not get space plan summary.");
+  }
+});
+
+designRouter.post("/agent/:id/suggest", aiLimiter, async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const result = await suggestSpacePlanEditsForUser(user.uid, user.role, String(req.params.id));
+    res.json(result);
+  } catch (err) {
+    sendError(res, err, "Could not suggest space plan edits.");
+  }
+});
+
+designRouter.get("/:id/logistics-draft", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    res.json({ draft: buildDesignLogisticsDraft(design) });
+  } catch (err) {
+    sendError(res, err, "Could not build logistics draft.");
+  }
+});
+
+designRouter.post("/:id/sync-operations", mutationLimiter, async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    const reviews = await syncDesignTechnicalReviews(design);
+    res.json({
+      designId: design.designId,
+      version: design.version,
+      revision: design.revision,
+      operationsNote: "Logistics draft is preliminary; confirm access windows, curfews and crew with the venue.",
+      reviews,
+    });
+  } catch (err) {
+    sendError(res, err, "Could not sync plan operations.");
+  }
+});
+
+designRouter.post("/:id/feedback", feedbackLimiter, async (req: Request, res: Response) => {
   try {
     const design = await DesignService.getDesign(String(req.params.id));
     if (!design) {
@@ -305,7 +412,7 @@ designRouter.post("/:id/feedback", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.post("/:id/restore", async (req: Request, res: Response) => {
+designRouter.post("/:id/restore", mutationLimiter, async (req: Request, res: Response) => {
   try {
     const entryId = typeof req.body?.entryId === "string" ? req.body.entryId.trim() : "";
     if (!entryId) {
@@ -323,7 +430,7 @@ designRouter.post("/:id/restore", async (req: Request, res: Response) => {
   }
 });
 
-designRouter.get("/:id/export", async (req: Request, res: Response) => {
+designRouter.get("/:id/export", exportLimiter, async (req: Request, res: Response) => {
   try {
     const design = await DesignService.getDesign(String(req.params.id));
     if (!design) {

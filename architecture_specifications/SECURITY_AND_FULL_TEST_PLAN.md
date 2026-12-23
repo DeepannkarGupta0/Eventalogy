@@ -1,0 +1,175 @@
+# Eventology Hardening & Full Vendor / Client Test Plan
+
+**Date:** 23 Dec 2026  
+**Status:** Plan for approval — no application changes made yet.  
+**Scope:** Eventology backend (`eventology_backend`), Flutter web/app (`eventology_app`), tests, deployment and vendor/customer/admin security.
+
+---
+
+## 1. Goal
+
+1. Close the remaining functional gaps from the Space Planning build.
+2. Fully test the **customer**, **vendor** and **admin** flows — web + shared Android code.
+3. Audit and fix security vulnerabilities across new and existing endpoints, Firestore access, file imports, exports and frontend route guards.
+4. Produce verified evidence: automated tests, full build checks, live smoke checks and a short security report.
+
+**Rule:** Fixes are small, explicit and covered by regression tests. No silent failures, no fake test data in production, no unverified security claims.
+
+---
+
+## 2. Remaining Functional Gaps to Close
+
+### A. Spec-sheet reader — real PDF/image support
+- Accept admin-only file upload (base64 or multipart) with:
+  - size limit (e.g. 5 MB), strict MIME + magic-byte allowlist (`pdf`, `png`, `jpeg`, `webp`), filename sanitization, no external URL fetching (prevents SSRF).
+  - PDF text extraction for text-based PDFs.
+  - Image/scanned-PDF vision extraction through the existing LLM provider when configured (structured JSON output, strict schema validation).
+  - Deterministic text extractor as fallback.
+- Missing required fields are returned explicitly, never guessed.
+- Every extraction creates `source: ai_draft`, `verified: false`, `active: false`; admin must confirm.
+- Tests: text, PDF, invalid MIME, oversize, malformed base64, prompt-injection attempt in spec text (must not change system rules), provider failure fallback.
+
+### B. Chat agents → Space Planner tools
+- Add scoped LangGraph tools/actions:
+  - `create_space_plan_draft` (calls deterministic planner; draft, not booked)
+  - `get_space_plan_summary` (owner only; safety/critique summary)
+  - `suggest_space_plan_edits` (calls AI review bridge; no geometry mutation)
+- Enforce `userId`/ownership from auth context; never accept arbitrary owner IDs from model/tool input.
+- No auto-booking, payment or approval bypass from chat. Edits requiring geometry changes must happen through the validated Space Planner revise API.
+- Tests with mocked LLM tool calls + invalid/foreign IDs.
+
+### C. Logistics / technical-review integration
+- Map saved plan into existing CPM/logistics + Run-of-Show draft data (no invented venue curfews; mark assumptions).
+- When safety screening reports errors or open-ground/rigging cautions, create/link a technical-review item through existing engineering review service; still requires qualified human review.
+- Mark downstream artifacts stale on plan revision (existing stale flags).
+- Tests for linked creation, ownership, stale invalidation, no auto-approval.
+
+### D. Android native validation
+- Retry debug APK build with constrained Gradle settings (lower `-Xmx`, `--no-daemon`, single worker) to fit host memory.
+- If host paging-file limit still blocks Gradle, state it clearly with exact error and keep shared-Flutter web/widget verification; do not claim APK is built.
+- Add Android smoke checklist for vendor/client screens.
+
+---
+
+## 3. Security Audit — Customer, Vendor, Admin
+
+### 3.1 Authorization matrix (automated tests)
+Test every relevant route as: **guest, customer A, customer B, vendor A, vendor B, service admin/reviewer, full admin**.
+
+- Cross-owner plan read / revise / history / restore / export / delete / feedback / AI review → must be 403/404.
+- Vendor gear list/edit/delete/import: only own items; cross-vendor → 403; approved/admin item → 409 locked; cannot self-verify or self-activate.
+- Customer catalog `/api/design/equipment` and `/kits`: verified + active only; no unverified vendor drafts / ai drafts / admin config leakage.
+- Admin routes: `/api/admin/equipment*`, kits, spec-draft, evaluation, feedback summary → admin only; verify role-claim/suspended-role handling.
+- Public routes: only intended public data; no email/phone/vendor private fields/technical internals leakage.
+- Analytics/evaluation endpoints: admin only; feedback stored only against valid owned designs.
+- Verify vendor suspension/status affects access if existing auth supports it.
+
+### 3.2 Input, injection and abuse tests
+- Mass assignment: client sends `verified`, `active`, `vendorId`, `source`, `ownerId`, `createdAt`, `version` → server ignores/forces safe values.
+- Oversized payloads/arrays/strings/CSV rows; negative/NaN/infinite numbers; deeply nested JSON; malformed UUIDs/IDs.
+- NoSQL/Firestore query injection via query/body fields; ensure typed/parameterized field usage.
+- Stored XSS: plan titles/labels/venue names/equipment names rendered in SVG/PDF/DXF/GLB/Flutter → escape or sanitize every format; filenames in `Content-Disposition` safe/rebuilt server-side.
+- CSV formula injection (`=`, `+`, `-`, `@` prefixes) reviewed for any CSV export; import text handled as data only.
+- Prompt injection in spec-sheet text / plan labels into AI review/spec reader → system prompt boundary + schema validation + ignore tool/role instructions; never let LLM change verified/active/price/safety.
+- Export abuse: huge objects/PDF/PNG generation limits, timeouts, content-type sniffing; no arbitrary local file read/path traversal.
+- Rate limiting: vendor upload/import, AI review, PDF/PNG/GLB export, feedback, auth routes; add route-level limits if global limit is too loose.
+- Error handling: no stack traces, secrets, Firestore internals or provider payloads in responses; structured safe error codes.
+
+### 3.3 Data and platform
+- Check Firestore security rules (if present/deployed) for new collections: `equipment_items`, `equipment_kits`, `event_designs`, `event_design_revisions`, `event_design_feedback`, `event_design_evaluation_runs`; client direct writes must be denied unless intended.
+- CORS: check allowed origins; avoid wildcard in production where credentials used. Security headers and JSON/body size limits.
+- Secrets: no keys in Flutter bundle/repo; verify `.env` not committed; provider keys server-only.
+- Dependency audit: run `npm audit` (sharp install reported 4 vulnerabilities); patch safe high/critical findings and retest builds. Check Flutter packages for obvious advisories.
+- Firebase token verification: confirm test-only unsigned token fallback is unreachable in production (`NODE_ENV !== test`), role/claims cannot be self-assigned, vendorId derived server-side.
+
+### 3.4 Frontend (Flutter web + shared Android)
+- Route guards: guest/customer/vendor/admin redirects; deep links to `/design-studio`, `/vendor/gear`, `/admin` cannot bypass role checks.
+- Token handling: no token logging/printing; auth headers only to configured backend.
+- No sensitive data in client logs/SnackBars; safe rendering of user/equipment text in UI.
+- File picker only accepts intended CSV/spec types; client-side size checks in addition to server limits.
+- Vendor UI cannot show other vendor submissions; admin-only actions hidden and server-enforced.
+- Existing widget tests + new tests for vendor gear screen, route guards, planner flow, admin pending-approval badge.
+
+---
+
+## 4. Full Test Plan
+
+### Backend automated
+1. Full Jest suite (not just design tests) with `--runInBand`.
+2. New `vendor_client_security.test.ts`: auth matrix + IDOR + mass assignment + malformed inputs + file limits + XSS/CSV/prompt-injection regressions.
+3. New tests for spec file upload, chat-agent tools, logistics/review linkage.
+4. `npx tsc --noEmit`.
+5. Emulator/Auth integration where available; no production fake accounts.
+
+### Flutter / app
+1. `flutter analyze --no-pub` on changed/new areas.
+2. `flutter test` targeted suites + new UI tests (design studio, vendor gear, admin approval, route guards).
+3. `flutter build web --release --dart-define=API_URL=https://eventology-backend-kffn.onrender.com`.
+4. Android debug APK attempt with constrained memory settings; document exact result.
+5. Verify production bundle: backend URL present, no localhost, no secrets, new UI strings.
+
+### Live deployment smoke (after backend + website deploy)
+- `/health` 200.
+- Guest/unauth: protected design/vendor/admin endpoints reject correctly.
+- Public catalog/image proxy only serves intended public data.
+- Verify live bundle and render studio page.
+- Authenticated click-through where credentials exist; otherwise report clearly that live authenticated flow was verified by automated API tests, not manual login.
+
+---
+
+## 5. Execution Order
+
+1. **Baseline** — capture current test status, git changes (leave unrelated audit files untouched), dependency audit, routes/security rule inventory.
+2. **P0 security audit + fixes** — authorization, IDOR, mass assignment, upload limits, XSS/exports, CORS/rules, dependency vulnerabilities; add regression tests as each fix lands.
+3. **Functional gap A** — PDF/image spec reader with safe upload handling.
+4. **Functional gap B** — chat-agent planner tools (owned, draft-only, validated).
+5. **Functional gap C** — logistics/technical-review linkage.
+6. **Flutter hardening + tests** — UI route guards, vendor/admin/client widget tests, full web build, Android APK retry.
+7. **Full test sweep + fixes** — backend all suites, Flutter tests, builds.
+8. **Deploy + live smoke + report** — commit groups, push backend/website, verify live; update architecture docs, master doc and resume logs; provide security findings table (found → fixed → test) and remaining risks if any.
+
+---
+
+## 6. Exit Criteria
+
+- Zero open high/critical findings from the audit; medium/low findings fixed or explicitly listed with reason/risk.
+- Customer: create/open/edit/undo/restore/export/3D/feedback works; cannot access other users' or admin data.
+- Vendor: submit/edit/delete drafts, CSV upload works; cannot self-verify, see other vendors or edit approved gear.
+- Admin: equipment, kits, vendor approval queue, spec draft, evaluation and feedback summary work; non-admins blocked.
+- Backend full tests pass; TypeScript clean.
+- Flutter tests/analyzer clean for changed areas; web build succeeds; Android APK success or exact host-memory blocker recorded.
+- Live backend health + website bundle verified after deployment.
+- Plan/docs/resume updated; final report lists what was tested, what was fixed and what remains.
+
+---
+
+## 7. Decisions Confirmed by This Plan
+
+- File uploads remain **admin-only for spec sheets**; vendor gear upload accepts CSV only (no arbitrary document parsing).
+- AI can suggest and summarize but can never self-verify equipment, change prices, bypass geometry validation or auto-approve safety/bookings.
+- Android work uses the shared Flutter codebase; no separate native rewrite.
+
+---
+
+## 8. Execution Report — 23 Dec 2026
+
+### Fixed / implemented
+- **Spec-file reader (admin only):** `POST /api/admin/equipment/spec-file-draft` with base64 validation, 5 MB limit, PDF/PNG/JPEG/WebP magic-byte checks, bounded PDF FlateDecode extraction (2 MB inflate cap, safe against decompression bombs), optional vision model for image sheets (mocked path tested), explicit 422 missing fields; drafts forced `source: ai_draft`, `verified: false`, `active: false`.
+- **Admin UI:** Spec-draft dialog adds web PDF/image picker and keeps text-paste path.
+- **Chat-agent tools:** owner-scoped service + LangChain tool factory (`createSpacePlanTools`) and authenticated endpoints `POST /api/design/agent/create-draft`, `GET /api/design/agent/:id/summary`, `POST /api/design/agent/:id/suggest`; owner binding ignores client-supplied ownerId; draft/suggestion only.
+- **Logistics + review:** `design_operations_service.ts` generates standard CPM load-in schedule + Run-of-Show draft (explicit assumptions) and creates pending technical review holds for safety findings via `EngineeringHoldService.syncHoldsToAgentTasks`; endpoints `GET /api/design/:id/logistics-draft`, `POST /api/design/:id/sync-operations`; UI button “Queue logistics & review”. Still no auto-approval/booking.
+- **Authorization/security:** vendor `resolveVendorId` now verifies vendor profile exists, belongs to the account, and blocks suspended/inactive/disabled/rejected statuses; cross-vendor and claim-spoofing attempts return 403; approved/admin items still locked. CSV import neutralises spreadsheet formula triggers and caps rows at 500. DXF text strips angle brackets/newlines. Planner caps layouts at 2,000 placed objects. New per-route rate limiters for plan previews/edits/restores/exports/feedback/AI review/vendor imports/admin uploads. Explicit Firestore default-deny entries added for all new collections (client direct access remains denied).
+- **Dependencies:** `npm audit fix` upgraded vulnerable transitive packages; `npm audit --omit=dev` reports **0 vulnerabilities**.
+- **Android build memory fix:** Android Gradle Plugin bumped to 9.1.1; `android/gradle.properties` Gradle heap reduced from 8 GB/4 GB metaspace to 2 GB/1 GB with parallel disabled and 2 workers to fit host memory.
+
+### Tests run
+- Backend design + security regressions: **planner/routes/security suites pass** (including new spec-file uploads, bad magic/base64, prompt injection, SVG/DXF XSS escaping, decompression bomb, rate limiter, vendor suspension/spoofing, CSV formula injection, agent tool ownership, logistics/review sync).
+- **Full backend Jest:** **63 suites / 732 tests passed**; 2 emulator-only suites / 37 tests failed because local Firebase emulators were not running (`ECONNREFUSED 127.0.0.1:9099`): `firebase_emulator_e2e.test.ts` and `availability_reconciliation_emulator.test.ts`. No application test failed.
+- `npx tsc --noEmit` clean.
+- Flutter: `flutter analyze` no errors/warnings in changed areas; web release build succeeded; widget tests pass.
+- Android APK: constrained-memory retry in progress/see latest build log (Gradle host limits).
+
+### Remaining risk notes
+- Vision image extraction depends on configured LLM provider keys; without keys it fails closed and asks for pasted text/manual entry.
+- Emulator suites require a running Firebase emulator; they are environment-gated, not skipped silently.
+- Existing 14-agent chat graph has secure planner tools available via authenticated tool service/factory but is not yet force-calling them on every conversational turn.

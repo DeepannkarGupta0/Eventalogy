@@ -18,7 +18,25 @@ jest.mock("../middleware/auth", () => ({
 
 jest.mock("../llm/provider", () => ({
   getLLMProvider: jest.fn(() => ({
-    invoke: jest.fn().mockRejectedValue(new Error("provider offline in tests")),
+    invoke: jest.fn(async (messages: any) => {
+      const serialized = JSON.stringify(messages);
+      if (serialized.includes("image_url")) {
+        return {
+          content: JSON.stringify({
+            name: "Vision Speaker",
+            category: "speaker",
+            footprintWidthM: 0.5,
+            footprintDepthM: 0.4,
+            heightM: 0.8,
+            weightKg: 10,
+            powerDrawW: 600,
+            voltageV: 230,
+            unitPriceInr: 42000,
+          }),
+        };
+      }
+      throw new Error("provider offline in tests");
+    }),
   })),
 }));
 
@@ -1058,6 +1076,51 @@ describe("Design / 2D Space Planning API", () => {
     expect(noEntry.status).toBe(400);
   });
 
+  it("exposes owner-scoped chat-agent space planner tools (draft, summary, suggestions only)", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const draft = await request("post", "/api/design/agent/create-draft", {
+      eventType: "birthday",
+      guestCount: 60,
+      eventTitle: "Agent Draft Party",
+      room: { lengthM: 18, widthM: 18 },
+    });
+    expect(draft.status).toBe(201);
+    expect(draft.data.draft).toMatchObject({
+      eventTitle: "Agent Draft Party",
+      guestCount: 60,
+      requiresReview: true,
+      historyEntryId: expect.any(String),
+    });
+    const id = draft.data.draft.designId;
+
+    const summary = await request("get", `/api/design/agent/${id}/summary`);
+    expect(summary.status).toBe(200);
+    expect(summary.data.summary.designId).toBe(id);
+    expect(summary.data.summary.critiqueGrade).toBeDefined();
+    expect(summary.data.summary.safetyStatus).toBeDefined();
+
+    const suggest = await request("post", `/api/design/agent/${id}/suggest`);
+    expect(suggest.status).toBe(200);
+    expect(suggest.data.mode).toBe("deterministic_fallback");
+    expect(suggest.data.review.deterministicCritique.score).toBeGreaterThan(0);
+
+    mockUser = { uid: "customer-2", role: "user" };
+    expect((await request("get", `/api/design/agent/${id}/summary`)).status).toBe(403);
+    expect((await request("post", `/api/design/agent/${id}/suggest`)).status).toBe(403);
+
+    // Owner immutable: body cannot assign another owner
+    mockUser = { uid: "customer-1", role: "user" };
+    const spoof = await request("post", "/api/design/agent/create-draft", {
+      eventType: "birthday",
+      guestCount: 30,
+      ownerId: "customer-2",
+      room: { lengthM: 15, widthM: 15 },
+    });
+    expect(spoof.status).toBe(201);
+    mockUser = { uid: "customer-2", role: "user" };
+    expect((await request("get", `/api/design/agent/${spoof.data.draft.designId}/summary`)).status).toBe(403);
+  });
+
   it("builds plan details (stage plot, run-of-show, safety, critique), stores feedback and runs golden evaluation", async () => {
     mockUser = { uid: "customer-1", role: "user" };
     const created = await request("post", "/api/design/generate", {
@@ -1131,6 +1194,120 @@ describe("Design / 2D Space Planning API", () => {
     expect((await request("get", "/api/design/feedback-summary")).status).toBe(403);
   });
 
+  it("accepts safe PDF/image spec uploads, rejects bad magic, and creates only unverified drafts", async () => {
+    mockUser = { uid: "admin-1", role: "admin" };
+    const pdf = Buffer.from(
+      [
+        "%PDF-1.4",
+        "1 0 obj",
+        "<< /Length 240 >>",
+        "stream",
+        "BT /F1 12 Tf (Name: QSC K12.2 Speaker) Tj T* (Dimensions: 0.4 x 0.4 x 0.65 m) Tj T* (Weight: 15 kg) Tj T* (Power: 1000W) Tj T* (Price: INR 85,000) Tj ET",
+        "endstream",
+        "endobj",
+        "%%EOF",
+      ].join("\n")
+    ).toString("base64");
+    const pdfRes = await request("post", "/api/admin/equipment/spec-file-draft", {
+      fileName: "../spec.pdf",
+      mimeType: "application/pdf",
+      dataBase64: pdf,
+    });
+    expect(pdfRes.status).toBe(201);
+    expect(pdfRes.data.item).toMatchObject({
+      name: "QSC K12.2 Speaker",
+      category: "speaker",
+      footprintWidthM: 0.4,
+      footprintDepthM: 0.4,
+      heightM: 0.65,
+      weightKg: 15,
+      powerDrawW: 1000,
+      unitPricePaise: 8500000,
+      source: "ai_draft",
+      verified: false,
+      active: false,
+    });
+
+    // Minimal PNG magic + bytes; vision provider mocked in tests
+    const png = Buffer.concat([
+      Buffer.from("89504e470d0a1a0a", "hex"),
+      Buffer.from("fake png bytes for mock vision path"),
+    ]).toString("base64");
+    const imgRes = await request("post", "/api/admin/equipment/spec-file-draft", {
+      fileName: "speaker.png",
+      mimeType: "image/png",
+      dataBase64: `data:image/png;base64,${png}`,
+    });
+    expect(imgRes.status).toBe(201);
+    expect(imgRes.data.item).toMatchObject({
+      name: "Vision Speaker",
+      footprintWidthM: 0.5,
+      footprintDepthM: 0.4,
+      heightM: 0.8,
+      unitPricePaise: 4200000,
+      source: "ai_draft",
+      verified: false,
+      active: false,
+    });
+
+    const bad = await request("post", "/api/admin/equipment/spec-file-draft", {
+      fileName: "payload.exe",
+      dataBase64: Buffer.from("MZ-not-a-spec-file").toString("base64"),
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.data.code).toBe("UNSUPPORTED_FILE");
+
+    const badB64 = await request("post", "/api/admin/equipment/spec-file-draft", {
+      dataBase64: "not@@valid base64!!",
+    });
+    expect(badB64.status).toBe(400);
+
+    const empty = await request("post", "/api/admin/equipment/spec-file-draft", {});
+    expect(empty.status).toBe(400);
+
+    // Non-admin (customer) blocked by admin middleware
+    mockUser = { uid: "customer-1", role: "user" };
+    expect(
+      (
+        await request("post", "/api/admin/equipment/spec-file-draft", {
+          dataBase64: pdf,
+        })
+      ).status
+    ).toBe(403);
+  });
+
+  it("provides preliminary logistics draft and syncs required technical review holds without auto-approval", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const created = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 120,
+      eventTitle: "Logistics Test",
+      room: { lengthM: 24, widthM: 20 },
+    });
+    const id = created.data.design.designId;
+
+    const draft = await request("get", `/api/design/${id}/logistics-draft`);
+    expect(draft.status).toBe(200);
+    expect(draft.data.draft.loadInSchedule.tasks.length).toBeGreaterThan(3);
+    expect(draft.data.draft.runOfShow.cues.length).toBeGreaterThan(3);
+    expect(draft.data.draft.assumptions.join(" ")).toMatch(/confirm with venue/i);
+
+    const sync = await request("post", `/api/design/${id}/sync-operations`);
+    expect(sync.status).toBe(200);
+    expect(sync.data.reviews.requested).toBe(true);
+    expect(sync.data.reviews.holds.length).toBeGreaterThanOrEqual(1);
+    expect(sync.data.reviews.holds[0]).toMatchObject({
+      status: "pending",
+      requiredRole: "fire_safety_engineer",
+      triggeringStatus: "requires_review",
+    });
+    expect(sync.data.reviews.note).toMatch(/no booking approval/i);
+
+    mockUser = { uid: "customer-2", role: "user" };
+    expect((await request("get", `/api/design/${id}/logistics-draft`)).status).toBe(403);
+    expect((await request("post", `/api/design/${id}/sync-operations`)).status).toBe(403);
+  });
+
   it("extracts spec-sheet text into unverified draft equipment and imports vendor CSV drafts safely", async () => {
     mockUser = { uid: "admin-1", role: "admin" };
     const spec = await request("post", "/api/admin/equipment/spec-draft", {
@@ -1173,10 +1350,11 @@ describe("Design / 2D Space Planning API", () => {
     const csv = [
       "name,category,footprintWidthM,footprintDepthM,heightM,unitPriceInr,verified,active",
       "Vendor Chair,chair,0.5,0.5,0.9,450,true,true",
+      "=CMD(),chair,0.5,0.5,0.9,500,false,false",
     ].join("\n");
     const imported = await request("post", "/api/design/vendor/equipment/import", { csv });
     expect(imported.status).toBe(200);
-    expect(imported.data.created).toHaveLength(1);
+    expect(imported.data.created).toHaveLength(2);
     expect(imported.data.created[0]).toMatchObject({
       name: "Vendor Chair",
       vendorId: "vendor-1",
@@ -1184,7 +1362,28 @@ describe("Design / 2D Space Planning API", () => {
       verified: false,
       active: false,
     });
+    // Spreadsheet formula triggers are neutralised in imported labels
+    expect(imported.data.created[1].name).toBe("'=CMD()");
     const myGear = await request("get", "/api/design/vendor/equipment");
     expect(myGear.data.items.map((i: any) => i.name)).toContain("Vendor Chair");
+
+    // Vendor claim spoofing: vendorId claim must match the vendor profile owner
+    mockUser = { uid: "attacker-user", role: "vendor", vendorId: "vendor-1" };
+    expect((await request("get", "/api/design/vendor/equipment")).status).toBe(403);
+
+    // Suspended vendor cannot submit or list gear
+    mockStore.vendors["vendor-1"].status = "suspended";
+    mockUser = { uid: "vendor-user", role: "vendor" };
+    expect((await request("get", "/api/design/vendor/equipment")).status).toBe(403);
+    expect(
+      (
+        await request("post", "/api/design/vendor/equipment", {
+          name: "Blocked Speaker",
+          category: "speaker",
+          footprintWidthM: 0.5,
+          footprintDepthM: 0.5,
+        })
+      ).status
+    ).toBe(403);
   });
 });

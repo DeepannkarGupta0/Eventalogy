@@ -9,8 +9,19 @@
 import { Router, Request, Response } from "express";
 import { db } from "../config/firebase";
 import { EquipmentService, equipmentTemplateList } from "../services/design/equipment_service";
+import { createRateLimiter } from "../middleware/rateLimit";
 
 export const vendorGearRouter = Router();
+const vendorImportLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  message: "Too many vendor import attempts. Try again later.",
+});
+const vendorWriteLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 120,
+  message: "Too many vendor gear changes. Try again later.",
+});
 
 async function resolveVendorId(req: Request, res: Response): Promise<string | null> {
   const user = (req as any).user;
@@ -18,21 +29,37 @@ async function resolveVendorId(req: Request, res: Response): Promise<string | nu
     res.status(403).json({ error: "Vendor access required." });
     return null;
   }
-  if (typeof user.vendorId === "string" && user.vendorId.trim()) {
-    return user.vendorId.trim();
+  let vendorId: string | null =
+    typeof user.vendorId === "string" && user.vendorId.trim() ? user.vendorId.trim() : null;
+  if (!vendorId) {
+    const uid = user.uid;
+    if (!uid) {
+      res.status(403).json({ error: "Vendor account could not be resolved." });
+      return null;
+    }
+    const snap = await db.collection("vendors").where("userId", "==", uid).limit(1).get();
+    snap.forEach((doc: any) => {
+      if (!vendorId) vendorId = doc.id;
+    });
   }
-  const uid = user.uid;
-  if (!uid) {
-    res.status(403).json({ error: "Vendor account could not be resolved." });
-    return null;
-  }
-  const snap = await db.collection("vendors").where("userId", "==", uid).limit(1).get();
-  let vendorId: string | null = null;
-  snap.forEach((doc: any) => {
-    if (!vendorId) vendorId = doc.id;
-  });
   if (!vendorId) {
     res.status(403).json({ error: "No vendor business profile is linked to this account." });
+    return null;
+  }
+  // Never trust a vendorId claim blindly: verify the vendor profile exists and is usable.
+  const vendorSnap = await db.collection("vendors").doc(vendorId).get();
+  if (!vendorSnap.exists) {
+    res.status(403).json({ error: "Vendor business profile was not found." });
+    return null;
+  }
+  const vData: any = vendorSnap.data() ?? {};
+  if (user.role === "vendor" && vData.userId && vData.userId !== user.uid) {
+    res.status(403).json({ error: "Vendor profile does not belong to this account." });
+    return null;
+  }
+  const status = String(vData.status ?? "").toLowerCase();
+  if (["suspended", "inactive", "disabled", "rejected", "blocked"].includes(status)) {
+    res.status(403).json({ error: "Your vendor account is not active. Contact Eventology support." });
     return null;
   }
   return vendorId;
@@ -64,7 +91,7 @@ vendorGearRouter.get("/", async (req: Request, res: Response) => {
   }
 });
 
-vendorGearRouter.post("/import", async (req: Request, res: Response) => {
+vendorGearRouter.post("/import", vendorImportLimiter, async (req: Request, res: Response) => {
   try {
     const vendorId = await resolveVendorId(req, res);
     if (!vendorId) return;
@@ -91,7 +118,7 @@ vendorGearRouter.post("/import", async (req: Request, res: Response) => {
   }
 });
 
-vendorGearRouter.post("/", async (req: Request, res: Response) => {
+vendorGearRouter.post("/", vendorWriteLimiter, async (req: Request, res: Response) => {
   try {
     const vendorId = await resolveVendorId(req, res);
     if (!vendorId) return;
