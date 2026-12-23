@@ -8,6 +8,10 @@ import { Router, Request, Response, NextFunction } from "express";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { EquipmentService, equipmentTemplateList } from "../services/design/equipment_service";
 import { EquipmentKitService } from "../services/design/equipment_kits";
+import {
+  buildValidatedSpecDraft,
+  extractEquipmentSpecDraft,
+} from "../services/design/equipment_spec_reader";
 
 export const adminEquipmentRouter = Router();
 
@@ -77,6 +81,48 @@ adminEquipmentRouter.post("/import", async (req: Request, res: Response) => {
     res.status(200).json(result);
   } catch (err) {
     sendError(res, err, "Could not import equipment CSV.");
+  }
+});
+
+adminEquipmentRouter.post("/spec-draft", async (req: Request, res: Response) => {
+  try {
+    const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    if (!rawText) {
+      res.status(400).json({ error: "Paste spec-sheet text to extract a draft." });
+      return;
+    }
+    if (rawText.length > 20000) {
+      res.status(413).json({ error: "Spec text is too large. Keep it under 20,000 characters." });
+      return;
+    }
+    const draft = extractEquipmentSpecDraft(rawText);
+    const checked = buildValidatedSpecDraft(draft);
+    if (!checked.valid || !checked.payload) {
+      res.status(422).json({
+        error: checked.errors.join(" "),
+        missingFields: checked.missingFields,
+        errors: checked.errors,
+        draft,
+      });
+      return;
+    }
+    const item = await EquipmentService.create(
+      {
+        ...checked.payload,
+        source: "ai_draft",
+        verified: false,
+        active: false,
+      },
+      { isAdmin: false, source: "ai_draft" }
+    );
+    res.status(201).json({
+      item,
+      draft,
+      missingFields: [],
+      message: "Draft created. Review, verify and activate it before planning use.",
+    });
+  } catch (err) {
+    sendError(res, err, "Could not extract a draft from the spec text.");
   }
 });
 

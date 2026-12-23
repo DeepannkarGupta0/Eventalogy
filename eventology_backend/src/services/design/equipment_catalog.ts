@@ -37,6 +37,7 @@ export const EQUIPMENT_CATEGORY_TEMPLATES: EquipmentCategoryTemplate[] = [
   { key: "cabaret_table", label: "Cabaret Table", layer: "seating", defaultWidthM: 1.5, defaultDepthM: 1.5, defaultHeightM: 0.75, defaultClearanceM: 0.6, defaultWeightKg: 24 },
   { key: "cocktail_table", label: "Cocktail Highboy Table", layer: "seating", defaultWidthM: 0.8, defaultDepthM: 0.8, defaultHeightM: 1.05, defaultClearanceM: 0.45, defaultWeightKg: 14 },
   { key: "classroom_table", label: "Classroom / Training Table", layer: "seating", defaultWidthM: 1.8, defaultDepthM: 0.5, defaultHeightM: 0.75, defaultClearanceM: 0.25, defaultWeightKg: 20 },
+  { key: "exhibition_booth", label: "Exhibition Booth", layer: "equipment", defaultWidthM: 3.0, defaultDepthM: 3.0, defaultHeightM: 2.5, defaultClearanceM: 0.75, defaultWeightKg: 40 },
   { key: "chair", label: "Chair", layer: "seating", defaultWidthM: 0.5, defaultDepthM: 0.5, defaultHeightM: 0.9, defaultClearanceM: 0.1, defaultWeightKg: 5 },
   { key: "sofa", label: "Sofa / Lounge Seating", layer: "seating", defaultWidthM: 2.0, defaultDepthM: 0.85, defaultHeightM: 0.8, defaultClearanceM: 0.4, defaultWeightKg: 70 },
   { key: "bar_counter", label: "Bar Counter", layer: "catering", defaultWidthM: 2.5, defaultDepthM: 0.8, defaultHeightM: 1.1, defaultClearanceM: 0.8, defaultWeightKg: 120 },

@@ -61,6 +61,13 @@ function docToItem(id: string, data: any): EquipmentItem {
   };
 }
 
+export interface CsvImportOptions {
+  /** Admin import allows verified/active rows; vendor import forces unverified drafts. */
+  isAdmin?: boolean;
+  source?: EquipmentItem["source"];
+  vendorId?: string;
+}
+
 export class EquipmentService {
   static async list(filter: EquipmentListFilter = {}): Promise<EquipmentItem[]> {
     const snap = await db.collection(COLLECTION).get();
@@ -199,7 +206,8 @@ export class EquipmentService {
     return true;
   }
 
-  static async importCsv(csvText: string): Promise<CsvImportResult> {
+  static async importCsv(csvText: string, options: CsvImportOptions = {}): Promise<CsvImportResult> {
+    const isAdmin = options.isAdmin !== false;
     const rows = parseCsv(csvText);
     if (rows.length === 0) {
       const err: any = new Error("CSV is empty. Add a header row and at least one equipment row.");
@@ -241,13 +249,14 @@ export class EquipmentService {
         phase: values.phase || undefined,
         riggingRequired: parseBool(values.riggingrequired),
         indoorOutdoor: values.indooroutdoor || undefined,
-        vendorId: values.vendorid || undefined,
+        vendorId: options.vendorId ?? (values.vendorid || undefined),
         notes: values.notes || undefined,
         tags: values.tags ? values.tags.split(/[;|]/).map((t) => t.trim()).filter(Boolean) : undefined,
-        active: values.active === "" ? true : parseBool(values.active),
-        source: "import",
-        verified: values.verified === "" ? true : parseBool(values.verified),
+        active: isAdmin ? (values.active === "" ? true : parseBool(values.active)) : false,
+        source: options.source ?? "import",
+        verified: isAdmin ? (values.verified === "" ? true : parseBool(values.verified)) : false,
       };
+      if (!isAdmin) raw.vendorId = options.vendorId;
 
       if (values.unitpriceinr !== undefined && values.unitpriceinr !== "") {
         const inr = Number(values.unitpriceinr);
@@ -256,7 +265,7 @@ export class EquipmentService {
         raw.unitPricePaise = values.unitpricepaise;
       }
 
-      const validation = validateEquipmentInput(raw as EquipmentInput, { isAdmin: true });
+      const validation = validateEquipmentInput(raw as EquipmentInput, { isAdmin });
       if (!validation.valid || !validation.item) {
         errors.push({ row: rowNum, errors: validation.errors });
         continue;
@@ -265,7 +274,15 @@ export class EquipmentService {
       try {
         const ref = db.collection(COLLECTION).doc();
         const now = FieldValue.serverTimestamp();
-        const data = { ...validation.item, source: "import", createdAt: now, updatedAt: now };
+        const data = {
+          ...validation.item,
+          source: options.source ?? "import",
+          verified: isAdmin ? validation.item.verified : false,
+          active: isAdmin ? validation.item.active : false,
+          ...(options.vendorId ? { vendorId: options.vendorId } : {}),
+          createdAt: now,
+          updatedAt: now,
+        };
         await ref.set(data);
         created.push(
           docToItem(ref.id, {

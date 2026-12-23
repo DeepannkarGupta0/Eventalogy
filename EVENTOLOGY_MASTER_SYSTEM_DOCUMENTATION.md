@@ -375,3 +375,8 @@ git checkout main
 - Vendor gear submissions API + `/vendor/gear` screen; server enforces unverified drafts; admin pending filter + one-click approve; approved/admin items vendor-locked.
 - Planner shows verified kits and adds whole kits in one action (auto free-space placement, max 60 units).
 - 43 design tests pass; tsc clean; Flutter web build succeeds.
+
+### 23 Dec 2026 - Priority 3: full plan pack, 3D/GLB, spec drafts, evaluation loop
+- Exhibition mode; deterministic stage plot, Run-of-Show, safety screening and plan critique; plan-details API; multi-page PDF plan pack including stage/flow/safety pages; UI critique+flow card.
+- Interactive Flutter 3D viewer (orbit/zoom/presets) and GLB 2.0 export; spec-text draft reader + admin dialog; vendor CSV import dialog/API; feedback API/UI; 9-scenario golden-set evaluation API.
+- 45 backend design tests + 2 Flutter tests pass; tsc clean; web build succeeds. Remaining gaps: PDF/image OCR spec reader, live LLM Critic/agent tool wiring, native Android APK validation.

@@ -567,3 +567,45 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - AI spec-sheet draft reader (PDF/image/plain text → draft equipment form) and vendor gear CSV upload.
 - Exhibition/booth layout mode.
 - Stage plot/flow + Run-of-Show/logistics/safety integration; interactive 3D/GLB; full plan pack + AI agent wiring; evaluation loop; Android/UI tests.
+
+---
+
+## 24. Priority 3 — Full plan pack, 3D viewer/GLB, spec drafts, evaluation loop (23 Dec 2026)
+
+**Exhibition layout**
+- Added `exhibition` mode: deterministic booth grid (default 3×3m, 1.5m aisles, 1 booth per 20 expected visitors as an explicit assumption) plus a standing/circulation area at 0.5 m² per visitor. Capacity shown as seated/standing; exhibition capacity appears in critique/evaluation and is honestly shortfall-checked.
+- Added `exhibition_booth` equipment template; UI layout dropdown includes Exhibition / expo.
+
+**Stage plot, show flow, safety & critique**
+- New deterministic `design_planning_extras.ts`:
+  - Stage plot: upstage/centre/downstage zones, wing zones when stage width allows, presenter/AV marks, load-in path from the nearest exit to stage, cue points linked to stage/FOH IDs, open-stage notes.
+  - Run-of-Show generator anchored to doors open (negative times before doors) for wedding, conference and birthday; zones/cues/owners linked to stage/FOH object IDs.
+  - Safety screening: inherits geometry validation, estimates farthest-corner travel distance to nearest exit (warning >30m), open-ground weather warning, assumed-exit warning, rigging review note; preliminary pass/review status.
+  - Deterministic Plan Critique: 0–100 score, grade, pass/review checks, strengths and improvement actions (capacity, conflicts, unpriced BOM, assumptions, exits, stage/ROS presence).
+- `GET /api/design/:id/plan-details` returns stagePlot, runOfShow, safety and critique for the saved design (owner/admin).
+- PDF plan pack now contains: 2D floorplan, BOM + checks, Stage Plot & Run-of-Show, Safety Screening & Critique (multi-page PDF).
+- Space Planner sidebar shows a "Stage flow, safety & critique" card with score/grade, safety status, stage zones, ROS blocks, critic suggestions and safety findings.
+
+**Interactive 3D + GLB**
+- New Flutter `Design3DViewer`: drag to orbit, scroll/pinch to zoom, presets Overview / Stage / Audience / Top, depth-sorted shaded faces, floor grid and open-ground/ceiling summary. Toggle 2D Edit ↔ 3D Preview in the canvas header.
+- New binary glTF 2.0 (GLB) exporter (`/export?format=glb`) with one colored box mesh from the saved layout and floor plane; download menu includes "Download 3D model (GLB)".
+
+**Equipment spec draft & vendor CSV**
+- New deterministic spec-text extractor `equipment_spec_reader.ts` (no LLM calls): reads name, category keywords, W×D×H (mm/cm/m), weight, power (W/kW), voltage, phase, price (INR/Rs) from pasted text; missing required fields return 422 with explicit missingFields rather than guesses.
+- `POST /api/admin/equipment/spec-draft` creates `source: ai_draft`, unverified + inactive draft only when required fields exist. Admin Equipment UI adds **Spec draft** dialog.
+- Vendor gear CSV import endpoint (`POST /api/design/vendor/equipment/import`) validates row by row and forces created rows to `source: vendor`, unverified, inactive drafts; Vendor Gear screen adds CSV upload dialog with web file picker and paste.
+
+**Feedback loop & golden-set evaluation**
+- `DesignEvaluationService` stores customer feedback (`accepted` / `edited` / `rejected`, optional reason + tags) in `event_design_feedback` with plan version/mode/critique score; `POST /api/design/:id/feedback`, admin `GET /api/design/feedback-summary`.
+- 9-scenario golden set (wedding banquet, open-ground cabaret, cramped shortfall, conference theatre, classroom, cocktail, exhibition, no-stage, open-ground birthday) evaluates geometry, capacity matches objects, capacity honesty, unique IDs, BOM math, safety disclaimer/critique and open-ground notes. Admin `POST /api/design/evaluate` stores run in `event_design_evaluation_runs`; `GET /api/design/evaluate/latest` returns latest.
+- UI feedback buttons (Accept / Needs edits / Reject) in the critique panel; notes dialog writes to feedback API.
+
+**Tests/verification**
+- Backend design suites: **45 tests pass** (new tests for exhibition, GLB binary/JSON chunk, plan-details, feedback/evaluation admin guards, spec draft, vendor CSV drafts).
+- New Flutter test `test/features/user/design_studio_test.dart`: model parsing + interactive 3D viewer widget test — **2/2 pass**.
+- `npx tsc --noEmit` clean; Flutter web release build succeeds.
+
+**Honest remaining gaps**
+- Spec-sheet reader accepts pasted text; PDF/image OCR/vision extraction is not implemented.
+- The "Critic" is deterministic, not an LLM agent; existing 14 LangGraph agents are not yet wired to call Space Planner tools mid-conversation.
+- Android uses the shared Flutter UI/code, but a native APK build/device test has not been validated on this host.

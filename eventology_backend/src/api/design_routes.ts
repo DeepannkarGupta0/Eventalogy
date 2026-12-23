@@ -24,9 +24,15 @@ import { StoredDesign } from "../services/design/design_service";
 import { vendorGearRouter } from "./vendor_gear_routes";
 import {
   renderDesignDxf,
+  renderDesignGlb,
   renderDesignPdf,
   renderDesignPng,
 } from "../services/design/design_exporters";
+import { getPlanDetails } from "../services/design/design_planning_extras";
+import {
+  DesignEvaluationService,
+  runGoldenSetEvaluation,
+} from "../services/design/design_evaluation_service";
 
 export const designRouter = Router();
 
@@ -101,6 +107,50 @@ designRouter.get("/events", async (req: Request, res: Response) => {
     res.json({ events });
   } catch (err) {
     sendError(res, err, "Could not load your events.");
+  }
+});
+
+designRouter.post("/evaluate", async (req: Request, res: Response) => {
+  try {
+    if ((req as any).user?.role !== "admin") {
+      res.status(403).json({ error: "Admin access required to run golden-set evaluation." });
+      return;
+    }
+    const run = runGoldenSetEvaluation();
+    const runId = await DesignEvaluationService.storeEvaluationRun(run);
+    res.json({ run: { ...run, runId } });
+  } catch (err) {
+    sendError(res, err, "Could not run design evaluation.");
+  }
+});
+
+designRouter.get("/evaluate/latest", async (req: Request, res: Response) => {
+  try {
+    if ((req as any).user?.role !== "admin") {
+      res.status(403).json({ error: "Admin access required to view evaluation results." });
+      return;
+    }
+    const run = await DesignEvaluationService.latestEvaluationRun();
+    if (!run) {
+      res.status(404).json({ error: "No evaluation run has been recorded yet." });
+      return;
+    }
+    res.json({ run });
+  } catch (err) {
+    sendError(res, err, "Could not load latest evaluation.");
+  }
+});
+
+designRouter.get("/feedback-summary", async (req: Request, res: Response) => {
+  try {
+    if ((req as any).user?.role !== "admin") {
+      res.status(403).json({ error: "Admin access required to view feedback summary." });
+      return;
+    }
+    const summary = await DesignEvaluationService.feedbackSummary();
+    res.json({ summary });
+  } catch (err) {
+    sendError(res, err, "Could not load feedback summary.");
   }
 });
 
@@ -199,6 +249,43 @@ designRouter.get("/:id/history", async (req: Request, res: Response) => {
   }
 });
 
+designRouter.get("/:id/plan-details", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    const details = getPlanDetails(design);
+    res.json({ designId: design.designId, version: design.version, revision: design.revision, ...details });
+  } catch (err) {
+    sendError(res, err, "Could not build plan details.");
+  }
+});
+
+designRouter.post("/:id/feedback", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    const user = (req as any).user;
+    if (!canAccess(design, user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    const feedback = await DesignEvaluationService.recordFeedback(design, user.uid, req.body ?? {});
+    res.status(201).json({ feedback });
+  } catch (err) {
+    sendError(res, err, "Could not save feedback.");
+  }
+});
+
 designRouter.post("/:id/restore", async (req: Request, res: Response) => {
   try {
     const entryId = typeof req.body?.entryId === "string" ? req.body.entryId.trim() : "";
@@ -234,7 +321,7 @@ designRouter.get("/:id/export", async (req: Request, res: Response) => {
     const ext =
       format === "scene3d" || format === "json" || format === "3d"
         ? "json"
-        : format === "png" || format === "pdf" || format === "dxf"
+        : format === "png" || format === "pdf" || format === "dxf" || format === "glb"
           ? format
           : "svg";
     const disposition = `${download ? "attachment" : "inline"}; filename="${safeName}.${ext}"`;
@@ -259,6 +346,10 @@ designRouter.get("/:id/export", async (req: Request, res: Response) => {
       res.type("application/dxf; charset=utf-8").send(renderDesignDxf(design));
       return;
     }
+    if (format === "glb") {
+      res.type("model/gltf-binary").send(renderDesignGlb(design));
+      return;
+    }
     if (format === "svg3d" || format === "isometric") {
       res.type("image/svg+xml").send(renderDesignSvg3d(design));
       return;
@@ -271,7 +362,7 @@ designRouter.get("/:id/export", async (req: Request, res: Response) => {
       res.json({ design });
       return;
     }
-    res.status(400).json({ error: "Unsupported format. Use svg, svg3d, scene3d, json, png, pdf or dxf." });
+    res.status(400).json({ error: "Unsupported format. Use svg, svg3d, scene3d, json, png, pdf, dxf or glb." });
   } catch (err) {
     sendError(res, err, "Could not export design.");
   }

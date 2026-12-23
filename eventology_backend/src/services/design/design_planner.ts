@@ -63,7 +63,13 @@ export function normalizeEventType(raw: unknown): CanonicalEventType {
   );
 }
 
-export type NormalizedLayoutMode = "banquet" | "theatre" | "cabaret" | "classroom" | "cocktail";
+export type NormalizedLayoutMode =
+  | "banquet"
+  | "theatre"
+  | "cabaret"
+  | "classroom"
+  | "cocktail"
+  | "exhibition";
 
 export function normalizeLayoutMode(
   raw: unknown,
@@ -78,13 +84,9 @@ export function normalizeLayoutMode(
   if (["cabaret", "cabaret_rounds"].includes(v)) return "cabaret";
   if (["classroom", "class", "training", "training_tables"].includes(v)) return "classroom";
   if (["cocktail", "standing", "reception", "cocktail_standing"].includes(v)) return "cocktail";
-  if (["exhibition", "expo", "booths"].includes(v)) {
-    throw new DesignInputError(
-      `layoutMode "${raw}" is not available yet. Supported modes: banquet, theatre, cabaret, classroom, cocktail.`
-    );
-  }
+  if (["exhibition", "expo", "booths"].includes(v)) return "exhibition";
   throw new DesignInputError(
-    `Unsupported layoutMode "${raw}". Supported: banquet, theatre, cabaret, classroom, cocktail.`
+    `Unsupported layoutMode "${raw}". Supported: banquet, theatre, cabaret, classroom, cocktail, exhibition.`
   );
 }
 
@@ -431,7 +433,7 @@ export function validateDesignPlan(
     issues.push({
       code: "CAPACITY_SHORTFALL",
       severity: "error",
-      message: `Placed layout seats ${seated} of ${planLike.guestCount} guests (${planLike.guestCount - seated} short). Reduce guests, enlarge the room or change layout mode.`,
+      message: `Placed layout accommodates ${seated} of ${planLike.guestCount} guests (seated / standing capacity; ${planLike.guestCount - seated} short). Reduce guests, enlarge the room or change layout mode.`,
     });
   }
 
@@ -866,6 +868,101 @@ export function generateDesignPlan(request: DesignPlanRequest): DesignPlan {
         remaining -= inRow;
       }
       seatedCapacity = placeCount * seatsPerTable;
+    } else if (layoutMode === "exhibition") {
+      // Exhibition: grid of booths in the upper seating zone + a clear standing/circulation area below.
+      const boothItem = findEquipment(library, "exhibition_booth");
+      const boothWidth = boothItem ? clamp(boothItem.footprintWidthM, 1.5, 6) : 3.0;
+      const boothDepth = boothItem ? clamp(boothItem.footprintDepthM, 1.5, 6) : 3.0;
+      const gap = 1.5;
+      const zoneTotalDepth = seatZone.depth;
+      const boothZoneDepth = Math.max(0, Math.min(zoneTotalDepth * 0.55, zoneTotalDepth - 1.0));
+      const maxCols = Math.floor((seatZone.width + gap) / (boothWidth + gap));
+      const maxRows = Math.floor((boothZoneDepth + gap) / (boothDepth + gap));
+      const capacityFit = maxCols * Math.floor((seatZone.depth + gap) / (boothDepth + gap));
+      const requestedBooths = Math.max(1, Math.round(guestCount / 20));
+      const boothsToPlace = Math.min(requestedBooths, Math.max(0, capacityFit));
+      assumptions.push(
+        "Exhibition booths are preliminary placeholders (1 booth per 20 expected visitors, capped by room fit). Confirm exhibitor count, booth sizes and aisle widths with the venue."
+      );
+      if (!boothItem) {
+        assumptions.push(
+          "Exhibition booths assumed as 3.0m x 3.0m with 1.5m aisle gap (no verified exhibition_booth in equipment library)."
+        );
+      }
+      let placed = 0;
+      let boothSeq = 1;
+      const cols = Math.max(1, maxCols);
+      const rowsUsed = boothsToPlace > 0 ? Math.ceil(boothsToPlace / cols) : 0;
+      for (let r = 0; r < rowsUsed && r < maxRows; r++) {
+        const inRow = Math.min(cols, boothsToPlace - placed);
+        if (inRow <= 0) break;
+        const rowWidth = inRow * boothWidth + (inRow - 1) * gap;
+        const startX = seatZone.x + (seatZone.width - rowWidth) / 2 + boothWidth / 2;
+        for (let c = 0; c < inRow; c++) {
+          const priced = boothItem?.unitPricePaise !== null && boothItem?.unitPricePaise !== undefined;
+          objects.push({
+            id: `booth-${String(boothSeq).padStart(2, "0")}`,
+            type: "exhibition_booth",
+            label: `Exhibition booth ${boothSeq}`,
+            layer: "equipment",
+            shape: "rect",
+            x: round(startX + c * (boothWidth + gap)),
+            y: round(seatZone.y + boothDepth / 2 + r * (boothDepth + gap)),
+            width: round(boothWidth),
+            depth: round(boothDepth),
+            heightM: boothItem?.heightM ?? 2.5,
+            equipmentId: boothItem?.equipmentId,
+            source: boothItem ? "catalog" : "solver",
+            metadata: {
+              seats: 0,
+              billable: true,
+              bomItemType: "exhibition_booth",
+              bomLabel: boothItem?.name ?? "Exhibition booth (preliminary)",
+              bomQuantity: 1,
+              bomUnit: "booth",
+              unitPricePaise: boothItem?.unitPricePaise ?? null,
+              vendorId: boothItem?.vendorId ?? null,
+              pricingStatus: boothItem
+                ? priced
+                  ? "catalog_priced"
+                  : "missing_catalog_price"
+                : "solver_estimate_not_priced",
+            },
+          });
+          placed++;
+          boothSeq++;
+        }
+      }
+      const standingY = seatZone.y + rowsUsed * boothDepth + Math.max(0, rowsUsed - 1) * gap + 1.2;
+      const standingDepth = seatZone.y + seatZone.depth - standingY;
+      if (standingDepth > 0.5) {
+        // Preliminary standing density: 0.5 m2 per visitor. Marked as assumption and review-required.
+        const standingSeats = Math.floor((seatZone.width * standingDepth) / 0.5);
+        objects.push({
+          id: "standing-area",
+          type: "standing_area",
+          label: "Standing & circulation area",
+          layer: "circulation",
+          shape: "rect",
+          x: round(seatZone.x + seatZone.width / 2),
+          y: round(standingY + standingDepth / 2),
+          width: round(seatZone.width),
+          depth: round(standingDepth),
+          heightM: 0.05,
+          source: "solver",
+          metadata: {
+            seats: standingSeats,
+            standingDensityM2PerVisitor: 0.5,
+            billable: false,
+          },
+        });
+        seatedCapacity = standingSeats;
+        assumptions.push(
+          `Standing visitor capacity in the circulation area is estimated at 0.5 m2 per person (${standingSeats} visitors); verify occupancy against local fire norms.`
+        );
+      } else {
+        assumptions.push("No standing/circulation area fit after booth placement in this room.");
+      }
     } else {
       // Theatre rows
       const seatPitch = chairItem ? clamp(chairItem.footprintWidthM + 0.05, 0.5, 0.75) : 0.55;

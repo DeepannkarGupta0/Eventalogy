@@ -132,7 +132,7 @@ describe("Event type & venue resolution", () => {
     expect(normalizeLayoutMode("cabaret", "wedding")).toBe("cabaret");
     expect(normalizeLayoutMode("training tables", "corporate_conference")).toBe("classroom");
     expect(normalizeLayoutMode("standing", "birthday")).toBe("cocktail");
-    expect(() => normalizeLayoutMode("exhibition", "corporate_conference")).toThrow(/not available yet/);
+    expect(normalizeLayoutMode("exhibition", "corporate_conference")).toBe("exhibition");
     expect(() => normalizeLayoutMode("floating", "wedding")).toThrow(/Unsupported layoutMode/);
   });
 
@@ -172,6 +172,21 @@ describe("Event type & venue resolution", () => {
     expect(cocktail.objects.some((o) => o.type === "cocktail_table" && o.metadata?.seats === 4)).toBe(true);
     expect(cocktail.bom.some((b) => b.itemType === "chair")).toBe(false);
     expect(cocktail.assumptions.join(" ")).toMatch(/Cocktail highboys/);
+
+    // Exhibition layout: booths + standing circulation space
+    const exhibition = generateDesignPlan({
+      eventType: "corporate_conference",
+      guestCount: 200,
+      layoutMode: "exhibition",
+      room: { lengthM: 34, widthM: 28 },
+    });
+    expect(exhibition.layoutMode).toBe("exhibition");
+    expect(exhibition.validation.passed).toBe(true);
+    expect(exhibition.seatedCapacity).toBeGreaterThanOrEqual(200);
+    expect(exhibition.objects.filter((o) => o.type === "exhibition_booth").length).toBeGreaterThanOrEqual(4);
+    expect(exhibition.objects.some((o) => o.type === "standing_area" && (o.metadata?.seats ?? 0) > 0)).toBe(true);
+    expect(exhibition.assumptions.join(" ")).toMatch(/Exhibition booths are preliminary/i);
+    expect(exhibition.assumptions.join(" ")).toMatch(/Standing visitor capacity/i);
 
     // Honest shortfall for a cramped classroom
     const cramped = generateDesignPlan({

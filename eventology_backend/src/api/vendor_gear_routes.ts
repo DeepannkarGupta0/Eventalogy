@@ -64,6 +64,33 @@ vendorGearRouter.get("/", async (req: Request, res: Response) => {
   }
 });
 
+vendorGearRouter.post("/import", async (req: Request, res: Response) => {
+  try {
+    const vendorId = await resolveVendorId(req, res);
+    if (!vendorId) return;
+    const csv = typeof req.body?.csv === "string" ? req.body.csv : "";
+    if (!csv.trim()) {
+      res.status(400).json({ error: "Request body must include csv text with a header row." });
+      return;
+    }
+    if (Buffer.byteLength(csv, "utf8") > 1024 * 1024) {
+      res.status(413).json({ error: "CSV is too large. Keep vendor imports under 1 MB per batch." });
+      return;
+    }
+    const result = await EquipmentService.importCsv(csv, {
+      isAdmin: false,
+      source: "vendor",
+      vendorId,
+    });
+    res.status(200).json({
+      ...result,
+      message: "Valid rows were saved as unverified drafts for admin review.",
+    });
+  } catch (err) {
+    sendError(res, err, "Could not import your gear CSV.");
+  }
+});
+
 vendorGearRouter.post("/", async (req: Request, res: Response) => {
   try {
     const vendorId = await resolveVendorId(req, res);

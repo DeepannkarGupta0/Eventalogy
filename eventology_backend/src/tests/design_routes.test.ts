@@ -30,6 +30,8 @@ var mockStore: Record<string, Record<string, any>> = {
   equipment_kits: {},
   event_designs: {},
   event_design_revisions: {},
+  event_design_feedback: {},
+  event_design_evaluation_runs: {},
 };
 var mockCounter = 1;
 
@@ -135,6 +137,8 @@ function resetStore() {
   mockStore.equipment_kits = {};
   mockStore.event_designs = {};
   mockStore.event_design_revisions = {};
+  mockStore.event_design_feedback = {};
+  mockStore.event_design_evaluation_runs = {};
   mockCounter = 1;
   mockUser = { uid: "admin-1", role: "admin", email: "admin@eventology.test" };
 }
@@ -941,6 +945,21 @@ describe("Design / 2D Space Planning API", () => {
     expect(dxfText).toContain("PRELIMINARY");
     expect(dxfText).toContain("$INSUNITS");
 
+    const glb = await binary("glb");
+    expect(glb.status).toBe(200);
+    expect(glb.headers["content-type"]).toMatch(/model\/gltf-binary/);
+    expect(glb.headers["content-disposition"]).toMatch(/event-plan-v1-r1\.glb/);
+    const glbBuf = Buffer.from(glb.data);
+    expect(glbBuf.toString("ascii", 0, 4)).toBe("glTF");
+    expect(glbBuf.readUInt32LE(4)).toBe(2);
+    expect(glbBuf.readUInt32LE(8)).toBe(glbBuf.length);
+    const jsonLen = glbBuf.readUInt32LE(12);
+    expect(glbBuf.readUInt32LE(16)).toBe(0x4e4f534a);
+    const gltf = JSON.parse(glbBuf.toString("utf8", 20, 20 + jsonLen));
+    expect(gltf.asset.version).toBe("2.0");
+    expect(gltf.meshes[0].primitives[0].attributes.COLOR_0).toBe(1);
+    expect(gltf.accessors[0].count).toBeGreaterThan(24);
+
     const badFormat = await request("get", `/api/design/${id}/export?format=stl`);
     expect(badFormat.status).toBe(400);
   });
@@ -1031,5 +1050,127 @@ describe("Design / 2D Space Planning API", () => {
     expect(missing.data.code).toBe("REVISION_NOT_FOUND");
     const noEntry = await request("post", `/api/design/${id}/restore`, {});
     expect(noEntry.status).toBe(400);
+  });
+
+  it("builds plan details (stage plot, run-of-show, safety, critique), stores feedback and runs golden evaluation", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const created = await request("post", "/api/design/generate", {
+      eventType: "corporate_conference",
+      guestCount: 160,
+      eventTitle: "Annual Summit",
+      room: { lengthM: 24, widthM: 24 },
+    });
+    const id = created.data.design.designId;
+
+    const details = await request("get", `/api/design/${id}/plan-details`);
+    expect(details.status).toBe(200);
+    expect(details.data.stagePlot.stagePresent).toBe(true);
+    expect(details.data.stagePlot.zones.length).toBeGreaterThanOrEqual(3);
+    expect(details.data.stagePlot.loadInPath.length).toBeGreaterThan(1);
+    expect(details.data.runOfShow.segments.length).toBeGreaterThanOrEqual(7);
+    expect(details.data.runOfShow.segments[0].startMin).toBeLessThan(0);
+    expect(details.data.safety.status).toBeDefined();
+    expect(details.data.safety.exitCount).toBe(2);
+    expect(details.data.critique.score).toBeGreaterThan(0);
+    expect(["A", "B", "C", "D"]).toContain(details.data.critique.grade);
+
+    // Another user cannot view details or submit feedback
+    mockUser = { uid: "customer-2", role: "user" };
+    expect((await request("get", `/api/design/${id}/plan-details`)).status).toBe(403);
+    expect((await request("post", `/api/design/${id}/feedback`, { decision: "accepted" })).status).toBe(403);
+
+    mockUser = { uid: "customer-1", role: "user" };
+    const fb = await request("post", `/api/design/${id}/feedback`, {
+      decision: "accepted",
+      reason: "Works for the summit",
+      tags: ["clear-plan", "clear-plan", "good-flow"],
+    });
+    expect(fb.status).toBe(201);
+    expect(fb.data.feedback).toMatchObject({ decision: "accepted" });
+    expect(fb.data.feedback.feedbackId).toBeTruthy();
+    const badFb = await request("post", `/api/design/${id}/feedback`, { decision: "maybe" });
+    expect(badFb.status).toBe(400);
+
+    // Golden evaluation is admin-only and records a run
+    expect((await request("post", "/api/design/evaluate")).status).toBe(403);
+    mockUser = { uid: "admin-1", role: "admin" };
+    const runRes = await request("post", "/api/design/evaluate");
+    expect(runRes.status).toBe(200);
+    const run = runRes.data.run;
+    expect(run.total).toBe(9);
+    expect(run.allPassed).toBe(true);
+    expect(run.averageScore).toBeGreaterThanOrEqual(90);
+    expect(run.failureClusters).toEqual([]);
+    expect(run.runId).toBeTruthy();
+    const latest = await request("get", "/api/design/evaluate/latest");
+    expect(latest.status).toBe(200);
+    expect(latest.data.run.runId).toBe(run.runId);
+
+    const summary = await request("get", "/api/design/feedback-summary");
+    expect(summary.status).toBe(200);
+    expect(summary.data.summary.total).toBe(1);
+    expect(summary.data.summary.byDecision.accepted).toBe(1);
+    expect(summary.data.summary.topTags.map((t: any) => t.tag)).toContain("clear-plan");
+    expect(summary.data.summary.averageCritiqueScore).toBeGreaterThan(0);
+
+    mockUser = { uid: "customer-1", role: "user" };
+    expect((await request("get", "/api/design/feedback-summary")).status).toBe(403);
+  });
+
+  it("extracts spec-sheet text into unverified draft equipment and imports vendor CSV drafts safely", async () => {
+    mockUser = { uid: "admin-1", role: "admin" };
+    const spec = await request("post", "/api/admin/equipment/spec-draft", {
+      text: [
+        "Name: JBL SRX 725",
+        "2-way passive speaker",
+        "Dimensions: 612 x 381 x 405 mm",
+        "Weight: 27 kg",
+        "Power: 1500W",
+        "Voltage: 230V",
+        "Price: INR 85,000",
+      ].join("\n"),
+    });
+    expect(spec.status).toBe(201);
+    expect(spec.data.missingFields).toEqual([]);
+    expect(spec.data.item).toMatchObject({
+      name: "JBL SRX 725",
+      category: "speaker",
+      footprintWidthM: 0.612,
+      footprintDepthM: 0.381,
+      heightM: 0.405,
+      weightKg: 27,
+      powerDrawW: 1500,
+      voltageV: 230,
+      unitPricePaise: 8500000,
+      source: "ai_draft",
+      verified: false,
+      active: false,
+    });
+    const incomplete = await request("post", "/api/admin/equipment/spec-draft", {
+      text: "Mystery box\nNo dimensions here",
+    });
+    expect(incomplete.status).toBe(422);
+    expect(incomplete.data.missingFields).toEqual(
+      expect.arrayContaining(["category", "footprintWidthM", "footprintDepthM", "heightM"])
+    );
+
+    mockStore.vendors["vendor-1"] = { userId: "vendor-user", businessName: "Sound Bros" };
+    mockUser = { uid: "vendor-user", role: "vendor" };
+    const csv = [
+      "name,category,footprintWidthM,footprintDepthM,heightM,unitPriceInr,verified,active",
+      "Vendor Chair,chair,0.5,0.5,0.9,450,true,true",
+    ].join("\n");
+    const imported = await request("post", "/api/design/vendor/equipment/import", { csv });
+    expect(imported.status).toBe(200);
+    expect(imported.data.created).toHaveLength(1);
+    expect(imported.data.created[0]).toMatchObject({
+      name: "Vendor Chair",
+      vendorId: "vendor-1",
+      source: "vendor",
+      verified: false,
+      active: false,
+    });
+    const myGear = await request("get", "/api/design/vendor/equipment");
+    expect(myGear.data.items.map((i: any) => i.name)).toContain("Vendor Chair");
   });
 });
