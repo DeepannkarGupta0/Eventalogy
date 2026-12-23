@@ -32,6 +32,7 @@ import '../../features/user/bookings/screens/customer_bookings_screen.dart';
 import '../../features/user/bookings/screens/booking_checkout_screen.dart';
 import '../../features/user/procurement/screens/event_procurement_screen.dart';
 import '../../features/user/operations/screens/live_run_of_show_screen.dart';
+import '../../features/user/operations/screens/live_ros_picker_screen.dart';
 import '../../features/user/operations/screens/crew_station_screen.dart';
 import '../../features/vendor/rfq/vendor_rfq_inbox_view.dart';
 import '../../features/auth/splash_screen.dart';
@@ -261,8 +262,13 @@ final appRouter = GoRouter(
       path: '/operations/live-ros',
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
-        final eventId = extra?['eventId'] as String? ?? 'live-event-current';
+        final eventId = extra?['eventId'] as String?;
         final eventTitle = extra?['eventTitle'] as String?;
+        if (eventId == null ||
+            eventId.isEmpty ||
+            eventId == 'live-event-current') {
+          return const LiveRunOfShowPickerScreen();
+        }
         return LiveRunOfShowScreen(eventId: eventId, eventTitle: eventTitle);
       },
     ),

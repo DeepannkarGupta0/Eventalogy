@@ -37,7 +37,7 @@ class LiveOperationsClientService {
               if (token != null) 'Authorization': 'Bearer $token',
             },
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -109,7 +109,7 @@ class LiveOperationsClientService {
             },
             body: jsonEncode({'action': action}),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -191,7 +191,7 @@ class LiveOperationsClientService {
               if (activeIssue != null) 'activeIssue': activeIssue,
             }),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -234,7 +234,7 @@ class LiveOperationsClientService {
             },
             body: jsonEncode({'reason': reason}),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -259,7 +259,7 @@ class LiveOperationsClientService {
               if (token != null) 'Authorization': 'Bearer $token',
             },
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -289,7 +289,7 @@ class LiveOperationsClientService {
               if (token != null) 'Authorization': 'Bearer $token',
             },
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -345,7 +345,7 @@ class LiveOperationsClientService {
             },
             body: jsonEncode({'curfewTime': curfewTime}),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -368,7 +368,7 @@ class LiveOperationsClientService {
             url,
             headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         return response.body;
@@ -392,7 +392,7 @@ class LiveOperationsClientService {
             url,
             headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
