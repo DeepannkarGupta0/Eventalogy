@@ -200,8 +200,8 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Backend emulator suites (real local Auth + Firestore emulators): **2 suites / 37 tests passed** → **68 suites / 781 tests** combined.
 - `npx tsc --noEmit`: clean.
 - Flutter full suite: **23 test files / 161 tests passed**; Admin QA widget test added; targeted `flutter test` and design studio test pass.
-- Web release build succeeded and deployed via Vercel; live smoke checked (health/401s/public catalog).
-- Android debug APK rebuild pending/final status noted in final report.
+- Web release build succeeded (72.8s, no Wasm dry-run) and deployed via Vercel; live smoke checked (health 200, auth-required routes 401, `/api/seed` 403 `SEED_DISABLED`, studio bundle contains new QA/procurement features).
+- Android debug APK rebuilt successfully in 141.0s → `eventology_app/build/app/outputs/flutter-apk/app-debug.apk` (204,612,741 bytes); only non-blocking future Gradle/AGP/Kotlin/SDK warnings.
 
 ### Still blocked / intentionally not claimed
 - Live payouts and automated live refunds remain disabled (`payout_not_configured`) without RazorpayX/payment credentials and policy sign-off.
