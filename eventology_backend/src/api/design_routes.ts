@@ -20,6 +20,11 @@ import {
   renderDesignSvg3d,
 } from "../services/design/design_renderer";
 import { StoredDesign } from "../services/design/design_service";
+import {
+  renderDesignDxf,
+  renderDesignPdf,
+  renderDesignPng,
+} from "../services/design/design_exporters";
 
 export const designRouter = Router();
 
@@ -80,8 +85,8 @@ designRouter.post("/preview", async (req: Request, res: Response) => {
 
 designRouter.post("/generate", async (req: Request, res: Response) => {
   try {
-    const design = await DesignService.generateAndSave((req as any).user.uid, req.body ?? {});
-    res.status(201).json({ design });
+    const result = await DesignService.generateAndSave((req as any).user.uid, req.body ?? {});
+    res.status(201).json({ design: result.design, historyEntryId: result.historyEntryId });
   } catch (err) {
     sendError(res, err, "Could not generate and save design.");
   }
@@ -126,14 +131,59 @@ designRouter.post("/:id/revision", async (req: Request, res: Response) => {
       res.status(400).json({ error: "A single revision can contain at most 500 operations." });
       return;
     }
-    const design = await DesignService.reviseDesign(
+    const result = await DesignService.reviseDesign(
       String(req.params.id),
       (req as any).user,
-      operations
+      operations,
+      {
+        expectedVersion:
+          req.body?.expectedVersion === undefined ? undefined : Number(req.body.expectedVersion),
+        label: typeof req.body?.label === "string" ? req.body.label : undefined,
+      }
     );
-    res.json({ design });
+    res.json({
+      design: result.design,
+      historyEntryId: result.historyEntryId,
+      previousEntryId: result.previousEntryId ?? null,
+    });
   } catch (err) {
     sendError(res, err, "Could not save design revision.");
+  }
+});
+
+designRouter.get("/:id/history", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    const entries = await DesignService.listHistory(String(req.params.id));
+    res.json({ entries });
+  } catch (err) {
+    sendError(res, err, "Could not load design history.");
+  }
+});
+
+designRouter.post("/:id/restore", async (req: Request, res: Response) => {
+  try {
+    const entryId = typeof req.body?.entryId === "string" ? req.body.entryId.trim() : "";
+    if (!entryId) {
+      res.status(400).json({ error: "entryId is required to restore a revision." });
+      return;
+    }
+    const result = await DesignService.restoreRevision(
+      String(req.params.id),
+      (req as any).user,
+      entryId
+    );
+    res.json({ design: result.design, historyEntryId: result.historyEntryId });
+  } catch (err) {
+    sendError(res, err, "Could not restore design revision.");
   }
 });
 
@@ -151,12 +201,32 @@ designRouter.get("/:id/export", async (req: Request, res: Response) => {
     const format = String(req.query.format ?? "svg").toLowerCase();
     const download = req.query.download === "1" || req.query.download === "true";
     const safeName = `event-plan-v${design.version}-r${design.revision}`;
-    const disposition = `${download ? "attachment" : "inline"}; filename="${safeName}.${format === "scene3d" || format === "json" || format === "3d" ? "json" : "svg"}"`;
+    const ext =
+      format === "scene3d" || format === "json" || format === "3d"
+        ? "json"
+        : format === "png" || format === "pdf" || format === "dxf"
+          ? format
+          : "svg";
+    const disposition = `${download ? "attachment" : "inline"}; filename="${safeName}.${ext}"`;
     res.setHeader("Content-Disposition", disposition);
     res.setHeader("Cache-Control", "private, max-age=0, must-revalidate");
 
     if (format === "svg" || format === "svg2d" || format === "2d") {
       res.type("image/svg+xml").send(renderDesignSvg2d(design));
+      return;
+    }
+    if (format === "png") {
+      const png = await renderDesignPng(design);
+      res.type("image/png").send(png);
+      return;
+    }
+    if (format === "pdf") {
+      const pdf = await renderDesignPdf(design);
+      res.type("application/pdf").send(pdf);
+      return;
+    }
+    if (format === "dxf") {
+      res.type("application/dxf; charset=utf-8").send(renderDesignDxf(design));
       return;
     }
     if (format === "svg3d" || format === "isometric") {
@@ -171,7 +241,7 @@ designRouter.get("/:id/export", async (req: Request, res: Response) => {
       res.json({ design });
       return;
     }
-    res.status(400).json({ error: "Unsupported format. Use svg, svg3d, scene3d or json." });
+    res.status(400).json({ error: "Unsupported format. Use svg, svg3d, scene3d, json, png, pdf or dxf." });
   } catch (err) {
     sendError(res, err, "Could not export design.");
   }

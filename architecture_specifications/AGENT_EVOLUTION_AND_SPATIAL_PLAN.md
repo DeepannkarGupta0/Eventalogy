@@ -473,3 +473,40 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - 2D SVG/PDF-plan SVG header shows "Ceiling: open ground / open sky (no ceiling limit)"; 3D scene JSON exposes `openSky` and null ceiling, raises camera presets and skips indoor wall/roof outlines in the isometric snapshot.
 - Flutter Space Planner adds an **Indoor venue / Open ground** selector; ceiling field is hidden on open ground and saved plans show an "Open ground · no ceiling limit" badge.
 - Tests: design suites now 37 tests pass (planner/renderer/routes); `npx tsc --noEmit` clean.
+
+---
+
+## 21. Editor & Export Upgrade — Priority 1 Delivered (23 Dec 2026)
+
+**2D editor upgrades**
+- In-canvas corner resize handles and a top rotation handle; handles respect object rotation; dragging on empty floor starts marquee selection; shift/ctrl tap adds/removes from selection.
+- Multi-select drag moves the whole unlocked selection together; locked objects stay fixed.
+- Align tools: left, right, horizontal centre, top, vertical centre. Distribute horizontally / vertically for 3+ objects.
+- Copy/paste duplicates objects server-side (`duplicate` operation) preserving equipment link, seating metadata and BOM derivation; copied items get new IDs and clear lock.
+- Keyboard shortcuts: Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+C copy, Ctrl/Cmd+V paste, Ctrl/Cmd+A select all visible, Delete/Backspace remove, Escape clear selection.
+- Layer & view panel: per-layer visibility toggles (Stage, Seating, FOH, Aisles, Décor, Catering, Equipment, Power, Rigging, Annotation), Grid, Labels, Dimensions and Snap 0.25m toggles.
+- Full undo/redo uses server revision history: every edit (move, resize, rotate, lock, add, duplicate, remove) can be undone/redone, not just moves. Locked objects still reject edits server-side.
+
+**Revision history & concurrency**
+- Firestore collection `event_design_revisions` stores snapshots + metadata; `GET /api/design/:id/history` lists versions; `POST /api/design/:id/restore` restores any version as a new forward revision (old snapshots preserved).
+- UI “Version history” panel shows versions/labels and a Restore button; current version marked.
+- Every revision accepts `expectedVersion`; stale edits return HTTP 409 `DESIGN_VERSION_CONFLICT` and do not write.
+- Legacy plans lazily get an initial snapshot before their first new revision.
+
+**Exports**
+- PNG 2D plan image (sharp rasterises the exact 2D SVG; 2200px wide).
+- Vector PDF plan pack (floorplan page + schedule page with BOM, checks, assumptions and disclaimer) via PDFKit.
+- DXF R12-compatible ASCII CAD drawing in metres with layers for room, aisles, exits, stages, seating, FOH, equipment, power, rigging; disclaimer text inside drawing.
+- Existing SVG 2D, SVG 3D snapshot, 3D scene JSON retained. UI download menu now lists PNG, PDF, DXF, SVG, 3D SVG and 3D JSON.
+
+**Tests**
+- Backend design suites: 39 tests pass (27 planner/renderer + 12 route/integration) including duplicate metadata, history, restore, stale-version 409, PNG/PDF/DXF signatures and `/Count` pages.
+- `npx tsc --noEmit` clean; Flutter web release build succeeds.
+
+**Still open from the previous list**
+- Event-specific/cabaret/cocktail/classroom templates; true persistent grouping; in-room polygons/columns.
+- Stage plot/stage flow, ROS/logistics/safety engine wiring.
+- Interactive 3D viewer/GLB.
+- Full plan pack composer + AI agents.
+- Kits, vendor gear upload/AI spec reader, venue/event picker UI.
+- Golden-set evaluation/feedback loop, Android parity, UI automated tests.

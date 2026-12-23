@@ -358,3 +358,9 @@ git checkout main
 
 ### 23 Dec 2026 - Open ground / open-sky support
 - `openSky` rooms have no ceiling limit (`ceilingHeightM: null`); venue profiles with openSky/openGround/isOpenAir or ceiling 0 resolve as open ground; 2D/3D exports and UI show open ground. Flutter Space Planner has Indoor/Open ground selector and hides ceiling field when open. 37 design tests pass; tsc clean.
+
+### 23 Dec 2026 - Editor & export upgrade (Priority 1)
+- Added in-canvas resize/rotate handles, marquee multi-select, group drag, align/distribute, copy/paste duplicates, layer/view toggles, snap toggle and keyboard shortcuts.
+- Full server-backed undo/redo via revision history collection; GET history + POST restore; expectedVersion optimistic locking (409 on conflict).
+- Added PNG, PDF (floorplan + schedule pages) and DXF exports; sharp dependency for PNG.
+- 39 design tests pass; tsc clean; Flutter web build succeeds.

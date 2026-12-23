@@ -493,6 +493,32 @@ describe("Drag/edit revision solver", () => {
     expect(() => applyDesignRevision(plan, [{ op: "explode", objectId: table.id } as any])).toThrow(/Unsupported revision op/);
   });
 
+  it("duplicates an object with its seating/BOM metadata and clears lock/source correctly", () => {
+    const plan = basePlan();
+    const table = plan.objects.find((o) => o.type === "round_table")!;
+    const tableLineBefore = plan.bom.find((b) => b.itemType === "round_table")!.quantity;
+    const chairLineBefore = plan.bom.find((b) => b.itemType === "chair")!.quantity;
+    const next = applyDesignRevision(plan, [
+      { op: "duplicate", objectId: table.id, offsetX: 0.5, offsetY: 0.5 },
+    ]);
+    const copy = next.objects[next.objects.length - 1];
+    expect(copy.id).not.toBe(table.id);
+    expect(copy.x).toBeCloseTo(table.x + 0.5, 3);
+    expect(copy.y).toBeCloseTo(table.y + 0.5, 3);
+    expect(copy.locked).toBe(false);
+    expect(copy.source).toBe("user");
+    expect(copy.metadata).toEqual(table.metadata);
+    expect(next.seatedCapacity).toBe(plan.seatedCapacity + 8);
+    expect(next.bom.find((b) => b.itemType === "round_table")!.quantity).toBe(tableLineBefore + 1);
+    expect(next.bom.find((b) => b.itemType === "chair")!.quantity).toBe(chairLineBefore + 8);
+    expect(() =>
+      applyDesignRevision(plan, [{ op: "duplicate", objectId: "ghost" }])
+    ).toThrow(/not found/);
+    expect(() =>
+      applyDesignRevision(plan, [{ op: "duplicate", objectId: table.id, offsetX: 999 }])
+    ).toThrow(/unrealistically large/);
+  });
+
   it("removing a table recalculates capacity and chair BOM quantity from actual geometry", () => {
     const plan = basePlan();
     const tables = plan.objects.filter((o) => o.type === "round_table");

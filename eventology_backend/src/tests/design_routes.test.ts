@@ -26,6 +26,7 @@ var mockStore: Record<string, Record<string, any>> = {
   venues: {},
   equipment_items: {},
   event_designs: {},
+  event_design_revisions: {},
 };
 var mockCounter = 1;
 
@@ -127,6 +128,7 @@ function resetStore() {
   mockStore.venues = {};
   mockStore.equipment_items = {};
   mockStore.event_designs = {};
+  mockStore.event_design_revisions = {};
   mockCounter = 1;
   mockUser = { uid: "admin-1", role: "admin", email: "admin@eventology.test" };
 }
@@ -617,7 +619,133 @@ describe("Design / 2D Space Planning API", () => {
     expect(json.data.design.designId).toBe(id);
     expect(json.data.design.objects.length).toBe(plan.objects.length);
 
+    // Binary/vector downloads (fetch bytes explicitly)
+    const binary = (format: string) =>
+      axios.request({
+        method: "get",
+        url: `${baseUrl}/api/design/${id}/export?format=${format}&download=true`,
+        responseType: "arraybuffer",
+        validateStatus: () => true,
+      });
+
+    const png = await binary("png");
+    expect(png.status).toBe(200);
+    expect(png.headers["content-type"]).toMatch(/image\/png/);
+    expect(png.headers["content-disposition"]).toMatch(/attachment; filename="event-plan-v1-r1\.png"/);
+    const pngBuf = Buffer.from(png.data);
+    expect(pngBuf.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(pngBuf.length).toBeGreaterThan(10000);
+
+    const pdf = await binary("pdf");
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers["content-type"]).toMatch(/application\/pdf/);
+    expect(pdf.headers["content-disposition"]).toMatch(/event-plan-v1-r1\.pdf/);
+    const pdfBuf = Buffer.from(pdf.data);
+    expect(pdfBuf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(pdfBuf.length).toBeGreaterThan(5000);
+    // Schedule page(s) present in the PDF page tree
+    expect(pdfBuf.toString("latin1")).toMatch(/\/Count [2-9]/);
+
+    const dxf = await binary("dxf");
+    expect(dxf.status).toBe(200);
+    expect(dxf.headers["content-type"]).toMatch(/application\/dxf/);
+    expect(dxf.headers["content-disposition"]).toMatch(/event-plan-v1-r1\.dxf/);
+    const dxfText = Buffer.from(dxf.data).toString("utf8");
+    expect(dxfText).toContain("AC1009");
+    expect(dxfText).toContain("ENTITIES");
+    expect(dxfText).toContain("CIRCLE");
+    expect(dxfText).toContain("PRELIMINARY");
+    expect(dxfText).toContain("$INSUNITS");
+
     const badFormat = await request("get", `/api/design/${id}/export?format=stl`);
     expect(badFormat.status).toBe(400);
+  });
+
+  it("keeps revision history, supports restore/undo, duplicates objects and rejects stale expectedVersion", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const created = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 80,
+      room: { lengthM: 24, widthM: 20 },
+    });
+    expect(created.status).toBe(201);
+    const plan = created.data.design;
+    const id = plan.designId;
+    expect(created.data.historyEntryId).toBeTruthy();
+
+    // Initial history snapshot exists
+    const h1 = await request("get", `/api/design/${id}/history`);
+    expect(h1.status).toBe(200);
+    expect(h1.data.entries).toHaveLength(1);
+    expect(h1.data.entries[0]).toMatchObject({ version: 1, revision: 1, label: "Plan generated" });
+    const initialEntryId = h1.data.entries[0].entryId;
+    const table = plan.objects.find((o: any) => o.type === "round_table");
+    const originalX = table.x;
+
+    // Stale expectedVersion is rejected without writing
+    const stale = await request("post", `/api/design/${id}/revision`, {
+      expectedVersion: 99,
+      operations: [{ op: "move", objectId: table.id, x: originalX + 0.5, y: table.y }],
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.data.code).toBe("DESIGN_VERSION_CONFLICT");
+
+    // Move with correct expectedVersion and label
+    const moved = await request("post", `/api/design/${id}/revision`, {
+      expectedVersion: 1,
+      label: "Moved table 01",
+      operations: [{ op: "move", objectId: table.id, x: originalX + 0.5, y: table.y }],
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.data.design.version).toBe(2);
+    expect(moved.data.historyEntryId).toBeTruthy();
+    const movedTable = moved.data.design.objects.find((o: any) => o.id === table.id);
+    expect(movedTable.x).toBeCloseTo(originalX + 0.5, 3);
+
+    // Duplicate operation copies metadata and updates BOM/capacity
+    const tableCountBefore = moved.data.design.objects.length;
+    const dup = await request("post", `/api/design/${id}/revision`, {
+      expectedVersion: 2,
+      label: "Duplicated table",
+      operations: [{ op: "duplicate", objectId: table.id, offsetX: 0.25, offsetY: 0.25 }],
+    });
+    expect(dup.status).toBe(200);
+    expect(dup.data.design.objects.length).toBe(tableCountBefore + 1);
+    const copy = dup.data.design.objects[dup.data.design.objects.length - 1];
+    expect(copy.id).not.toBe(table.id);
+    expect(copy.metadata.seats).toBe(table.metadata.seats);
+    expect(dup.data.design.seatedCapacity).toBeGreaterThan(moved.data.design.seatedCapacity);
+
+    const h2 = await request("get", `/api/design/${id}/history`);
+    expect(h2.data.entries).toHaveLength(3);
+    expect(h2.data.entries[0]).toMatchObject({ version: 3, label: "Duplicated table" });
+    expect(h2.data.entries.some((e: any) => e.label === "Moved table 01")).toBe(true);
+
+    // Another user cannot inspect or restore history
+    mockUser = { uid: "customer-2", role: "user" };
+    expect((await request("get", `/api/design/${id}/history`)).status).toBe(403);
+    expect((await request("post", `/api/design/${id}/restore`, { entryId: initialEntryId })).status).toBe(403);
+
+    // Owner restores the initial version as a new forward revision (history kept)
+    mockUser = { uid: "customer-1", role: "user" };
+    const restored = await request("post", `/api/design/${id}/restore`, { entryId: initialEntryId });
+    expect(restored.status).toBe(200);
+    expect(restored.data.design.version).toBe(4);
+    expect(restored.data.design.objects).toHaveLength(plan.objects.length);
+    const restoredTable = restored.data.design.objects.find((o: any) => o.id === table.id);
+    expect(restoredTable.x).toBeCloseTo(originalX, 3);
+    expect(restored.data.design.downstreamStale).toBe(true);
+    expect(restored.data.design.requiresReview).toBe(true);
+
+    const h3 = await request("get", `/api/design/${id}/history`);
+    expect(h3.data.entries).toHaveLength(4);
+    expect(h3.data.entries[0]).toMatchObject({ version: 4, label: "Restored v1/r1" });
+    expect(h3.data.entries[0].restoredFrom).toBe(initialEntryId);
+
+    const missing = await request("post", `/api/design/${id}/restore`, { entryId: "ghost-entry" });
+    expect(missing.status).toBe(404);
+    expect(missing.data.code).toBe("REVISION_NOT_FOUND");
+    const noEntry = await request("post", `/api/design/${id}/restore`, {});
+    expect(noEntry.status).toBe(400);
   });
 });

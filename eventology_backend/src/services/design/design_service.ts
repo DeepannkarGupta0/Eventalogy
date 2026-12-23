@@ -2,7 +2,8 @@
  * Design persistence + orchestration service.
  *
  * Resolves venue technical profiles and the verified Admin Equipment Library,
- * generates deterministic 2D plans, stores versioned designs and applies revisions.
+ * generates deterministic 2D plans, stores versioned designs, keeps an immutable
+ * revision history for undo/redo and restore, and enforces optimistic version locks.
  */
 
 import { db } from "../../config/firebase";
@@ -15,17 +16,52 @@ import {
 } from "./design_types";
 import {
   applyDesignRevision,
+  calculateSeatedCapacity,
   extractRoomFromVenue,
   generateDesignPlan,
+  recalculateBom,
+  validateDesignPlan,
 } from "./design_planner";
 import { EquipmentItem } from "./equipment_catalog";
 import { EquipmentService } from "./equipment_service";
 
 const DESIGNS = "event_designs";
+const REVISIONS = "event_design_revisions";
+const HISTORY_LIMIT = 100;
 
 export interface StoredDesign extends DesignPlan {
   designId: string;
   ownerId: string;
+}
+
+export interface DesignRevisionHistoryEntry {
+  entryId: string;
+  designId: string;
+  ownerId?: string;
+  version: number;
+  revision: number;
+  label: string;
+  operations: any[];
+  snapshot?: any;
+  restoredFrom?: string;
+  createdAt: string;
+}
+
+export interface DesignHistoryMetadata {
+  entryId: string;
+  designId: string;
+  version: number;
+  revision: number;
+  label: string;
+  operationCount: number;
+  restoredFrom?: string;
+  createdAt: string;
+}
+
+export interface DesignMutationResult {
+  design: StoredDesign;
+  historyEntryId: string;
+  previousEntryId?: string | null;
 }
 
 export interface RawDesignRequest {
@@ -50,6 +86,35 @@ function asOptionalString(v: unknown): string | undefined {
 /** Firestore rejects `undefined` field values (and nested optional keys). */
 function withoutUndefined<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
+}
+
+function planSnapshot(design: DesignPlan | StoredDesign): any {
+  const snapshot: any = withoutUndefined(design);
+  delete snapshot.designId;
+  delete snapshot.ownerId;
+  return snapshot;
+}
+
+function describeOperations(operations: DesignRevisionOperation[]): string {
+  if (!operations.length) return "Revision";
+  const first = operations[0] as any;
+  const noun =
+    first.op === "move"
+      ? "Moved object"
+      : first.op === "update"
+        ? "Edited object"
+        : first.op === "remove"
+          ? "Removed object"
+          : first.op === "add"
+            ? "Added equipment"
+            : first.op === "duplicate"
+              ? "Duplicated object"
+              : first.op === "lock"
+                ? first.locked === false
+                  ? "Unlocked object"
+                  : "Locked object"
+                : "Edited plan";
+  return operations.length > 1 ? `${noun} (+${operations.length - 1} more)` : noun;
 }
 
 export class DesignService {
@@ -140,7 +205,7 @@ export class DesignService {
   static async generateAndSave(
     ownerId: string,
     rawBody: RawDesignRequest
-  ): Promise<StoredDesign> {
+  ): Promise<DesignMutationResult> {
     const { plan } = await this.resolveRequestAndGenerate(rawBody, { persist: true, ownerId });
     const ref = db.collection(DESIGNS).doc();
     const designId = ref.id;
@@ -159,7 +224,14 @@ export class DesignService {
       updatedAt: plan.updatedAt,
     });
     await ref.set(persisted);
-    return record;
+    const historyEntryId = await this._appendHistory(
+      designId,
+      ownerId,
+      record,
+      "Plan generated",
+      []
+    );
+    return { design: record, historyEntryId };
   }
 
   static async getDesign(designId: string): Promise<StoredDesign | null> {
@@ -182,11 +254,32 @@ export class DesignService {
     return items.sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
   }
 
+  static async listHistory(designId: string): Promise<DesignHistoryMetadata[]> {
+    const existing = await this.getDesign(designId);
+    if (!existing) {
+      const err: any = new DesignInputError("Design was not found.", "DESIGN_NOT_FOUND");
+      err.status = 404;
+      throw err;
+    }
+    const entries = await this._ensureBaseline(existing);
+    return entries.map((e) => ({
+      entryId: e.entryId,
+      designId: e.designId,
+      version: e.version,
+      revision: e.revision,
+      label: e.label,
+      operationCount: Array.isArray(e.operations) ? e.operations.length : 0,
+      ...(e.restoredFrom ? { restoredFrom: e.restoredFrom } : {}),
+      createdAt: e.createdAt,
+    }));
+  }
+
   static async reviseDesign(
     designId: string,
     user: { uid: string; role?: string },
-    operations: DesignRevisionOperation[]
-  ): Promise<StoredDesign> {
+    operations: DesignRevisionOperation[],
+    options: { expectedVersion?: number; label?: string } = {}
+  ): Promise<DesignMutationResult> {
     const existing = await this.getDesign(designId);
     if (!existing) {
       const err: any = new DesignInputError("Design was not found.", "DESIGN_NOT_FOUND");
@@ -198,12 +291,32 @@ export class DesignService {
       err.status = 403;
       throw err;
     }
+    if (
+      options.expectedVersion !== undefined &&
+      Number.isFinite(Number(options.expectedVersion)) &&
+      Number(options.expectedVersion) !== existing.version
+    ) {
+      throw new DesignInputError(
+        `This plan changed elsewhere (saved version ${existing.version}, you edited version ${options.expectedVersion}). Reload the latest version before saving again.`,
+        "DESIGN_VERSION_CONFLICT",
+        409
+      );
+    }
+
+    const entriesBefore = await this._ensureBaseline(existing);
+    const currentEntry =
+      entriesBefore.find(
+        (e) => e.version === existing.version && e.revision === existing.revision
+      ) ?? entriesBefore[0];
+
     const equipmentLibrary: EquipmentItem[] = await EquipmentService.list({
       verifiedOnly: true,
       activeOnly: true,
     });
     const basePlan: DesignPlan = { ...existing };
     const next = applyDesignRevision(basePlan, operations, { equipmentLibrary });
+    const now = new Date().toISOString();
+    next.updatedAt = now;
     const record: StoredDesign = {
       ...next,
       designId,
@@ -218,7 +331,105 @@ export class DesignService {
       updatedAt: next.updatedAt,
     });
     await db.collection(DESIGNS).doc(designId).update(persisted);
-    return record;
+    const label =
+      (typeof options.label === "string" && options.label.trim()
+        ? options.label.trim().slice(0, 100)
+        : describeOperations(operations));
+    const historyEntryId = await this._appendHistory(
+      designId,
+      existing.ownerId,
+      record,
+      label,
+      operations
+    );
+    return {
+      design: record,
+      historyEntryId,
+      previousEntryId: currentEntry?.entryId ?? null,
+    };
+  }
+
+  static async restoreRevision(
+    designId: string,
+    user: { uid: string; role?: string },
+    entryId: string
+  ): Promise<DesignMutationResult> {
+    const existing = await this.getDesign(designId);
+    if (!existing) {
+      const err: any = new DesignInputError("Design was not found.", "DESIGN_NOT_FOUND");
+      err.status = 404;
+      throw err;
+    }
+    if (existing.ownerId !== user.uid && user.role !== "admin") {
+      const err: any = new DesignInputError("You do not have permission to edit this design.", "DESIGN_FORBIDDEN");
+      err.status = 403;
+      throw err;
+    }
+    if (!entryId) throw new DesignInputError("entryId is required to restore a revision.");
+    const entries = await this._fetchEntries(designId);
+    const target = entries.find((e) => e.entryId === entryId);
+    if (!target || !target.snapshot) {
+      const err: any = new DesignInputError("That saved revision was not found for this design.", "REVISION_NOT_FOUND");
+      err.status = 404;
+      throw err;
+    }
+
+    const now = new Date().toISOString();
+    const snapshot = withoutUndefined(target.snapshot);
+    const restored: any = {
+      ...snapshot,
+      designId,
+      ownerId: existing.ownerId,
+      createdAt: existing.createdAt,
+      updatedAt: now,
+      version: existing.version + 1,
+      revision: existing.revision + 1,
+      requiresReview: true,
+      downstreamStale: true,
+      staleArtifacts: Array.from(
+        new Set([
+          ...(Array.isArray(snapshot.staleArtifacts) ? snapshot.staleArtifacts : []),
+          "bom",
+          "budget",
+          "run_of_show",
+          "safety_review",
+          "scene_3d",
+          "plan_image",
+        ])
+      ),
+    };
+    restored.objects = Array.isArray(restored.objects) ? restored.objects : [];
+    restored.seatedCapacity = calculateSeatedCapacity(restored.objects);
+    restored.bom = recalculateBom(restored.objects);
+    restored.validation = validateDesignPlan(restored);
+    restored.workflowId = restored.workflowId ?? existing.workflowId;
+    restored.eventId = restored.eventId ?? existing.eventId;
+
+    await db
+      .collection(DESIGNS)
+      .doc(designId)
+      .update(
+        withoutUndefined({
+          ...restored,
+          designId,
+          ownerId: existing.ownerId,
+          createdAt: existing.createdAt,
+          updatedAt: now,
+        })
+      );
+    const historyEntryId = await this._appendHistory(
+      designId,
+      existing.ownerId,
+      restored as DesignPlan,
+      `Restored v${target.version}/r${target.revision}`,
+      [],
+      target.entryId
+    );
+    return {
+      design: restored as StoredDesign,
+      historyEntryId,
+      previousEntryId: null,
+    };
   }
 
   static async deleteDesign(designId: string, user: { uid: string; role?: string }): Promise<void> {
@@ -234,5 +445,67 @@ export class DesignService {
       throw err;
     }
     await db.collection(DESIGNS).doc(designId).delete();
+  }
+
+  // ── Revision history helpers ────────────────────────────────────────────────
+
+  private static async _appendHistory(
+    designId: string,
+    ownerId: string,
+    plan: DesignPlan | StoredDesign,
+    label: string,
+    operations: any[],
+    restoredFrom?: string
+  ): Promise<string> {
+    const ref = db.collection(REVISIONS).doc();
+    const entryId = ref.id;
+    const entry: DesignRevisionHistoryEntry = {
+      entryId,
+      designId,
+      ownerId,
+      version: plan.version,
+      revision: plan.revision,
+      label: label.slice(0, 100),
+      operations: Array.isArray(operations) ? operations : [],
+      snapshot: planSnapshot(plan),
+      ...(restoredFrom ? { restoredFrom } : {}),
+      createdAt: plan.updatedAt || new Date().toISOString(),
+    };
+    await ref.set(withoutUndefined(entry));
+    return entryId;
+  }
+
+  private static async _fetchEntries(designId: string): Promise<DesignRevisionHistoryEntry[]> {
+    const snap = await db
+      .collection(REVISIONS)
+      .where("designId", "==", designId)
+      .limit(HISTORY_LIMIT)
+      .get();
+    const items: DesignRevisionHistoryEntry[] = [];
+    snap.forEach((doc: any) => {
+      const data = doc.data();
+      items.push({ ...data, entryId: doc.id ?? data.entryId });
+    });
+    return items.sort(
+      (a, b) =>
+        String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")) ||
+        b.version - a.version ||
+        b.revision - a.revision
+    );
+  }
+
+  private static async _ensureBaseline(existing: StoredDesign): Promise<DesignRevisionHistoryEntry[]> {
+    let entries = await this._fetchEntries(existing.designId);
+    if (entries.length === 0) {
+      await this._appendHistory(
+        existing.designId,
+        existing.ownerId,
+        existing,
+        "Initial snapshot",
+        []
+      );
+      entries = await this._fetchEntries(existing.designId);
+    }
+    return entries;
   }
 }

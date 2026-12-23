@@ -183,7 +183,8 @@ export type DesignRevisionOperation =
         metadata?: Record<string, any>;
       };
     }
-  | { op: "lock"; objectId: string; locked?: boolean };
+  | { op: "lock"; objectId: string; locked?: boolean }
+  | { op: "duplicate"; objectId: string; offsetX?: number; offsetY?: number };
 
 export const DESIGN_PLAN_DISCLAIMER =
   "Preliminary AI-assisted space plan for discussion only. Not a construction, structural, fire-safety or occupancy-certified drawing. All dimensions, exits, clearances and safety layouts must be verified on site by qualified professionals and local authorities before implementation.";

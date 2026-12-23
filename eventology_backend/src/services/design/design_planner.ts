@@ -992,6 +992,26 @@ export function applyDesignRevision(
     } else if (op.op === "lock") {
       const obj = findObj(op.objectId);
       obj.locked = op.locked === undefined ? true : op.locked === true;
+    } else if (op.op === "duplicate") {
+      const source = findObj(op.objectId);
+      const offsetX = op.offsetX === undefined ? 0.5 : Number(op.offsetX);
+      const offsetY = op.offsetY === undefined ? 0.5 : Number(op.offsetY);
+      if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+        throw new DesignInputError("duplicate offsets must be finite numbers.");
+      }
+      if (Math.abs(offsetX) > next.room.widthM || Math.abs(offsetY) > next.room.lengthM) {
+        throw new DesignInputError("duplicate offset is unrealistically large for this room.");
+      }
+      let seq = next.objects.length + 1;
+      let id = `obj-${String(seq).padStart(3, "0")}`;
+      while (next.objects.some((x) => x.id === id)) id = `obj-${String(++seq).padStart(3, "0")}`;
+      const copy: DesignObject = JSON.parse(JSON.stringify(source));
+      copy.id = id;
+      copy.x = round(source.x + offsetX);
+      copy.y = round(source.y + offsetY);
+      copy.locked = false;
+      copy.source = "user";
+      next.objects.push(copy);
     } else if (op.op === "add") {
       const o = op.object;
       if (!o || typeof o !== "object") throw new DesignInputError("add operation requires an object.");
