@@ -4,6 +4,13 @@ import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { executeTool } from "../utils/tool_executor";
 import { getEventTypesTool, getLocationsTool } from "../tools/services";
+import {
+  dedupeStrings,
+  extractBudgetStringFromText,
+  extractDateStringFromText,
+  isPlausibleLocationName,
+  parseDateToIso,
+} from "../utils/agent_helpers";
 import type { EventRequirements, StateType } from "../graph/state";
 
 const CustomSpaceSchema = z.object({
@@ -136,12 +143,22 @@ function mergeIntakeRequirements(
   }
 
   let guestCount =
-    typeof ext.guestCount === "number" && Number.isFinite(ext.guestCount) && ext.guestCount > 0
-      ? ext.guestCount
+    typeof ext.guestCount === "number" &&
+    Number.isFinite(ext.guestCount) &&
+    ext.guestCount > 0 &&
+    ext.guestCount <= 100000
+      ? Math.round(ext.guestCount)
       : base.guestCount;
   if (!guestCount) {
-    const guestMatch = rawInput.match(/(\d+)\s*(?:people|guests|pax|persons)/i);
-    if (guestMatch) guestCount = parseInt(guestMatch[1], 10);
+    const guestMatch = rawInput.match(
+      /(\d[\d,]*)\s*(?:people|guests|pax|persons|attendees)\b/i
+    );
+    if (guestMatch) {
+      const parsed = Number(guestMatch[1].replace(/,/g, ""));
+      if (Number.isFinite(parsed) && parsed > 0 && parsed <= 100000) {
+        guestCount = Math.round(parsed);
+      }
+    }
   }
 
   const city = pickStr(ext.city, base.city);
@@ -152,7 +169,9 @@ function mergeIntakeRequirements(
 
   if (!location) {
     const locMatch = rawInput.match(/\b(?:in|at)\s+([A-Za-z][A-Za-z\s-]{1,40}?)(?:,|\.|for|on|with|$)/i);
-    if (locMatch) location = locMatch[1].trim();
+    if (locMatch && isPlausibleLocationName(locMatch[1])) {
+      location = locMatch[1].trim();
+    }
   }
 
   const rawFull = pickStr(ext.fullLocation, base.fullLocation);
@@ -170,10 +189,20 @@ function mergeIntakeRequirements(
   });
   const spaceMode = pickStr(ext.spaceMode, base.spaceMode) ?? csHeuristics.spaceMode;
   const customSpace = csHeuristics.customSpace ?? ext.customSpace ?? base.customSpace;
-  const dateStr = pickStr(ext.dateStr, base.dateStr);
-  const budgetStr = pickStr(ext.budgetStr, base.budgetStr);
-  const preferences = mergeStringArrays(base.preferences, ext.preferences);
-  const constraints = mergeStringArrays(base.constraints, ext.constraints);
+  const rawDate = pickStr(ext.dateStr, base.dateStr);
+  const parsedRawDate = rawDate ? parseDateToIso(rawDate) : null;
+  const dateStr =
+    parsedRawDate ?? extractDateStringFromText(rawInput) ?? rawDate ?? undefined;
+  const rawBudget = pickStr(ext.budgetStr, base.budgetStr);
+  const budgetStr = rawBudget ?? extractBudgetStringFromText(rawInput);
+  const preferences = dedupeStrings(
+    [...(Array.isArray(base.preferences) ? base.preferences : []), ...(Array.isArray(ext.preferences) ? ext.preferences : [])],
+    20
+  );
+  const constraints = dedupeStrings(
+    [...(Array.isArray(base.constraints) ? base.constraints : []), ...(Array.isArray(ext.constraints) ? ext.constraints : [])],
+    30
+  );
 
   return {
     ...base,
@@ -360,13 +389,102 @@ ${JSON.stringify(state.eventRequirements, null, 2)}${
     }
     finalExtraction = parsedIntake.data;
 
-    finalExtraction.extractedRequirements = mergeIntakeRequirements(
+    // Sanitize merged requirements before exposing them to downstream agents.
+    const mergedReqs: EventRequirements = mergeIntakeRequirements(
       state.eventRequirements,
       finalExtraction.extractedRequirements,
       rawInput
     );
+    const cleanedReqs: EventRequirements = { ...mergedReqs };
+    for (const key of [
+      "eventType",
+      "eventTitle",
+      "location",
+      "city",
+      "state",
+      "country",
+      "area",
+      "fullLocation",
+      "budgetStr",
+      "dateStr",
+    ] as const) {
+      const value = (cleanedReqs as any)[key];
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (trimmed) (cleanedReqs as any)[key] = trimmed;
+        else delete (cleanedReqs as any)[key];
+      }
+    }
+    if (typeof cleanedReqs.guestCount === "number") {
+      const g = cleanedReqs.guestCount;
+      if (!Number.isFinite(g) || g <= 0 || g > 100000) {
+        delete cleanedReqs.guestCount;
+      } else {
+        cleanedReqs.guestCount = Math.round(g);
+      }
+    }
+    if (typeof cleanedReqs.dateStr === "string") {
+      const iso = parseDateToIso(cleanedReqs.dateStr);
+      if (iso) cleanedReqs.dateStr = iso;
+    }
+    if (Array.isArray(cleanedReqs.preferences)) {
+      cleanedReqs.preferences = dedupeStrings(cleanedReqs.preferences, 20);
+    }
+    if (Array.isArray(cleanedReqs.constraints)) {
+      cleanedReqs.constraints = dedupeStrings(cleanedReqs.constraints, 30);
+    }
+    finalExtraction.extractedRequirements = cleanedReqs;
 
-    await logAgentAction(state.workflowId, "event_intake_agent", "complete", "success", { isComplete: finalExtraction.isComplete, confidence: finalExtraction.confidence, durationMs: Date.now() - startTime });
+    // Deterministic completeness guard: required fields must exist before intake can complete.
+    const missing = dedupeStrings(finalExtraction.missingInformation ?? [], 20);
+    const requiredFieldChecks: Array<{ ok: boolean; label: string }> = [
+      { ok: Boolean(cleanedReqs.eventType), label: "Event type" },
+      {
+        ok: Boolean(cleanedReqs.location || cleanedReqs.fullLocation || cleanedReqs.city),
+        label: "Location / city",
+      },
+      { ok: typeof cleanedReqs.guestCount === "number", label: "Guest count" },
+      {
+        ok: Boolean(cleanedReqs.dateStr && parseDateToIso(cleanedReqs.dateStr)),
+        label: "Event date",
+      },
+    ];
+    for (const check of requiredFieldChecks) {
+      const alreadyReported = missing.some((m) => {
+        const lower = m.toLowerCase();
+        if (check.label === "Event type") return lower.includes("event type");
+        if (check.label === "Location / city") return lower.includes("location") || lower.includes("city");
+        if (check.label === "Guest count") return lower.includes("guest");
+        return lower.includes("date");
+      });
+      if (!check.ok && !alreadyReported) {
+        missing.push(check.label);
+      }
+    }
+    const actuallyComplete = missing.length === 0;
+    let nextQuestion = (finalExtraction.nextQuestion ?? "").trim();
+    if (!actuallyComplete) {
+      finalExtraction.isComplete = false;
+      if (!nextQuestion || /complete|all set|everything (?:is|looks)/i.test(nextQuestion)) {
+        const firstMissing = missing[0].toLowerCase();
+        nextQuestion =
+          firstMissing === "event date"
+            ? "What date are you planning this event for?"
+            : firstMissing === "guest count"
+              ? "How many guests are you expecting?"
+              : firstMissing === "event type"
+                ? "What kind of event are you planning?"
+                : "Which city or location should I plan around?";
+      }
+      finalExtraction.confidence = Math.min(Number(finalExtraction.confidence ?? 0), 0.5);
+    } else {
+      finalExtraction.isComplete = true;
+      if (!Number.isFinite(Number(finalExtraction.confidence))) finalExtraction.confidence = 0.8;
+    }
+    finalExtraction.missingInformation = missing;
+    finalExtraction.nextQuestion = nextQuestion || undefined;
+
+    await logAgentAction(state.workflowId, "event_intake_agent", "complete", "success", { isComplete: finalExtraction.isComplete, confidence: finalExtraction.confidence, missingCount: missing.length, durationMs: Date.now() - startTime });
 
     return {
       eventRequirements: finalExtraction.extractedRequirements,

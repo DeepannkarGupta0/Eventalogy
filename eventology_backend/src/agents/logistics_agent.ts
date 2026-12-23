@@ -1,4 +1,5 @@
 import { logAgentAction } from "../services/agent_log_service";
+import { parseClockTime } from "../utils/agent_helpers";
 import type { StateType, ProductionArtifact } from "../graph/state";
 import {
   CPMSchedulerService,
@@ -105,6 +106,9 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
   const cpmSchedule = CPMSchedulerService.calculateSchedule(rawTasks, targetDeadlineMinutes);
 
   // 2. Generate & Validate Venue Logistics Plan (Dock & Elevator)
+  const requestedLoadIn = state.metadata?.loadInStartTime;
+  const normalizedLoadIn = parseClockTime(requestedLoadIn);
+  const loadInStartTime = normalizedLoadIn ?? "07:00";
   const venueLogistics = VenueLogisticsService.generateStandardLogisticsPlan({
     dockSpec,
     elevatorSpec,
@@ -112,15 +116,42 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
     hasHeavyAudio,
     hasVideoWall,
     hasCatering,
-    loadInStartTime: state.metadata?.loadInStartTime || "07:00",
+    loadInStartTime,
   });
 
   // 3. Generate & Validate Run-of-Show Cue Sheet
-  const curfewTime = state.metadata?.curfewTime || "22:00";
+  const scheduleInputCorrections: string[] = [];
+  if (requestedLoadIn && !normalizedLoadIn) {
+    scheduleInputCorrections.push(
+      `Invalid loadInStartTime "${String(requestedLoadIn)}" replaced with 07:00.`
+    );
+  }
+  const requestedDoors = state.metadata?.doorsOpenTime;
+  const normalizedDoors = parseClockTime(requestedDoors);
+  if (requestedDoors && !normalizedDoors) {
+    scheduleInputCorrections.push(
+      `Invalid doorsOpenTime "${String(requestedDoors)}" replaced with 18:00.`
+    );
+  }
+  const requestedStart = state.metadata?.eventStartTime;
+  const normalizedStart = parseClockTime(requestedStart);
+  if (requestedStart && !normalizedStart) {
+    scheduleInputCorrections.push(
+      `Invalid eventStartTime "${String(requestedStart)}" replaced with 19:00.`
+    );
+  }
+  const requestedCurfew = state.metadata?.curfewTime;
+  const normalizedCurfew = parseClockTime(requestedCurfew);
+  if (requestedCurfew && !normalizedCurfew) {
+    scheduleInputCorrections.push(
+      `Invalid curfewTime "${String(requestedCurfew)}" replaced with 22:00.`
+    );
+  }
+  const curfewTime = normalizedCurfew ?? "22:00";
   const runOfShow = RunOfShowService.generateStandardRunOfShow({
     title,
-    doorsOpenTime: state.metadata?.doorsOpenTime || "18:00",
-    eventStartTime: state.metadata?.eventStartTime || "19:00",
+    doorsOpenTime: normalizedDoors ?? "18:00",
+    eventStartTime: normalizedStart ?? "19:00",
     curfewTime,
     hasDinner: hasCatering,
     hasKeynote: state.metadata?.hasKeynote ?? true,
@@ -216,6 +247,7 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
       : `Venue dock allows minimum ${dockSpec.bayCount} truck bays simultaneously with 4.2m height clearance.`,
     `Freight elevator is rated for >= ${elevatorSpec.capacityKg} kg payload.`,
     `Curfew strictly enforced at ${curfewTime} IST in compliance with municipal noise regulations.`,
+    ...scheduleInputCorrections,
   ];
 
   // 6. Build Deliverable Artifact
@@ -253,6 +285,9 @@ export async function logisticsAgentNode(state: StateType): Promise<Partial<Stat
       dockReservationsCount: venueLogistics.dockReservations.length,
       rosCueCount: runOfShow.totalCues,
       curfewTime,
+      curfewCompliant: rosValidation.isValid,
+      conflictCount: allConflicts.length,
+      scheduleInputCorrections,
       evaluatedVenueId: state.selectedVenueId ?? null,
       evaluatedGuestCount: guestCount,
     },

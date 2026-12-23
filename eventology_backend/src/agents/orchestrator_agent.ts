@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SystemMessage, HumanMessage, AIMessage } from "@langchain/core/messages";
+import { SystemMessage, HumanMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
 import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { RESET_LIST_SENTINEL, type StateType, type WorkflowStage, type StateChangeLogEntry, type ProductionArtifact } from "../graph/state";
@@ -84,7 +84,7 @@ const ReassessmentSchema = z.object({
   updatedRequirements: z.object({
     eventType: z.string().optional(),
     eventTitle: z.string().optional(),
-    guestCount: z.number().optional(),
+    guestCount: z.number().int().positive().max(100000).optional(),
     location: z.string().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
@@ -163,15 +163,30 @@ Rules:
         let iterations = 0;
         let finalExtraction: any = null;
         
-        while (iterations < 3) {
+        while (iterations < 4) {
           const response = await modelWithTools.invoke(messages) as any;
           messages.push(response);
           
           if (response.tool_calls && response.tool_calls.length > 0) {
             for (const tc of response.tool_calls) {
               if (tc.name === "submit_reassessment_results") {
-                finalExtraction = tc.args;
-                break;
+                const parsed = ReassessmentSchema.safeParse(tc.args);
+                if (parsed.success) {
+                  finalExtraction = parsed.data;
+                  break;
+                }
+                const issueText = parsed.error.issues
+                  .map((i) => `${i.path.join(".") || "output"}: ${i.message}`)
+                  .join("; ");
+                await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_invalid_payload", "warning", { issueText });
+                messages.push(
+                  new ToolMessage({
+                    content: JSON.stringify({
+                      error: `Invalid reassessment payload: ${issueText}. Call submit_reassessment_results again with valid, complete fields.`,
+                    }),
+                    tool_call_id: tc.id ?? "submit_reassessment_results",
+                  })
+                );
               }
             }
           }
@@ -182,6 +197,11 @@ Rules:
         if (!finalExtraction) {
           // Forced tool_choice retry so a plain-text answer cannot silently drop a change request
           try {
+            messages.push(
+              new HumanMessage(
+                "Call submit_reassessment_results now with a valid decision schema."
+              )
+            );
             const forcedModel = (llm as any).bindTools([submitToolDef], {
               tool_choice: { type: "function", function: { name: "submit_reassessment_results" } },
             });
@@ -189,7 +209,18 @@ Rules:
             const submitCall = forcedResponse?.tool_calls?.find(
               (tc: any) => tc.name === "submit_reassessment_results"
             );
-            if (submitCall) finalExtraction = submitCall.args;
+            if (submitCall) {
+              const parsedForced = ReassessmentSchema.safeParse(submitCall.args);
+              if (parsedForced.success) {
+                finalExtraction = parsedForced.data;
+              } else {
+                await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_invalid_payload", "warning", {
+                  issueText: parsedForced.error.issues
+                    .map((i) => `${i.path.join(".") || "output"}: ${i.message}`)
+                    .join("; "),
+                });
+              }
+            }
           } catch (_) {
             // Fall through to explicit unresolved handling
           }
@@ -203,7 +234,7 @@ Rules:
             ),
           ];
           await logAgentAction(state.workflowId, "orchestrator_agent", "reassessment_unresolved", "error", {
-            reason: "model_did_not_submit_structured_decision",
+            reason: "model_did_not_submit_valid_structured_decision",
           });
         }
 

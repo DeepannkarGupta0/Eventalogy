@@ -120,6 +120,14 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
 
+    const approvedVendorIds = new Set(
+      (approval?.recommendedVendors ?? [])
+        .map((v: any) => String(v.vendorId ?? "").trim())
+        .filter(Boolean)
+    );
+    const approvedVenueId = String(approval?.recommendedVenueId ?? "").trim();
+    const existingEventId = String(state.eventId ?? "").trim();
+
     // Deterministic record of what the tools actually created (never trust LLM-invented IDs)
     const tracked = {
       eventId: null as string | null,
@@ -127,6 +135,21 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       bookingIds: [] as string[],
       allocationIds: [] as string[],
       toolErrors: [] as string[],
+      enquiryVendorIds: new Set<string>(),
+      enquiryByVendor: new Map<string, string>(),
+      bookedVendorIds: new Set<string>(),
+      bookingByVendor: new Map<string, string>(),
+      bookedVenueIds: new Set<string>(),
+      allocatedVendorIds: new Set<string>(),
+      allocatedVenueIds: new Set<string>(),
+      allocationByVendor: new Map<string, string>(),
+      allocationByVenue: new Map<string, string>(),
+    };
+    const currentEventId = () => tracked.eventId ?? existingEventId;
+    const isValidDateArg = (value: any): boolean => {
+      if (typeof value !== "string" || !value.trim()) return false;
+      const parsed = new Date(value);
+      return !Number.isNaN(parsed.getTime());
     };
 
     const submitToolDef = {
@@ -171,6 +194,147 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         } else {
           const toolToRun = tools.find(t => t.name === tc.name);
           if (toolToRun) {
+            const args = ((tc.args ?? {}) as Record<string, any>);
+            const rejectCall = (reason: string) => {
+              tracked.toolErrors.push(`${tc.name}: ${reason}`);
+              messages.push(
+                new ToolMessage({
+                  content: JSON.stringify({ success: false, error: reason }),
+                  tool_call_id: tc.id ?? tc.name,
+                })
+              );
+            };
+            const skipDuplicate = (payload: Record<string, any>) => {
+              messages.push(
+                new ToolMessage({
+                  content: JSON.stringify({ success: true, duplicateSkipped: true, ...payload }),
+                  tool_call_id: tc.id ?? tc.name,
+                })
+              );
+            };
+
+            // Guard write tools before execution: wrong customer/event/entity arguments are rejected.
+            const argsCustomerId = String(args.customerId ?? "").trim();
+            const argsVendorId = String(args.vendorId ?? "").trim();
+            const argsVenueId = String(args.venueId ?? "").trim();
+            const argsEventId = String(args.eventId ?? "").trim();
+
+            if (tc.name === "create_event") {
+              if (argsCustomerId && argsCustomerId !== state.userId) {
+                rejectCall(`customerId '${argsCustomerId}' does not match approved customer.`);
+                continue;
+              }
+              if (!isValidDateArg(args.eventDateStr)) {
+                rejectCall("eventDateStr is not a valid date.");
+                continue;
+              }
+              if (tracked.eventId) {
+                skipDuplicate({ eventId: tracked.eventId });
+                continue;
+              }
+            } else if (tc.name === "create_enquiry") {
+              if (argsCustomerId !== state.userId) {
+                rejectCall("customerId does not match the approved customer.");
+                continue;
+              }
+              if (!argsVendorId || (approvedVendorIds.size > 0 && !approvedVendorIds.has(argsVendorId))) {
+                rejectCall(`vendorId '${argsVendorId || "missing"}' is not an approved vendor.`);
+                continue;
+              }
+              if (!currentEventId() || argsEventId !== currentEventId()) {
+                rejectCall("eventId does not match the approved/created event.");
+                continue;
+              }
+              if (!isValidDateArg(args.requestedDateStr)) {
+                rejectCall("requestedDateStr is not a valid date.");
+                continue;
+              }
+              if (tracked.enquiryVendorIds.has(argsVendorId)) {
+                skipDuplicate({
+                  enquiryId: tracked.enquiryByVendor.get(argsVendorId),
+                  vendorId: argsVendorId,
+                });
+                continue;
+              }
+            } else if (tc.name === "create_booking") {
+              if (argsCustomerId !== state.userId) {
+                rejectCall("customerId does not match the approved customer.");
+                continue;
+              }
+              const targetsApprovedVendor = Boolean(argsVendorId) && (approvedVendorIds.size === 0 || approvedVendorIds.has(argsVendorId));
+              const targetsApprovedVenue = Boolean(argsVenueId) && approvedVenueId === argsVenueId;
+              if (!targetsApprovedVendor && !targetsApprovedVenue) {
+                rejectCall(`booking target vendor '${argsVendorId || "-"}' / venue '${argsVenueId || "-"}' is not part of the approval.`);
+                continue;
+              }
+              if (!currentEventId() || argsEventId !== currentEventId()) {
+                rejectCall("eventId does not match the approved/created event.");
+                continue;
+              }
+              if (!isValidDateArg(args.bookingDateStr)) {
+                rejectCall("bookingDateStr is not a valid date.");
+                continue;
+              }
+              if (typeof args.amount !== "number" || !Number.isFinite(args.amount) || args.amount < 0) {
+                rejectCall("amount must be a non-negative number.");
+                continue;
+              }
+              if (argsVendorId && tracked.bookedVendorIds.has(argsVendorId)) {
+                skipDuplicate({
+                  bookingId: tracked.bookingByVendor.get(argsVendorId),
+                  vendorId: argsVendorId,
+                });
+                continue;
+              }
+              if (!argsVendorId && argsVenueId && tracked.bookedVenueIds.has(argsVenueId)) {
+                skipDuplicate({ bookingId: tracked.bookingIds[0], venueId: argsVenueId });
+                continue;
+              }
+            } else if (tc.name === "create_allocation") {
+              if (!currentEventId() || argsEventId !== currentEventId()) {
+                rejectCall("eventId does not match the approved/created event.");
+                continue;
+              }
+              if (String(args.assignedBy ?? "").trim() !== state.workflowId) {
+                rejectCall(`assignedBy must be this workflowId (${state.workflowId}).`);
+                continue;
+              }
+              if (!argsVendorId && !argsVenueId) {
+                rejectCall("allocation must target an approved vendor or venue.");
+                continue;
+              }
+              if (argsVendorId && approvedVendorIds.size > 0 && !approvedVendorIds.has(argsVendorId)) {
+                rejectCall(`vendorId '${argsVendorId}' is not an approved vendor.`);
+                continue;
+              }
+              if (argsVenueId && approvedVenueId && argsVenueId !== approvedVenueId) {
+                rejectCall(`venueId '${argsVenueId}' is not the approved venue.`);
+                continue;
+              }
+              if (!isValidDateArg(args.startTimeStr) || !isValidDateArg(args.endTimeStr)) {
+                rejectCall("allocation start/end time is not a valid date.");
+                continue;
+              }
+              if (new Date(args.endTimeStr).getTime() <= new Date(args.startTimeStr).getTime()) {
+                rejectCall("allocation end time must be after start time.");
+                continue;
+              }
+              if (argsVendorId && tracked.allocatedVendorIds.has(argsVendorId)) {
+                skipDuplicate({
+                  allocationId: tracked.allocationByVendor.get(argsVendorId),
+                  vendorId: argsVendorId,
+                });
+                continue;
+              }
+              if (argsVenueId && tracked.allocatedVenueIds.has(argsVenueId)) {
+                skipDuplicate({
+                  allocationId: tracked.allocationByVenue.get(argsVenueId),
+                  venueId: argsVenueId,
+                });
+                continue;
+              }
+            }
+
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
             try {
@@ -179,9 +343,32 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
                 tracked.toolErrors.push(`${tc.name}: ${parsed.error ?? "tool reported failure"}`);
               } else if (parsed?.success === true) {
                 if (tc.name === "create_event" && typeof parsed.eventId === "string") tracked.eventId = parsed.eventId;
-                if (tc.name === "create_enquiry" && typeof parsed.enquiryId === "string") tracked.enquiryIds.push(parsed.enquiryId);
-                if (tc.name === "create_booking" && typeof parsed.bookingId === "string") tracked.bookingIds.push(parsed.bookingId);
-                if (tc.name === "create_allocation" && typeof parsed.allocationId === "string") tracked.allocationIds.push(parsed.allocationId);
+                if (tc.name === "create_enquiry" && typeof parsed.enquiryId === "string") {
+                  tracked.enquiryIds.push(parsed.enquiryId);
+                  if (argsVendorId) {
+                    tracked.enquiryVendorIds.add(argsVendorId);
+                    tracked.enquiryByVendor.set(argsVendorId, parsed.enquiryId);
+                  }
+                }
+                if (tc.name === "create_booking" && typeof parsed.bookingId === "string") {
+                  tracked.bookingIds.push(parsed.bookingId);
+                  if (argsVendorId) {
+                    tracked.bookedVendorIds.add(argsVendorId);
+                    tracked.bookingByVendor.set(argsVendorId, parsed.bookingId);
+                  }
+                  if (argsVenueId) tracked.bookedVenueIds.add(argsVenueId);
+                }
+                if (tc.name === "create_allocation" && typeof parsed.allocationId === "string") {
+                  tracked.allocationIds.push(parsed.allocationId);
+                  if (argsVendorId) {
+                    tracked.allocatedVendorIds.add(argsVendorId);
+                    tracked.allocationByVendor.set(argsVendorId, parsed.allocationId);
+                  }
+                  if (argsVenueId) {
+                    tracked.allocatedVenueIds.add(argsVenueId);
+                    tracked.allocationByVenue.set(argsVenueId, parsed.allocationId);
+                  }
+                }
               }
             } catch (_) {
               // Non-JSON tool output; ignore tracking parse errors
@@ -231,10 +418,19 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     const normalizeIdList = (trackedIds: string[], outputIds: any): string[] => {
-      if (trackedIds.length > 0) return [...new Set(trackedIds)];
-      return Array.isArray(outputIds)
-        ? outputIds.filter((x: any) => typeof x === "string" && x.trim().length > 0)
-        : [];
+      const uniqueTracked = [...new Set(trackedIds)];
+      if (Array.isArray(outputIds)) {
+        const fabricated = outputIds.filter(
+          (x: any) =>
+            typeof x !== "string" ||
+            !x.trim() ||
+            !uniqueTracked.includes(x.trim())
+        );
+        if (fabricated.length > 0) {
+          validationErrors.push(`LLM claimed IDs not created by tools: ${fabricated.map(String).join(", ")}.`);
+        }
+      }
+      return uniqueTracked;
     };
     const createdEnquiryIds = normalizeIdList(tracked.enquiryIds, output.createdEnquiryIds);
     const createdBookingIds = normalizeIdList(tracked.bookingIds, output.createdBookingIds);
@@ -247,11 +443,29 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       if (tracked.enquiryIds.length < expectedVendorCount) {
         validationErrors.push(`Expected at least ${expectedVendorCount} created enquiry record(s), but tools created ${tracked.enquiryIds.length}.`);
       }
+      for (const vendor of approval.recommendedVendors ?? []) {
+        const vendorId = String(vendor.vendorId ?? "").trim();
+        if (!vendorId) continue;
+        if (!tracked.enquiryVendorIds.has(vendorId)) {
+          validationErrors.push(`No enquiry was created for approved vendor '${vendorId}'.`);
+        }
+        if (!tracked.bookedVendorIds.has(vendorId)) {
+          validationErrors.push(`No booking was created for approved vendor '${vendorId}'.`);
+        }
+        if (!tracked.allocatedVendorIds.has(vendorId)) {
+          validationErrors.push(`No allocation was created for approved vendor '${vendorId}'.`);
+        }
+      }
+    }
+    if (approval && approvedVenueId) {
+      if (!tracked.allocatedVenueIds.has(approvedVenueId) && !tracked.bookedVenueIds.has(approvedVenueId)) {
+        validationErrors.push(`No allocation or booking was created for approved venue '${approvedVenueId}'.`);
+      }
     }
     if (approval && expectedAllocationCount > 0 && tracked.allocationIds.length < expectedAllocationCount) {
       validationErrors.push(`Expected at least ${expectedAllocationCount} created allocation record(s), but tools created ${tracked.allocationIds.length}.`);
     }
-    if (approval && tracked.bookingIds.length === 0 && expectedVendorCount === 0 && !tracked.eventId) {
+    if (approval && tracked.bookingIds.length === 0 && expectedVendorCount === 0 && !tracked.eventId && !existingEventId) {
       validationErrors.push("No create_event tool call succeeded for the approved plan.");
     }
 

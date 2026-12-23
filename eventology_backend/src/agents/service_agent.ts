@@ -4,6 +4,7 @@ import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { executeTool } from "../utils/tool_executor";
 import { getServicesByCategoryTool, getAllCategoriesTool, getPackagesTool } from "../tools/services";
+import { dedupeByKey, dedupeStrings } from "../utils/agent_helpers";
 import type { StateType, ResolvedService } from "../graph/state";
 
 const ServiceOutputSchema = z.object({
@@ -52,7 +53,35 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
   const knownServiceIds = new Set<string>();
   const knownPackageIds = new Set<string>();
   const knownCategoryIds = new Set<string>();
-  let serviceToolDataSeen = false;
+  const knownServiceData = new Map<string, any>();
+  const knownCategoryData = new Map<string, any>();
+  let serviceToolInvoked = false;
+
+  const recordService = (item: any, category?: { categoryId?: string; categoryName?: string }) => {
+    if (!item || typeof item !== "object" || typeof item.serviceId !== "string") return;
+    const serviceId = item.serviceId.trim();
+    if (!serviceId) return;
+    knownServiceIds.add(serviceId);
+    knownServiceData.set(serviceId, {
+      ...(knownServiceData.get(serviceId) ?? {}),
+      serviceId,
+      name: item.name ?? knownServiceData.get(serviceId)?.name,
+      categoryId: item.categoryId ?? category?.categoryId ?? knownServiceData.get(serviceId)?.categoryId,
+      categoryName:
+        item.categoryName ?? category?.categoryName ?? knownServiceData.get(serviceId)?.categoryName,
+    });
+  };
+  const recordCategory = (item: any) => {
+    if (!item || typeof item !== "object" || typeof item.categoryId !== "string") return;
+    const categoryId = item.categoryId.trim();
+    if (!categoryId) return;
+    knownCategoryIds.add(categoryId);
+    knownCategoryData.set(categoryId, {
+      ...(knownCategoryData.get(categoryId) ?? {}),
+      categoryId,
+      name: item.name ?? item.categoryName ?? knownCategoryData.get(categoryId)?.name,
+    });
+  };
 
   const messages: any[] = [
     new SystemMessage(systemPrompt),
@@ -107,35 +136,43 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         } else {
           const toolToRun = tools.find(t => t.name === tc.name);
           if (toolToRun) {
+            serviceToolInvoked = true;
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
             try {
               const parsedResult = JSON.parse(result);
               if (Array.isArray(parsedResult)) {
-                serviceToolDataSeen = true;
                 for (const item of parsedResult) {
                   if (!item || typeof item !== "object") continue;
-                  if (typeof item.serviceId === "string") knownServiceIds.add(item.serviceId);
-                  if (typeof item.packageId === "string") knownPackageIds.add(item.packageId);
-                  if (typeof item.categoryId === "string") knownCategoryIds.add(item.categoryId);
-                  if (Array.isArray(item.services)) {
-                    for (const s of item.services) {
-                      if (s && typeof s.serviceId === "string") knownServiceIds.add(s.serviceId);
+                  if (typeof item.serviceId === "string") recordService(item);
+                  if (typeof item.categoryId === "string") {
+                    recordCategory(item);
+                    if (Array.isArray(item.services)) {
+                      for (const s of item.services) {
+                        recordService(s, {
+                          categoryId: item.categoryId,
+                          categoryName: item.categoryName ?? item.name,
+                        });
+                      }
+                    }
+                  }
+                  if (typeof item.packageId === "string") knownPackageIds.add(item.packageId.trim());
+                }
+              } else if (parsedResult && typeof parsedResult === "object") {
+                if (typeof parsedResult.serviceId === "string") recordService(parsedResult);
+                if (typeof parsedResult.categoryId === "string") {
+                  recordCategory(parsedResult);
+                  if (Array.isArray(parsedResult.services)) {
+                    for (const s of parsedResult.services) {
+                      recordService(s, {
+                        categoryId: parsedResult.categoryId,
+                        categoryName: parsedResult.categoryName ?? parsedResult.name,
+                      });
                     }
                   }
                 }
-              } else if (parsedResult && typeof parsedResult === "object") {
-                if (typeof parsedResult.serviceId === "string") {
-                  serviceToolDataSeen = true;
-                  knownServiceIds.add(parsedResult.serviceId);
-                }
                 if (typeof parsedResult.packageId === "string") {
-                  serviceToolDataSeen = true;
-                  knownPackageIds.add(parsedResult.packageId);
-                }
-                if (typeof parsedResult.categoryId === "string") {
-                  serviceToolDataSeen = true;
-                  knownCategoryIds.add(parsedResult.categoryId);
+                  knownPackageIds.add(parsedResult.packageId.trim());
                 }
               }
             } catch (_) {
@@ -177,11 +214,12 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     const output = parsedServiceOutput.data;
-    const filteredServices = serviceToolDataSeen
-      ? output.resolvedServices.filter((s) => knownServiceIds.has(s.serviceId))
+    const filteredServices = serviceToolInvoked
+      ? output.resolvedServices.filter((s) => knownServiceIds.has(s.serviceId.trim()))
       : output.resolvedServices;
-    if (serviceToolDataSeen && output.resolvedServices.length > 0 && filteredServices.length === 0) {
-      const errMsg = "Service agent returned service IDs that were not present in catalog tool results.";
+    if (serviceToolInvoked && output.resolvedServices.length > 0 && filteredServices.length === 0) {
+      const errMsg =
+        "Service agent returned service IDs that were not present in catalog tool results (or the catalog returned no matching services).";
       await logAgentAction(state.workflowId, "service_agent", "failed", "error", { error: errMsg });
       return {
         failedTasks: ["service_agent"],
@@ -191,13 +229,29 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
-    const suggestedPackageIds = serviceToolDataSeen
-      ? output.suggestedPackageIds.filter((id: string) => knownPackageIds.has(id))
-      : output.suggestedPackageIds;
+    const suggestedPackageIds = dedupeStrings(
+      serviceToolInvoked
+        ? output.suggestedPackageIds.filter((id: string) => knownPackageIds.has(id.trim()))
+        : output.suggestedPackageIds,
+      10
+    );
 
-    const resolved: ResolvedService[] = filteredServices.map((s: any) => ({
-      serviceId: s.serviceId, name: s.name, categoryId: s.categoryId, categoryName: s.categoryName,
-    }));
+    const resolved: ResolvedService[] = dedupeByKey(filteredServices, (s: any) => String(s.serviceId).trim())
+      .slice(0, 25)
+      .map((s: any) => {
+        const authoritative = knownServiceData.get(String(s.serviceId).trim()) ?? {};
+        const categoryId = String(authoritative.categoryId ?? s.categoryId ?? "").trim();
+        const categoryFromMap = knownCategoryData.get(categoryId)?.name;
+        return {
+          serviceId: String(s.serviceId).trim(),
+          name: String(authoritative.name ?? s.name ?? "").trim() || String(s.serviceId),
+          categoryId,
+          categoryName:
+            String(authoritative.categoryName ?? categoryFromMap ?? s.categoryName ?? "").trim() ||
+            "General",
+        };
+      });
+    const toolWarnings = serviceToolInvoked && resolved.length === 0 ? " No matching catalog services resolved." : "";
 
     await logAgentAction(state.workflowId, "service_agent", "complete", "success", { resolvedCount: resolved.length, durationMs: Date.now() - startTime });
 
@@ -205,7 +259,7 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       resolvedServiceIds: resolved,
       resolvedPackageIds: suggestedPackageIds,
 
-      agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Resolved ${resolved.length} services. ${output.resolutionSummary}` }],
+      agentHistory: [{ agent: "service_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Resolved ${resolved.length} services.${toolWarnings} ${output.resolutionSummary}` }],
       completedTasks: ["service_agent"],
     };
   } catch (err: any) {

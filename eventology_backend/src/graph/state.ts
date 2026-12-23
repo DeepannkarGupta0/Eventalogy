@@ -252,8 +252,14 @@ export function artifactsReducer(
           ...(item.metadata ?? {}),
           ...(isOversized ? { payloadTruncated: true, maxBytesExceeded: true } : {}),
         };
-        if (item.metadata?.stale !== true) {
+        if (
+          item.metadata?.stale !== true &&
+          item.metadata?.stale !== false
+        ) {
           delete mergedMetadata.stale;
+          delete mergedMetadata.invalidationReason;
+          delete mergedMetadata.invalidatedAt;
+        } else if (item.metadata?.stale === false) {
           delete mergedMetadata.invalidationReason;
           delete mergedMetadata.invalidatedAt;
         }

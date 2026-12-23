@@ -6,6 +6,10 @@ import { executeTool } from "../utils/tool_executor";
 import { getVenuePricingTool } from "../tools/venues";
 import { getVendorPricingTool } from "../tools/vendors";
 import { getPackagePricingTool } from "../tools/services";
+import {
+  dedupeStrings,
+  parseInrAmount,
+} from "../utils/agent_helpers";
 import type { StateType, BudgetBreakdown, Recommendation, ProductionArtifact } from "../graph/state";
 
 const ElectricalSpecSchema = z.object({
@@ -64,21 +68,7 @@ const BudgetOutputSchema = z.object({
  * no reasonable number can be derived.
  */
 export function parseBudgetInr(raw?: string): number | undefined {
-  if (!raw || typeof raw !== "string") return undefined;
-  const cleaned = raw
-    .toLowerCase()
-    .replace(/,/g, "")
-    .replace(/₹|inr|rs\.?/g, " ")
-    .trim();
-  const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(lakh|lac|l\b|k\b|thousand|crore|cr\b)?/);
-  if (!match) return undefined;
-  let value = Number(match[1]);
-  if (!Number.isFinite(value) || value <= 0) return undefined;
-  const unit = match[2] ?? "";
-  if (unit.startsWith("lakh") || unit.startsWith("lac") || unit === "l") value *= 100000;
-  else if (unit === "k" || unit.startsWith("thousand")) value *= 1000;
-  else if (unit.startsWith("crore") || unit === "cr") value *= 10000000;
-  return value;
+  return parseInrAmount(raw);
 }
 
 export async function budgetAgentNode(state: StateType): Promise<Partial<StateType>> {
@@ -133,6 +123,7 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let iterations = 0;
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
+    let technicalSpecsReturnedByTools = false;
 
     const submitToolDef = {
       name: "submit_budget_results",
@@ -179,6 +170,15 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
           if (toolToRun) {
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
+            if (
+              tc.name === "get_venue_pricing" ||
+              tc.name === "get_vendor_pricing" ||
+              tc.name === "get_package_pricing"
+            ) {
+              if (result.includes("electricalSpec") || result.includes("riggingSpec")) {
+                technicalSpecsReturnedByTools = true;
+              }
+            }
           }
         }
       }
@@ -217,7 +217,10 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     const validationErrors: string[] = [];
 
     // Deterministic validation of LLM choices against the actual available candidates
-    let selectedVenueId: string | null = output.selectedVenueId ?? null;
+    let selectedVenueId: string | null =
+      typeof output.selectedVenueId === "string" && output.selectedVenueId.trim()
+        ? output.selectedVenueId.trim()
+        : null;
     if (isCustomSpace) {
       if (!selectedVenueId) selectedVenueId = "custom-client-space";
       if (selectedVenueId !== "custom-client-space") {
@@ -231,17 +234,69 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       }
     } else if (availableVenues.length > 0) {
       validationErrors.push("No venue was selected even though available venues exist.");
+    } else {
+      validationErrors.push("No available venues exist to select.");
     }
 
-    const selectedVendorIds: string[] = Array.isArray(output.selectedVendorIds)
-      ? output.selectedVendorIds.filter((id: any) => typeof id === "string" && id.trim().length > 0)
-      : [];
+    const selectedVendorIds: string[] = dedupeStrings(output.selectedVendorIds, 50);
     const invalidVendorIds = selectedVendorIds.filter(
       (id: string) => !availableVendors.some((v) => v.vendorId === id)
     );
     if (invalidVendorIds.length > 0) {
       validationErrors.push(
         `selectedVendorIds contains unavailable/unknown vendor(s): ${invalidVendorIds.join(", ")}.`
+      );
+    }
+
+    // Validate recommendations against known entities and sane non-negative costs.
+    const knownVenueIds = new Set<string>([
+      ...availableVenues.map((v) => v.venueId),
+      ...(isCustomSpace ? ["custom-client-space"] : []),
+    ]);
+    const knownVendorIds = new Set(availableVendors.map((v) => v.vendorId));
+    const knownPackageIds = new Set(packages);
+    const invalidRecommendations: string[] = [];
+    const seenRecommendationKeys = new Set<string>();
+    const recommendations: Recommendation[] = [];
+    const rawRecommendations = Array.isArray(output.recommendations)
+      ? output.recommendations
+      : [];
+    for (const rec of rawRecommendations) {
+      if (!rec || typeof rec !== "object") {
+        invalidRecommendations.push("non-object recommendation");
+        continue;
+      }
+      const entityId = String(rec.entityId ?? "").trim();
+      const known =
+        (rec.type === "venue" && knownVenueIds.has(entityId)) ||
+        (rec.type === "vendor" && knownVendorIds.has(entityId)) ||
+        (rec.type === "package" && knownPackageIds.has(entityId));
+      if (!entityId || !known) {
+        invalidRecommendations.push(`${rec.type ?? "unknown"}:${entityId || "empty"}`);
+        continue;
+      }
+      if (
+        typeof rec.estimatedCost !== "number" ||
+        !Number.isFinite(rec.estimatedCost) ||
+        rec.estimatedCost < 0
+      ) {
+        invalidRecommendations.push(`${entityId} has an invalid estimatedCost`);
+        continue;
+      }
+      const key = `${rec.type}:${entityId}`;
+      if (seenRecommendationKeys.has(key)) continue;
+      seenRecommendationKeys.add(key);
+      recommendations.push({
+        type: rec.type,
+        entityId,
+        name: String(rec.name ?? "").trim() || entityId,
+        reason: String(rec.reason ?? "").trim() || "Selected from available options.",
+        estimatedCost: Math.round(rec.estimatedCost * 100) / 100,
+      });
+    }
+    if (invalidRecommendations.length > 0) {
+      validationErrors.push(
+        `recommendations contain unknown or invalid entries: ${invalidRecommendations.slice(0, 5).join(", ")}.`
       );
     }
 
@@ -253,11 +308,14 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         !li ||
         typeof li.estimatedCost !== "number" ||
         !Number.isFinite(li.estimatedCost) ||
-        li.estimatedCost < 0
+        li.estimatedCost < 0 ||
+        (li.quantity !== undefined &&
+          (typeof li.quantity !== "number" || !Number.isFinite(li.quantity) || li.quantity <= 0)) ||
+        (!String(li.category ?? "").trim() && !String(li.description ?? "").trim())
     );
     if (invalidLineItems.length > 0) {
       validationErrors.push(
-        `${invalidLineItems.length} budget line item(s) have missing, non-numeric, or negative estimatedCost.`
+        `${invalidLineItems.length} budget line item(s) have invalid estimatedCost, quantity, or missing category/description.`
       );
     }
 
@@ -276,9 +334,23 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       };
     }
 
+    const sanitizedLineItems = rawLineItems.map((li: any) => {
+      const clean: any = {
+        ...li,
+        category: String(li.category ?? "").trim() || "General",
+        description: String(li.description ?? "").trim() || "Line item",
+        estimatedCost: Math.round(li.estimatedCost * 100) / 100,
+      };
+      if (!technicalSpecsReturnedByTools) {
+        delete clean.electricalSpec;
+        delete clean.riggingSpec;
+      }
+      return clean;
+    });
+
     // Recompute the total deterministically from line items instead of trusting the LLM sum
     const computedTotal =
-      Math.round(rawLineItems.reduce((sum: number, li: any) => sum + li.estimatedCost, 0) * 100) / 100;
+      Math.round(sanitizedLineItems.reduce((sum: number, li: any) => sum + li.estimatedCost, 0) * 100) / 100;
     const parsedBudget = parseBudgetInr(state.eventRequirements?.budgetStr);
     const withinBudget =
       parsedBudget !== undefined ? computedTotal <= parsedBudget : Boolean(output.budgetBreakdown?.withinBudget);
@@ -287,16 +359,18 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         ? Math.round((computedTotal - parsedBudget) * 100) / 100
         : undefined;
     const budgetSufficient = parsedBudget !== undefined ? withinBudget : Boolean(output.budgetSufficient);
+    const budgetNotes = String(output.budgetBreakdown?.notes ?? "").trim();
 
     output.selectedVenueId = selectedVenueId;
     output.selectedVendorIds = selectedVendorIds;
+    output.recommendations = recommendations;
     output.budgetSufficient = budgetSufficient;
     output.budgetBreakdown = {
       totalEstimatedCost: computedTotal,
-      lineItems: rawLineItems,
+      lineItems: sanitizedLineItems,
       withinBudget,
       ...(overageAmount !== undefined ? { overageAmount } : {}),
-      notes: output.budgetBreakdown?.notes ?? "",
+      notes: budgetNotes,
     };
 
     await logAgentAction(state.workflowId, "budget_agent", "complete", "success", { total: output.budgetBreakdown.totalEstimatedCost, withinBudget: output.budgetSufficient, durationMs: Date.now() - startTime });
@@ -332,6 +406,8 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         totalEstimatedCost: output.budgetBreakdown.totalEstimatedCost,
         withinBudget: output.budgetSufficient,
         budgetChecked: true,
+        parsedBudgetLimit: parsedBudget,
+        technicalSpecsReturnedByTools,
         technicalValidationPassed: false, // Budget compliance does not imply engineering safety or electrical/rigging validation
         itemCount: output.budgetBreakdown.lineItems?.length ?? 0,
       },

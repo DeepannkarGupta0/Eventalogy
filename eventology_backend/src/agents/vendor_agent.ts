@@ -4,6 +4,7 @@ import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { executeTool } from "../utils/tool_executor";
 import { searchVendorsByServiceTool, getVendorDetailsTool } from "../tools/vendors";
+import { clampScore, dedupeByKey, dedupeStrings } from "../utils/agent_helpers";
 import type { StateType, CandidateVendor } from "../graph/state";
 
 const VendorOutputSchema = z.object({
@@ -52,7 +53,15 @@ Instructions:
 CRITICAL: When you have finished gathering information and reasoning, you MUST call the "submit_vendor_results" tool to output the final shortlist. You MUST NOT respond with plain text.`;
 
   const knownVendorIds = new Set<string>();
-  let vendorToolDataSeen = false;
+  const knownVendorData = new Map<string, any>();
+  let vendorToolInvoked = false;
+  const recordVendor = (item: any) => {
+    if (!item || typeof item !== "object" || typeof item.vendorId !== "string") return;
+    const vendorId = item.vendorId.trim();
+    if (!vendorId) return;
+    knownVendorIds.add(vendorId);
+    knownVendorData.set(vendorId, { ...(knownVendorData.get(vendorId) ?? {}), ...item });
+  };
 
   const messages: any[] = [
     new SystemMessage(systemPrompt),
@@ -107,18 +116,19 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
         } else {
           const toolToRun = tools.find(t => t.name === tc.name);
           if (toolToRun) {
+            vendorToolInvoked = true;
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
             try {
               const parsedResult = JSON.parse(result);
               if (Array.isArray(parsedResult)) {
-                vendorToolDataSeen = true;
-                for (const item of parsedResult) {
-                  if (item && typeof item.vendorId === "string") knownVendorIds.add(item.vendorId);
+                for (const item of parsedResult) recordVendor(item);
+              } else if (parsedResult && typeof parsedResult === "object") {
+                if (typeof parsedResult.vendorId === "string") {
+                  recordVendor({ serviceCategory: (tc.args as any)?.serviceCategory, ...parsedResult });
+                } else if (Array.isArray(parsedResult.vendors)) {
+                  for (const item of parsedResult.vendors) recordVendor(item);
                 }
-              } else if (parsedResult && typeof parsedResult === "object" && typeof parsedResult.vendorId === "string") {
-                vendorToolDataSeen = true;
-                knownVendorIds.add(parsedResult.vendorId);
               }
             } catch (_) {
               // Ignore non-JSON tool output
@@ -159,11 +169,12 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
 
     const output = parsedVendorOutput.data;
-    const filteredCandidates = vendorToolDataSeen
-      ? output.candidates.filter((c) => knownVendorIds.has(c.vendorId))
+    const filteredCandidates = vendorToolInvoked
+      ? output.candidates.filter((c) => knownVendorIds.has(c.vendorId.trim()))
       : output.candidates;
-    if (vendorToolDataSeen && output.candidates.length > 0 && filteredCandidates.length === 0) {
-      const errMsg = "Vendor agent returned candidate IDs that were not present in vendor search results.";
+    if (vendorToolInvoked && output.candidates.length > 0 && filteredCandidates.length === 0) {
+      const errMsg =
+        "Vendor agent returned candidate IDs that were not present in vendor search results (or the search returned no matching vendors).";
       await logAgentAction(state.workflowId, "vendor_agent", "failed", "error", { error: errMsg });
       return {
         failedTasks: ["vendor_agent"],
@@ -174,17 +185,67 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       };
     }
 
-    const candidates: CandidateVendor[] = filteredCandidates.map((c: any) => ({
-      vendorId: c.vendorId, name: c.name, serviceCategory: c.serviceCategory,
-      city: c.city, rating: c.rating, priceRange: c.priceRange, score: c.score,
-    }));
+    const allEnriched: CandidateVendor[] = dedupeByKey(filteredCandidates, (c: any) => String(c.vendorId).trim())
+      .map((c: any) => {
+        const d = knownVendorData.get(String(c.vendorId).trim()) ?? {};
+        const ratingRaw = d.rating ?? c.rating;
+        const rating =
+          typeof ratingRaw === "number" && Number.isFinite(ratingRaw) && ratingRaw >= 0
+            ? Math.round(ratingRaw * 100) / 100
+            : undefined;
+        const priceRangeRaw = d.priceRange ?? c.priceRange;
+        const derivedPriceRange =
+          priceRangeRaw ??
+          (typeof d.baseDayRatePaise === "number" && d.baseDayRatePaise > 0
+            ? `From INR ${Math.round(d.baseDayRatePaise / 100)}/day`
+            : undefined);
+        return {
+          vendorId: String(c.vendorId).trim(),
+          name: String(d.businessName ?? d.name ?? c.name ?? "").trim() || String(c.vendorId),
+          serviceCategory: String(d.serviceCategory ?? c.serviceCategory ?? "General").trim() || "General",
+          city: String(d.city ?? d.locationId ?? c.city ?? "").trim(),
+          ...(rating !== undefined ? { rating } : {}),
+          ...(derivedPriceRange ? { priceRange: String(derivedPriceRange) } : {}),
+          score: clampScore(c.score),
+        };
+      })
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || a.name.localeCompare(b.name));
+
+    // Enforce the contract limit: maximum 3 vendors per service category.
+    const perCategoryCount = new Map<string, number>();
+    const capped: CandidateVendor[] = [];
+    for (const candidate of allEnriched) {
+      const key = candidate.serviceCategory.toLowerCase();
+      const count = perCategoryCount.get(key) ?? 0;
+      if (count >= 3) continue;
+      perCategoryCount.set(key, count + 1);
+      capped.push(candidate);
+    }
+    const candidates = capped;
+
+    const coveredServices = dedupeStrings(
+      candidates.map((c) => c.serviceCategory),
+      30
+    );
+    const uncoveredServices = dedupeStrings(
+      requiredServices.filter(
+        (service) =>
+          !candidates.some((c) => {
+            const a = c.serviceCategory.toLowerCase();
+            const b = String(service).toLowerCase();
+            return a === b || a.includes(b) || b.includes(a);
+          })
+      ),
+      30
+    );
+    const toolWarnings = vendorToolInvoked && candidates.length === 0 ? " Search returned no matching vendors." : "";
 
     await logAgentAction(state.workflowId, "vendor_agent", "complete", "success", { candidateCount: candidates.length, durationMs: Date.now() - startTime });
 
     return {
       candidateVendors: candidates,
 
-      agentHistory: [{ agent: "vendor_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Found ${candidates.length} vendors across ${output.coveredServices.length} services. Uncovered: ${output.uncoveredServices.join(", ") || "none"}` }],
+      agentHistory: [{ agent: "vendor_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Found ${candidates.length} vendors across ${coveredServices.length} services.${toolWarnings} Uncovered: ${uncoveredServices.join(", ") || "none"}` }],
       completedTasks: ["vendor_agent"],
     };
   } catch (err: any) {

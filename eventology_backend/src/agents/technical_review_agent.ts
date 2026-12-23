@@ -79,6 +79,12 @@ export async function technicalReviewAgentNode(state: StateType): Promise<Partia
     if (!holdId || !decision || !reviewer) {
       throw new Error("[TechnicalReviewAgent] Missing required sign-off fields (holdId, decision, reviewer).");
     }
+    const normalizedDecision = String(decision).toLowerCase();
+    if (normalizedDecision !== "approved" && normalizedDecision !== "rejected") {
+      throw new Error(
+        `[TechnicalReviewAgent] Unsupported decision '${String(decision)}'. Expected 'approved' or 'rejected'.`
+      );
+    }
 
     const targetHold = reviews.find((r) => r.holdId === holdId);
     if (!targetHold) {
@@ -89,8 +95,8 @@ export async function technicalReviewAgentNode(state: StateType): Promise<Partia
     const updatedHold = await EngineeringHoldService.applyTechnicalSignOff({
       hold: targetHold,
       reviewer: reviewer as ReviewerContext,
-      decision: decision === "approved" ? "approved" : "rejected",
-      comments: String(comments || ""),
+      decision: normalizedDecision as "approved" | "rejected",
+      comments: String(comments || "").trim().slice(0, 2000),
       targetArtifactVersion: typeof artifactVersion === "number" ? artifactVersion : targetHold.artifactVersion,
       licenseOrCredential,
     });
@@ -128,9 +134,9 @@ export async function technicalReviewAgentNode(state: StateType): Promise<Partia
         requiresReview,
         metadata: {
           ...(art.metadata || {}),
-          verifiedBy: decision === "approved" ? reviewer.uid : undefined,
+          verifiedBy: normalizedDecision === "approved" ? reviewer.uid : undefined,
           reviewerRole: reviewer.role || updatedHold.requiredRole,
-          lastReviewDecision: decision,
+          lastReviewDecision: normalizedDecision,
           lastDecidedAt: updatedHold.decisionTimestamp,
           mitigationComments: String(comments || ""),
           hasLicenseReference: Boolean(licenseOrCredential),
@@ -144,7 +150,7 @@ export async function technicalReviewAgentNode(state: StateType): Promise<Partia
       state.workflowId,
       "technical_review_agent",
       "signoff_applied",
-      decision === "approved" ? "success" : "rejected",
+      normalizedDecision === "approved" ? "success" : "rejected",
       {
         holdId,
         category: updatedHold.category,
@@ -168,10 +174,10 @@ export async function technicalReviewAgentNode(state: StateType): Promise<Partia
         {
           agent: "technical_review_agent",
           stage: "technical_hold",
-          status: decision === "approved" ? "success" : "skipped",
+          status: normalizedDecision === "approved" ? "success" : "skipped",
           startedAt: new Date(startTime).toISOString(),
           durationMs: Date.now() - startTime,
-          notes: `Technical review ${decision.toUpperCase()} for ${updatedHold.category} by ${reviewer.uid} (${reviewer.role || "unknown"}). Overall: ${newOverallStatus}`,
+          notes: `Technical review ${normalizedDecision.toUpperCase()} for ${updatedHold.category} by ${reviewer.uid} (${reviewer.role || "unknown"}). Overall: ${newOverallStatus}`,
         },
       ],
     };

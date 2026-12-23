@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { SystemMessage, HumanMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
-import { getLLMProvider } from "../llm/provider";
-import { logAgentAction } from "../services/agent_log_service";
+import { getLLMProvider } from "../llm/provider";import { logAgentAction } from "../services/agent_log_service";
 import { createAgentTask, updateAgentTaskStatus } from "../services/agent_task_service";
 import { saveAIPlan } from "../services/ai_plan_service";
 import { executeTool } from "../utils/tool_executor";
 import { getAllCategoriesTool, getEventTypesTool, getPackagesTool } from "../tools/services";
 import { imageGenerationService, type VisualCategory } from "../services/visual/image_generation_service";
+import { dedupeStrings, parseInrAmount } from "../utils/agent_helpers";
 import type { StateType, EventPlan, ProductionArtifact } from "../graph/state";
 
 const PlanSchema = z.object({
@@ -154,7 +154,45 @@ ${JSON.stringify(req, null, 2)}${
         agentHistory: [{ agent: "event_planning_agent", stage: "planning", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
       };
     }
-    const plan = parsedPlan.data;
+    const rawPlan = parsedPlan.data;
+    const eventLabel = String(req.eventType ?? req.eventTitle ?? "Event").trim() || "Event";
+    const customSpaceDims = [
+      req.customSpace?.lengthFt ? `${req.customSpace.lengthFt}ft` : null,
+      req.customSpace?.widthFt ? `${req.customSpace.widthFt}ft` : null,
+      req.customSpace?.ceilingHeightFt ? `${req.customSpace.ceilingHeightFt}ft ceiling` : null,
+    ]
+      .filter(Boolean)
+      .join(" x ");
+    const requiredServices = dedupeStrings(rawPlan.requiredServices, 25);
+    const venueCharacteristics = dedupeStrings(rawPlan.venueCharacteristics, 20);
+    if (requiredServices.length === 0) {
+      requiredServices.push("Event Planning & Production Management");
+    }
+    if (venueCharacteristics.length === 0) {
+      venueCharacteristics.push(
+        req.spaceMode === "custom"
+          ? `Client ${req.customSpace?.setting ?? "custom"} space${customSpaceDims ? ` (${customSpaceDims})` : ""}`
+          : "Flexible event venue"
+      );
+    }
+    const parsedBudgetFallback = parseInrAmount(req.budgetStr) ?? 0;
+    const estimatedInitialBudget =
+      typeof rawPlan.estimatedInitialBudget === "number" &&
+      Number.isFinite(rawPlan.estimatedInitialBudget) &&
+      rawPlan.estimatedInitialBudget >= 0
+        ? Math.round(rawPlan.estimatedInitialBudget * 100) / 100
+        : parsedBudgetFallback;
+    const plan = {
+      ...rawPlan,
+      title: rawPlan.title.trim() || `${eventLabel} Production Plan`,
+      summary:
+        rawPlan.summary.trim() ||
+        `Preliminary production plan for ${eventLabel} covering ${requiredServices.length} service(s).`,
+      requiredServices,
+      venueCharacteristics,
+      estimatedInitialBudget,
+      dependencies: dedupeStrings(rawPlan.dependencies, 20),
+    };
 
     const planId = await saveAIPlan({
       userId: state.userId,

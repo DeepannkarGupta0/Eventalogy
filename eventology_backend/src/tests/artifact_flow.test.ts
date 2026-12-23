@@ -456,7 +456,7 @@ describe("STEP-ARCH-ARTIFACT-FLOW-01: End-to-End Backend Artifact Flow Tests", (
             format: "json",
             mimeType: "application/json",
             content: "[]",
-            status: "requires_review",
+            status: "draft",
             requiresReview: true,
             createdAt: "2026-10-20T12:05:00.000Z",
             updatedAt: "2026-10-20T12:05:00.000Z",

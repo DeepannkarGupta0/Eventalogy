@@ -337,3 +337,11 @@ git checkout main
 - `eventology_web` retired: root now redirects to the main site `/releases`; `ConnectorsDirectory` presets already live on `/releases` and `SKILL.md` was copied to `public/skills/eventology-planner/`.
 
 **Verification:** `npx tsc --noEmit` backend passes; Jest targeted suites (architecture, wave1, wave2, mcp_server) 28/28 pass; website `npm run build` passes (30 pages); `flutter analyze` on all changed app files reports no errors (only pre-existing info notices such as Material deprecation).
+---
+
+## 14. 23 Dec 2026 - Agent Quality Upgrade & Full Agent Test Sweep
+
+- Added shared deterministic helpers (`src/utils/agent_helpers.ts`) for INR budgets, dates, clock times, extraction guards and dedupe/clamp.
+- Hardened all 14 agents: orchestrator reassessment schema retry, intake heuristics + completeness guard, planning sanitization, venue/vendor/service authoritative tool-data enrichment and hallucination rejection, availability date validation/dedupe, budget recommendation/line-item validation, booking pre-execution write guards + duplicate skip + per-vendor/venue verification, communication recipient/ID verification + honest failure stage, logistics clock validation, engineering metadata-driven scenario inputs, technical-review decision validation.
+- Added `agent_quality_upgrade.test.ts` (22 tests). Agent/system suites 18 / 199 tests pass; related workflow suites 8 / 156 tests pass; `npx tsc --noEmit` clean.
+- Fixed stale test fixtures in `artifact_flow.test.ts` and `customer_journey_e2e.test.ts`.

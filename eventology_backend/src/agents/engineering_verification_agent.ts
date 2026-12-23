@@ -1548,14 +1548,47 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           return sum;
         }, 0);
         const hasDerivedStagePayload = derivedRiggingMassKg > 0;
-        const stagePayloadKg = hasDerivedStagePayload ? Number(derivedRiggingMassKg.toFixed(2)) : 1800;
-        const placeholderAssumptions = [
-          ...(!hasDerivedStagePayload
-            ? ["Stage payload 1800 kg is a placeholder (no BOM rigging loads supplied)."]
-            : []),
-          "Acoustic reference 130 dBA / target 88 dBA and 35 km/h wind are fixed illustrative scenario values.",
-          "Wind totem geometry, self-weight and ballast are fixed illustrative scenario values.",
-        ];
+        const scenario = (state.metadata?.multiPhysicsScenario ?? {}) as Record<string, any>;
+        const scenarioNumber = (key: string, min = 0): number | undefined => {
+          const raw = scenario[key];
+          const n = typeof raw === "number" ? raw : Number(raw);
+          return Number.isFinite(n) && n >= min ? n : undefined;
+        };
+        const scenarioStagePayloadKg = scenarioNumber("stagePayloadKg", 0);
+        const scenarioAcousticRef = scenarioNumber("referenceSplAt1Meter_dBA", 1);
+        const scenarioTargetFoh = scenarioNumber("targetFohSpl_dBA", 1);
+        const scenarioFohDistanceM = scenarioNumber("fohDistanceM", 1);
+        const scenarioAudienceDepthM = scenarioNumber("audienceDepthM", 1);
+        const scenarioWindSpeedKmph = scenarioNumber("forecastWindSpeedKmph", 0);
+        const scenarioCeilingHeightM = scenarioNumber("ceilingHeightM", 1);
+        const stagePayloadKg = hasDerivedStagePayload
+          ? Number(derivedRiggingMassKg.toFixed(2))
+          : scenarioStagePayloadKg !== undefined
+            ? scenarioStagePayloadKg
+            : 1800;
+        const referenceSpl = scenarioAcousticRef ?? 130;
+        const targetFoh = scenarioTargetFoh ?? 88;
+        const fohDistanceM = scenarioFohDistanceM ?? Math.round(roomL * 0.55);
+        const audienceDepthM = scenarioAudienceDepthM ?? Math.round(roomL * 0.8);
+        const windSpeedKmph = scenarioWindSpeedKmph ?? 35;
+        const effectiveCeilingH = scenarioCeilingHeightM ?? ceilingH;
+        const placeholderAssumptions: string[] = [];
+        if (!hasDerivedStagePayload && scenarioStagePayloadKg === undefined) {
+          placeholderAssumptions.push(
+            "Stage payload 1800 kg is a placeholder (no BOM rigging loads or metadata.multiPhysicsScenario.stagePayloadKg supplied)."
+          );
+        }
+        if (scenarioAcousticRef === undefined || scenarioTargetFoh === undefined) {
+          placeholderAssumptions.push(
+            `Acoustic reference/target defaults used (${referenceSpl} dBA ref / ${targetFoh} dBA FOH); override via metadata.multiPhysicsScenario for a project-specific audit.`
+          );
+        }
+        if (scenarioWindSpeedKmph === undefined) {
+          placeholderAssumptions.push(
+            "Wind speed 35 km/h and wind totem geometry/ballast are built-in illustrative defaults; override via metadata.multiPhysicsScenario for site-specific wind data."
+          );
+        }
+        const usingSampleInputs = placeholderAssumptions.length > 0;
 
         const multiAudit = MultiDisciplinePhysicsService.runComprehensiveAudit({
           eventId: state.eventId || state.workflowId,
@@ -1568,11 +1601,11 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           },
           acousticInput: {
             arrayType: "line_array",
-            referenceSplAt1Meter_dBA: 130,
+            referenceSplAt1Meter_dBA: referenceSpl,
             arrayLengthM: 2.5,
-            fohDistanceM: Math.round(roomL * 0.55),
-            audienceDepthM: Math.round(roomL * 0.8),
-            targetFohSpl_dBA: 88,
+            fohDistanceM,
+            audienceDepthM,
+            targetFohSpl_dBA: targetFoh,
             propertyBoundaryDistanceM: Math.round(roomL + 15),
           },
           stalls: isExhibition
@@ -1592,7 +1625,7 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
         const raytracing = AcousticRaytracingService.simulateSoundfield({
           roomLengthM: roomL,
           roomWidthM: roomW,
-          ceilingHeightM: ceilingH,
+          ceilingHeightM: effectiveCeilingH,
           gridResolutionM: 4,
         });
 
@@ -1603,13 +1636,13 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
               structures: [],
             }
           : WindLoadBallastService.evaluateWindSafety({
-              forecastWindSpeedKmph: 35,
+              forecastWindSpeedKmph: windSpeedKmph,
               structures: [
                 {
                   id: "totem-1",
                   name: "Main Stage Truss Totem / LED Support",
                   structureType: "truss_totem_vertical",
-                  totalHeightM: Math.min(5, Math.max(1.5, ceilingH - 0.5)),
+                  totalHeightM: Math.min(5, Math.max(1.5, effectiveCeilingH - 0.5)),
                   baseWidthM: 1.2,
                   baseDepthM: 1.2,
                   effectiveExposedAreaM2: 3.6,
@@ -1623,19 +1656,30 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
         emittedArtifacts.push({
           artifactId: `multi-physics-${state.workflowId}-v1`,
           type: "generic_document",
-          title: "Multi-Discipline Physics, Acoustic & Wind Audit (Illustrative — Placeholder Inputs)",
-          summary: `Illustrative sample, NOT an event-specific safety score (${placeholderAssumptions.length} placeholder assumption(s)). Sample index ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
+          title: usingSampleInputs
+            ? "Multi-Discipline Physics, Acoustic & Wind Audit (Illustrative - Placeholder Inputs)"
+            : "Multi-Discipline Physics, Acoustic & Wind Audit",
+          summary: `${usingSampleInputs ? `Illustrative sample, NOT an event-specific safety score (${placeholderAssumptions.length} placeholder assumption(s)). ` : "Event-scenario inputs supplied. "}Sample index ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
           version: 1,
           format: "json",
           mimeType: "application/json",
           status: "requires_review",
           requiresReview: true,
-          assumptions: placeholderAssumptions,
+          assumptions: placeholderAssumptions.length > 0 ? placeholderAssumptions : ["Event-scenario inputs read from metadata.multiPhysicsScenario and BOM provenance."],
           sources,
           content: JSON.stringify(
             {
-              sampleInputs: true,
+              sampleInputs: usingSampleInputs,
               inputAssumptions: placeholderAssumptions,
+              scenarioInputs: {
+                stagePayloadKg,
+                referenceSpl,
+                targetFoh,
+                fohDistanceM,
+                audienceDepthM,
+                windSpeedKmph,
+                ceilingHeightM: effectiveCeilingH,
+              },
               multiAudit,
               acousticRaytracing: raytracing,
               windAudit,
@@ -1645,7 +1689,7 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           ),
           metadata: {
             workflowId: state.workflowId,
-            sampleInputs: true,
+            sampleInputs: usingSampleInputs,
             inputAssumptions: placeholderAssumptions,
           },
           createdAt: new Date().toISOString(),

@@ -114,7 +114,9 @@ export async function approvalAgentNode(state: StateType): Promise<Partial<State
 
     // ── Code below runs AFTER resume ───────────────────────────────────────────
     const approved: boolean = userDecision?.approved === true;
-    const userNote: string = userDecision?.note ?? "";
+    const userNote: string = String(userDecision?.note ?? "")
+      .trim()
+      .slice(0, 2000);
 
     await updateAgentTaskStatus(taskId, approved ? "approved" : "rejected", { approved, note: userNote });
     await logAgentAction(state.workflowId, "approval_agent", "decision_received", approved ? "success" : "rejected", {

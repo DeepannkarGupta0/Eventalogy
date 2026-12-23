@@ -4,6 +4,7 @@ import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { executeTool } from "../utils/tool_executor";
 import { searchVenuesTool, getVenueDetailsTool } from "../tools/venues";
+import { clampScore, dedupeByKey } from "../utils/agent_helpers";
 import type { StateType, CandidateVenue } from "../graph/state";
 
 const VenueOutputSchema = z.object({
@@ -99,7 +100,15 @@ Venue selection criteria:
 Do not filter by arbitrary rules. Reason about what makes a venue suitable for this specific event.`;
 
   const knownVenueIds = new Set<string>();
-  let venueToolDataSeen = false;
+  const knownVenueData = new Map<string, any>();
+  let venueToolInvoked = false;
+  const recordVenue = (item: any) => {
+    if (!item || typeof item !== "object" || typeof item.venueId !== "string") return;
+    const venueId = item.venueId.trim();
+    if (!venueId) return;
+    knownVenueIds.add(venueId);
+    knownVenueData.set(venueId, { ...(knownVenueData.get(venueId) ?? {}), ...item });
+  };
 
   const messages: any[] = [
     new SystemMessage(systemPrompt),
@@ -154,18 +163,19 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
         } else {
           const toolToRun = tools.find(t => t.name === tc.name);
           if (toolToRun) {
+            venueToolInvoked = true;
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
             try {
               const parsedResult = JSON.parse(result);
               if (Array.isArray(parsedResult)) {
-                venueToolDataSeen = true;
-                for (const item of parsedResult) {
-                  if (item && typeof item.venueId === "string") knownVenueIds.add(item.venueId);
+                for (const item of parsedResult) recordVenue(item);
+              } else if (parsedResult && typeof parsedResult === "object") {
+                if (typeof parsedResult.venueId === "string") {
+                  recordVenue(parsedResult);
+                } else if (Array.isArray(parsedResult.venues)) {
+                  for (const item of parsedResult.venues) recordVenue(item);
                 }
-              } else if (parsedResult && typeof parsedResult === "object" && typeof parsedResult.venueId === "string") {
-                venueToolDataSeen = true;
-                knownVenueIds.add(parsedResult.venueId);
               }
             } catch (_) {
               // Ignore non-JSON tool output
@@ -206,11 +216,12 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
     }
 
     const output = parsedVenueOutput.data;
-    const filteredCandidates = venueToolDataSeen
-      ? output.candidates.filter((c) => knownVenueIds.has(c.venueId))
+    const filteredCandidates = venueToolInvoked
+      ? output.candidates.filter((c) => knownVenueIds.has(c.venueId.trim()))
       : output.candidates;
-    if (venueToolDataSeen && output.candidates.length > 0 && filteredCandidates.length === 0) {
-      const errMsg = "Venue agent returned candidate IDs that were not present in search_venues results.";
+    if (venueToolInvoked && output.candidates.length > 0 && filteredCandidates.length === 0) {
+      const errMsg =
+        "Venue agent returned candidate IDs that were not present in search_venues results (or the search returned no matching venues).";
       await logAgentAction(state.workflowId, "venue_agent", "failed", "error", { error: errMsg });
       return {
         failedTasks: ["venue_agent"],
@@ -221,17 +232,37 @@ Do not filter by arbitrary rules. Reason about what makes a venue suitable for t
       };
     }
 
-    const candidates: CandidateVenue[] = filteredCandidates.map((c: any) => ({
-      venueId: c.venueId, name: c.name, city: c.city, capacity: c.capacity,
-      venueType: c.venueType, basePrice: c.basePrice, amenities: c.amenities, score: c.score,
-    }));
+    const candidates: CandidateVenue[] = dedupeByKey(filteredCandidates, (c: any) => String(c.venueId).trim())
+      .map((c: any) => {
+        const authoritative = knownVenueData.get(String(c.venueId).trim()) ?? {};
+        const capacity = Number(authoritative.capacity ?? c.capacity);
+        const basePriceRaw = authoritative.basePrice ?? authoritative.priceFrom ?? c.basePrice;
+        const basePrice = typeof basePriceRaw === "number" && Number.isFinite(basePriceRaw) && basePriceRaw >= 0
+          ? basePriceRaw
+          : undefined;
+        const amenitiesRaw = authoritative.amenities ?? c.amenities;
+        return {
+          venueId: String(c.venueId).trim(),
+          name: String(authoritative.name ?? authoritative.venueName ?? c.name ?? "").trim() || String(c.venueId),
+          city: String(authoritative.city ?? c.city ?? "").trim(),
+          capacity: Number.isFinite(capacity) && capacity > 0 ? Math.round(capacity) : 0,
+          venueType: String(authoritative.venueType ?? authoritative.venueTypeId ?? c.venueType ?? "").trim(),
+          ...(basePrice !== undefined ? { basePrice } : {}),
+          ...(Array.isArray(amenitiesRaw) ? { amenities: amenitiesRaw.map((a: any) => String(a)) } : {}),
+          score: clampScore(c.score),
+        };
+      })
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || a.name.localeCompare(b.name))
+      .slice(0, 5);
+
+    const toolWarnings = venueToolInvoked && candidates.length === 0 ? " Search returned no matching venues." : "";
 
     await logAgentAction(state.workflowId, "venue_agent", "complete", "success", { candidateCount: candidates.length, durationMs: Date.now() - startTime });
 
     return {
       candidateVenues: candidates,
 
-      agentHistory: [{ agent: "venue_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Found ${candidates.length} candidates. ${output.searchSummary}` }],
+      agentHistory: [{ agent: "venue_agent", stage: "specialist_search", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Found ${candidates.length} candidates.${toolWarnings} ${output.searchSummary}` }],
       completedTasks: ["venue_agent"],
     };
   } catch (err: any) {

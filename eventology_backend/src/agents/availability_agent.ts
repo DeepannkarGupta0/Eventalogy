@@ -1,5 +1,6 @@
 import { logAgentAction } from "../services/agent_log_service";
 import { availabilityService } from "../services/availability_service";
+import { dedupeByKey, parseDateToIso } from "../utils/agent_helpers";
 import type { StateType, AvailabilityResult, VendorAvailabilityResult, ResolvedService } from "../graph/state";
 
 /**
@@ -14,15 +15,21 @@ export async function availabilityAgentNode(state: StateType): Promise<Partial<S
   const startTime = Date.now();
   await logAgentAction(state.workflowId, "availability_agent", "start", "running");
 
-  const dateStr = state.eventRequirements?.dateStr?.trim();
+  const rawDateStr = state.eventRequirements?.dateStr?.trim();
+  const normalizedDateStr = parseDateToIso(rawDateStr);
   const isCustomSpace = state.eventRequirements?.spaceMode === "custom";
-  const venues = isCustomSpace
-    ? (state.candidateVenues ?? []).filter((v) => v.venueId !== "custom-client-space")
-    : (state.candidateVenues ?? []);
-  const vendors = state.candidateVendors ?? [];
+  const venues = dedupeByKey(
+    isCustomSpace
+      ? (state.candidateVenues ?? []).filter((v) => v.venueId !== "custom-client-space")
+      : (state.candidateVenues ?? []),
+    (v) => v.venueId
+  );
+  const vendors = dedupeByKey(state.candidateVendors ?? [], (v) => v.vendorId);
 
-  if (!dateStr) {
-    const errMsg = "Availability agent requires an event date (dateStr) before checking candidates.";
+  if (!rawDateStr || !normalizedDateStr) {
+    const errMsg = rawDateStr
+      ? `Availability agent requires a valid event date (YYYY-MM-DD); received "${rawDateStr}".`
+      : "Availability agent requires an event date (dateStr) before checking candidates.";
     await logAgentAction(state.workflowId, "availability_agent", "failed", "error", { error: errMsg });
     return {
       failedTasks: ["availability_agent"],
@@ -32,6 +39,7 @@ export async function availabilityAgentNode(state: StateType): Promise<Partial<S
       agentHistory: [{ agent: "availability_agent", stage: "availability", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
     };
   }
+  const dateStr = normalizedDateStr;
 
   try {
     const venueResults: AvailabilityResult[] = [];
@@ -102,9 +110,9 @@ export async function availabilityAgentNode(state: StateType): Promise<Partial<S
       }
     }
 
-    const availableVenueIds = isCustomSpace
-      ? [...new Set([...availableVenueIdsRaw, "custom-client-space"])]
-      : availableVenueIdsRaw;
+    const availableVenueIdSet = new Set(availableVenueIdsRaw);
+    if (isCustomSpace) availableVenueIdSet.add("custom-client-space");
+    const availableVenueIds = [...availableVenueIdSet];
 
     const warnings = [...venueResults, ...vendorResults]
       .filter((r) => !r.available)

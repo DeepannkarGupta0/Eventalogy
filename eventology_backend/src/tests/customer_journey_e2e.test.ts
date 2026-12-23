@@ -288,32 +288,58 @@ describe("STEP-MVP-E2E-CUSTOMER-JOURNEY-01: End-to-End Customer Journey Integrat
     mockBudgetExtraction = {
       selectedVenueId: "test-venue-mumbai",
       selectedVendorIds: ["vendor-av-1"],
-      budgetBreakdown: {
-        venueEstimate: 500000,
-        vendorEstimates: { "vendor-av-1": 400000 },
-        totalEstimatedCost: 900000,
-        lineItems: [
-          { category: "audio", item: "PA System Main Array", estimatedCost: 200000 },
-          { category: "lighting", item: "Beam 230 Moving Heads", estimatedCost: 200000 },
-        ],
-      },
-      budgetSufficient: true,
       recommendations: [
         {
+          type: "venue",
           entityId: "test-venue-mumbai",
-          entityType: "venue",
-          entityName: "Grand Ballroom Mumbai",
-          fitReason: "Spacious with sufficient power",
+          name: "Grand Ballroom Mumbai",
+          reason: "Spacious with sufficient power",
           estimatedCost: 500000,
-          confidenceScore: 0.95,
+        },
+        {
+          type: "vendor",
+          entityId: "vendor-av-1",
+          name: "Apex AV Production",
+          reason: "Audio and lighting for the gala",
+          estimatedCost: 400000,
         },
       ],
+      budgetBreakdown: {
+        totalEstimatedCost: 900000,
+        lineItems: [
+          { category: "Venue", venueId: "test-venue-mumbai", description: "Grand Ballroom venue rental", estimatedCost: 500000 },
+          { category: "Audio", vendorId: "vendor-av-1", description: "PA System Main Array", estimatedCost: 200000 },
+          { category: "Lighting", vendorId: "vendor-av-1", description: "Beam 230 Moving Heads", estimatedCost: 200000 },
+        ],
+        withinBudget: true,
+        notes: "Within INR 15,00,000 target budget",
+      },
+      budgetSufficient: true,
     };
 
     const budgetState: Partial<StateType> = {
       ...planningState,
       artifacts: artifactsReducer(planningState.artifacts!, planOutput.artifacts!),
       eventPlan: planOutput.eventPlan,
+      candidateVenues: [
+        {
+          venueId: "test-venue-mumbai",
+          name: "Grand Ballroom Mumbai",
+          city: "Mumbai",
+          capacity: 600,
+          venueType: "Banquet Hall",
+        },
+      ],
+      availableVenueIds: ["test-venue-mumbai"],
+      candidateVendors: [
+        {
+          vendorId: "vendor-av-1",
+          name: "Apex AV Production",
+          serviceCategory: "Audio",
+          city: "Mumbai",
+        },
+      ],
+      availableVendorIds: ["vendor-av-1"],
     };
 
     const budgetOutput = await budgetAgentNode(budgetState as StateType);

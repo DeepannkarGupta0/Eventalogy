@@ -420,3 +420,37 @@ Branch `fix/agents-p0` ï¿½ P0 and most P1 items are implemented with tests (t
 - L2 in-place state mutation left as-is; live run-of-show mock fallback and unused live ops labels not yet removed.
 - Some admin tabs and vendor screens keep their existing tested wording/UI; only tokens, error states and high-risk flows were changed.
 - `eventology_web` has no metadata unit tests; its Next build passes after the redirect change.
+
+---
+
+## 12. Agent Quality Upgrade — 23 Dec 2026
+
+**Goal:** test every agent edge and make the whole agent chain more reliable (no silent success, no invented data, deterministic repairs).
+
+**Shared helpers (`src/utils/agent_helpers.ts`)**
+- Robust INR parser (`lakhs/lacs/k/thousand/crores/cr/million`, currency symbols, commas).
+- Date parser/normalizer (ISO, DD/MM/YYYY, month names), reject invalid calendar dates.
+- Budget-with-context extractor (does not mistake dates or guest counts for budgets).
+- Clock-time parser/normalizer, score clamp, dedupe helpers, false-positive city detector.
+
+**Agent upgrades**
+- **Orchestrator:** reassessment payloads now pass Zod validation; invalid payloads feed an error back to the LLM and retry; unresolved changes give the user a clear rephrase message. Guest count bounds enforced.
+- **Event intake:** recovers date/guest/budget/city/custom-space from free text safely; ignores absurd guest counts; rejects "in December" as a city; normalizes dates; required-field completeness guard prevents false "complete" claims and asks a targeted follow-up.
+- **Event planning:** trims/dedupes services, venue characteristics, dependencies; repairs blank titles/summaries and invalid budgets using the user's budget string; custom-space venue fallback.
+- **Venue/vendor/service agents:** capture authoritative tool records (even when search returns no results), enrich fields from tool data instead of LLM text, reject hallucinated IDs on no-result or partial-result searches, dedupe/sort/cap (venue max 5; vendor top 3 per category), recompute coverage from real candidates, and filter packages/services against catalog data.
+- **Availability:** validates and normalizes event dates (fails clearly on natural/invalid dates), dedupes candidate IDs before checks, deterministic loop unchanged.
+- **Budget:** validates recommendation IDs/costs against available entities, rejects zero/negative quantities and blank line items, recomputes totals from sanitized items, strips electrical/rigging specs unless pricing tools actually returned them, records parsed budget limit and spec provenance in BOM metadata.
+- **Booking:** guards every write tool against wrong customer/event/unapproved vendor or venue/bad dates; skips duplicate enquiries/bookings/allocations instead of double-writing; never accepts LLM-claimed IDs that tools did not create; verifies each approved vendor has enquiry + booking + allocation and the approved venue is covered.
+- **Communication:** tracks actual `create_notification` results; verifies every intended recipient was notified and rejects fabricated notification IDs; failure now keeps `currentStage: "communication"` instead of reporting completed.
+- **Logistics:** validates/normalizes clock override inputs, lists corrections in assumptions, adds `curfewCompliant`, `conflictCount`, `scheduleInputCorrections` to artifact metadata.
+- **Engineering verification:** multi-physics/acoustic/wind audit can take event-specific inputs from `metadata.multiPhysicsScenario`; illustrative placeholders only used when data is missing and labelled clearly.
+- **Technical review:** accepts only `approved` / `rejected` decisions; trims comments.
+- **Approval:** trims/sanitizes user decision notes.
+- **Reducer fix:** `artifactsReducer` preserves explicit `stale: false` from freshly generated artifacts while still clearing omitted stale flags.
+
+**Verification (23 Dec 2026)**
+- New suite `agent_quality_upgrade.test.ts` — 22 tests covering helpers and all upgraded agents.
+- Agent/system suites: 18 suites / 199 tests pass (agents_upgrades, wave1, wave2, orchestrator_invalidation, p0_orchestration_fixes, planner_workspace_streaming, artifact_flow, customer_journey_e2e, engineering_verification_agent, engineering_verification_bridle_voltage_integration, engineering_safety_hold, logistics_scheduling, event_curator_oversight, provider_fallback, agent_quality_upgrade, pilot_venue_profiles, venue_technical_ingestion, life_safety_egress).
+- Related workflow suites: 8 suites / 156 tests pass (fulfillment, quotation, vendor RFQ, settlement, booking payment, payment escrow, security hardening, architecture).
+- `npx tsc --noEmit` clean.
+- Fixed pre-existing stale tests: `artifact_flow` approval fixture used `requires_review` BOM (rightly blocked by curator oversight), and `customer_journey_e2e` used legacy budget-extraction shape.

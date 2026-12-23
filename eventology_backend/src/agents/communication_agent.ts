@@ -51,6 +51,14 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     let iterations = 0;
     let finalExtraction: any = null;
     let fallbackText: string | null = null;
+    const tracked = {
+      notificationIds: [] as string[],
+      notifiedUserIds: new Set<string>(),
+      toolErrors: [] as string[],
+    };
+    const customerRecipient = String(state.userId ?? "").trim();
+    const expectedVendorRecipients = [...new Set((state.selectedVendorIds ?? []).map((id) => String(id).trim()).filter(Boolean))];
+    const expectedRecipients = [...new Set([customerRecipient, ...expectedVendorRecipients].filter(Boolean))];
 
     const submitToolDef = {
       name: "submit_communication_results",
@@ -97,6 +105,20 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
           if (toolToRun) {
             const result = await executeTool([toolToRun] as any, tc);
             messages.push(new ToolMessage({ content: result, tool_call_id: tc.id! }));
+            try {
+              const parsed = JSON.parse(result);
+              if (parsed?.error || parsed?.success === false) {
+                tracked.toolErrors.push(`${tc.name}: ${parsed.error ?? "tool reported failure"}`);
+              } else if (tc.name === "create_notification" && parsed?.success === true) {
+                if (typeof parsed.notificationId === "string") {
+                  tracked.notificationIds.push(parsed.notificationId);
+                }
+                const recipient = String((tc.args as any)?.userId ?? "").trim();
+                if (recipient) tracked.notifiedUserIds.add(recipient);
+              }
+            } catch (_) {
+              // Ignore non-JSON tool output
+            }
           }
         }
       }
@@ -112,7 +134,7 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       await logAgentAction(state.workflowId, "communication_agent", "failed", "error", { error: errMsg });
       return {
         failedTasks: ["communication_agent"],
-        currentStage: "completed",
+        currentStage: "communication",
         workflowStatus: "error",
         retryCount: (state.retryCount ?? 0) + 1,
         lastError: errMsg,
@@ -126,7 +148,7 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
       await logAgentAction(state.workflowId, "communication_agent", "failed", "error", { error: errMsg });
       return {
         failedTasks: ["communication_agent"],
-        currentStage: "completed",
+        currentStage: "communication",
         workflowStatus: "error",
         retryCount: (state.retryCount ?? 0) + 1,
         lastError: errMsg,
@@ -135,20 +157,49 @@ CRITICAL: When you have finished gathering information and reasoning, you MUST c
     }
     const output = parsedComm.data;
 
-    await logAgentAction(state.workflowId, "communication_agent", "complete", "success", { notificationCount: output.createdNotificationIds.length, durationMs: Date.now() - startTime });
+    const validationErrors: string[] = [...tracked.toolErrors];
+    const uniqueCreatedIds = [...new Set(tracked.notificationIds)];
+    const claimedIds = [...new Set((output.createdNotificationIds ?? []).map((id) => String(id).trim()).filter(Boolean))];
+    const fabricatedIds = claimedIds.filter((id) => !uniqueCreatedIds.includes(id));
+    if (fabricatedIds.length > 0) {
+      validationErrors.push(`LLM claimed notification IDs not created by tools: ${fabricatedIds.join(", ")}.`);
+    }
+    if (expectedRecipients.length > 0) {
+      const missingRecipients = expectedRecipients.filter((id) => !tracked.notifiedUserIds.has(id));
+      if (missingRecipients.length > 0) {
+        validationErrors.push(`Missing notification(s) for recipient(s): ${missingRecipients.join(", ")}.`);
+      }
+    }
+    if (uniqueCreatedIds.length === 0) {
+      validationErrors.push("No create_notification tool call succeeded.");
+    }
+    if (validationErrors.length > 0) {
+      const errMsg = `Communication verification failed: ${validationErrors.join(" ")}`;
+      await logAgentAction(state.workflowId, "communication_agent", "validation_failed", "error", { error: errMsg, validationErrors });
+      return {
+        failedTasks: ["communication_agent"],
+        currentStage: "communication",
+        workflowStatus: "error",
+        retryCount: (state.retryCount ?? 0) + 1,
+        lastError: errMsg,
+        agentHistory: [{ agent: "communication_agent", stage: "communication", status: "error", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: errMsg }],
+      };
+    }
+
+    await logAgentAction(state.workflowId, "communication_agent", "complete", "success", { notificationCount: uniqueCreatedIds.length, durationMs: Date.now() - startTime });
 
     return {
       currentAgent: "__end__",
       currentStage: "completed",
       workflowStatus: "completed",
-      agentHistory: [{ agent: "communication_agent", stage: "communication", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Created ${output.createdNotificationIds.length} notifications. ${output.summary}` }],
+      agentHistory: [{ agent: "communication_agent", stage: "communication", status: "success", startedAt: new Date(startTime).toISOString(), durationMs: Date.now() - startTime, notes: `Created ${uniqueCreatedIds.length} notifications. ${output.summary}` }],
       completedTasks: ["communication_agent"],
     };
   } catch (err: any) {
     await logAgentAction(state.workflowId, "communication_agent", "failed", "error", { error: err.message });
     return {
       failedTasks: ["communication_agent"],
-      currentStage: "completed",
+      currentStage: "communication",
       workflowStatus: "error", // Changed from "completed" to "error" to properly flag failure
       retryCount: (state.retryCount ?? 0) + 1,
       lastError: `Communication agent error: ${err.message}`,
