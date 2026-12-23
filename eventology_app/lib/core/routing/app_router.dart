@@ -37,6 +37,7 @@ import '../../features/user/operations/screens/crew_station_screen.dart';
 import '../../features/vendor/rfq/vendor_rfq_inbox_view.dart';
 import '../../features/auth/splash_screen.dart';
 import '../../features/user/ai/screens/ai_workspace_screen.dart';
+import '../../features/user/design/design_studio_screen.dart';
 
 class LoadingScreen extends StatelessWidget {
   const LoadingScreen({super.key});
@@ -236,6 +237,12 @@ final appRouter = GoRouter(
           autoOpenChat: extra?['autoOpenChat'] == true,
         );
       },
+    ),
+    GoRoute(
+      path: '/design-studio',
+      builder: (context, state) => DesignStudioScreen(
+        initialDesignId: state.uri.queryParameters['designId'],
+      ),
     ),
     GoRoute(
       path: '/my-events',

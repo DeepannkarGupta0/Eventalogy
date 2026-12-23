@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../theme/app_colors.dart';
 import '../../services/auth_state_notifier.dart';
 import '../../services/client_mode_notifier.dart';
@@ -9,14 +10,19 @@ class WebNavBar extends StatelessWidget implements PreferredSizeWidget {
   final int currentIndex;
   final ValueChanged<int>? onTabSelected;
 
-  const WebNavBar({
-    super.key,
-    this.currentIndex = 0,
-    this.onTabSelected,
-  });
+  const WebNavBar({super.key, this.currentIndex = 0, this.onTabSelected});
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
+
+  bool locationIsSpacePlan(BuildContext context) {
+    try {
+      return GoRouterState.of(context).matchedLocation
+          .startsWith('/design-studio');
+    } catch (_) {
+      return false;
+    }
+  }
 
   int _resolveActiveIndex(BuildContext context) {
     String location = '';
@@ -28,6 +34,9 @@ class WebNavBar extends StatelessWidget implements PreferredSizeWidget {
     if (location == '/' || location.startsWith('/home')) return 0;
     if (location.startsWith('/planner') || location.startsWith('/ai-chat')) {
       return 1;
+    }
+    if (location.startsWith('/design-studio')) {
+      return -1;
     }
     if (location.startsWith('/venues')) return 2;
     if (location.startsWith('/vendors')) return 3;
@@ -72,8 +81,10 @@ class WebNavBar extends StatelessWidget implements PreferredSizeWidget {
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -130,6 +141,12 @@ class WebNavBar extends StatelessWidget implements PreferredSizeWidget {
                             context.go('/planner');
                           }
                         },
+                      ),
+                      const SizedBox(width: 4),
+                      _buildNavLink(
+                        label: 'Space Plan',
+                        isActive: locationIsSpacePlan(context),
+                        onTap: () => context.go('/design-studio'),
                       ),
                       const SizedBox(width: 4),
                       _buildNavLink(
@@ -259,7 +276,9 @@ class WebNavBar extends StatelessWidget implements PreferredSizeWidget {
             Text(
               label,
               style: TextStyle(
-                color: isActive ? AppColors.textPrimary : AppColors.textSecondary,
+                color: isActive
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
                 fontSize: 13,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
               ),
@@ -354,10 +373,7 @@ class _AccountMenuButton extends StatelessWidget {
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'signout',
-          child: _MenuItemLabel(
-            icon: Icons.logout_rounded,
-            label: 'Sign Out',
-          ),
+          child: _MenuItemLabel(icon: Icons.logout_rounded, label: 'Sign Out'),
         ),
       ],
       child: Container(
@@ -417,10 +433,7 @@ class _ClientModeToggle extends StatelessWidget {
   final bool isClientMode;
   final VoidCallback onTap;
 
-  const _ClientModeToggle({
-    required this.isClientMode,
-    required this.onTap,
-  });
+  const _ClientModeToggle({required this.isClientMode, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

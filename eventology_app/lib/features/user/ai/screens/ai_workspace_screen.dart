@@ -207,6 +207,34 @@ class _AiWorkspaceScreenState extends State<AiWorkspaceScreen>
           ),
         ),
         actions: [
+          if (isDesktop) ...[
+            TextButton.icon(
+              onPressed: () => context.go('/design-studio'),
+              icon: const Icon(
+                Icons.architecture_rounded,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              label: const Text(
+                '2D Space Plan',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ] else
+            IconButton(
+              tooltip: 'Open 2D Space Planner',
+              onPressed: () => context.go('/design-studio'),
+              icon: const Icon(
+                Icons.architecture_rounded,
+                size: 20,
+                color: AppColors.primary,
+              ),
+            ),
           if (isDesktop)
             TextButton.icon(
               onPressed: () => context.go('/planner'),

@@ -7,6 +7,7 @@ import '../../core/firebase/firestore_config.dart';
 import '../../core/theme/app_colors.dart';
 
 import 'admin_locations_tab.dart';
+import 'admin_equipment_tab.dart';
 import 'admin_services_tab.dart';
 import 'admin_vendors_tab.dart';
 import 'admin_venues_tab.dart';
@@ -963,6 +964,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'Services',
       'Packages',
       'Locations',
+      'Equipment & Kits',
     ];
     return Column(
       children: [
@@ -977,7 +979,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             1 => const AdminVenuesTab(),
             2 => const AdminServicesTab(),
             3 => const AdminPackagesTab(),
-            _ => const AdminLocationsTab(),
+            4 => const AdminLocationsTab(),
+            _ => const AdminEquipmentTab(),
           },
         ),
       ],
