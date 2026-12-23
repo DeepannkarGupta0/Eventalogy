@@ -393,3 +393,8 @@ git checkout main
 ### 23 Dec 2026 - Android APK validation
 - Android Gradle Plugin 9.1.1 + Gradle heap reduced to 2 GB (metaspace 1 GB, parallel off, 2 workers).
 - `flutter build apk --debug --no-pub` succeeded in 212.5s → `build/app/outputs/flutter-apk/app-debug.apk`. Only non-blocking Flutter warnings about future Kotlin/plugin migrations and Android SDK XML version.
+
+### 23 Dec 2026 - Emulator auth bypass fix + full green result
+- Auth middleware test-only admin bypass is now disabled when `USE_FIREBASE_EMULATOR=true` (and never active in production); missing tokens return 401 in emulator mode.
+- Emulator suites with live local Auth/Firestore emulators: 2/2 suites, 37/37 tests pass. Combined backend: 65/65 suites, 769/769 tests pass.
+- Android debug APK: `app-debug.apk` built successfully (172 MB) in 212.5s with reduced Gradle heap.

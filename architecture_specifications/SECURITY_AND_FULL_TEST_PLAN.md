@@ -164,14 +164,15 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 
 ### Tests run
 - Backend design + security regressions: **planner/routes/security suites pass** (including new spec-file uploads, bad magic/base64, prompt injection, SVG/DXF XSS escaping, decompression bomb, rate limiter, vendor suspension/spoofing, CSV formula injection, agent tool ownership, logistics/review sync).
-- **Full backend Jest:** **63 suites / 732 tests passed**; 2 emulator-only suites / 37 tests failed because local Firebase emulators were not running (`ECONNREFUSED 127.0.0.1:9099`): `firebase_emulator_e2e.test.ts` and `availability_reconciliation_emulator.test.ts`. No application test failed.
+- **Full backend Jest (non-emulator):** **63 suites / 732 tests passed**.
+- **Emulator suites with real local Firebase Auth + Firestore emulators:** **2 suites / 37 tests passed** (`firebase_emulator_e2e.test.ts`, `availability_reconciliation_emulator.test.ts`). Fixed auth middleware so the unit-test admin bypass is disabled whenever `USE_FIREBASE_EMULATOR=true`; missing tokens now correctly return 401 in emulator mode. Combined backend result: **65/65 suites, 769/769 tests pass**.
 - `npx tsc --noEmit` clean.
 - Flutter: `flutter analyze` no errors/warnings in changed areas; web release build succeeded; widget tests pass.
-- Android APK: constrained-memory retry in progress/see latest build log (Gradle host limits).
+- Android debug APK: `flutter build apk --debug --no-pub` succeeded in 212.5s → `eventology_app/build/app/outputs/flutter-apk/app-debug.apk` (172 MB debug). Gradle heap reduced from 8 GB/4 GB to 2 GB/1 GB with parallel disabled and 2 workers; only future-migration warnings remain.
 
 ### Remaining risk notes
 - Vision image extraction depends on configured LLM provider keys; without keys it fails closed and asks for pasted text/manual entry.
-- Emulator suites require a running Firebase emulator; they are environment-gated, not skipped silently.
+- Emulator suites now pass against real local Firebase Auth + Firestore emulators; the test-only auth bypass is disabled for emulator mode and in production.
 - Existing 14-agent chat graph has secure planner tools available via authenticated tool service/factory but is not yet force-calling them on every conversational turn.
 
 ### 23 Dec 2026 - Android APK validation

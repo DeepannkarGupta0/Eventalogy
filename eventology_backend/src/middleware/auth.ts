@@ -53,7 +53,7 @@ export async function verifyFirebaseToken(
   }
 
   if (!idToken) {
-    if (process.env.NODE_ENV === "test") {
+    if (process.env.NODE_ENV === "test" && process.env.USE_FIREBASE_EMULATOR !== "true") {
       (req as any).user = { uid: "test_harness_user", role: "admin", email: "test@eventology.io" };
       return next();
     }
@@ -96,7 +96,7 @@ export async function verifyFirebaseToken(
   } catch (err: any) {
     // SECURITY HARDENING: In production, NEVER accept unverified base64 tokens.
     // Unsigned token fallback is strictly restricted to automated unit test environments (NODE_ENV === "test").
-    if (process.env.NODE_ENV === "test") {
+    if (process.env.NODE_ENV === "test" && process.env.USE_FIREBASE_EMULATOR !== "true") {
       try {
         const parts = idToken.split(".");
         if (parts.length === 3) {
