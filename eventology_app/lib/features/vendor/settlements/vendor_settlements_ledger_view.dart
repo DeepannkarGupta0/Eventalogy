@@ -67,7 +67,7 @@ class _VendorSettlementsLedgerViewState
             ),
             Text(
               'Internal Vendor Financial Statements',
-              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -223,7 +223,7 @@ class _VendorSettlementsLedgerViewState
                 Text(
                   notice,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: AppColors.textSecondary,
                     height: 1.4,
                   ),
@@ -243,7 +243,7 @@ class _VendorSettlementsLedgerViewState
         const Text(
           'STATEMENT BALANCES BY STATUS',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             letterSpacing: 1.2,
             color: AppColors.textSecondary,
@@ -324,7 +324,7 @@ class _VendorSettlementsLedgerViewState
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
@@ -345,7 +345,7 @@ class _VendorSettlementsLedgerViewState
           Text(
             subtitle,
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               color: AppColors.textSecondary,
             ),
           ),
@@ -479,7 +479,7 @@ class _VendorSettlementsLedgerViewState
               label: Text(
                 f['label']!,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isSelected ? Colors.black : AppColors.textSecondary,
                 ),
@@ -547,7 +547,7 @@ class _VendorSettlementsLedgerViewState
             const Text(
               'PROPOSALS & STATEMENT LEDGER',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.2,
                 color: AppColors.textSecondary,
@@ -556,7 +556,7 @@ class _VendorSettlementsLedgerViewState
             Text(
               '${settlements.length} items',
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -619,7 +619,7 @@ class _VendorSettlementsLedgerViewState
                       child: Text(
                         item.statusDisplayLabel,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: statusColor,
                         ),
@@ -642,7 +642,7 @@ class _VendorSettlementsLedgerViewState
                   Text(
                     'Service: ${item.serviceId}',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -664,7 +664,7 @@ class _VendorSettlementsLedgerViewState
                         const Text(
                           'Gross Proposed',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -683,7 +683,7 @@ class _VendorSettlementsLedgerViewState
                         const Text(
                           'Deductions',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -702,7 +702,7 @@ class _VendorSettlementsLedgerViewState
                         const Text(
                           'Net Statement',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -728,7 +728,7 @@ class _VendorSettlementsLedgerViewState
                           ? 'Date: ${DateFormat('dd MMM yyyy, hh:mm a').format(item.proposedAt!)}'
                           : '',
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -737,7 +737,7 @@ class _VendorSettlementsLedgerViewState
                         Text(
                           'Details',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                           ),
@@ -845,7 +845,7 @@ class _VendorSettlementsLedgerViewState
                     const Text(
                       'FINANCIAL STATEMENT BREAKDOWN',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.1,
                         color: AppColors.textSecondary,
@@ -859,7 +859,7 @@ class _VendorSettlementsLedgerViewState
                     const Text(
                       'PROVENANCE & LEDGER IDENTIFIERS',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.1,
                         color: AppColors.textSecondary,
@@ -909,7 +909,7 @@ class _VendorSettlementsLedgerViewState
             Text(
               item.rejectionReason ?? 'No rejection reason specified.',
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -952,7 +952,7 @@ class _VendorSettlementsLedgerViewState
               Text(
                 'Accounting Reference: ${item.payoutReference}',
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
@@ -963,7 +963,7 @@ class _VendorSettlementsLedgerViewState
                 child: Text(
                   'Evidence: ${item.reconciliationEvidence}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -972,7 +972,7 @@ class _VendorSettlementsLedgerViewState
             const Text(
               'Notice: This entry confirms internal ledger reconciliation. It does not represent an automated electronic bank transfer.',
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 color: AppColors.textSecondary,
                 fontStyle: FontStyle.italic,
               ),
@@ -1016,7 +1016,7 @@ class _VendorSettlementsLedgerViewState
             SizedBox(height: 6),
             Text(
               'This settlement proposal has been administratively verified and approved. Electronic bank disbursement remains unconfigured (payout_not_configured).',
-              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -1032,7 +1032,7 @@ class _VendorSettlementsLedgerViewState
       ),
       child: Text(
         'Proposal is currently under administrative audit and review.',
-        style: TextStyle(fontSize: 11, color: statusColor),
+        style: TextStyle(fontSize: 12, color: statusColor),
       ),
     );
   }
@@ -1061,7 +1061,7 @@ class _VendorSettlementsLedgerViewState
                   child: Text(
                     'Detailed calculation breakdown unavailable for this record.',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -1184,7 +1184,7 @@ class _VendorSettlementsLedgerViewState
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
               color: AppColors.textSecondary,
             ),
@@ -1194,7 +1194,7 @@ class _VendorSettlementsLedgerViewState
         Text(
           value,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
             color:
                 highlightColor ??

@@ -288,7 +288,7 @@ class VendorProfileView extends StatelessWidget {
                               Text(
                                 'BOOKINGS',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: AppColors.textPrimary.withValues(
                                     alpha: 0.6,
                                   ),
@@ -332,7 +332,7 @@ class VendorProfileView extends StatelessWidget {
                                     ? 'RATING'
                                     : 'NO RATINGS YET',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: AppColors.textPrimary.withValues(
                                     alpha: 0.6,
                                   ),
@@ -436,7 +436,7 @@ class VendorProfileView extends StatelessWidget {
                               child: const Text(
                                 'BASE RATE',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.primary,
                                 ),
@@ -474,7 +474,7 @@ class VendorProfileView extends StatelessWidget {
                         const Text(
                           '*Pricing varies based on event size, location, and technical requirements. Contact for a custom quote.',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                             height: 1.4,
                           ),

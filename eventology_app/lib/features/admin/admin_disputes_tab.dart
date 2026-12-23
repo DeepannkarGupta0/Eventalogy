@@ -177,7 +177,7 @@ class _AdminDisputesTabState extends State<AdminDisputesTab> {
                         'Notes: $notes',
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                   ],

@@ -138,54 +138,184 @@ class _AdminVenuesTabState extends State<AdminVenuesTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "Contact: ${venue.contactName ?? 'N/A'} (${venue.contactPhone ?? 'N/A'})",
+              venue.contactName?.trim().isNotEmpty == true
+                  ? 'Contact: ${venue.contactName}'
+                  : 'No contact added',
             ),
+            Text('Capacity: ${venue.capacity} | Price: ${_priceLabel(venue)}'),
             Text(
-              'Capacity: ${venue.capacity} | Price: ₹${venue.priceFrom ?? 0} - ₹${venue.priceTo ?? 0}',
-            ),
-            Text(
-              "Status: ${venue.status.toUpperCase()} | ${venue.verified ? 'VERIFIED' : 'UNVERIFIED'}",
+              'Status: ${_titleCase(venue.status)} | ${venue.verified ? 'Verified' : 'Not verified'}',
             ),
           ],
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        trailing: PopupMenuButton<String>(
+          tooltip: 'Venue actions',
+          color: AppColors.surface,
+          onSelected: (action) {
+            switch (action) {
+              case 'verify':
+                _updateVenue(
+                  venue,
+                  venue.copyWith(verified: true),
+                  'Venue verified.',
+                );
+                break;
+              case 'activate':
+                _updateVenue(
+                  venue,
+                  venue.copyWith(status: 'active'),
+                  'Venue activated.',
+                );
+                break;
+              case 'suspend':
+                _confirmSuspend(venue);
+                break;
+              case 'edit':
+                _showVenueDialog(venue);
+                break;
+              case 'delete':
+                _confirmDelete(venue);
+                break;
+            }
+          },
+          itemBuilder: (ctx) => [
             if (!venue.verified)
-              IconButton(
-                icon: const Icon(Icons.verified, color: AppColors.success),
-                tooltip: 'Verify Venue',
-                onPressed: () =>
-                    VenueRepository.updateVenue(venue.copyWith(verified: true)),
+              const PopupMenuItem(
+                value: 'verify',
+                child: AdminMenuItem(
+                  icon: Icons.verified_outlined,
+                  label: 'Verify venue',
+                  color: AppColors.success,
+                ),
               ),
             if (venue.status != 'active')
-              IconButton(
-                icon: const Icon(Icons.play_arrow, color: AppColors.info),
-                tooltip: 'Activate',
-                onPressed: () => VenueRepository.updateVenue(
-                  venue.copyWith(status: 'active'),
+              const PopupMenuItem(
+                value: 'activate',
+                child: AdminMenuItem(
+                  icon: Icons.play_arrow_rounded,
+                  label: 'Activate venue',
                 ),
               ),
             if (venue.status == 'active')
-              IconButton(
-                icon: const Icon(Icons.pause, color: AppColors.warning),
-                tooltip: 'Suspend',
-                onPressed: () => VenueRepository.updateVenue(
-                  venue.copyWith(status: 'suspended'),
+              const PopupMenuItem(
+                value: 'suspend',
+                child: AdminMenuItem(
+                  icon: Icons.pause_rounded,
+                  label: 'Suspend venue',
+                  color: AppColors.warning,
                 ),
               ),
-            IconButton(
-              icon: const Icon(Icons.edit, color: AppColors.textSecondary),
-              onPressed: () => _showVenueDialog(venue),
+            const PopupMenuItem(
+              value: 'edit',
+              child: AdminMenuItem(
+                icon: Icons.edit_outlined,
+                label: 'Edit venue',
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: AppColors.error),
-              onPressed: () => VenueRepository.deleteVenue(venue.venueId),
+            const PopupMenuItem(
+              value: 'delete',
+              child: AdminMenuItem(
+                icon: Icons.delete_outline_rounded,
+                label: 'Delete venue',
+                color: AppColors.error,
+              ),
             ),
           ],
+          child: const SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  String _priceLabel(VenueModel venue) {
+    final from = venue.priceFrom;
+    final to = venue.priceTo;
+    if (from != null && to != null && from > 0 && to > 0) {
+      return '₹${from.toStringAsFixed(0)} - ₹${to.toStringAsFixed(0)}';
+    }
+    if (from != null && from > 0) return 'From ₹${from.toStringAsFixed(0)}';
+    if (to != null && to > 0) return 'Up to ₹${to.toStringAsFixed(0)}';
+    return 'On request';
+  }
+
+  String _titleCase(String value) => value
+      .split(RegExp(r'[_\s]+'))
+      .where((part) => part.isNotEmpty)
+      .map(
+        (part) =>
+            '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+      )
+      .join(' ');
+
+  Future<void> _updateVenue(
+    VenueModel venue,
+    VenueModel updated,
+    String successMessage,
+  ) async {
+    try {
+      await VenueRepository.updateVenue(updated);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(successMessage)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't update this venue. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmSuspend(VenueModel venue) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Suspend ${venue.name}?',
+      message: 'A suspended venue is hidden from customers until it is activated again.',
+      confirmLabel: 'Suspend venue',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    await _updateVenue(
+      venue,
+      venue.copyWith(status: 'suspended'),
+      'Venue suspended.',
+    );
+  }
+
+  Future<void> _confirmDelete(VenueModel venue) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Delete ${venue.name}?',
+      message: 'This removes the venue listing from the platform. Existing bookings and records stay on file.',
+      confirmLabel: 'Delete venue',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await VenueRepository.deleteVenue(venue.venueId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Venue deleted.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't delete this venue. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
   }
 
   void _showVenueDialog(VenueModel? venue) {

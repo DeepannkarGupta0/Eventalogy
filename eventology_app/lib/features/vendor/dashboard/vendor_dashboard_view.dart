@@ -119,7 +119,7 @@ class VendorDashboardView extends StatelessWidget {
                           Text(
                             '${_titleCase(vendor.status)} | ${vendor.verified ? 'Verified' : 'Verification pending'}',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: AppColors.textSecondary,
                               fontWeight: FontWeight.w600,
                             ),
@@ -169,7 +169,7 @@ class VendorDashboardView extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF1E1B10), AppColors.surface],
+                    colors: [AppColors.surface, AppColors.surface],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -225,7 +225,7 @@ class VendorDashboardView extends StatelessWidget {
                                 subText,
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
-                                  fontSize: 10,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
@@ -392,7 +392,7 @@ class VendorDashboardView extends StatelessWidget {
                             'Review equipment RFQs, counter-bid & submit quotes',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -418,7 +418,7 @@ class VendorDashboardView extends StatelessWidget {
                         'Open RFQs',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -465,7 +465,7 @@ class VendorDashboardView extends StatelessWidget {
                             'Inspect settlement proposals, deductions & status',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -491,7 +491,7 @@ class VendorDashboardView extends StatelessWidget {
                         'View Ledger',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -536,7 +536,7 @@ class VendorDashboardView extends StatelessWidget {
                             'Manage operating days, blackout dates & capacity limits',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -560,7 +560,7 @@ class VendorDashboardView extends StatelessWidget {
                         'Manage',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -657,7 +657,7 @@ class VendorDashboardView extends StatelessWidget {
           Text(
             title.toUpperCase(),
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
@@ -672,7 +672,7 @@ class VendorDashboardView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(subtitle, style: TextStyle(fontSize: 9, color: subtitleColor)),
+          Text(subtitle, style: TextStyle(fontSize: 12, color: subtitleColor)),
         ],
       ),
     );
@@ -731,7 +731,7 @@ class VendorDashboardView extends StatelessWidget {
                           child: const Text(
                             'NEW LEAD',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary,
                             ),

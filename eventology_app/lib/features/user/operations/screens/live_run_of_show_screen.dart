@@ -102,7 +102,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           SnackBar(
             content: Text('Cue $cueNumber transitioned to $action'),
             backgroundColor: action == 'GO'
-                ? Colors.green.shade800
+                ? AppColors.success
                 : AppColors.surfaceHighlight,
             duration: const Duration(seconds: 2),
           ),
@@ -122,15 +122,11 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         backgroundColor: AppColors.surface,
         title: const Row(
           children: [
-            Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.redAccent,
-              size: 28,
-            ),
+            Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 28),
             SizedBox(width: 8),
             Text(
               'Safety Hold Active',
-              style: TextStyle(color: Colors.white, fontSize: 18),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 18),
             ),
           ],
         ),
@@ -162,11 +158,14 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.emergency, color: Colors.red, size: 28),
+            Icon(Icons.emergency, color: AppColors.error, size: 28),
             SizedBox(width: 8),
             Text(
               'EMERGENCY ALL-STOP',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
@@ -185,7 +184,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                 labelText: 'Emergency Hold Reason',
                 border: OutlineInputBorder(),
               ),
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: AppColors.textPrimary),
             ),
           ],
         ),
@@ -198,13 +197,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
               'ENGAGE ALL-STOP',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -243,7 +242,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
           'Release Safety All-Stop',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: AppColors.textPrimary),
         ),
         content: const Text(
           'Confirm that the stage, electrical, and rigging hazards have been cleared and human sign-off is granted to resume cue execution.',
@@ -258,11 +257,11 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
               'RELEASE HOLD',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.textPrimary),
             ),
           ),
         ],
@@ -302,7 +301,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           backgroundColor: AppColors.surface,
           title: Text(
             'Station: ${station.stationName}',
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: AppColors.textPrimary),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -319,7 +318,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               const Text(
                 'Readiness Status:',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -341,8 +340,8 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                         label: Text(
                           s,
                           style: TextStyle(
-                            fontSize: 11,
-                            color: isSel ? Colors.black : Colors.white,
+                            fontSize: 12,
+                            color: isSel ? Colors.black : AppColors.textPrimary,
                           ),
                         ),
                         selected: isSel,
@@ -361,7 +360,10 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   labelText: 'Active Observation / Issue Notes',
                   border: OutlineInputBorder(),
                 ),
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),
@@ -424,16 +426,16 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'CHECKED_IN':
-        return Colors.greenAccent;
+        return AppColors.success;
       case 'STANDBY':
-        return Colors.amberAccent;
+        return AppColors.warning;
       case 'ACTION_REQUIRED':
-        return Colors.orangeAccent;
+        return AppColors.warning;
       case 'CRITICAL_ISSUE':
-        return Colors.redAccent;
+        return AppColors.error;
       case 'OFFLINE':
       default:
-        return Colors.grey;
+        return AppColors.textSecondary;
     }
   }
 
@@ -453,7 +455,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => const Center(
-        child: CircularProgressIndicator(color: Colors.amberAccent),
+        child: CircularProgressIndicator(color: AppColors.warning),
       ),
     );
 
@@ -483,7 +485,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2433),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
@@ -491,13 +493,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               isAtRisk
                   ? Icons.warning_amber_rounded
                   : Icons.check_circle_outline,
-              color: isAtRisk ? Colors.amberAccent : Colors.greenAccent,
+              color: isAtRisk ? AppColors.warning : AppColors.success,
             ),
             const SizedBox(width: 8),
             const Text(
               'Curfew Recovery Sentinel',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -526,13 +528,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isAtRisk
-                        ? Colors.red.withOpacity(0.15)
-                        : Colors.green.withOpacity(0.15),
+                        ? AppColors.error.withValues(alpha: 0.15)
+                        : AppColors.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isAtRisk
-                          ? Colors.redAccent.withOpacity(0.5)
-                          : Colors.greenAccent.withOpacity(0.5),
+                          ? AppColors.error.withValues(alpha: 0.5)
+                          : AppColors.success.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Row(
@@ -545,13 +547,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                             'PROJECTED FINISH',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 10,
+                              fontSize: 12,
                             ),
                           ),
                           Text(
                             origFinish,
                             style: const TextStyle(
-                              color: Colors.redAccent,
+                              color: AppColors.error,
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                             ),
@@ -560,7 +562,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                       ),
                       const Icon(
                         Icons.arrow_forward,
-                        color: Colors.white54,
+                        color: AppColors.textSecondary,
                         size: 16,
                       ),
                       Column(
@@ -570,13 +572,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                             'RECOVERED FINISH',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 10,
+                              fontSize: 12,
                             ),
                           ),
                           Text(
                             compFinish,
                             style: const TextStyle(
-                              color: Colors.greenAccent,
+                              color: AppColors.success,
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                             ),
@@ -590,13 +592,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                             'CURFEW LIMIT',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 10,
+                              fontSize: 12,
                             ),
                           ),
                           Text(
                             curfewTime,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                             ),
@@ -610,7 +612,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                 const Text(
                   'Recommended Buffer Reductions:',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
@@ -630,7 +632,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF131722),
+                      color: AppColors.background,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
@@ -640,7 +642,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                           child: Text(
                             '$cueNum: $title',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 12,
                             ),
                           ),
@@ -651,14 +653,14 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withOpacity(0.2),
+                            color: AppColors.warning.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             '-$redMin min',
                             style: const TextStyle(
-                              color: Colors.amberAccent,
-                              fontSize: 11,
+                              color: AppColors.warning,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -672,7 +674,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   rationale,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -689,9 +691,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.amber.shade800,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning),
             onPressed: () async {
               Navigator.pop(ctx);
               try {
@@ -727,7 +727,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             child: const Text(
               'Apply Curfew Compression',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -850,7 +850,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         0xFF0F1117,
       ), // High-contrast dark room stage console
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161922),
+        backgroundColor: AppColors.surface,
         elevation: 0,
         title: Row(
           children: [
@@ -858,14 +858,16 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color:
-                    (_session?.isDemo == true ? AppColors.warning : Colors.red)
+                    (_session?.isDemo == true
+                            ? AppColors.warning
+                            : AppColors.error)
                         .withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color:
                       (_session?.isDemo == true
                               ? AppColors.warning
-                              : Colors.redAccent)
+                              : AppColors.error)
                           .withValues(alpha: 0.5),
                 ),
               ),
@@ -877,16 +879,16 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                         : Icons.fiber_manual_record,
                     color: _session?.isDemo == true
                         ? AppColors.warning
-                        : Colors.redAccent,
+                        : AppColors.error,
                     size: 12,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     _session?.isDemo == true ? 'DEMO PREVIEW' : 'LIVE',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ],
@@ -899,7 +901,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -908,17 +910,17 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.timer_outlined, color: Colors.amberAccent),
+            icon: const Icon(Icons.timer_outlined, color: AppColors.warning),
             onPressed: _openCurfewRecoveryDialog,
             tooltip: 'Curfew Sentinel',
           ),
           PopupMenuButton<String>(
             icon: const Icon(
               Icons.file_download_outlined,
-              color: Colors.cyanAccent,
+              color: AppColors.info,
             ),
             tooltip: 'Export Master Call Sheet',
-            color: const Color(0xFF1E2433),
+            color: AppColors.surface,
             onSelected: (val) {
               if (val == 'CSV') {
                 _handleExportCsv();
@@ -933,14 +935,17 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   children: [
                     Icon(
                       Icons.picture_as_pdf,
-                      color: Colors.redAccent,
+                      color: AppColors.error,
                       size: 18,
                     ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Export Call Sheet (PDF)',
-                        style: TextStyle(color: Colors.white, fontSize: 13),
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -953,14 +958,17 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   children: [
                     Icon(
                       Icons.table_chart_outlined,
-                      color: Colors.greenAccent,
+                      color: AppColors.success,
                       size: 18,
                     ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Export Cue Sheet (CSV)',
-                        style: TextStyle(color: Colors.white, fontSize: 13),
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -982,14 +990,14 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           ? Center(
               child: Text(
                 _errorMessage!,
-                style: const TextStyle(color: Colors.redAccent),
+                style: const TextStyle(color: AppColors.error),
               ),
             )
           : _session == null
           ? const Center(
               child: Text(
                 'No session data found',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: AppColors.textPrimary),
               ),
             )
           : _buildLiveDashboard(),
@@ -1062,7 +1070,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
   Widget _buildMasterClockBar(LiveOperationsSession session) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      color: const Color(0xFF1A1E29),
+      color: AppColors.surface,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -1070,7 +1078,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             children: [
               const Icon(
                 Icons.access_time_filled,
-                color: Colors.cyanAccent,
+                color: AppColors.info,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -1081,7 +1089,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 2.0,
-                  color: Colors.cyanAccent,
+                  color: AppColors.info,
                 ),
               ),
               const SizedBox(width: 8),
@@ -1089,7 +1097,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                 'LOCAL SMPTE',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 10,
+                  fontSize: 12,
                   letterSpacing: 1.0,
                 ),
               ),
@@ -1098,8 +1106,8 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           session.isAllStopHeld
               ? ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.success,
+                    foregroundColor: AppColors.textPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
@@ -1108,28 +1116,28 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   icon: const Icon(Icons.check_circle_outline, size: 16),
                   label: const Text(
                     'RELEASE SAFETY HOLD',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                   ),
                   onPressed: _releaseSafetyHold,
                 )
               : ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red.shade900,
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.error,
+                    foregroundColor: AppColors.textPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
                     ),
-                    side: const BorderSide(color: Colors.redAccent),
+                    side: const BorderSide(color: AppColors.error),
                   ),
                   icon: const Icon(
                     Icons.emergency,
                     size: 16,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                   label: const Text(
                     'ALL-STOP',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                   ),
                   onPressed: _engageSafetyAllStop,
                 ),
@@ -1141,10 +1149,14 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
   Widget _buildEmergencyHoldBanner(LiveOperationsSession session) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: Colors.red.shade900.withOpacity(0.9),
+      color: AppColors.error.withValues(alpha: 0.9),
       child: Row(
         children: [
-          const Icon(Icons.report_problem, color: Colors.white, size: 22),
+          const Icon(
+            Icons.report_problem,
+            color: AppColors.textPrimary,
+            size: 22,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -1153,14 +1165,17 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                 const Text(
                   'CRITICAL SAFETY HOLD ENGAGED - ALL CUES FROZEN',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
                 ),
                 Text(
                   session.allStopReason ?? 'Safety inspection in progress.',
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -1186,7 +1201,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         child: const Center(
           child: Text(
             'No active cues scheduled',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppColors.textPrimary),
           ),
         ),
       );
@@ -1198,20 +1213,20 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B202D),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isCueActive
-              ? Colors.greenAccent
+              ? AppColors.success
               : isStandby
-              ? Colors.amberAccent
+              ? AppColors.warning
               : AppColors.glassBorder,
           width: isCueActive ? 2.5 : 1.0,
         ),
         boxShadow: isCueActive
             ? [
                 BoxShadow(
-                  color: Colors.greenAccent.withOpacity(0.2),
+                  color: AppColors.success.withValues(alpha: 0.2),
                   blurRadius: 16,
                   spreadRadius: 2,
                 ),
@@ -1233,7 +1248,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.2),
+                      color: AppColors.primary.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -1254,7 +1269,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: _getCueStatusColor(activeCue.executionStatus)
-                          .withOpacity(0.2),
+                          .withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: _getCueStatusColor(activeCue.executionStatus),
@@ -1264,7 +1279,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                       activeCue.executionStatus,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 11,
+                        fontSize: 12,
                         color: _getCueStatusColor(activeCue.executionStatus),
                       ),
                     ),
@@ -1289,7 +1304,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: AppColors.textPrimary,
             ),
           ),
 
@@ -1297,7 +1312,10 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             const SizedBox(height: 6),
             Text(
               activeCue.actionSummary,
-              style: const TextStyle(fontSize: 13, color: Colors.white70),
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
 
@@ -1307,7 +1325,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF131722),
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
@@ -1353,8 +1371,8 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               // Standby Button
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.amberAccent,
-                  side: const BorderSide(color: Colors.amberAccent, width: 1.5),
+                  foregroundColor: AppColors.warning,
+                  side: const BorderSide(color: AppColors.warning, width: 1.5),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -1372,7 +1390,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               // Giant GO Button
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00E676),
+                  backgroundColor: AppColors.success,
                   foregroundColor: Colors.black,
                   elevation: 8,
                   padding: const EdgeInsets.symmetric(
@@ -1403,7 +1421,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2979FF),
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.textPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -1421,7 +1439,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
               // Skip Button
               TextButton(
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.grey,
+                  foregroundColor: AppColors.textSecondary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 12,
@@ -1449,7 +1467,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         Icon(
           icon,
           size: 16,
-          color: isWarning ? Colors.orangeAccent : Colors.cyanAccent,
+          color: isWarning ? AppColors.warning : AppColors.info,
         ),
         const SizedBox(width: 8),
         SizedBox(
@@ -1457,7 +1475,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppColors.textSecondary,
             ),
@@ -1468,7 +1486,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             value,
             style: TextStyle(
               fontSize: 12,
-              color: isWarning ? Colors.orangeAccent : Colors.white,
+              color: isWarning ? AppColors.warning : AppColors.textPrimary,
               fontWeight: isWarning ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -1495,7 +1513,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             ),
             Text(
               'Tap station to report issue',
-              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -1519,11 +1537,11 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1B202D),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: hasIssue
-                          ? Colors.orangeAccent
+                          ? AppColors.warning
                           : AppColors.glassBorder,
                     ),
                   ),
@@ -1544,7 +1562,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                           Text(
                             station.stationName,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -1556,7 +1574,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                         station.operatorName,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1564,7 +1582,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                         station.status,
                         style: TextStyle(
                           color: color,
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1627,15 +1645,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
             return Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isCurrent
-                    ? const Color(0xFF22293A)
-                    : const Color(0xFF161A24),
+                color: isCurrent ? const Color(0xFF22293A) : AppColors.surface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isCurrent
                       ? AppColors.primary
                       : isCompleted
-                      ? Colors.white10
+                      ? AppColors.glassBorder
                       : AppColors.glassBorder,
                 ),
               ),
@@ -1650,8 +1666,8 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: isCurrent
-                          ? AppColors.primary.withOpacity(0.2)
-                          : Colors.white.withOpacity(0.05),
+                          ? AppColors.primary.withValues(alpha: 0.2)
+                          : AppColors.textPrimary.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -1660,8 +1676,10 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                       style: TextStyle(
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                        color: isCurrent ? AppColors.primary : Colors.white70,
+                        fontSize: 12,
+                        color: isCurrent
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -1679,14 +1697,16 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                             fontWeight: isCurrent
                                 ? FontWeight.bold
                                 : FontWeight.w500,
-                            color: isCompleted ? Colors.white54 : Colors.white,
+                            color: isCompleted
+                                ? AppColors.textSecondary
+                                : AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${cue.scheduledTime} • ${cue.operator ?? "Stage Crew"}',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -1702,13 +1722,13 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: _getCueStatusColor(cue.executionStatus)
-                          .withOpacity(0.15),
+                          .withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       cue.executionStatus,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: _getCueStatusColor(cue.executionStatus),
                       ),
@@ -1732,28 +1752,28 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                         value: 'STANDBY',
                         child: Text(
                           'Standby',
-                          style: TextStyle(color: Colors.amberAccent),
+                          style: TextStyle(color: AppColors.warning),
                         ),
                       ),
                       const PopupMenuItem(
                         value: 'GO',
                         child: Text(
                           'Trigger GO',
-                          style: TextStyle(color: Colors.greenAccent),
+                          style: TextStyle(color: AppColors.success),
                         ),
                       ),
                       const PopupMenuItem(
                         value: 'COMPLETE',
                         child: Text(
                           'Mark Complete',
-                          style: TextStyle(color: Colors.blueAccent),
+                          style: TextStyle(color: AppColors.info),
                         ),
                       ),
                       const PopupMenuItem(
                         value: 'SKIP',
                         child: Text(
                           'Skip',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: AppColors.textSecondary),
                         ),
                       ),
                     ],
@@ -1783,7 +1803,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
             color: isSel ? Colors.black : AppColors.textSecondary,
           ),
@@ -1795,18 +1815,18 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
   Color _getCueStatusColor(String status) {
     switch (status) {
       case 'ACTIVE':
-        return Colors.greenAccent;
+        return AppColors.success;
       case 'STANDBY':
-        return Colors.amberAccent;
+        return AppColors.warning;
       case 'COMPLETED':
-        return Colors.cyanAccent;
+        return AppColors.info;
       case 'HOLD':
-        return Colors.redAccent;
+        return AppColors.error;
       case 'SKIPPED':
-        return Colors.grey;
+        return AppColors.textSecondary;
       case 'PENDING':
       default:
-        return Colors.white54;
+        return AppColors.textSecondary;
     }
   }
 }

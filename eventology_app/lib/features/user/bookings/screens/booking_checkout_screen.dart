@@ -252,7 +252,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               }
               _paymentRecord = paymentDoc;
               _checkoutSuccessMessage =
-                  'Payment verified & confirmed! Booking is fully funded.';
+                  'Payment verified. This booking is now marked paid.';
             });
           }
         } else {
@@ -565,7 +565,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                   'Quote #${quote.quotationId.length > 8 ? quote.quotationId.substring(0, 8).toUpperCase() : quote.quotationId.toUpperCase()}',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 11,
+                    fontSize: 12,
                   ),
                 ),
             ],
@@ -597,7 +597,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                             '${item.quantity} × ${item.formattedUnitPrice}',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -663,7 +663,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                 'Inclusions:',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -672,7 +672,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                 quote.inclusions.join(' • '),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 11,
+                  fontSize: 12,
                 ),
               ),
             ],
@@ -735,7 +735,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                   'Pay in full',
                   style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 10.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -823,8 +823,8 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           _buildDisclosureItem(
             'Verification Status',
             booking.isPaid
-                ? 'Payment authorization has been cryptographically verified on the server.'
-                : 'Pending checkout. Server cryptographically verifies signatures before confirming.',
+                ? 'Payment authorisation is verified on the server.'
+                : 'Pending checkout. We confirm your payment on the server before marking it paid.',
           ),
           const SizedBox(height: 8),
           _buildDisclosureItem(
@@ -833,13 +833,13 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           ),
           const SizedBox(height: 8),
           _buildDisclosureItem(
-            'Settlement Ledger',
-            'Confirmed payments update internal allocation ledger records tracking vendor balances.',
+            'Payment record',
+            'Confirmed payments are recorded on this booking so you can see what has been paid.',
           ),
           const SizedBox(height: 8),
           _buildDisclosureItem(
-            'Payouts',
-            'Online payouts are not enabled yet. Please contact support for settlement details.',
+            'Vendor payouts',
+            'Vendor payouts are arranged separately after the event. Contact support for details.',
           ),
         ],
       ),
@@ -854,7 +854,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           label,
           style: const TextStyle(
             color: AppColors.primary,
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -863,7 +863,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
           detail,
           style: const TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 10.5,
+            fontSize: 12,
             height: 1.35,
           ),
         ),
@@ -894,7 +894,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               ),
               SizedBox(width: 8),
               Text(
-                'Payment Verified & Recorded on Ledger',
+                'Payment verified and recorded',
                 style: TextStyle(
                   color: AppColors.success,
                   fontSize: 13,
@@ -909,7 +909,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               'Transaction ID: ${pay['transactionId'] ?? pay['paymentId'] ?? 'N/A'}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 4),
@@ -917,7 +917,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               'Payment Method: ${(pay['paymentMethod'] as String? ?? 'Razorpay').toUpperCase()}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11,
+                fontSize: 12,
               ),
             ),
           ],
@@ -956,7 +956,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                     'SERVICE DELIVERY PROGRESS',
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
                     ),
@@ -982,7 +982,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                     color: booking.isCompleted
                         ? AppColors.success
                         : AppColors.primary,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -999,7 +999,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
               'Milestone Activity Log',
               style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1023,7 +1023,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                             : msName,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -1117,7 +1117,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
                         color: isActive
                             ? AppColors.textPrimary
                             : AppColors.glassBorder,
-                        fontSize: 9,
+                        fontSize: 12,
                         fontWeight: isActive
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -1210,7 +1210,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
 
   Widget _buildPaymentStatusBadge(String status) {
     final isPaid = status.toLowerCase() == 'paid';
-    final color = isPaid ? AppColors.success : const Color(0xFFF59E0B);
+    final color = isPaid ? AppColors.success : AppColors.warning;
     final label = isPaid ? 'PAID' : 'PAYMENT DUE';
 
     return Container(
@@ -1224,7 +1224,7 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),
@@ -1384,7 +1384,7 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                         'Test payment',
                         style: TextStyle(
                           color: AppColors.warning,
-                          fontSize: 9,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1404,7 +1404,7 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                       'Amount payable',
                       style: TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1421,7 +1421,7 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                       'Order Reference: ${widget.orderId}',
                       style: const TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -1504,7 +1504,7 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
                         ),
                         child: const Text(
                           'Decline payment',
-                          style: TextStyle(fontSize: 11),
+                          style: TextStyle(fontSize: 12),
                         ),
                       ),
                     ),

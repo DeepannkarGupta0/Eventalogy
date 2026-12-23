@@ -238,7 +238,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                                     item.specifications!,
                                     style: const TextStyle(
                                       color: AppColors.textSecondary,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ],
@@ -262,7 +262,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                                   '₹${itemPrice.quotedRateInr.toStringAsFixed(0)}/ea',
                                   style: const TextStyle(
                                     color: AppColors.primary,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                   ),
                                 ),
                             ],
@@ -355,7 +355,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                 'BASELINE ESTIMATE',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
                 ),
@@ -379,7 +379,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                   'YOUR QUOTE',
                   style: TextStyle(
                     color: AppColors.primary,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
                   ),
@@ -404,7 +404,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
               ),
               child: const Text(
                 'Awaiting Quote',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
             ),
         ],
@@ -431,7 +431,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                 'AWARDED TO YOU • ESCROW LINKED',
                 style: TextStyle(
                   color: AppColors.success,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
                 ),
@@ -444,7 +444,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
               'Escrow Milestone: ${pkg.paymentMilestoneId}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11,
+                fontSize: 12,
                 fontFamily: 'monospace',
               ),
             ),
@@ -485,7 +485,7 @@ class _VendorRfqCardState extends State<VendorRfqCard> {
                     'Reason: ${pkg.declineReason}',
                     style: const TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],

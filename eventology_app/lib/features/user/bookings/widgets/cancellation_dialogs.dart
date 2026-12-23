@@ -96,8 +96,8 @@ class _CustomerCancellationRequestDialogState
         widget.onSuccess?.call();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Cancellation request submitted for administrative review.'),
-            backgroundColor: Color(0xFF10B981),
+            content: Text('Cancellation request submitted for review.'),
+            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -137,13 +137,17 @@ class _CustomerCancellationRequestDialogState
                   const Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.cancel_outlined, color: AppColors.error, size: 22),
+                        Icon(
+                          Icons.cancel_outlined,
+                          color: AppColors.error,
+                          size: 22,
+                        ),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Request Cancellation',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -153,7 +157,11 @@ class _CustomerCancellationRequestDialogState
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textSecondary, size: 20),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.textSecondary,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -161,7 +169,10 @@ class _CustomerCancellationRequestDialogState
               const SizedBox(height: 6),
               Text(
                 'Booking #${widget.booking.bookingId.length > 8 ? widget.booking.bookingId.substring(0, 8).toUpperCase() : widget.booking.bookingId.toUpperCase()}',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -171,17 +182,27 @@ class _CustomerCancellationRequestDialogState
                 decoration: BoxDecoration(
                   color: AppColors.error.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 18),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: AppColors.error,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Submitting this request will pause fulfillment and submit your booking to administrative policy review. Cancellation approval and refunds are subject to contract terms.',
-                        style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.4),
+                        'This pauses the booking while the event team reviews your request against the cancellation policy. Approval and any refund depend on those terms.',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ],
@@ -206,17 +227,27 @@ class _CustomerCancellationRequestDialogState
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, color: AppColors.textSecondary, size: 16),
+                      const Icon(
+                        Icons.info_outline,
+                        color: AppColors.textSecondary,
+                        size: 16,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _estimateError!,
-                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                       TextButton(
                         onPressed: _fetchEstimate,
-                        child: const Text('Retry', style: TextStyle(color: AppColors.primary)),
+                        child: const Text(
+                          'Retry',
+                          style: TextStyle(color: AppColors.primary),
+                        ),
                       ),
                     ],
                   ),
@@ -230,7 +261,7 @@ class _CustomerCancellationRequestDialogState
               const Text(
                 'Reason for Cancellation *',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -240,10 +271,16 @@ class _CustomerCancellationRequestDialogState
                 key: const Key('cancellation_reason_input'),
                 controller: _reasonController,
                 maxLines: 2,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                ),
                 decoration: InputDecoration(
                   hintText: 'e.g., Date postponement, personal emergency, scheduling conflict...',
-                  hintStyle: const TextStyle(color: Colors.white30, fontSize: 12),
+                  hintStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                   filled: true,
                   fillColor: AppColors.surfaceLighter,
                   border: OutlineInputBorder(
@@ -266,20 +303,24 @@ class _CustomerCancellationRequestDialogState
               // Optional Additional Notes
               const Text(
                 'Additional Notes (Optional)',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
               const SizedBox(height: 6),
               TextField(
                 key: const Key('cancellation_notes_input'),
                 controller: _notesController,
                 maxLines: 2,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                ),
                 decoration: InputDecoration(
-                  hintText: 'Any specific instructions or details for event team...',
-                  hintStyle: const TextStyle(color: Colors.white30, fontSize: 12),
+                  hintText:
+                      'Any specific instructions or details for event team...',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                   filled: true,
                   fillColor: AppColors.surfaceLighter,
                   border: OutlineInputBorder(
@@ -296,11 +337,16 @@ class _CustomerCancellationRequestDialogState
                   decoration: BoxDecoration(
                     color: AppColors.error.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     _submitError!,
-                    style: const TextStyle(color: AppColors.error, fontSize: 12),
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -312,12 +358,16 @@ class _CustomerCancellationRequestDialogState
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white70,
+                        foregroundColor: AppColors.textSecondary,
                         side: const BorderSide(color: AppColors.glassBorder),
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       child: const Text('Keep Booking'),
                     ),
@@ -326,24 +376,34 @@ class _CustomerCancellationRequestDialogState
                   Expanded(
                     child: ElevatedButton(
                       key: const Key('submit_cancellation_btn'),
-                      onPressed: (_reasonController.text.trim().length >= 5 && !_isSubmitting)
+                      onPressed:
+                          (_reasonController.text.trim().length >= 5 &&
+                              !_isSubmitting)
                           ? _submitRequest
                           : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.error,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.textPrimary,
                         disabledBackgroundColor: AppColors.surfaceLighter,
-                        disabledForegroundColor: Colors.white24,
+                        disabledForegroundColor: AppColors.glassBorder,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       child: _isSubmitting
                           ? const SizedBox(
                               height: 18,
                               width: 18,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                color: AppColors.textPrimary,
+                                strokeWidth: 2,
+                              ),
                             )
-                          : const Text('Confirm Request', style: TextStyle(fontWeight: FontWeight.bold)),
+                          : const Text(
+                              'Confirm Request',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                     ),
                   ),
                 ],
@@ -355,7 +415,10 @@ class _CustomerCancellationRequestDialogState
     );
   }
 
-  Widget _buildEstimateCard(CancellationCalculationModel est, NumberFormat formatter) {
+  Widget _buildEstimateCard(
+    CancellationCalculationModel est,
+    NumberFormat formatter,
+  ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -371,8 +434,12 @@ class _CustomerCancellationRequestDialogState
             children: [
               const Expanded(
                 child: Text(
-                  'Commercial Policy Assessment',
-                  style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                  'Cancellation policy check',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -384,42 +451,58 @@ class _CustomerCancellationRequestDialogState
                 ),
                 child: Text(
                   est.policyVersion,
-                  style: const TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          _buildRow('Gross Paid Amount:', '₹${formatter.format(est.grossPaidINR)}'),
+          _buildRow(
+            'Gross Paid Amount:',
+            '₹${formatter.format(est.grossPaidINR)}',
+          ),
           const SizedBox(height: 6),
           _buildRow(
             'Policy Deduction (${(est.deductionBps / 100).toStringAsFixed(0)}%):',
             '- ₹${formatter.format(est.deductionINR)}',
-            valueColor: const Color(0xFFF87171),
+            valueColor: AppColors.error,
           ),
           const Divider(color: AppColors.glassBorder, height: 16),
           _buildRow(
             'Estimated Refund:',
             '₹${formatter.format(est.refundEstimateINR)}',
             isBold: true,
-            valueColor: const Color(0xFF34D399),
+            valueColor: AppColors.success,
           ),
           const SizedBox(height: 8),
           Text(
             est.rationale,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontStyle: FontStyle.italic),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+            ),
           ),
           const SizedBox(height: 4),
           const Text(
-            '* Notice: Customer-facing refund amounts are policy estimates and must be formally confirmed by an administrator.',
-            style: TextStyle(color: Colors.white38, fontSize: 10),
+            '* Notice: Refund amounts are estimates until the event team confirms them.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildRow(String label, String value, {bool isBold = false, Color? valueColor}) {
+  Widget _buildRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? valueColor,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -427,7 +510,7 @@ class _CustomerCancellationRequestDialogState
           child: Text(
             label,
             style: TextStyle(
-              color: isBold ? Colors.white : AppColors.textSecondary,
+              color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
               fontSize: 12,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
@@ -436,7 +519,7 @@ class _CustomerCancellationRequestDialogState
         Text(
           value,
           style: TextStyle(
-            color: valueColor ?? Colors.white,
+            color: valueColor ?? AppColors.textPrimary,
             fontSize: isBold ? 14 : 12,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
           ),
@@ -481,19 +564,28 @@ class _CustomerCancellationStatusModalState
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Withdraw Request?', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Withdraw Request?',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
         content: const Text(
           'Are you sure you want to withdraw this cancellation request and resume your booking?',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep Cancellation', style: TextStyle(color: Colors.white60)),
+            child: const Text(
+              'Keep Cancellation',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.black,
+            ),
             child: const Text('Withdraw Request'),
           ),
         ],
@@ -515,7 +607,7 @@ class _CustomerCancellationStatusModalState
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Cancellation request withdrawn.'),
-            backgroundColor: Color(0xFF10B981),
+            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -551,7 +643,7 @@ class _CustomerCancellationStatusModalState
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.glassBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -563,7 +655,11 @@ class _CustomerCancellationStatusModalState
                 const Expanded(
                   child: Text(
                     'Cancellation & Refund Status',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -573,7 +669,10 @@ class _CustomerCancellationStatusModalState
             const SizedBox(height: 4),
             Text(
               'Request Reference: #${req.requestId.length > 8 ? req.requestId.substring(0, 8).toUpperCase() : req.requestId.toUpperCase()}',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -587,23 +686,28 @@ class _CustomerCancellationStatusModalState
               ),
               child: Column(
                 children: [
-                  _buildRow('Gross Paid Amount:', '₹${formatter.format(req.calculation.grossPaidINR)}'),
+                  _buildRow(
+                    'Gross Paid Amount:',
+                    '₹${formatter.format(req.calculation.grossPaidINR)}',
+                  ),
                   const SizedBox(height: 6),
                   _buildRow(
                     'Policy Deductions:',
                     '- ₹${formatter.format(req.calculation.deductionINR)}',
-                    valueColor: const Color(0xFFF87171),
+                    valueColor: AppColors.error,
                   ),
                   const Divider(color: AppColors.glassBorder, height: 16),
                   _buildRow(
                     req.isApproved
                         ? 'Approved Refund:'
-                        : (req.isRefundConfirmed ? 'Refund Executed (Simulated):' : 'Estimated Refund:'),
+                        : (req.isRefundConfirmed
+                              ? 'Refund recorded in test mode:'
+                              : 'Estimated Refund:'),
                     req.calculation.approvedRefundINR != null
                         ? '₹${formatter.format(req.calculation.approvedRefundINR!)}'
                         : '₹${formatter.format(req.calculation.refundEstimateINR)}',
                     isBold: true,
-                    valueColor: const Color(0xFF34D399),
+                    valueColor: AppColors.success,
                   ),
                 ],
               ),
@@ -613,45 +717,58 @@ class _CustomerCancellationStatusModalState
             // Customer Reason
             const Text(
               'Submitted Reason:',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               req.reason,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+              ),
             ),
 
             // Decision Note (if approved or rejected)
-            if (req.decisionReason != null && req.decisionReason!.isNotEmpty) ...[
+            if (req.decisionReason != null &&
+                req.decisionReason!.isNotEmpty) ...[
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: req.isApproved
-                      ? const Color(0xFF10B981).withValues(alpha: 0.1)
-                      : const Color(0xFFEF4444).withValues(alpha: 0.1),
+                      ? AppColors.success.withValues(alpha: 0.1)
+                      : AppColors.error.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: req.isApproved
-                        ? const Color(0xFF10B981).withValues(alpha: 0.3)
-                        : const Color(0xFFEF4444).withValues(alpha: 0.3),
+                        ? AppColors.success.withValues(alpha: 0.3)
+                        : AppColors.error.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      req.isApproved ? 'Administrative Decision Note:' : 'Rejection Reason:',
+                      req.isApproved ? 'Decision note:' : 'Rejection Reason:',
                       style: TextStyle(
-                        color: req.isApproved ? const Color(0xFF34D399) : const Color(0xFFF87171),
-                        fontSize: 11,
+                        color: req.isApproved
+                            ? AppColors.success
+                            : AppColors.error,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       req.decisionReason!,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -664,18 +781,20 @@ class _CustomerCancellationStatusModalState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
+                  color: AppColors.info.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.info.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.info_outline, color: Color(0xFF60A5FA), size: 16),
+                    Icon(Icons.info_outline, color: AppColors.info, size: 16),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Refund execution was recorded in sandbox test-double mode for system verification. No real money moved.',
-                        style: TextStyle(color: Color(0xFF93C5FD), fontSize: 11),
+                        'This refund was recorded in test mode only. No real money moved.',
+                        style: TextStyle(color: AppColors.info, fontSize: 12),
                       ),
                     ),
                   ],
@@ -685,7 +804,10 @@ class _CustomerCancellationStatusModalState
 
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.error, fontSize: 12),
+              ),
             ],
 
             const SizedBox(height: 20),
@@ -702,14 +824,19 @@ class _CustomerCancellationStatusModalState
                       ? const SizedBox(
                           height: 14,
                           width: 14,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: AppColors.textPrimary,
+                            strokeWidth: 2,
+                          ),
                         )
                       : const Text('Withdraw Cancellation Request'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white70,
+                    foregroundColor: AppColors.textSecondary,
                     side: const BorderSide(color: AppColors.glassBorder),
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -724,11 +851,11 @@ class _CustomerCancellationStatusModalState
     String label = req.statusDisplayLabel;
 
     if (req.isApproved) {
-      color = const Color(0xFF10B981);
+      color = AppColors.success;
     } else if (req.isRejected) {
-      color = const Color(0xFFEF4444);
+      color = AppColors.error;
     } else if (req.isPendingReview) {
-      color = const Color(0xFFF59E0B);
+      color = AppColors.warning;
     } else {
       color = AppColors.textSecondary;
     }
@@ -742,12 +869,21 @@ class _CustomerCancellationStatusModalState
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
 
-  Widget _buildRow(String label, String value, {bool isBold = false, Color? valueColor}) {
+  Widget _buildRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? valueColor,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -755,7 +891,7 @@ class _CustomerCancellationStatusModalState
           child: Text(
             label,
             style: TextStyle(
-              color: isBold ? Colors.white : AppColors.textSecondary,
+              color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
               fontSize: 12,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
@@ -764,7 +900,7 @@ class _CustomerCancellationStatusModalState
         Text(
           value,
           style: TextStyle(
-            color: valueColor ?? Colors.white,
+            color: valueColor ?? AppColors.textPrimary,
             fontSize: isBold ? 14 : 12,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
           ),

@@ -21,7 +21,8 @@ class CustomerQuotationDialog extends StatefulWidget {
   });
 
   @override
-  State<CustomerQuotationDialog> createState() => _CustomerQuotationDialogState();
+  State<CustomerQuotationDialog> createState() =>
+      _CustomerQuotationDialogState();
 }
 
 class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
@@ -47,7 +48,9 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
     });
 
     try {
-      final quotes = await widget.apiService.fetchQuotationsForEnquiry(widget.enquiry.enquiryId);
+      final quotes = await widget.apiService.fetchQuotationsForEnquiry(
+        widget.enquiry.enquiryId,
+      );
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -75,7 +78,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
           'Confirm Quotation Acceptance',
-          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -83,7 +90,10 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
           children: [
             Text(
               'Accepting will lock in vendor availability and generate a confirmed booking for ${quote.formattedTotal}.',
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
             const SizedBox(height: 12),
             Container(
@@ -100,7 +110,10 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                   Expanded(
                     child: Text(
                       'Payment checkout is handled separately under bookings.',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -111,16 +124,24 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF10B981),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              backgroundColor: AppColors.success,
+              foregroundColor: AppColors.textPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
-            child: const Text('Accept & Book', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Accept & Book',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -143,7 +164,8 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
           _isActionSubmitting = false;
           _quotation = updatedQuote;
           _confirmedBookingId = bookingId;
-          _successMessage = 'Quotation accepted! Confirmed booking has been created.';
+          _successMessage =
+              'Quotation accepted! Confirmed booking has been created.';
         });
         widget.onStatusChanged?.call();
       }
@@ -169,7 +191,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
           'Decline Quotation',
-          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -177,16 +203,22 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
           children: [
             const Text(
               'Are you sure you want to decline this quote? The vendor will be notified.',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
               maxLines: 2,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+              ),
               decoration: InputDecoration(
                 hintText: 'Optional decline reason (e.g., budget exceeded, dates changed)',
-                hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                hintStyle: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
                 filled: true,
                 fillColor: AppColors.surfaceLighter,
                 border: OutlineInputBorder(
@@ -200,16 +232,24 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              foregroundColor: AppColors.textPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
-            child: const Text('Decline Quote', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Decline Quote',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -271,13 +311,17 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                           color: AppColors.primary.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 20),
+                        child: const Icon(
+                          Icons.receipt_long_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       const Text(
                         'QUOTATION DETAILS',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
@@ -286,7 +330,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textSecondary, size: 20),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.textSecondary,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -296,9 +344,7 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               const SizedBox(height: 12),
 
               // Content Body
-              Expanded(
-                child: _buildBody(),
-              ),
+              Expanded(child: _buildBody()),
 
               // Bottom Action Footer
               if (_quotation != null && _buildActions() != null) ...[
@@ -322,7 +368,10 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
           children: [
             CircularProgressIndicator(color: AppColors.primary),
             SizedBox(height: 14),
-            Text('Fetching quotation details...', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Text(
+              'Fetching quotation details...',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
           ],
         ),
       );
@@ -338,12 +387,18 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
             Text(
               _fetchError!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _loadQuotation,
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+              ),
               child: const Text('Retry'),
             ),
           ],
@@ -357,11 +412,19 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.hourglass_empty_rounded, color: AppColors.textSecondary, size: 40),
+            const Icon(
+              Icons.hourglass_empty_rounded,
+              color: AppColors.textSecondary,
+              size: 40,
+            ),
             const SizedBox(height: 12),
             const Text(
               'No Quotation Available',
-              style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 6),
             const Text(
@@ -374,7 +437,10 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
       );
     }
 
-    final isExpired = quote.status == 'expired' || (quote.status == 'submitted' && DateTime.now().isAfter(quote.validUntil));
+    final isExpired =
+        quote.status == 'expired' ||
+        (quote.status == 'submitted' &&
+            DateTime.now().isAfter(quote.validUntil));
     final expiryFormatted = DateFormat('dd MMM yyyy').format(quote.validUntil);
 
     return SingleChildScrollView(
@@ -393,10 +459,20 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 16, color: AppColors.error),
+                  const Icon(
+                    Icons.error_outline,
+                    size: 16,
+                    color: AppColors.error,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(_actionError!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                    child: Text(
+                      _actionError!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -407,21 +483,29 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                color: AppColors.success.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF10B981)),
+                border: Border.all(color: AppColors.success),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.check_circle_outline, size: 16, color: Color(0xFF10B981)),
+                      const Icon(
+                        Icons.check_circle_outline,
+                        size: 16,
+                        color: AppColors.success,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _successMessage!,
-                          style: const TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: AppColors.success,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -430,7 +514,10 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                     const SizedBox(height: 4),
                     Text(
                       'Booking Reference: $_confirmedBookingId',
-                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ],
@@ -443,7 +530,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
             children: [
               Text(
                 'Quote #${quote.quotationId.length > 8 ? quote.quotationId.substring(0, 8).toUpperCase() : quote.quotationId.toUpperCase()}',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               _buildQuotationBadge(isExpired ? 'expired' : quote.status),
             ],
@@ -460,7 +551,9 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               ),
               const SizedBox(width: 6),
               Text(
-                isExpired ? 'Expired on $expiryFormatted' : 'Valid until $expiryFormatted',
+                isExpired
+                    ? 'Expired on $expiryFormatted'
+                    : 'Valid until $expiryFormatted',
                 style: TextStyle(
                   color: isExpired ? AppColors.error : AppColors.textSecondary,
                   fontSize: 12,
@@ -485,8 +578,22 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('ITEM & DESCRIPTION', style: TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
-                    Text('AMOUNT', style: TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
+                    Text(
+                      'ITEM & DESCRIPTION',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'AMOUNT',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -504,18 +611,29 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                             children: [
                               Text(
                                 item.description,
-                                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                               Text(
                                 '${item.quantity} × ${item.formattedUnitPrice}',
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Text(
                           item.formattedTotal,
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -529,16 +647,40 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Subtotal', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                    Text(quote.formattedSubtotal, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    const Text(
+                      'Subtotal',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      quote.formattedSubtotal,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Taxes & GST', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                    Text(quote.formattedTax, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    const Text(
+                      'Taxes & GST',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      quote.formattedTax,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -549,10 +691,21 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('TOTAL PAYABLE', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                    const Text(
+                      'TOTAL PAYABLE',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     Text(
                       quote.formattedTotal,
-                      style: const TextStyle(color: AppColors.primary, fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -563,7 +716,14 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
 
           // Inclusions & Exclusions
           if (quote.inclusions.isNotEmpty) ...[
-            const Text('Inclusions:', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              'Inclusions:',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -571,18 +731,33 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               children: quote.inclusions
                   .map(
                     (inc) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                        color: AppColors.success.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: AppColors.success.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.check, size: 12, color: Color(0xFF10B981)),
+                          const Icon(
+                            Icons.check,
+                            size: 12,
+                            color: AppColors.success,
+                          ),
                           const SizedBox(width: 4),
-                          Text(inc, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                          Text(
+                            inc,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -593,7 +768,14 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
           ],
 
           if (quote.exclusions.isNotEmpty) ...[
-            const Text('Exclusions:', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              'Exclusions:',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -601,18 +783,33 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               children: quote.exclusions
                   .map(
                     (exc) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.error.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.close, size: 12, color: AppColors.error),
+                          const Icon(
+                            Icons.close,
+                            size: 12,
+                            color: AppColors.error,
+                          ),
                           const SizedBox(width: 4),
-                          Text(exc, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                          Text(
+                            exc,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -624,7 +821,14 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
 
           // Notes
           if (quote.notes != null && quote.notes!.isNotEmpty) ...[
-            const Text('Vendor Notes:', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              'Vendor Notes:',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 4),
             Container(
               width: double.infinity,
@@ -636,7 +840,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               ),
               child: Text(
                 quote.notes!,
-                style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.3),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.3,
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -657,8 +865,12 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Operational notice: Acceptance creates an atomic confirmed booking and reserves vendor allocation. Booking remains unpaid until checkout.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 11, height: 1.3),
+                    'Accepting this quote creates a booking for this vendor. You will still need to complete payment at checkout.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      height: 1.3,
+                    ),
                   ),
                 ),
               ],
@@ -673,7 +885,10 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
     final quote = _quotation;
     if (quote == null) return null;
 
-    final isExpired = quote.status == 'expired' || (quote.status == 'submitted' && DateTime.now().isAfter(quote.validUntil));
+    final isExpired =
+        quote.status == 'expired' ||
+        (quote.status == 'submitted' &&
+            DateTime.now().isAfter(quote.validUntil));
 
     if (quote.status == 'submitted' && !isExpired) {
       return Row(
@@ -686,11 +901,26 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                 foregroundColor: AppColors.error,
                 side: const BorderSide(color: AppColors.error),
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: _isActionSubmitting
-                  ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.error))
-                  : const Text('Decline Quote', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.error,
+                      ),
+                    )
+                  : const Text(
+                      'Decline Quote',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: 12),
@@ -699,14 +929,29 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
               key: const Key('accept_quote_btn'),
               onPressed: _isActionSubmitting ? null : _handleAccept,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.success,
+                foregroundColor: AppColors.textPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: _isActionSubmitting
-                  ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Accept & Book', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.textPrimary,
+                      ),
+                    )
+                  : const Text(
+                      'Accept & Book',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -722,13 +967,17 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981).withValues(alpha: 0.15),
+              color: AppColors.success.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
             child: const Text(
               '✓ QUOTATION ACCEPTED & BOOKED',
-              style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 12),
+              style: TextStyle(
+                color: AppColors.success,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
             ),
           ),
           if (bookingId != null && bookingId.isNotEmpty) ...[
@@ -742,12 +991,17 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
                   context.push('/booking-checkout/$bookingId');
                 },
                 icon: const Icon(Icons.payment_rounded, size: 16),
-                label: const Text('Proceed to Booking Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                label: const Text(
+                  'Proceed to Booking Checkout',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ),
@@ -767,7 +1021,11 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         alignment: Alignment.center,
         child: const Text(
           'QUOTATION DECLINED',
-          style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 12),
+          style: TextStyle(
+            color: AppColors.error,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
         ),
       );
     }
@@ -777,13 +1035,17 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
         width: double.infinity,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white10,
+          color: AppColors.glassBorder,
           borderRadius: BorderRadius.circular(8),
         ),
         alignment: Alignment.center,
         child: const Text(
           'QUOTATION EXPIRED',
-          style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold, fontSize: 12),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
         ),
       );
     }
@@ -797,7 +1059,7 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
 
     switch (status.toLowerCase()) {
       case 'accepted':
-        color = const Color(0xFF10B981);
+        color = AppColors.success;
         label = 'ACCEPTED';
         break;
       case 'declined':
@@ -824,7 +1086,12 @@ class _CustomerQuotationDialogState extends State<CustomerQuotationDialog> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }

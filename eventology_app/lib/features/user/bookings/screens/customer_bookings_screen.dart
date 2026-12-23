@@ -44,7 +44,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -232,7 +232,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
               Text(
                 'Booking #${booking.bookingId.length > 8 ? booking.bookingId.substring(0, 8).toUpperCase() : booking.bookingId.toUpperCase()}',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
@@ -260,13 +260,16 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
               const SizedBox(width: 6),
               Text(
                 dateFormatted,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
               const Spacer(),
               Text(
                 formattedAmount,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
@@ -294,7 +297,9 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
                   backgroundColor: booking.isPaid
                       ? AppColors.surfaceLighter
                       : AppColors.primary,
-                  foregroundColor: booking.isPaid ? Colors.white : Colors.black,
+                  foregroundColor: booking.isPaid
+                      ? AppColors.textPrimary
+                      : Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -420,19 +425,19 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
     switch (status) {
       case 'cancellation_requested':
       case 'under_review':
-        color = const Color(0xFFF59E0B);
+        color = AppColors.warning;
         label = 'CANCELLATION REQUESTED';
         break;
       case 'cancellation_approved':
-        color = const Color(0xFF10B981);
+        color = AppColors.success;
         label = 'CANCELLED';
         break;
       case 'cancellation_rejected':
-        color = const Color(0xFFEF4444);
+        color = AppColors.error;
         label = 'REQUEST REJECTED';
         break;
       case 'cancellation_completed':
-        color = const Color(0xFF10B981);
+        color = AppColors.success;
         label = 'COMPLETED';
         break;
       case 'request_withdrawn':
@@ -454,7 +459,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),
@@ -464,7 +469,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
 
   Widget _buildBadge(String status) {
     final isPaid = status.toLowerCase() == 'paid';
-    final color = isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+    final color = isPaid ? AppColors.success : AppColors.warning;
     final label = isPaid ? 'PAID' : 'PAYMENT DUE';
 
     return Container(
@@ -478,7 +483,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),
@@ -516,7 +521,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
             Text(
               title,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -561,7 +566,7 @@ class _CustomerBookingsScreenState extends State<CustomerBookingsScreen> {
             const Text(
               'Sign In Required',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),

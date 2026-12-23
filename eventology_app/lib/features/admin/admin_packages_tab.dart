@@ -120,41 +120,133 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> {
           children: [
             Text('Services: ${pkg.serviceIds.length}'),
             Text(
-              "Price: ₹${pkg.price} | Discount: ${pkg.discount != null ? '₹${pkg.discount}' : 'None'}",
+              'Price: ₹${pkg.price} | Discount: ${pkg.discount != null ? '₹${pkg.discount}' : 'None'}',
             ),
-            Text("Status: ${pkg.active ? 'ACTIVE' : 'INACTIVE'}"),
+            Text('Status: ${pkg.active ? 'Active' : 'Inactive'}'),
           ],
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        trailing: PopupMenuButton<String>(
+          tooltip: 'Package actions',
+          color: AppColors.surface,
+          onSelected: (action) {
+            switch (action) {
+              case 'activate':
+                _setActive(pkg, true);
+                break;
+              case 'deactivate':
+                _confirmDeactivate(pkg);
+                break;
+              case 'edit':
+                _showPackageDialog(pkg);
+                break;
+              case 'delete':
+                _confirmDelete(pkg);
+                break;
+            }
+          },
+          itemBuilder: (ctx) => [
             if (!pkg.active)
-              IconButton(
-                icon: const Icon(Icons.play_arrow, color: AppColors.success),
-                tooltip: 'Activate',
-                onPressed: () =>
-                    PackageRepository.updatePackage(pkg.copyWith(active: true)),
-              ),
-            if (pkg.active)
-              IconButton(
-                icon: const Icon(Icons.pause, color: AppColors.warning),
-                tooltip: 'Deactivate',
-                onPressed: () => PackageRepository.updatePackage(
-                  pkg.copyWith(active: false),
+              const PopupMenuItem(
+                value: 'activate',
+                child: AdminMenuItem(
+                  icon: Icons.play_arrow_rounded,
+                  label: 'Activate package',
                 ),
               ),
-            IconButton(
-              icon: const Icon(Icons.edit, color: AppColors.textSecondary),
-              onPressed: () => _showPackageDialog(pkg),
+            if (pkg.active)
+              const PopupMenuItem(
+                value: 'deactivate',
+                child: AdminMenuItem(
+                  icon: Icons.pause_rounded,
+                  label: 'Deactivate package',
+                  color: AppColors.warning,
+                ),
+              ),
+            const PopupMenuItem(
+              value: 'edit',
+              child: AdminMenuItem(
+                icon: Icons.edit_outlined,
+                label: 'Edit package',
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: AppColors.error),
-              onPressed: () => PackageRepository.deletePackage(pkg.packageId),
+            const PopupMenuItem(
+              value: 'delete',
+              child: AdminMenuItem(
+                icon: Icons.delete_outline_rounded,
+                label: 'Delete package',
+                color: AppColors.error,
+              ),
             ),
           ],
+          child: const SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _setActive(PackageModel pkg, bool active) async {
+    try {
+      await PackageRepository.updatePackage(pkg.copyWith(active: active));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(active ? 'Package activated.' : 'Package deactivated.'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't update this package. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDeactivate(PackageModel pkg) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Deactivate ${pkg.name}?',
+      message: 'Customers will no longer see this package in the catalog until it is activated again.',
+      confirmLabel: 'Deactivate package',
+      destructive: true,
+    );
+    if (confirmed) await _setActive(pkg, false);
+  }
+
+  Future<void> _confirmDelete(PackageModel pkg) async {
+    final confirmed = await showAdminConfirm(
+      context,
+      title: 'Delete ${pkg.name}?',
+      message: 'This removes the package from the catalog. Existing bookings and records stay on file.',
+      confirmLabel: 'Delete package',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await PackageRepository.deletePackage(pkg.packageId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Package deleted.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't delete this package. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
   }
 
   void _showPackageDialog(PackageModel? pkg) {

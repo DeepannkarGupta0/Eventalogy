@@ -290,7 +290,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                     child: Text(
                       booking.isPaid ? 'PAID' : 'UNPAID',
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: booking.isPaid
                             ? AppColors.success
@@ -326,7 +326,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                   Expanded(
                     child: Text(
                       'Awaiting customer payment before commencing fulfillment.',
-                      style: TextStyle(color: AppColors.warning, fontSize: 11),
+                      style: TextStyle(color: AppColors.warning, fontSize: 12),
                     ),
                   ),
                 ],
@@ -432,7 +432,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                   Expanded(
                     child: Text(
                       'Completion evidence submitted. Awaiting administrative verification.',
-                      style: TextStyle(color: AppColors.info, fontSize: 11),
+                      style: TextStyle(color: AppColors.info, fontSize: 12),
                     ),
                   ),
                 ],
@@ -459,7 +459,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
                   Expanded(
                     child: Text(
                       'Service delivery approved. Eligible for administrative settlement review.',
-                      style: TextStyle(color: AppColors.success, fontSize: 11),
+                      style: TextStyle(color: AppColors.success, fontSize: 12),
                     ),
                   ),
                 ],
@@ -508,7 +508,7 @@ class _VendorBookingsViewState extends State<VendorBookingsView> {
       child: Text(
         status.replaceAll('_', ' ').toUpperCase(),
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 12,
           color: color,
           fontWeight: FontWeight.bold,
         ),

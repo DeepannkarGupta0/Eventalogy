@@ -29,11 +29,13 @@ class CustomerEnquiriesScreen extends StatefulWidget {
   });
 
   @override
-  State<CustomerEnquiriesScreen> createState() => _CustomerEnquiriesScreenState();
+  State<CustomerEnquiriesScreen> createState() =>
+      _CustomerEnquiriesScreenState();
 }
 
 class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
-  String _selectedFilter = 'all'; // 'all', 'pending', 'vendor_accepted', 'declined'
+  String _selectedFilter =
+      'all'; // 'all', 'pending', 'vendor_accepted', 'declined'
   late final QuotationApiService _quotationApi;
 
   @override
@@ -54,7 +56,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -80,7 +82,8 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                 _buildFilterChips(),
                 Expanded(
                   child: StreamBuilder<List<EnquiryModel>>(
-                    stream: widget.enquiryStream ??
+                    stream:
+                        widget.enquiryStream ??
                         EnquiriesRepository.streamCustomerEnquiries(customerId),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
@@ -88,7 +91,9 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              CircularProgressIndicator(color: AppColors.primary),
+                              CircularProgressIndicator(
+                                color: AppColors.primary,
+                              ),
                               SizedBox(height: 16),
                               Text(
                                 'Loading your enquiries...',
@@ -118,7 +123,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                                 const Text(
                                   'Unable to load enquiries',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -144,8 +149,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                         return _buildEmptyState(
                           context,
                           title: 'No Enquiries Yet',
-                          subtitle:
-                              'You have not submitted any venue availability or vendor enquiries yet. Explore our curated collections to get started.',
+                          subtitle: 'You have not submitted any venue availability or vendor enquiries yet. Explore our curated collections to get started.',
                           buttonLabel: 'Explore Catalog',
                           onPressed: () => context.push('/venues'),
                         );
@@ -155,15 +159,15 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                       final filtered = _selectedFilter == 'all'
                           ? allEnquiries
                           : allEnquiries
-                              .where((e) => e.status == _selectedFilter)
-                              .toList();
+                                .where((e) => e.status == _selectedFilter)
+                                .toList();
 
                       if (filtered.isEmpty) {
                         return _buildEmptyState(
                           context,
-                          title: 'No ${_filterTitle(_selectedFilter)} Enquiries',
-                          subtitle:
-                              'You have no enquiries matching this status filter.',
+                          title:
+                              'No ${_filterTitle(_selectedFilter)} Enquiries',
+                          subtitle: 'You have no enquiries matching this status filter.',
                           buttonLabel: 'Show All Enquiries',
                           onPressed: () =>
                               setState(() => _selectedFilter = 'all'),
@@ -211,8 +215,9 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                   f['label']!,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight:
-                        isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
                     color: isSelected ? Colors.black : AppColors.textSecondary,
                   ),
                 ),
@@ -244,16 +249,17 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
   Widget _buildEnquiryCard(BuildContext context, EnquiryModel enquiry) {
     final reqs = enquiry.requirements ?? {};
     final isVenue = reqs['type'] == 'venue' || enquiry.vendorId.isEmpty;
-    final title = (isVenue ? reqs['venueName'] : reqs['vendorName']) as String? ??
+    final title =
+        (isVenue ? reqs['venueName'] : reqs['vendorName']) as String? ??
         (enquiry.vendorId.isNotEmpty
             ? 'Vendor Enquiry (${enquiry.vendorId})'
             : 'General Enquiry');
 
     final guestCount = reqs['guestCount'];
-    final requestedDateFormatted =
-        DateFormat('EEE, dd MMM yyyy').format(enquiry.requestedDate.toDate());
-    final createdAtFormatted =
-        DateFormat('dd MMM yyyy, hh:mm a').format(enquiry.createdAt.toDate());
+    final requestedDateFormatted = DateFormat('EEE, dd MMM yyyy')
+        .format(enquiry.requestedDate.toDate());
+    final createdAtFormatted = DateFormat('dd MMM yyyy, hh:mm a')
+        .format(enquiry.createdAt.toDate());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -290,7 +296,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                     Text(
                       title,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -300,7 +306,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                       isVenue ? 'Venue Availability' : 'Vendor Services',
                       style: const TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -325,7 +331,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
               Text(
                 requestedDateFormatted,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -363,7 +369,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
               child: Text(
                 enquiry.message,
                 style: const TextStyle(
-                  color: Colors.white70,
+                  color: AppColors.textSecondary,
                   fontSize: 13,
                   height: 1.35,
                 ),
@@ -381,7 +387,9 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 icon: const Icon(Icons.receipt_long_rounded, size: 18),
                 label: const Text(
@@ -398,10 +406,12 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
                 key: Key('view_quote_${enquiry.enquiryId}'),
                 onPressed: () => _openQuotationDialog(context, enquiry),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF10B981)),
-                  foregroundColor: const Color(0xFF10B981),
+                  side: const BorderSide(color: AppColors.success),
+                  foregroundColor: AppColors.success,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
                 label: const Text(
@@ -424,7 +434,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
             'Submitted on $createdAtFormatted',
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 10,
+              fontSize: 12,
             ),
           ),
         ],
@@ -451,8 +461,8 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
     switch (status.toLowerCase()) {
       case 'vendor_accepted':
       case 'accepted':
-        textColor = const Color(0xFF10B981);
-        bgColor = const Color(0xFF10B981).withValues(alpha: 0.15);
+        textColor = AppColors.success;
+        bgColor = AppColors.success.withValues(alpha: 0.15);
         label = 'ACCEPTED';
         break;
       case 'declined':
@@ -462,8 +472,8 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
         break;
       case 'pending':
       default:
-        textColor = const Color(0xFFF59E0B);
-        bgColor = const Color(0xFFF59E0B).withValues(alpha: 0.15);
+        textColor = AppColors.warning;
+        bgColor = AppColors.warning.withValues(alpha: 0.15);
         label = 'PENDING';
         break;
     }
@@ -479,7 +489,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
         label,
         style: TextStyle(
           color: textColor,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),
@@ -494,29 +504,25 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
 
     switch (status.toLowerCase()) {
       case 'vendor_accepted':
-        note =
-            'Partner accepted your enquiry and sent a quotation! Review line items and pricing above to confirm booking.';
+        note = 'Partner accepted your enquiry and sent a quotation! Review line items and pricing above to confirm booking.';
         icon = Icons.receipt_long_rounded;
         iconColor = const Color(0xFF06B6D4);
         break;
       case 'accepted':
-        note =
-            'Quotation accepted! Confirmed booking has been created and partner allocated.';
+        note = 'Quotation accepted! Confirmed booking has been created and partner allocated.';
         icon = Icons.check_circle_outline_rounded;
-        iconColor = const Color(0xFF10B981);
+        iconColor = AppColors.success;
         break;
       case 'declined':
-        note =
-            'Partner is unavailable for this date. Check alternate verified venues or vendors in catalog.';
+        note = 'Partner is unavailable for this date. Check alternate verified venues or vendors in catalog.';
         icon = Icons.info_outline_rounded;
         iconColor = AppColors.error;
         break;
       case 'pending':
       default:
-        note =
-            'Enquiry is under partner review. You will receive an update once availability is confirmed.';
+        note = 'Enquiry is under partner review. You will receive an update once availability is confirmed.';
         icon = Icons.hourglass_top_rounded;
-        iconColor = const Color(0xFFF59E0B);
+        iconColor = AppColors.warning;
         break;
     }
 
@@ -530,7 +536,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
             note,
             style: TextStyle(
               color: iconColor.withValues(alpha: 0.85),
-              fontSize: 11,
+              fontSize: 12,
               height: 1.3,
             ),
           ),
@@ -569,7 +575,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
             Text(
               title,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -590,7 +596,10 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -633,7 +642,7 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
             const Text(
               'Sign In Required',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -654,17 +663,17 @@ class _CustomerEnquiriesScreenState extends State<CustomerEnquiriesScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
               child: const Text(
                 'Sign In',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ),
           ],

@@ -379,7 +379,7 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
                       'Quotation accepted by customer! Confirmed booking created in your Bookings tab.',
                       style: TextStyle(
                         color: AppColors.success,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -433,7 +433,7 @@ class _VendorEnquiriesViewState extends State<VendorEnquiriesView> {
         label,
         style: TextStyle(
           color: textColor,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),
@@ -884,7 +884,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                             decoration: const InputDecoration(
                               labelText: 'Item Description',
                               labelStyle: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                               isDense: true,
@@ -908,7 +908,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                             decoration: const InputDecoration(
                               labelText: 'Qty',
                               labelStyle: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                               isDense: true,
@@ -937,7 +937,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                             decoration: const InputDecoration(
                               labelText: 'Rate (₹)',
                               labelStyle: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                               isDense: true,
@@ -986,7 +986,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                         decoration: const InputDecoration(
                           labelText: 'GST / Tax (₹)',
                           labelStyle: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                           isDense: true,
@@ -1006,7 +1006,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                         decoration: const InputDecoration(
                           labelText: 'Validity',
                           labelStyle: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                           isDense: true,
@@ -1034,7 +1034,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Inclusions (comma separated)',
                     labelStyle: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                     isDense: true,
@@ -1052,7 +1052,7 @@ class _VendorQuotationDialogState extends State<VendorQuotationDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Notes / Assumptions',
                     labelStyle: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                     isDense: true,

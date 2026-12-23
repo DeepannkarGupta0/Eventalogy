@@ -255,7 +255,7 @@ class _AdminCancellationQueueViewState
                       'Booking: ${req.bookingId} • Customer: ${req.customerId}',
                       style: const TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -291,7 +291,7 @@ class _AdminCancellationQueueViewState
                           'Active/paid vendor settlement detected.',
                       style: const TextStyle(
                         color: AppColors.primaryLight,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -314,7 +314,7 @@ class _AdminCancellationQueueViewState
                       'Gross Paid',
                       style: TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                     ),
                     Text(
@@ -336,7 +336,7 @@ class _AdminCancellationQueueViewState
                       'Deduction',
                       style: TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                     ),
                     Text(
@@ -362,7 +362,7 @@ class _AdminCancellationQueueViewState
                                 : 'Estimated Refund'),
                       style: const TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                     ),
                     Text(
@@ -456,7 +456,7 @@ class _AdminCancellationQueueViewState
         label,
         style: TextStyle(
           color: color,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -679,7 +679,7 @@ class _AdminCancellationDecisionDialogState
                 'Request: ${req.requestId} • Booking: ${req.bookingId}',
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 11,
+                  fontSize: 12,
                 ),
               ),
               const SizedBox(height: 14),
@@ -721,7 +721,7 @@ class _AdminCancellationDecisionDialogState
                         req.settlementConflictDetails ?? 'Active or paid settlements exist for this allocation. Approving cancellation will reverse approved settlements or route paid settlements to administrative escalation.',
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -998,7 +998,7 @@ class _AdminCancellationDecisionDialogState
                       SizedBox(height: 4),
                       Text(
                         'This execution updates internal financial ledgers in sandbox test-double mode. Automated external banking disbursements remain unconfigured (payout_not_configured).',
-                        style: TextStyle(color: AppColors.info, fontSize: 11),
+                        style: TextStyle(color: AppColors.info, fontSize: 12),
                       ),
                     ],
                   ),
@@ -1050,7 +1050,7 @@ class _AdminCancellationDecisionDialogState
                     'Internal Staff Notes: ${req.adminInternalNotes}',
                     style: const TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -1087,7 +1087,7 @@ class _AdminCancellationDecisionDialogState
             label,
             style: TextStyle(
               color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
           ),

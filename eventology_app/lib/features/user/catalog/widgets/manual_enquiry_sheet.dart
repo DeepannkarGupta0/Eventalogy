@@ -120,7 +120,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
               primary: AppColors.primary,
               onPrimary: Colors.black,
               surface: AppColors.surface,
-              onSurface: Colors.white,
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -263,7 +263,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                         height: 4,
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: AppColors.glassBorder,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -294,7 +294,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                                     ? 'Enquire Availability'
                                     : 'Send Enquiry',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -390,7 +390,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                     const Text(
                       'Target Event Date *',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -430,7 +430,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                                 style: TextStyle(
                                   color: _selectedDate == null
                                       ? AppColors.textSecondary
-                                      : Colors.white,
+                                      : AppColors.textPrimary,
                                   fontSize: 14,
                                   fontWeight: _selectedDate == null
                                       ? FontWeight.normal
@@ -463,7 +463,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                     const Text(
                       'Estimated Guests (Optional)',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -473,13 +473,16 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                       controller: _guestsController,
                       enabled: !_isSubmitting,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                      ),
                       decoration: InputDecoration(
                         hintText: _isVenue && widget.venue!.capacity > 0
                             ? 'Max capacity: ${widget.venue!.capacity} guests'
                             : 'e.g. 150',
                         hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.3),
+                          color: AppColors.textPrimary.withValues(alpha: 0.3),
                         ),
                         prefixIcon: const Icon(
                           Icons.people_outline,
@@ -526,7 +529,7 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                     const Text(
                       'Message & Requirements *',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -536,13 +539,16 @@ class _ManualEnquirySheetState extends State<ManualEnquirySheet> {
                       controller: _messageController,
                       enabled: !_isSubmitting,
                       maxLines: 3,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                      ),
                       decoration: InputDecoration(
                         hintText: _isVenue
                             ? 'Specify event type, required hours, or specific questions...'
                             : 'Specify required services, timing, or package preferences...',
                         hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.3),
+                          color: AppColors.textPrimary.withValues(alpha: 0.3),
                         ),
                         filled: true,
                         fillColor: AppColors.surfaceLighter,

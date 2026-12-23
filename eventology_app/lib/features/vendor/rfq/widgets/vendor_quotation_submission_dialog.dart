@@ -222,7 +222,7 @@ class _VendorQuotationSubmissionDialogState
                                 'SUBMIT QUOTATION',
                                 style: TextStyle(
                                   color: AppColors.primary,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 1.2,
                                 ),
@@ -301,7 +301,7 @@ class _VendorQuotationSubmissionDialogState
                               'EQUIPMENT LINE ITEMS (RATES)',
                               style: TextStyle(
                                 color: AppColors.textSecondary,
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.0,
                               ),
@@ -314,7 +314,7 @@ class _VendorQuotationSubmissionDialogState
                               ),
                               label: const Text(
                                 'Sum to Total',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(fontSize: 12),
                               ),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.primary,
@@ -360,7 +360,7 @@ class _VendorQuotationSubmissionDialogState
                                         '${item.specifications != null ? ' • ${item.specifications}' : ''}',
                                         style: const TextStyle(
                                           color: AppColors.textSecondary,
-                                          fontSize: 11,
+                                          fontSize: 12,
                                         ),
                                       ),
                                     ],
@@ -413,7 +413,7 @@ class _VendorQuotationSubmissionDialogState
                           'TOTAL QUOTED AMOUNT (₹)',
                           style: TextStyle(
                             color: AppColors.primary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1.0,
                           ),
@@ -470,7 +470,7 @@ class _VendorQuotationSubmissionDialogState
                           'PROPOSED COUNTER-BID RATE (₹, OPTIONAL)',
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1.0,
                           ),
@@ -523,7 +523,7 @@ class _VendorQuotationSubmissionDialogState
                                     'QUOTE VALIDITY',
                                     style: TextStyle(
                                       color: AppColors.textSecondary,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 1.0,
                                     ),
@@ -589,7 +589,7 @@ class _VendorQuotationSubmissionDialogState
                           'DELIVERY & LOGISTICS COMMITMENT',
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1.0,
                           ),
@@ -626,7 +626,7 @@ class _VendorQuotationSubmissionDialogState
                           'TERMS & FULFILLMENT NOTES',
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1.0,
                           ),

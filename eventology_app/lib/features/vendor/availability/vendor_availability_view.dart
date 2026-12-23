@@ -569,7 +569,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                     'Timezone: ${_config?.timezone ?? "Asia/Kolkata"} • Conflict prevention enabled across quotations & bookings.',
                     style: const TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -615,7 +615,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
             'You have not configured your operating schedule. Eventology requires explicit availability to prevent double bookings and confirm quotations.',
             style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11,
+              fontSize: 12,
               height: 1.4,
             ),
           ),
@@ -635,7 +635,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
               'Apply Standard Schedule (Mon-Sat, 9AM-9PM)',
               style: TextStyle(
                 color: Colors.black,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -675,7 +675,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           const SizedBox(height: 4),
           const Text(
             'Select the days of the week your business accepts bookings:',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 12),
           Row(
@@ -715,7 +715,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                       color: isSelected
                           ? Colors.black
                           : AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: isSelected
                           ? FontWeight.bold
                           : FontWeight.normal,
@@ -850,7 +850,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           const SizedBox(height: 4),
           const Text(
             'Define how many simultaneous events or units your vendor profile can service concurrently:',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -906,7 +906,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                       'Maximum concurrent bookings before date is marked fully booked',
                       style: TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -1011,7 +1011,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           const SizedBox(height: 4),
           const Text(
             'Dates marked unavailable for quotations and booking requests:',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 8),
           if (_blackoutDates.isEmpty)
@@ -1021,7 +1021,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 'No blackout dates configured.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -1041,7 +1041,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                     b.reason != null ? '${b.date} (${b.reason})' : b.date,
                     style: const TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                   deleteIcon: const Icon(
@@ -1092,7 +1092,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           const SizedBox(height: 4),
           const Text(
             'Active reservations counted against capacity. Customer details stay private:',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 10),
           if (_commitments.isEmpty)
@@ -1102,7 +1102,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                 'No active commitments on record. You are open for bookings on your configured operating days.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -1133,7 +1133,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                           c.eventDate,
                           style: const TextStyle(
                             color: AppColors.primary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1157,7 +1157,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                               'Booking #${c.bookingId.length > 8 ? c.bookingId.substring(0, 8).toUpperCase() : c.bookingId.toUpperCase()} • Qty: ${c.quantity}',
                               style: const TextStyle(
                                 color: AppColors.textSecondary,
-                                fontSize: 10,
+                                fontSize: 12,
                               ),
                             ),
                           ],
@@ -1176,7 +1176,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
                           c.status.toUpperCase(),
                           style: const TextStyle(
                             color: AppColors.success,
-                            fontSize: 9,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),

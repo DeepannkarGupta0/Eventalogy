@@ -531,7 +531,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: AppColors.textSecondary,
             ),
           ),
@@ -710,7 +710,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                           item.isEligible ? 'ELIGIBLE FOR REVIEW' : 'BLOCKED',
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -789,7 +789,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                         'Reason: ${item.blockedReason!}',
                         style: const TextStyle(
                           color: AppColors.warning,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -819,7 +819,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     'Requires completion approval & captured payment',
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
@@ -844,7 +844,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
         text,
         style: TextStyle(
           color: color,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -916,7 +916,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                           item.statusDisplayLabel.toUpperCase(),
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -955,7 +955,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                       'Disbursement Blocked: ${item.disbursementBlockedReason ?? "Payout provider unconfigured"}',
                       style: const TextStyle(
                         color: AppColors.error,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -1109,7 +1109,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                         'Policy Boundary: Real money disbursement is blocked. The platform operates an internal accounting ledger; approvals do not initiate external bank wire transfers.',
                         style: TextStyle(
                           color: AppColors.warning,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -1182,7 +1182,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                           'Disclaimer: Manual ledger reconciliation record logged by administrator. Does not represent automated partner banking validation.',
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 11,
+                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -1676,7 +1676,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: AppColors.textSecondary,
             ),
           ),
@@ -1878,7 +1878,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                         'Notice: Entering external payout confirmation marks funds as "Manual Ledger Reconciliation Recorded" on Eventology internal ledger. This is an administrative manual reconciliation and does NOT constitute independent gateway verification or bank transfer proof.',
                         style: TextStyle(
                           color: AppColors.warning,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ),
