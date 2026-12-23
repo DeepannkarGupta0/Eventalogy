@@ -1,15 +1,13 @@
-import 'package:flutter/material.dart';
-
-import '../../../../services/firestore/catalog_repository.dart';
-import '../../../../models/venue_model.dart';
-import '../../../../core/theme/app_colors.dart';
-
 import 'package:firebase_auth/firebase_auth.dart';
-
-import '../../../../services/auth_state_notifier.dart';
-import '../widgets/manual_enquiry_sheet.dart';
-
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../models/venue_model.dart';
+import '../../../../services/auth_state_notifier.dart';
+import '../../../../services/firestore/catalog_repository.dart';
+import '../widgets/manual_enquiry_sheet.dart';
 
 class VenueDetailScreen extends StatefulWidget {
   final String venueId;
@@ -20,19 +18,59 @@ class VenueDetailScreen extends StatefulWidget {
 }
 
 class _VenueDetailScreenState extends State<VenueDetailScreen> {
-  int _selectedTabIndex = 0;
+  late Future<_VenueDetailData?> _future;
 
-  void _handleEnquiry(BuildContext context, VenueModel venue) async {
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<_VenueDetailData?> _load() async {
+    final venue = await CatalogRepository.getVenue(widget.venueId);
+    if (venue == null) return null;
+
+    String? locationLabel;
+    try {
+      final location = await CatalogRepository.getLocation(venue.locationId);
+      if (location != null) {
+        final parts = [
+          location.city,
+          location.state,
+        ].map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
+        if (parts.isNotEmpty) locationLabel = parts.join(', ');
+      }
+    } catch (_) {}
+
+    String? typeLabel;
+    try {
+      final type = await CatalogRepository.getVenueType(venue.venueTypeId);
+      final name = type?.name.trim() ?? '';
+      if (name.isNotEmpty) typeLabel = name;
+    } catch (_) {}
+
+    return _VenueDetailData(
+      venue: venue,
+      locationLabel: locationLabel,
+      typeLabel: typeLabel,
+    );
+  }
+
+  void _retry() {
+    setState(() => _future = _load());
+  }
+
+  Future<void> _handleEnquiry(VenueModel venue) async {
     final user = authStateNotifier.user ?? FirebaseAuth.instance.currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
-            'Please sign in to enquire about venue availability.',
+            'Sign in to send an availability enquiry to this venue.',
           ),
           backgroundColor: AppColors.surfaceHighlight,
           action: SnackBarAction(
-            label: 'Sign In',
+            label: 'Sign in',
             textColor: AppColors.primary,
             onPressed: () => context.push('/login'),
           ),
@@ -42,603 +80,501 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     }
 
     final success = await ManualEnquirySheet.show(context, venue: venue);
-    if (success == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Availability enquiry sent for ${venue.name}!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+    if (success == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Enquiry sent to ${venue.name}.')));
     }
+  }
+
+  String _formatRupees(num amount) =>
+      '₹${NumberFormat('#,##,###', 'en_IN').format(amount.round())}';
+
+  String _priceLabel(VenueModel venue) {
+    final from = venue.priceFrom;
+    final to = venue.priceTo;
+    if (from != null && to != null && to > from) {
+      return '${_formatRupees(from)} – ${_formatRupees(to)}';
+    }
+    if (from != null) return 'From ${_formatRupees(from)}';
+    if (to != null) return 'Up to ${_formatRupees(to)}';
+    return 'Price on request';
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<VenueModel?>(
-      future: CatalogRepository.getVenue(widget.venueId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            backgroundColor: Color(0xFF0D0D0F),
-            body: Center(
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+          ),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/venues');
+            }
+          },
+        ),
+        title: const Text(
+          'Venue details',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.glassBorder),
+        ),
+      ),
+      body: FutureBuilder<_VenueDetailData?>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
               child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          }
+          if (snapshot.hasError) {
+            return _buildStateMessage(
+              icon: Icons.cloud_off_rounded,
+              title: "Couldn't load this venue",
+              body: 'Check your connection and try again.',
+              actionLabel: 'Try again',
+              onAction: _retry,
+            );
+          }
+          final data = snapshot.data;
+          if (data == null) {
+            return _buildStateMessage(
+              icon: Icons.search_off_rounded,
+              title: 'Venue not found',
+              body: 'This venue may have been removed or is not available right now.',
+              actionLabel: 'Browse venues',
+              onAction: () => context.go('/venues'),
+            );
+          }
+          return _buildContent(data);
+        },
+      ),
+    );
+  }
+
+  Widget _buildStateMessage({
+    required IconData icon,
+    required String title,
+    required String body,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 22),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.glassBorder),
             ),
-          );
-        }
-        if (snapshot.hasError) {
-          return Scaffold(
-            backgroundColor: const Color(0xFF0D0D0F),
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  "Couldn't load this venue. Check your connection and try again.",
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 34, color: AppColors.textSecondary),
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  body,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13.5,
+                    height: 1.45,
                   ),
                 ),
-              ),
-            ),
-          );
-        }
-
-        final venue = snapshot.data;
-        if (venue == null) {
-          return Scaffold(
-            backgroundColor: const Color(0xFF0D0D0F),
-            appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
-            body: const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: AppColors.error),
-                  SizedBox(height: 16),
-                  Text(
-                    'Venue Not Found',
-                    style: TextStyle(color: Colors.white, fontSize: 18),
+                const SizedBox(height: 18),
+                OutlinedButton(
+                  onPressed: onAction,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    side: const BorderSide(color: AppColors.glassBorder),
+                    minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        return Scaffold(
-          backgroundColor: const Color(0xFF0D0D0F),
-          body: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeroImage(context, venue),
-                _buildInteractiveTabBar(),
-                Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: _buildActiveTabContent(venue),
+                  child: Text(actionLabel),
                 ),
-                const SizedBox(height: 100),
               ],
             ),
           ),
-          bottomNavigationBar: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF121622),
-              border: const Border(
-                top: BorderSide(color: AppColors.glassBorder),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(_VenueDetailData data) {
+    final venue = data.venue;
+    final isDesktop = MediaQuery.of(context).size.width >= 960;
+    final heroImage = venue.images.isNotEmpty ? venue.images.first : null;
+    final metaParts = <String>[
+      if (data.typeLabel != null) data.typeLabel!,
+      if (data.locationLabel != null) data.locationLabel!,
+    ];
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(0, 0, 0, isDesktop ? 40 : 96),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(20),
+                ),
+                child: AspectRatio(
+                  aspectRatio: isDesktop ? 16 / 7 : 16 / 10,
+                  child: heroImage != null
+                      ? Image.network(
+                          heroImage,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _imageFallback(),
+                        )
+                      : _imageFallback(),
+                ),
               ),
-            ),
-            child: SafeArea(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _handleEnquiry(context, venue),
-                      icon: const Icon(Icons.calendar_month_rounded, size: 20),
-                      label: const Text(
-                        'Enquire Date Availability & Quote',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 28 : 18,
+                  isDesktop ? 26 : 20,
+                  isDesktop ? 28 : 18,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _statusPill(
+                          venue.verified ? 'Verified venue' : 'Listed venue',
+                          venue.verified
+                              ? AppColors.success
+                              : AppColors.textSecondary,
+                          venue.verified
+                              ? Icons.verified_outlined
+                              : Icons.storefront_outlined,
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        elevation: 0,
+                        if (metaParts.isNotEmpty)
+                          Text(
+                            metaParts.join(' · '),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      venue.name,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: isDesktop ? 32 : 25,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        height: 1.2,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildInteractiveTabBar() {
-    final tabs = ['The Venue', 'Spaces & Lawns', 'Pricing & Policy', 'Gallery'];
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(tabs.length, (idx) {
-          final isActive = _selectedTabIndex == idx;
-          return GestureDetector(
-            onTap: () => setState(() => _selectedTabIndex = idx),
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                border: isActive
-                    ? const Border(
-                        bottom: BorderSide(
-                          color: AppColors.primary,
-                          width: 2.5,
+                    const SizedBox(height: 8),
+                    Text(
+                      venue.description?.trim().isNotEmpty == true
+                          ? venue.description!.trim()
+                          : 'The venue has not added a description yet. Send an enquiry to ask about the space and availability.',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                        height: 1.55,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        _factTile(
+                          Icons.groups_outlined,
+                          'Capacity',
+                          venue.capacity > 0
+                              ? '${NumberFormat('#,##,###', 'en_IN').format(venue.capacity)} guests'
+                              : 'Shared on enquiry',
+                        ),
+                        _factTile(
+                          Icons.payments_outlined,
+                          'Indicative pricing',
+                          _priceLabel(venue),
+                        ),
+                        if (data.locationLabel != null)
+                          _factTile(
+                            Icons.location_on_outlined,
+                            'Location',
+                            data.locationLabel!,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    const Text(
+                      'Amenities & highlights',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (venue.amenities.isEmpty)
+                      const Text(
+                        'The venue has not listed specific amenities yet. Ask about what is included when you enquire.',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13.5,
+                          height: 1.45,
                         ),
                       )
-                    : null,
-              ),
-              child: Text(
-                tabs[idx],
-                style: TextStyle(
-                  color: isActive ? Colors.white : AppColors.textSecondary,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _buildActiveTabContent(VenueModel venue) {
-    switch (_selectedTabIndex) {
-      case 0:
-        return _buildVenueOverviewTab(venue);
-      case 1:
-        return _buildSpacesTab(venue);
-      case 2:
-        return _buildPricingTab(venue);
-      case 3:
-      default:
-        return _buildGalleryTab(venue);
-    }
-  }
-
-  Widget _buildVenueOverviewTab(VenueModel venue) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildStatColumn(Icons.group, '${venue.capacity}', 'Max Capacity'),
-            _buildStatColumn(Icons.star, '4.9', 'Rating'),
-            if (venue.priceFrom != null)
-              _buildStatColumn(
-                Icons.currency_rupee,
-                '${(venue.priceFrom! / 100000).toStringAsFixed(1)}L',
-                'Starting Price',
-              ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        const Text(
-          'Venue Story & Atmosphere',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          venue.description ?? 'An exclusive luxury venue designed to host the most magnificent celebrations with grand architectural backdrops.',
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            height: 1.6,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 24),
-        if (venue.amenities.isNotEmpty) ...[
-          const Text(
-            'Curated Services & Amenities',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: venue.amenities.map((a) {
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.glassBorder),
-                ),
-                child: Text(
-                  a,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildSpacesTab(VenueModel venue) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Experience Spaces & Lawns',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Breakdown of individual halls and open lawn areas available for staging, ceremonies, and dining.',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13,
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 20),
-        _buildExperienceAreasGrid(),
-      ],
-    );
-  }
-
-  Widget _buildPricingTab(VenueModel venue) {
-    final startPrice = venue.priceFrom != null
-        ? '₹${(venue.priceFrom! / 100000).toStringAsFixed(1)} Lakhs'
-        : 'On Request';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Transparent Pricing & Policies',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 14),
-        _buildPricingRow(
-          'Base Venue Rental',
-          startPrice,
-          'Includes 24-hour venue access, green rooms, and basic power',
-        ),
-        _buildPricingRow(
-          'Dining / Per Plate Rate',
-          '₹2,500 - ₹4,000 / guest',
-          'Varies by chosen catering package (Royal Marwari / Pan-Asian)',
-        ),
-        _buildPricingRow(
-          'Municipal Noise Curfew',
-          '10:00 PM (Strict)',
-          'Open lawns must transition amplified sound indoors by 10 PM',
-        ),
-        _buildPricingRow(
-          'Platform Escrow Guarantee',
-          '100% Protected',
-          'Security deposit held in escrow until load-out inspection',
-        ),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.shield_outlined, color: AppColors.primary, size: 20),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Cancellation: 100% refund for cancellations > 60 days before event date.',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: venue.amenities
+                            .map(
+                              (amenity) => Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppColors.glassBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.check_rounded,
+                                      size: 14,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        amenity,
+                                        style: const TextStyle(
+                                          color: AppColors.textPrimary,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    if (venue.images.length > 1) ...[
+                      const SizedBox(height: 28),
+                      const Text(
+                        'Photos',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: venue.images.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: 1.4,
+                            ),
+                        itemBuilder: (context, index) => ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            venue.images[index],
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                Container(color: AppColors.surfaceLighter),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.glassBorder),
+                      ),
+                      child: const Text(
+                        'Pricing, availability, taxes and cancellation terms are confirmed by the venue in a written quote before you book.',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _handleEnquiry(venue),
+                        icon: const Icon(
+                          Icons.calendar_month_rounded,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Check availability & request a quote',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildGalleryTab(VenueModel venue) {
-    final images = venue.images;
-    if (images.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(32.0),
-          child: Text(
-            'No gallery images available.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Venue Architecture Gallery',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            Text(
-              '${images.length} Photos',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: images.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.2,
-          ),
-          itemBuilder: (context, idx) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(images[idx], fit: BoxFit.cover),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPricingRow(String title, String cost, String subtitle) {
+  Widget _imageFallback() {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      color: AppColors.surfaceLighter,
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.apartment_outlined,
+        size: 44,
+        color: AppColors.textSecondary,
+      ),
+    );
+  }
+
+  Widget _statusPill(String label, Color color, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _factTile(IconData icon, String label, String value) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 150, maxWidth: 260),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.glassBorder),
       ),
-      child: Column(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-              Text(
-                cost,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatColumn(IconData icon, String value, String label) {
-    return Column(
-      children: [
-        Icon(icon, color: AppColors.primary, size: 26),
-        const SizedBox(height: 6),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: 18,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeroImage(BuildContext context, VenueModel venue) {
-    final bgImage = venue.images.isNotEmpty
-        ? venue.images.first
-        : 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=1000&auto=format&fit=crop';
-
-    return SizedBox(
-      height: 460,
-      child: Stack(
-        children: [
-          Container(
-            width: double.infinity,
-            height: 460,
-            decoration: BoxDecoration(
-              image: DecorationImage(
-                image: NetworkImage(bgImage),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.4),
-                  Colors.black.withValues(alpha: 0.7),
-                  const Color(0xFF0D0D0F),
-                ],
-                stops: const [0.0, 0.6, 1.0],
-              ),
-            ),
-          ),
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            left: 16,
-            child: IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: const Icon(
-                  Icons.arrow_back,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-          Positioned(
-            bottom: 24,
-            left: 20,
-            right: 20,
+          Icon(icon, size: 17, color: AppColors.textSecondary),
+          const SizedBox(width: 9),
+          Flexible(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primary, width: 2.5),
-                    image: DecorationImage(
-                      image: NetworkImage(bgImage),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
                 Text(
-                  venue.name,
-                  textAlign: TextAlign.center,
+                  label,
                   style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -0.5,
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
                   ),
                 ),
-                if (venue.verified) ...[
-                  const SizedBox(height: 6),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.verified, color: AppColors.primary, size: 18),
-                      SizedBox(width: 6),
-                      Text(
-                        'Eventology Verified Venue',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
                   ),
-                ],
-                const SizedBox(height: 8),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.location_on,
-                      color: AppColors.textSecondary,
-                      size: 14,
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      'Raipur, India',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -647,69 +583,16 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
       ),
     );
   }
+}
 
-  Widget _buildExperienceAreasGrid() {
-    final areas = [
-      {'name': 'Grand Ballroom', 'icon': Icons.business, 'capacity': '800 Pax'},
-      {'name': 'Poolside Terrace', 'icon': Icons.pool, 'capacity': '200 Pax'},
-      {'name': 'Royal Lawns', 'icon': Icons.park, 'capacity': '1500 Pax'},
-      {
-        'name': 'Banquet Dining Hall',
-        'icon': Icons.restaurant,
-        'capacity': '400 Pax',
-      },
-    ];
+class _VenueDetailData {
+  final VenueModel venue;
+  final String? locationLabel;
+  final String? typeLabel;
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.15,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: areas.length,
-      itemBuilder: (context, index) {
-        final area = areas[index];
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.glassBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                area['icon'] as IconData,
-                color: AppColors.primary,
-                size: 28,
-              ),
-              const Spacer(),
-              Text(
-                area['name'] as String,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                area['capacity'] as String,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  const _VenueDetailData({
+    required this.venue,
+    this.locationLabel,
+    this.typeLabel,
+  });
 }

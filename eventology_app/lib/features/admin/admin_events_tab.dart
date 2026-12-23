@@ -595,6 +595,16 @@ class _EventFormDialogState extends State<_EventFormDialog> {
   void _save() async {
     if (!_formKey.currentState!.validate()) return;
 
+    // Preserve other requirement keys (services, location details, etc.) when
+    // an admin edits only the notes field.
+    final requirements = <String, dynamic>{...?widget.item?.requirements};
+    final notes = _reqsCtrl.text.trim();
+    if (notes.isEmpty) {
+      requirements.remove('notes');
+    } else {
+      requirements['notes'] = notes;
+    }
+
     final item = EventModel(
       eventId: widget.item?.eventId ?? '',
       customerId: _customerCtrl.text.trim(),
@@ -609,9 +619,7 @@ class _EventFormDialogState extends State<_EventFormDialog> {
           : double.parse(_budgetCtrl.text.trim()),
       locationId: _selectedLocation,
       venueId: _selectedVenue,
-      requirements: _reqsCtrl.text.trim().isEmpty
-          ? null
-          : {'notes': _reqsCtrl.text.trim()},
+      requirements: requirements.isEmpty ? null : requirements,
       status: _status,
       paymentStatus: _paymentStatus,
       createdAt: widget.item?.createdAt ?? Timestamp.now(),

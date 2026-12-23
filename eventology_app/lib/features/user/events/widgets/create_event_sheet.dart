@@ -51,19 +51,20 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _guestsController;
-  final _budgetController = TextEditingController(text: '1500000');
+  final _budgetController = TextEditingController();
 
-  late String _selectedEventType;
-  late String _selectedCity;
+  String? _selectedEventType;
+  String? _selectedCity;
   late DateTime _selectedDate;
   bool _isSubmitting = false;
 
+  // Nothing is preselected; the organiser chooses the services they need.
   final Map<String, bool> _selectedServices = {
-    'Venue & Banquet': true,
-    'Stage & Pro Audio': true,
-    'Intelligent Lighting': true,
-    'Floral & Staging Decor': true,
-    'Corporate Catering': true,
+    'Venue & Banquet': false,
+    'Stage & Pro Audio': false,
+    'Intelligent Lighting': false,
+    'Floral & Staging Decor': false,
+    'Corporate Catering': false,
     'Photography & Film': false,
   };
 
@@ -89,22 +90,23 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedEventType = (widget.initialEventType != null &&
+    _selectedEventType =
+        (widget.initialEventType != null &&
             _eventTypes.contains(widget.initialEventType))
-        ? widget.initialEventType!
-        : 'Corporate Summit';
+        ? widget.initialEventType
+        : null;
     _selectedCity =
         (widget.initialCity != null && _cities.contains(widget.initialCity))
-            ? widget.initialCity!
-            : 'Raipur';
+        ? widget.initialCity
+        : null;
     _selectedDate =
         widget.initialDate ?? DateTime.now().add(const Duration(days: 30));
     _guestsController = TextEditingController(
-      text: '${widget.initialGuestCount ?? 250}',
+      text: widget.initialGuestCount != null
+          ? '${widget.initialGuestCount}'
+          : '',
     );
-    _titleController = TextEditingController(
-      text: '$_selectedCity $_selectedEventType',
-    );
+    _titleController = TextEditingController();
   }
 
   @override
@@ -143,6 +145,15 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
 
   Future<void> _handleCreate() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedEventType == null || _selectedCity == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Choose an event type and city first.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -152,7 +163,9 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please sign in to create and save an event brief.'),
+              content: Text(
+                'Please sign in to create and save an event brief.',
+              ),
               backgroundColor: AppColors.error,
             ),
           );
@@ -160,26 +173,28 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
         return;
       }
       final userId = user.uid;
-      final guestCount = int.tryParse(_guestsController.text.trim()) ?? 250;
-      final budget =
-          double.tryParse(_budgetController.text.trim().replaceAll(',', '')) ??
-              1500000.0;
+      final guestCount = int.parse(_guestsController.text.trim());
+      final budget = double.parse(
+        _budgetController.text.trim().replaceAll(',', ''),
+      );
+      final eventType = _selectedEventType!;
+      final city = _selectedCity!;
       final eventId =
           'ev-studio-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
 
       final newEvent = EventModel(
         eventId: eventId,
         customerId: userId,
-        eventTypeId: _selectedEventType.toLowerCase().replaceAll(' ', '_'),
+        eventTypeId: eventType.toLowerCase().replaceAll(' ', '_'),
         title: _titleController.text.trim(),
         eventDate: Timestamp.fromDate(_selectedDate),
         guestCount: guestCount,
         budget: budget,
-        locationId: _selectedCity.toLowerCase(),
+        locationId: city.toLowerCase(),
         status: 'draft',
         requirements: {
-          'city': _selectedCity,
-          'eventType': _selectedEventType,
+          'city': city,
+          'eventType': eventType,
           'targetBudget': budget,
           'guestCount': guestCount,
           'requiredServices': _selectedServices.entries
@@ -197,11 +212,13 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
         Navigator.of(context).pop(createdId);
         context.push('/my-events/$createdId');
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error creating event: $e'),
+          const SnackBar(
+            content: Text(
+              "Couldn't save this event. Check your connection and try again.",
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -423,9 +440,9 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                               decoration: _inputDecoration(hintText: '250'),
                               validator: (v) =>
                                   (int.tryParse(v ?? '') == null ||
-                                          int.parse(v!) <= 0)
-                                      ? 'Enter guests'
-                                      : null,
+                                      int.parse(v!) <= 0)
+                                  ? 'Enter guests'
+                                  : null,
                             ),
                           ],
                         ),
@@ -452,12 +469,15 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                                 fontSize: 14,
                               ),
                               decoration: _inputDecoration(hintText: '1500000'),
-                              validator: (v) => (double.tryParse(
-                                        (v ?? '').replaceAll(',', ''),
-                                      ) ==
-                                      null)
-                                  ? 'Enter budget'
-                                  : null,
+                              validator: (v) {
+                                final budget = double.tryParse(
+                                  (v ?? '').replaceAll(',', ''),
+                                );
+                                if (budget == null || budget <= 0) {
+                                  return 'Enter budget';
+                                }
+                                return null;
+                              },
                             ),
                           ],
                         ),
@@ -517,7 +537,9 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.glassBorder),
+                            side: const BorderSide(
+                              color: AppColors.glassBorder,
+                            ),
                             foregroundColor: AppColors.textSecondary,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
@@ -593,7 +615,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
   }
 
   Widget _dropdownBox<T>({
-    required T value,
+    required T? value,
     required List<T> items,
     required ValueChanged<T> onChanged,
   }) {
@@ -607,6 +629,10 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
+          hint: const Text(
+            'Select',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+          ),
           dropdownColor: AppColors.surfaceLighter,
           isExpanded: true,
           icon: const Icon(
@@ -614,15 +640,14 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
             color: AppColors.textSecondary,
             size: 18,
           ),
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 13.5,
-          ),
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
           items: items
-              .map((item) => DropdownMenuItem<T>(
-                    value: item,
-                    child: Text('$item', overflow: TextOverflow.ellipsis),
-                  ))
+              .map(
+                (item) => DropdownMenuItem<T>(
+                  value: item,
+                  child: Text('$item', overflow: TextOverflow.ellipsis),
+                ),
+              )
               .toList(),
           onChanged: (val) {
             if (val != null) onChanged(val);

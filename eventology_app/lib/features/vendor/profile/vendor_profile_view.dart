@@ -58,7 +58,8 @@ class VendorProfileView extends StatelessWidget {
                 keyboardType: TextInputType.number,
                 style: const TextStyle(color: AppColors.textPrimary),
                 decoration: const InputDecoration(
-                  labelText: 'Base Price (INR)',
+                  labelText: 'Base day rate (INR)',
+                  helperText: 'Used as your starting day rate in quotes.',
                   labelStyle: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
@@ -299,25 +300,37 @@ class VendorProfileView extends StatelessWidget {
                           const SizedBox(width: 24),
                           Column(
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    (vendor.rating ?? 0.0).toStringAsFixed(1),
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.textPrimary,
+                              if (vendor.rating != null && vendor.rating! > 0)
+                                Row(
+                                  children: [
+                                    Text(
+                                      vendor.rating!.toStringAsFixed(1),
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
                                     ),
+                                    const Icon(
+                                      Icons.star,
+                                      color: AppColors.primary,
+                                      size: 16,
+                                    ),
+                                  ],
+                                )
+                              else
+                                const Text(
+                                  'New',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
                                   ),
-                                  const Icon(
-                                    Icons.star,
-                                    color: AppColors.primary,
-                                    size: 16,
-                                  ),
-                                ],
-                              ),
+                                ),
                               Text(
-                                'RATING',
+                                vendor.rating != null && vendor.rating! > 0
+                                    ? 'RATING'
+                                    : 'NO RATINGS YET',
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: AppColors.textPrimary.withValues(
@@ -335,30 +348,34 @@ class VendorProfileView extends StatelessWidget {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Text(
-                        vendor.businessName,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                      Flexible(
+                        child: Text(
+                          vendor.businessName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.verified,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
+                      if (vendor.verified) ...[
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.verified,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    (vendor.vendorType ?? 'Vendor').toUpperCase(),
+                    'Partner profile - ${vendor.categoryIds.length} ${vendor.categoryIds.length == 1 ? 'category' : 'categories'} listed',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                      letterSpacing: 1.2,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -433,7 +450,9 @@ class VendorProfileView extends StatelessWidget {
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
-                              '₹${(vendor.basePrice ?? 0.0).toStringAsFixed(0)}',
+                              vendor.basePrice != null
+                                  ? '₹${vendor.basePrice!.toStringAsFixed(0)}'
+                                  : 'On request',
                               style: const TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.bold,
@@ -441,13 +460,14 @@ class VendorProfileView extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              '/ per event',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                            if (vendor.basePrice != null)
+                              const Text(
+                                '/ per day',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                         const SizedBox(height: 8),

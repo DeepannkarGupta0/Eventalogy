@@ -11,6 +11,17 @@ import 'package:go_router/go_router.dart';
 class VendorDashboardView extends StatelessWidget {
   const VendorDashboardView({super.key});
 
+  String _titleCase(String value) {
+    return value
+        .split(RegExp(r'[_\s]+'))
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1).toLowerCase() : ''}',
+        )
+        .join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final vendor = VendorSession.of(context);
@@ -84,28 +95,32 @@ class VendorDashboardView extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                vendor.businessName,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
+                              Flexible(
+                                child: Text(
+                                  vendor.businessName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified,
-                                color: AppColors.primary,
-                                size: 14,
-                              ),
+                              if (vendor.verified) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified,
+                                  color: AppColors.primary,
+                                  size: 14,
+                                ),
+                              ],
                             ],
                           ),
                           Text(
-                            '${vendor.status.toUpperCase()} • ${vendor.verified ? 'VERIFIED KYC' : 'PENDING KYC'}',
+                            '${_titleCase(vendor.status)} | ${vendor.verified ? 'Verified' : 'Verification pending'}',
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               color: AppColors.textSecondary,
-                              letterSpacing: 1.2,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -113,35 +128,36 @@ class VendorDashboardView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceHighlight,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.glassBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.star,
-                          color: AppColors.primary,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          (vendor.rating ?? 0.0).toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                  if (vendor.rating != null && vendor.rating! > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceHighlight,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.glassBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.star,
                             color: AppColors.primary,
+                            size: 14,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Text(
+                            vendor.rating!.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -188,10 +204,10 @@ class VendorDashboardView extends StatelessWidget {
                               .where((b) => b.status != 'cancelled')
                               .toList();
                           final titleText = active.isNotEmpty
-                              ? 'Next Booking • ${DateFormat('MMM dd, yyyy').format(active.first.bookingDate.toDate())}'
+                              ? 'Next Booking Ã¢â‚¬Â¢ ${DateFormat('MMM dd, yyyy').format(active.first.bookingDate.toDate())}'
                               : 'No Upcoming Bookings';
                           final subText = active.isNotEmpty
-                              ? '${active.length} active booking(s) • Status: ${active.first.status.toUpperCase()}'
+                              ? '${active.length} active booking(s) Ã¢â‚¬Â¢ Status: ${active.first.status.toUpperCase()}'
                               : 'Check your RFQ Inbox & Enquiries to win new events';
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,13 +273,13 @@ class VendorDashboardView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         vendor.payoutStatus == 'verified'
-                            ? 'Bank Account Connected: ${vendor.bankName ?? "Bank"} (•••${vendor.accountNumber != null && vendor.accountNumber!.length >= 4 ? vendor.accountNumber!.substring(vendor.accountNumber!.length - 4) : "OK"}) • Escrow Payouts Unlocked'
-                            : 'Payout Account: ${vendor.payoutStatus.toUpperCase().replaceAll("_", " ")} • Milestone payouts held until KYC signoff',
+                            ? 'Bank details verified${vendor.bankName != null && vendor.bankName!.trim().isNotEmpty ? ' - ${vendor.bankName!.trim()}' : ''}'
+                            : 'Bank details not verified yet - complete payout setup to receive payments',
                         style: TextStyle(
                           color: vendor.payoutStatus == 'verified'
                               ? AppColors.info
                               : AppColors.warning,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -324,7 +340,7 @@ class VendorDashboardView extends StatelessWidget {
                           Expanded(
                             child: _buildMetricCard(
                               'Earnings',
-                              '₹${(earnings / 100000).toStringAsFixed(1)}L',
+                              'Ã¢â€šÂ¹${(earnings / 100000).toStringAsFixed(1)}L',
                               'All time',
                               AppColors.textSecondary,
                             ),
@@ -728,7 +744,7 @@ class VendorDashboardView extends StatelessWidget {
                   bottom: 12,
                   left: 12,
                   child: Text(
-                    'Enquiry #${enquiry.id.length > 5 ? enquiry.id.substring(0, 5) : enquiry.id}',
+                    'Event enquiry',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -766,7 +782,7 @@ class VendorDashboardView extends StatelessWidget {
                       ],
                     ),
                     Text(
-                      'Status: ${enquiry.status}',
+                      'Status: ${_titleCase(enquiry.status.toString())}',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.primary,

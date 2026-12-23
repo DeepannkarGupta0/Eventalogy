@@ -210,12 +210,14 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+          const SnackBar(
+            content: Text(
+              "Couldn't save availability. Check your connection and try again.",
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -1089,7 +1091,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Active reservations consuming capacity. Customer PII is protected for privacy:',
+            'Active reservations counted against capacity. Customer details stay private:',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
           ),
           const SizedBox(height: 10),
@@ -1195,16 +1197,21 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
+    final options = value.trim().isNotEmpty && !items.contains(value)
+        ? [value, ...items]
+        : items;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
         ),
         const SizedBox(height: 4),
         DropdownButtonFormField<String>(
-          initialValue: items.contains(value) ? value : items.first,
+          initialValue: options.isEmpty
+              ? null
+              : (options.contains(value) ? value : options.first),
           dropdownColor: AppColors.surfaceLighter,
           isExpanded: true,
           decoration: InputDecoration(
@@ -1217,7 +1224,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
           style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
-          items: items.map((item) {
+          items: options.map((item) {
             return DropdownMenuItem<String>(
               value: item,
               child: Text(item, overflow: TextOverflow.ellipsis),

@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../models/live_operations_models.dart';
 import '../services/live_operations_client_service.dart';
@@ -100,24 +102,26 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
     });
 
     _streamSubscription?.cancel();
-    _streamSubscription = _service.streamSession(widget.eventId).listen(
-      (session) {
-        if (mounted) {
-          setState(() {
-            _session = session;
-            _isLoading = false;
-          });
-        }
-      },
-      onError: (err) {
-        if (mounted && _session == null) {
-          setState(() {
-            _errorMessage = err.toString();
-            _isLoading = false;
-          });
-        }
-      },
-    );
+    _streamSubscription = _service
+        .streamSession(widget.eventId)
+        .listen(
+          (session) {
+            if (mounted) {
+              setState(() {
+                _session = session;
+                _isLoading = false;
+              });
+            }
+          },
+          onError: (err) {
+            if (mounted && _session == null) {
+              setState(() {
+                _errorMessage = err.toString();
+                _isLoading = false;
+              });
+            }
+          },
+        );
   }
 
   StationTelemetry? get _currentTelemetry {
@@ -127,24 +131,46 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
 
   Future<void> _toggleReadyStatus() async {
     final telemetry = _currentTelemetry;
-    if (telemetry == null) return;
+    if (telemetry == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No telemetry has been received for this station yet.'),
+        ),
+      );
+      return;
+    }
 
-    final newStatus = telemetry.status == 'CHECKED_IN' ? 'STANDBY' : 'CHECKED_IN';
-    final updated = await _service.updateStationTelemetry(
-      widget.eventId,
-      _selectedStationId,
-      newStatus,
-      operatorName: telemetry.operatorName,
-    );
-    if (mounted) {
+    final newStatus = telemetry.status == 'CHECKED_IN'
+        ? 'STANDBY'
+        : 'CHECKED_IN';
+    try {
+      final updated = await _service.updateStationTelemetry(
+        widget.eventId,
+        _selectedStationId,
+        newStatus,
+        operatorName: telemetry.operatorName,
+      );
+      if (!mounted) return;
       setState(() {
         _session = updated;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Station reported $newStatus to Stage Manager'),
-          backgroundColor: newStatus == 'CHECKED_IN' ? Colors.green.shade800 : Colors.amber.shade900,
+          content: Text(
+            updated.isDemo
+                ? 'Demo preview: station marked $newStatus. Nothing was sent to the show.'
+                : 'Station reported $newStatus.',
+          ),
           duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't update this station. Check your connection and try again.",
+          ),
         ),
       );
     }
@@ -152,7 +178,9 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
 
   void _openReportIssueModal() {
     final telemetry = _currentTelemetry;
-    final textController = TextEditingController(text: telemetry?.activeIssue ?? '');
+    final textController = TextEditingController(
+      text: telemetry?.activeIssue ?? '',
+    );
     String selectedStatus = 'ACTION_REQUIRED';
 
     showDialog(
@@ -162,11 +190,18 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
           backgroundColor: const Color(0xFF1B202D),
           title: Row(
             children: [
-              const Icon(Icons.report_problem_outlined, color: Colors.orangeAccent),
+              const Icon(
+                Icons.report_problem_outlined,
+                color: Colors.orangeAccent,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Report Issue: ${_stationConfig[_selectedStationId]?['name']}',
-                style: const TextStyle(fontSize: 15, color: Colors.white, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -174,56 +209,77 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Severity / Status:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              const Text(
+                'Severity / Status:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('ATTENTION REQUIRED', style: TextStyle(fontSize: 10)),
+                    label: const Text(
+                      'ATTENTION REQUIRED',
+                      style: TextStyle(fontSize: 10),
+                    ),
                     selected: selectedStatus == 'ACTION_REQUIRED',
                     selectedColor: Colors.orangeAccent,
                     onSelected: (val) {
-                      if (val) setModalState(() => selectedStatus = 'ACTION_REQUIRED');
+                      if (val)
+                        setModalState(() => selectedStatus = 'ACTION_REQUIRED');
                     },
                   ),
                   const SizedBox(width: 8),
                   ChoiceChip(
-                    label: const Text('CRITICAL', style: TextStyle(fontSize: 10)),
+                    label: const Text(
+                      'CRITICAL',
+                      style: TextStyle(fontSize: 10),
+                    ),
                     selected: selectedStatus == 'CRITICAL_ISSUE',
                     selectedColor: Colors.redAccent,
                     onSelected: (val) {
-                      if (val) setModalState(() => selectedStatus = 'CRITICAL_ISSUE');
+                      if (val)
+                        setModalState(() => selectedStatus = 'CRITICAL_ISSUE');
                     },
                   ),
                 ],
               ),
               const SizedBox(height: 14),
-              const Text('Quick Observation Presets:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              const Text(
+                'Quick Observation Presets:',
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: [
-                  'Signal / RF Dropout',
-                  'Cable Slack',
-                  'Power Fluctuation',
-                  'Talent Late',
-                  'Catering Service Lag',
-                  'All Clear',
-                ].map((preset) {
-                  return ActionChip(
-                    label: Text(preset, style: const TextStyle(fontSize: 10, color: Colors.white)),
-                    backgroundColor: const Color(0xFF252C3D),
-                    onPressed: () {
-                      if (preset == 'All Clear') {
-                        textController.clear();
-                        setModalState(() => selectedStatus = 'CHECKED_IN');
-                      } else {
-                        textController.text = preset;
-                      }
-                    },
-                  );
-                }).toList(),
+                children:
+                    [
+                      'Signal / RF Dropout',
+                      'Cable Slack',
+                      'Power Fluctuation',
+                      'Talent Late',
+                      'Catering Service Lag',
+                      'All Clear',
+                    ].map((preset) {
+                      return ActionChip(
+                        label: Text(
+                          preset,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.white,
+                          ),
+                        ),
+                        backgroundColor: const Color(0xFF252C3D),
+                        onPressed: () {
+                          if (preset == 'All Clear') {
+                            textController.clear();
+                            setModalState(() => selectedStatus = 'CHECKED_IN');
+                          } else {
+                            textController.text = preset;
+                          }
+                        },
+                      );
+                    }).toList(),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -239,25 +295,57 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+              ),
               onPressed: () async {
                 Navigator.pop(ctx);
-                final updated = await _service.updateStationTelemetry(
-                  widget.eventId,
-                  _selectedStationId,
-                  selectedStatus,
-                  activeIssue: textController.text.trim().isEmpty ? null : textController.text.trim(),
-                );
-                if (mounted) {
+                try {
+                  final updated = await _service.updateStationTelemetry(
+                    widget.eventId,
+                    _selectedStationId,
+                    selectedStatus,
+                    activeIssue: textController.text.trim().isEmpty
+                        ? null
+                        : textController.text.trim(),
+                  );
+                  if (!mounted) return;
                   setState(() {
                     _session = updated;
                   });
+                  if (updated.isDemo) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Demo preview: alert saved locally. Nothing was sent to the show.',
+                        ),
+                      ),
+                    );
+                  }
+                } catch (_) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        "Couldn't send this alert. Check your connection and try again.",
+                      ),
+                    ),
+                  );
                 }
               },
-              child: const Text('Send Alert', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              child: const Text(
+                'Send Alert',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         ),
@@ -283,7 +371,8 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final config = _stationConfig[_selectedStationId] ?? _stationConfig['foh_audio']!;
+    final config =
+        _stationConfig[_selectedStationId] ?? _stationConfig['foh_audio']!;
     final stationName = config['name'] as String;
     final stationRole = config['role'] as String;
     final stationIcon = config['icon'] as IconData;
@@ -304,11 +393,18 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                 children: [
                   Text(
                     stationName,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                   Text(
-                    '$stationRole • ${widget.eventTitle ?? "Main Stage Production"}',
-                    style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                    '$stationRole · ${widget.eventTitle ?? "Stage station"}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppColors.textSecondary,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -328,9 +424,16 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                 value: e.key,
                 child: Row(
                   children: [
-                    Icon(e.value['icon'] as IconData, size: 14, color: e.value['color'] as Color),
+                    Icon(
+                      e.value['icon'] as IconData,
+                      size: 14,
+                      color: e.value['color'] as Color,
+                    ),
                     const SizedBox(width: 8),
-                    Text(e.value['name'] as String, style: const TextStyle(fontSize: 12, color: Colors.white)),
+                    Text(
+                      e.value['name'] as String,
+                      style: const TextStyle(fontSize: 12, color: Colors.white),
+                    ),
                   ],
                 ),
               );
@@ -345,10 +448,20 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? Center(child: Text(_errorMessage!, style: const TextStyle(color: Colors.redAccent)))
-              : _session == null
-                  ? const Center(child: Text('No active session found', style: TextStyle(color: Colors.white)))
-                  : _buildStationDashboard(config),
+          ? Center(
+              child: Text(
+                _errorMessage!,
+                style: const TextStyle(color: Colors.redAccent),
+              ),
+            )
+          : _session == null
+          ? const Center(
+              child: Text(
+                'No active session found',
+                style: TextStyle(color: Colors.white),
+              ),
+            )
+          : _buildStationDashboard(config),
     );
   }
 
@@ -356,14 +469,49 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
     final session = _session!;
     final telemetry = _currentTelemetry;
     final isHold = session.isAllStopHeld;
-    final currentStatus = telemetry?.status ?? 'CHECKED_IN';
-    final hasIssue = telemetry?.activeIssue != null && telemetry!.activeIssue!.isNotEmpty;
+    final currentStatus = telemetry?.status ?? 'OFFLINE';
+    final hasIssue =
+        telemetry?.activeIssue != null && telemetry!.activeIssue!.isNotEmpty;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (session.isDemo) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.warning.withValues(alpha: 0.35),
+                ),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: AppColors.warning,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Demo preview - not connected to a live show. Status changes here stay in this preview.',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           // 1. Emergency Safety Hold Alert
           if (isHold) ...[
             Container(
@@ -383,11 +531,19 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                       children: [
                         const Text(
                           'SAFETY ALL-STOP ENGAGED',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: Colors.white,
+                          ),
                         ),
                         Text(
-                          session.allStopReason ?? 'All stage actions frozen by Stage Manager.',
-                          style: const TextStyle(fontSize: 12, color: Colors.white70),
+                          session.allStopReason ??
+                              'All stage actions frozen by Stage Manager.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white70,
+                          ),
                         ),
                       ],
                     ),
@@ -404,7 +560,9 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFF1B202D),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _getStatusColor(currentStatus).withValues(alpha: 0.5)),
+              border: Border.all(
+                color: _getStatusColor(currentStatus).withValues(alpha: 0.5),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -438,22 +596,39 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                       onTap: _openReportIssueModal,
                       borderRadius: BorderRadius.circular(6),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
-                          color: hasIssue ? Colors.orange.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05),
+                          color: hasIssue
+                              ? Colors.orange.withValues(alpha: 0.2)
+                              : Colors.white.withValues(alpha: 0.05),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: hasIssue ? Colors.orangeAccent : Colors.white24),
+                          border: Border.all(
+                            color: hasIssue
+                                ? Colors.orangeAccent
+                                : Colors.white24,
+                          ),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.report_problem, size: 14, color: hasIssue ? Colors.orangeAccent : Colors.white70),
+                            Icon(
+                              Icons.report_problem,
+                              size: 14,
+                              color: hasIssue
+                                  ? Colors.orangeAccent
+                                  : Colors.white70,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               hasIssue ? 'Active Issue' : 'Report Issue',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: hasIssue ? Colors.orangeAccent : Colors.white70,
+                                color: hasIssue
+                                    ? Colors.orangeAccent
+                                    : Colors.white70,
                               ),
                             ),
                           ],
@@ -466,7 +641,11 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Observation: ${telemetry.activeIssue}',
-                    style: const TextStyle(fontSize: 12, color: Colors.orangeAccent, fontStyle: FontStyle.italic),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.orangeAccent,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 14),
@@ -474,18 +653,30 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                 // Giant 1-Tap Ready Button
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: currentStatus == 'CHECKED_IN' ? const Color(0xFF00E676) : Colors.amberAccent,
+                    backgroundColor: currentStatus == 'CHECKED_IN'
+                        ? const Color(0xFF00E676)
+                        : Colors.amberAccent,
                     foregroundColor: Colors.black,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   icon: Icon(
-                    currentStatus == 'CHECKED_IN' ? Icons.check_circle : Icons.pan_tool_alt,
+                    currentStatus == 'CHECKED_IN'
+                        ? Icons.check_circle
+                        : Icons.pan_tool_alt,
                     size: 20,
                   ),
                   label: Text(
-                    currentStatus == 'CHECKED_IN' ? 'STATION READY (ACKNOWLEDGED)' : 'ACKNOWLEDGE STANDBY (TAP READY)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.5),
+                    currentStatus == 'CHECKED_IN'
+                        ? 'STATION READY (ACKNOWLEDGED)'
+                        : 'ACKNOWLEDGE STANDBY (TAP READY)',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                   onPressed: _toggleReadyStatus,
                 ),
@@ -508,7 +699,8 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
   }
 
   Widget _buildDepartmentActiveCue(LiveOperationsSession session, String dept) {
-    final activeCue = session.cues.isNotEmpty && session.currentCueIndex < session.cues.length
+    final activeCue =
+        session.cues.isNotEmpty && session.currentCueIndex < session.cues.length
         ? session.cues[session.currentCueIndex]
         : null;
 
@@ -524,7 +716,9 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
         color: const Color(0xFF161A24),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: activeCue.executionStatus == 'ACTIVE' ? Colors.greenAccent : AppColors.glassBorder,
+          color: activeCue.executionStatus == 'ACTIVE'
+              ? Colors.greenAccent
+              : AppColors.glassBorder,
           width: 1.5,
         ),
       ),
@@ -542,19 +736,32 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                 ),
                 child: Text(
                   'NOW LIVE • ${activeCue.cueNumber}',
-                  style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 11),
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                    fontSize: 11,
+                  ),
                 ),
               ),
               Text(
                 activeCue.scheduledTime,
-                style: const TextStyle(fontFamily: 'monospace', color: AppColors.textSecondary, fontSize: 12),
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             activeCue.title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 14),
 
@@ -564,7 +771,9 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFF0F1117),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.4)),
+              border: Border.all(
+                color: Colors.cyanAccent.withValues(alpha: 0.4),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,14 +784,24 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                     SizedBox(width: 6),
                     Text(
                       'YOUR STATION CALLOUT',
-                      style: TextStyle(fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.cyanAccent),
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.cyanAccent,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
                   deptInstruction ?? activeCue.actionSummary,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white, height: 1.4),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -592,13 +811,21 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
     );
   }
 
-  Widget _buildDepartmentCueSchedule(LiveOperationsSession session, String dept) {
+  Widget _buildDepartmentCueSchedule(
+    LiveOperationsSession session,
+    String dept,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'UPCOMING CUES FOR THIS STATION',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.0, color: AppColors.textSecondary),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.0,
+            color: AppColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 10),
         ListView.separated(
@@ -614,7 +841,9 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
             return Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isCurrent ? const Color(0xFF22293A) : const Color(0xFF161A24),
+                color: isCurrent
+                    ? const Color(0xFF22293A)
+                    : const Color(0xFF161A24),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isCurrent ? AppColors.primary : AppColors.glassBorder,
@@ -630,13 +859,19 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                         '${cue.cueNumber} • ${cue.title}',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
+                          fontWeight: isCurrent
+                              ? FontWeight.bold
+                              : FontWeight.w500,
                           color: isCurrent ? Colors.white : Colors.white70,
                         ),
                       ),
                       Text(
                         cue.scheduledTime,
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: AppColors.textSecondary),
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -644,7 +879,10 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
                     const SizedBox(height: 6),
                     Text(
                       deptInstruction,
-                      style: const TextStyle(fontSize: 11, color: Colors.cyanAccent),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.cyanAccent,
+                      ),
                     ),
                   ],
                 ],

@@ -52,20 +52,21 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
   String _selectedAccountType = 'current';
 
   // Tier 4: Technical & Site Operations Logistics
-  final _powerKvaCtrl = TextEditingController(text: '15');
-  final _crewCountCtrl = TextEditingController(text: '6');
-  final _setupTimeCtrl = TextEditingController(text: '4');
-  final _strikeTimeCtrl = TextEditingController(text: '2');
-  final _sparePolicyCtrl = TextEditingController(text: 'Redundant digital console and backup power cables on-site.');
+  final _powerKvaCtrl = TextEditingController();
+  final _crewCountCtrl = TextEditingController();
+  final _setupTimeCtrl = TextEditingController();
+  final _strikeTimeCtrl = TextEditingController();
+  final _sparePolicyCtrl = TextEditingController();
 
   // Tier 5: Commercial Policies & Escrow Acceptance
-  final _basePriceCtrl = TextEditingController(text: '25000');
+  final _basePriceCtrl = TextEditingController();
   final _insuranceCtrl = TextEditingController();
   bool _escrowTermsAccepted = false;
   String _selectedCancellationPolicy = 'standard';
 
   bool _isLoadingData = true;
   bool _isSubmitting = false;
+  bool _masterDataError = false;
 
   final List<String> _stepTitles = [
     'Legal KYC',
@@ -111,7 +112,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
     try {
       final user = authStateNotifier.user;
       if (user != null) {
-        final existingVendor = await VendorRepository.getVendorByUserId(user.uid);
+        final existingVendor = await VendorRepository.getVendorByUserId(
+          user.uid,
+        );
         if (existingVendor != null && mounted) {
           context.go('/vendor');
           return;
@@ -126,38 +129,23 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
         db.collection(Collections.categories).limit(100).get(),
         db.collection(Collections.locations).limit(1000).get(),
       ]);
+      if (!mounted) return;
 
       _allCategories = snaps[0].docs
           .map((d) => {'id': d.id, 'name': d.data()['name'] ?? d.id})
           .toList();
 
-      if (_allCategories.isEmpty) {
-        _allCategories = [
-          {'id': 'cat_audio', 'name': 'Sound & Audio Production'},
-          {'id': 'cat_lighting', 'name': 'Lighting & Visual Effects'},
-          {'id': 'cat_stage', 'name': 'Stage, Trussing & Rigging'},
-          {'id': 'cat_power', 'name': 'Generators & Silent Power'},
-          {'id': 'cat_catering', 'name': 'Catering & Hospitality'},
-          {'id': 'cat_decor', 'name': 'Decor, Sets & Fabrication'},
-          {'id': 'cat_photo', 'name': 'Photography & Live Broadcast'},
-        ];
-      }
-
       _allLocations = snaps[1].docs
           .map((d) => {'id': d.id, 'name': d.data()['city'] ?? d.id})
           .toList();
-
-      if (_allLocations.isEmpty) {
-        _allLocations = [
-          {'id': 'loc_mumbai', 'name': 'Mumbai'},
-          {'id': 'loc_delhi', 'name': 'Delhi-NCR'},
-          {'id': 'loc_bengaluru', 'name': 'Bengaluru'},
-          {'id': 'loc_hyderabad', 'name': 'Hyderabad'},
-          {'id': 'loc_goa', 'name': 'Goa'},
-        ];
+      if (mounted) {
+        setState(
+          () => _masterDataError =
+              _allCategories.isEmpty || _allLocations.isEmpty,
+        );
       }
-    } catch (e) {
-      debugPrint("Error fetching master data: $e");
+    } catch (_) {
+      if (mounted) setState(() => _masterDataError = true);
     } finally {
       if (mounted) setState(() => _isLoadingData = false);
     }
@@ -194,7 +182,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
       if (!_escrowTermsAccepted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('You must accept Eventology Milestone Escrow terms to proceed'),
+            content: Text(
+              'You must accept Eventology Milestone Escrow terms to proceed',
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -216,7 +206,8 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
     setState(() => _isSubmitting = true);
     try {
       final user = authStateNotifier.user;
-      if (user == null) throw Exception("You must be logged in to apply as a vendor.");
+      if (user == null)
+        throw Exception("You must be logged in to apply as a vendor.");
 
       final basePriceVal = double.tryParse(_basePriceCtrl.text.trim()) ?? 0.0;
       final baseDayRatePaise = (basePriceVal * 100).toInt();
@@ -226,11 +217,17 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
         userId: user.uid,
         businessName: _businessNameCtrl.text.trim(),
         ownerName: _ownerNameCtrl.text.trim(),
-        legalEntityName: _legalEntityNameCtrl.text.trim().isNotEmpty ? _legalEntityNameCtrl.text.trim() : null,
+        legalEntityName: _legalEntityNameCtrl.text.trim().isNotEmpty
+            ? _legalEntityNameCtrl.text.trim()
+            : null,
         tradeName: _businessNameCtrl.text.trim(),
         entityType: _selectedEntityType,
-        gstNumber: _gstinCtrl.text.trim().isNotEmpty ? _gstinCtrl.text.trim().toUpperCase() : null,
-        panNumber: _panCtrl.text.trim().isNotEmpty ? _panCtrl.text.trim().toUpperCase() : null,
+        gstNumber: _gstinCtrl.text.trim().isNotEmpty
+            ? _gstinCtrl.text.trim().toUpperCase()
+            : null,
+        panNumber: _panCtrl.text.trim().isNotEmpty
+            ? _panCtrl.text.trim().toUpperCase()
+            : null,
         email: _emailCtrl.text.trim(),
         phone: _phoneCtrl.text.trim(),
         opsEmergencyPhone: _phoneCtrl.text.trim(),
@@ -252,15 +249,17 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
           'categories': _selectedCategories,
         },
         // Tier 4: Logistics
-        maxPowerDrawKva: double.tryParse(_powerKvaCtrl.text.trim()) ?? 15.0,
-        coreCrewHeadcount: int.tryParse(_crewCountCtrl.text.trim()) ?? 6,
-        setupLeadTimeHours: double.tryParse(_setupTimeCtrl.text.trim()) ?? 4.0,
-        strikeTimeHours: double.tryParse(_strikeTimeCtrl.text.trim()) ?? 2.0,
+        maxPowerDrawKva: double.tryParse(_powerKvaCtrl.text.trim()) ?? 0,
+        coreCrewHeadcount: int.tryParse(_crewCountCtrl.text.trim()) ?? 0,
+        setupLeadTimeHours: double.tryParse(_setupTimeCtrl.text.trim()) ?? 0,
+        strikeTimeHours: double.tryParse(_strikeTimeCtrl.text.trim()) ?? 0,
         spareEquipmentPolicy: _sparePolicyCtrl.text.trim(),
         // Tier 5: Commercials
         baseDayRatePaise: baseDayRatePaise,
         escrowTermsAccepted: _escrowTermsAccepted,
-        insurancePolicyNumber: _insuranceCtrl.text.trim().isNotEmpty ? _insuranceCtrl.text.trim() : null,
+        insurancePolicyNumber: _insuranceCtrl.text.trim().isNotEmpty
+            ? _insuranceCtrl.text.trim()
+            : null,
         cancellationPolicy: _selectedCancellationPolicy,
       );
 
@@ -270,17 +269,21 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Institutional Application Submitted! Under KYC verification.'),
-            backgroundColor: Colors.green,
+            content: Text(
+              'Partner application submitted. Your profile is pending review.',
+            ),
+            backgroundColor: AppColors.success,
           ),
         );
         context.go('/vendor');
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Submission Error: $e'),
+          const SnackBar(
+            content: Text(
+              "Couldn't submit your application. Check your connection and try again.",
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -294,7 +297,7 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
   Widget build(BuildContext context) {
     if (_isLoadingData) {
       return const Scaffold(
-        backgroundColor: Color(0xFF0D0D0F),
+        backgroundColor: AppColors.background,
         body: Center(
           child: CircularProgressIndicator(color: AppColors.primary),
         ),
@@ -302,7 +305,7 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D0F),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -370,7 +373,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     controller: _businessNameCtrl,
                     label: 'Trade / Brand Name *',
                     hint: 'e.g. Apex Audio Visual Productions',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Trade name is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Trade name is required'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   _buildGlassTextField(
@@ -383,20 +388,38 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     controller: _ownerNameCtrl,
                     label: 'Authorized Signatory Name *',
                     hint: 'Full name of Director / Partner / Proprietor',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Signatory name is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Signatory name is required'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   _buildDropdownField(
                     label: 'Entity Structure',
                     value: _selectedEntityType,
                     items: const [
-                      DropdownMenuItem(value: 'sole_proprietorship', child: Text('Sole Proprietorship')),
-                      DropdownMenuItem(value: 'partnership', child: Text('Partnership Firm')),
-                      DropdownMenuItem(value: 'llp', child: Text('Limited Liability Partnership (LLP)')),
-                      DropdownMenuItem(value: 'pvt_ltd', child: Text('Private Limited Company')),
-                      DropdownMenuItem(value: 'public_ltd', child: Text('Public Limited Company')),
+                      DropdownMenuItem(
+                        value: 'sole_proprietorship',
+                        child: Text('Sole Proprietorship'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'partnership',
+                        child: Text('Partnership Firm'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'llp',
+                        child: Text('Limited Liability Partnership (LLP)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'pvt_ltd',
+                        child: Text('Private Limited Company'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'public_ltd',
+                        child: Text('Public Limited Company'),
+                      ),
                     ],
-                    onChanged: (val) => setState(() => _selectedEntityType = val!),
+                    onChanged: (val) =>
+                        setState(() => _selectedEntityType = val!),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -416,7 +439,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Business PAN *',
                           hint: 'ABCDE1234F',
                           textCapitalization: TextCapitalization.characters,
-                          validator: (v) => v == null || v.trim().length != 10 ? '10-char PAN required' : null,
+                          validator: (v) => v == null || v.trim().length != 10
+                              ? '10-char PAN required'
+                              : null,
                         ),
                       ),
                     ],
@@ -430,7 +455,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Emergency Operations Phone *',
                           hint: '+91 98765 43210',
                           keyboardType: TextInputType.phone,
-                          validator: (v) => v == null || v.trim().isEmpty ? 'Required for show dispatch' : null,
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Required for show dispatch'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -440,7 +467,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Official Billing Email *',
                           hint: 'accounts@vendor.com',
                           keyboardType: TextInputType.emailAddress,
-                          validator: (v) => v == null || !v.contains('@') ? 'Valid email required' : null,
+                          validator: (v) => v == null || !v.contains('@')
+                              ? 'Valid email required'
+                              : null,
                         ),
                       ),
                     ],
@@ -459,22 +488,79 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Production Categories *', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  if (_masterDataError) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Categories and cities could not be loaded. Check your connection and try again.',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            onPressed: () {
+                              setState(() {
+                                _isLoadingData = true;
+                                _masterDataError = false;
+                              });
+                              _fetchMasterData();
+                            },
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  const Text(
+                    'Select Production Categories *',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _allCategories.map((cat) {
-                      final isSelected = _selectedCategories.contains(cat['id']);
+                      final isSelected = _selectedCategories.contains(
+                        cat['id'],
+                      );
                       return FilterChip(
                         selected: isSelected,
-                        label: Text(cat['name'], style: TextStyle(color: isSelected ? Colors.black : Colors.white)),
+                        label: Text(
+                          cat['name'],
+                          style: TextStyle(
+                            color: isSelected ? Colors.black : Colors.white,
+                          ),
+                        ),
                         selectedColor: AppColors.primary,
                         backgroundColor: AppColors.surface,
-                        side: BorderSide(color: isSelected ? AppColors.primary : AppColors.glassBorder),
+                        side: BorderSide(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.glassBorder,
+                        ),
                         onSelected: (val) {
                           setState(() {
-                            val ? _selectedCategories.add(cat['id']) : _selectedCategories.remove(cat['id']);
+                            val
+                                ? _selectedCategories.add(cat['id'])
+                                : _selectedCategories.remove(cat['id']);
                           });
                         },
                       );
@@ -485,7 +571,14 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     label: 'Base Operational City *',
                     value: _selectedLocation,
                     hint: 'Select City Hub',
-                    items: _allLocations.map((l) => DropdownMenuItem<String>(value: l['id'], child: Text(l['name']))).toList(),
+                    items: _allLocations
+                        .map(
+                          (l) => DropdownMenuItem<String>(
+                            value: l['id'],
+                            child: Text(l['name']),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (val) => setState(() => _selectedLocation = val),
                   ),
                   const SizedBox(height: 16),
@@ -494,7 +587,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     label: 'Gear Inventory Manifest & Certifications *',
                     hint: 'e.g. 12x JBL VTX V20, Yamaha CL5 Console, 40x24ft HD box truss, 125kVA DG Set, FSSAI: 11521000000000',
                     maxLines: 4,
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Gear manifest details required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Gear manifest details required'
+                        : null,
                   ),
                 ],
               ),
@@ -513,14 +608,18 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     controller: _bankHolderCtrl,
                     label: 'Beneficiary Account Holder Name *',
                     hint: 'Exact name as per Bank / PAN record',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Account holder name is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Account holder name is required'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   _buildGlassTextField(
                     controller: _bankNameCtrl,
                     label: 'Bank Name *',
                     hint: 'e.g. HDFC Bank, ICICI Bank, State Bank of India',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Bank name is required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Bank name is required'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -531,7 +630,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Account Number *',
                           hint: '9-18 digits',
                           keyboardType: TextInputType.number,
-                          validator: (v) => v == null || v.trim().length < 8 ? 'Valid account number required' : null,
+                          validator: (v) => v == null || v.trim().length < 8
+                              ? 'Valid account number required'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -541,7 +642,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Confirm Account *',
                           hint: 'Re-enter account number',
                           keyboardType: TextInputType.number,
-                          validator: (v) => v != _accountNumberCtrl.text ? 'Account numbers do not match' : null,
+                          validator: (v) => v != _accountNumberCtrl.text
+                              ? 'Account numbers do not match'
+                              : null,
                         ),
                       ),
                     ],
@@ -555,7 +658,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Bank IFSC Code *',
                           hint: '11 characters (e.g. HDFC0001234)',
                           textCapitalization: TextCapitalization.characters,
-                          validator: (v) => v == null || v.trim().length != 11 ? 'Valid 11-char IFSC required' : null,
+                          validator: (v) => v == null || v.trim().length != 11
+                              ? 'Valid 11-char IFSC required'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -564,10 +669,17 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Account Type',
                           value: _selectedAccountType,
                           items: const [
-                            DropdownMenuItem(value: 'current', child: Text('Current Account')),
-                            DropdownMenuItem(value: 'savings', child: Text('Savings Account')),
+                            DropdownMenuItem(
+                              value: 'current',
+                              child: Text('Current Account'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'savings',
+                              child: Text('Savings Account'),
+                            ),
                           ],
-                          onChanged: (val) => setState(() => _selectedAccountType = val!),
+                          onChanged: (val) =>
+                              setState(() => _selectedAccountType = val!),
                         ),
                       ),
                     ],
@@ -593,7 +705,10 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Max Connected Load (kVA) *',
                           hint: 'e.g. 15',
                           keyboardType: TextInputType.number,
-                          validator: (v) => v == null || double.tryParse(v) == null ? 'Valid kVA required' : null,
+                          validator: (v) =>
+                              v == null || double.tryParse(v) == null
+                              ? 'Valid kVA required'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -603,7 +718,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Core Crew Headcount *',
                           hint: 'e.g. 6',
                           keyboardType: TextInputType.number,
-                          validator: (v) => v == null || int.tryParse(v) == null ? 'Headcount required' : null,
+                          validator: (v) => v == null || int.tryParse(v) == null
+                              ? 'Headcount required'
+                              : null,
                         ),
                       ),
                     ],
@@ -617,7 +734,10 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Load-in & Setup (Hours) *',
                           hint: 'e.g. 4.0',
                           keyboardType: TextInputType.number,
-                          validator: (v) => v == null || double.tryParse(v) == null ? 'Required' : null,
+                          validator: (v) =>
+                              v == null || double.tryParse(v) == null
+                              ? 'Required'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -627,7 +747,10 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           label: 'Strike & Teardown (Hours) *',
                           hint: 'e.g. 2.0',
                           keyboardType: TextInputType.number,
-                          validator: (v) => v == null || double.tryParse(v) == null ? 'Required' : null,
+                          validator: (v) =>
+                              v == null || double.tryParse(v) == null
+                              ? 'Required'
+                              : null,
                         ),
                       ),
                     ],
@@ -638,7 +761,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     label: 'Redundancy & Hot-Standby Spare Policy *',
                     hint: 'Spare amplifier channels, backup digital mixer, secondary cables...',
                     maxLines: 3,
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Redundancy policy required' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Redundancy policy required'
+                        : null,
                   ),
                 ],
               ),
@@ -656,15 +781,22 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                 children: [
                   _buildGlassTextField(
                     controller: _basePriceCtrl,
-                    label: 'Minimum Base Day-Rate (₹ INR) *',
+                    label: 'Minimum base day rate (INR) *',
                     hint: 'e.g. 25000',
                     keyboardType: TextInputType.number,
-                    validator: (v) => v == null || double.tryParse(v) == null ? 'Valid amount required' : null,
+                    validator: (v) {
+                      final parsed = double.tryParse(v ?? '');
+                      if (parsed == null || parsed <= 0) {
+                        return 'Enter a day rate above 0';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 16),
                   _buildGlassTextField(
                     controller: _insuranceCtrl,
-                    label: 'Commercial Liability / Transit Insurance Policy No.',
+                    label:
+                        'Commercial Liability / Transit Insurance Policy No.',
                     hint: 'e.g. POL-BAJAJ-778899 (Optional but recommended)',
                   ),
                   const SizedBox(height: 16),
@@ -672,11 +804,21 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     label: 'Cancellation & Refund Framework',
                     value: _selectedCancellationPolicy,
                     items: const [
-                      DropdownMenuItem(value: 'standard', child: Text('Standard (>14 days 50% refund, <72h 0%)')),
-                      DropdownMenuItem(value: 'moderate', child: Text('Moderate (>7 days 50% refund, <48h 0%)')),
-                      DropdownMenuItem(value: 'strict', child: Text('Strict (>30 days 50% refund, <7 days 0%)')),
+                      DropdownMenuItem(
+                        value: 'standard',
+                        child: Text('Standard (>14 days 50% refund, <72h 0%)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'moderate',
+                        child: Text('Moderate (>7 days 50% refund, <48h 0%)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'strict',
+                        child: Text('Strict (>30 days 50% refund, <7 days 0%)'),
+                      ),
                     ],
-                    onChanged: (val) => setState(() => _selectedCancellationPolicy = val!),
+                    onChanged: (val) =>
+                        setState(() => _selectedCancellationPolicy = val!),
                   ),
                   const SizedBox(height: 20),
                   Container(
@@ -684,7 +826,11 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _escrowTermsAccepted ? Colors.green : AppColors.glassBorder),
+                      border: Border.all(
+                        color: _escrowTermsAccepted
+                            ? Colors.green
+                            : AppColors.glassBorder,
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,13 +839,18 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                           value: _escrowTermsAccepted,
                           activeColor: AppColors.primary,
                           checkColor: Colors.black,
-                          onChanged: (v) => setState(() => _escrowTermsAccepted = v ?? false),
+                          onChanged: (v) =>
+                              setState(() => _escrowTermsAccepted = v ?? false),
                         ),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
                             'I accept the Eventology 25% - 50% - 25% Milestone Escrow Agreement. Advance (25%) on contract, Mid-milestone (50%) on loading dock soundcheck signoff, Final release (25%) upon strike completion.',
-                            style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
                           ),
                         ),
                       ],
@@ -734,7 +885,9 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                     elevation: 0,
                   ),
                   child: Text(
-                    _currentStep == 4 ? 'SUBMIT INSTITUTIONAL APPLICATION' : 'CONTINUE TO ${_stepTitles[_currentStep + 1].toUpperCase()}',
+                    _currentStep == 4
+                        ? 'SUBMIT INSTITUTIONAL APPLICATION'
+                        : 'CONTINUE TO ${_stepTitles[_currentStep + 1].toUpperCase()}',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -811,10 +964,16 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
           style: const TextStyle(color: Colors.white, fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            hintStyle: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.03),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: AppColors.glassBorder),
@@ -864,8 +1023,19 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
               dropdownColor: AppColors.surface,
               isExpanded: true,
               value: value,
-              hint: hint != null ? Text(hint, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)) : null,
-              icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary),
+              hint: hint != null
+                  ? Text(
+                      hint,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    )
+                  : null,
+              icon: const Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.textSecondary,
+              ),
               style: const TextStyle(color: Colors.white, fontSize: 14),
               items: items,
               onChanged: onChanged,

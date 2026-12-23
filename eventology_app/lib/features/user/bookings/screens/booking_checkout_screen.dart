@@ -141,7 +141,45 @@ class _BookingCheckoutScreenState extends State<BookingCheckoutScreen> {
         _isProcessingPayment = false;
       });
 
-      // 2. Open Razorpay Checkout modal (or sandbox test double)
+      // 2. Production checkout must never fall through to the local test
+      // payment preview. Show an honest message until the live payment sheet
+      // is wired into this build.
+      if (!isTestMode) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Text(
+              'Online checkout unavailable',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            content: const Text(
+              'This app build does not include the live Razorpay payment window yet, so no payment was taken. Your booking is still unpaid. Please contact support to complete payment.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.5,
+                height: 1.45,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      // 3. Test-mode checkout preview (no real money is charged).
       final checkoutOutcome = await showDialog<Map<String, dynamic>>(
         context: context,
         barrierDismissible: false,
@@ -1277,13 +1315,23 @@ class _RazorpayCheckoutModalState extends State<_RazorpayCheckoutModal> {
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Padding(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Text(
+                'Test payment only - no real money is charged.',
+                style: TextStyle(
+                  color: AppColors.warning,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
               // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

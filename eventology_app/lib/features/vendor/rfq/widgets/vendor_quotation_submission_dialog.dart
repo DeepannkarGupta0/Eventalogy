@@ -46,10 +46,11 @@ class _VendorQuotationSubmissionDialogState
   @override
   void initState() {
     super.initState();
+    // Start a new quote empty: the buyer's planning estimate must never be
+    // submitted back as the vendor's own rate.
     final initialQuoteInr = widget.package.quotedAmountPaise != null
         ? (widget.package.quotedAmountPaise! / 100.0).toStringAsFixed(0)
-        : (widget.package.estimatedTotalPaise / 100.0).toStringAsFixed(0);
-
+        : '';
     _totalQuoteController = TextEditingController(text: initialQuoteInr);
 
     final initialCounterInr = widget.package.counterBidAmountPaise != null
@@ -66,19 +67,19 @@ class _VendorQuotationSubmissionDialogState
       _quoteValidityDays = widget.package.quoteValidityDays!;
     }
 
-    // Initialize item controllers
+    // Initialize item controllers only from an existing vendor quote.
     for (final item in widget.package.lineItems) {
-      final existingItemPrice = widget.package.itemPrices?.firstWhere(
-        (ip) => ip.itemName == item.name,
-        orElse: () => RfqItemPriceModel(
-          itemName: item.name,
-          quotedRatePaise: item.estimatedRatePaise,
-        ),
-      );
-
+      RfqItemPriceModel? existingItemPrice;
+      for (final price
+          in widget.package.itemPrices ?? const <RfqItemPriceModel>[]) {
+        if (price.itemName == item.name) {
+          existingItemPrice = price;
+          break;
+        }
+      }
       final initialItemRateInr = existingItemPrice != null
           ? (existingItemPrice.quotedRatePaise / 100.0).toStringAsFixed(0)
-          : (item.estimatedRatePaise / 100.0).toStringAsFixed(0);
+          : '';
 
       _itemPriceControllers[item.name] = TextEditingController(
         text: initialItemRateInr,
@@ -172,11 +173,11 @@ class _VendorQuotationSubmissionDialogState
       if (mounted) {
         Navigator.of(context).pop(true);
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = e.toString().replaceFirst('Exception: ', '');
+          _errorMessage = "Couldn't submit this quote. Check your rates and connection, then try again.";
         });
       }
     }

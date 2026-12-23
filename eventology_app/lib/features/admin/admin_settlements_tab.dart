@@ -1307,7 +1307,10 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                 grossPaise <= allocation.remainingEligiblePaise;
             final isValidFee = effectiveFeeBps >= 0 && effectiveFeeBps <= 10000;
             final isValidTax = effectiveTaxBps >= 0 && effectiveTaxBps <= 10000;
+            final paymentId = allocation.paymentId?.trim() ?? '';
+            final hasPaymentRecord = paymentId.isNotEmpty;
             final canSubmit =
+                hasPaymentRecord &&
                 policyConfirmed &&
                 isValidAmount &&
                 isValidFee &&
@@ -1323,6 +1326,26 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (!hasPaymentRecord) ...[
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: const Text(
+                            'This allocation has no payment record yet. Record the payment before proposing a settlement.',
+                            style: TextStyle(
+                              color: AppColors.warning,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -1594,9 +1617,7 @@ class _AdminSettlementsTabState extends State<AdminSettlementsTab> {
                           setState(() => _isSubmitting = true);
                           try {
                             await _api.proposeSettlement(
-                              paymentId:
-                                  allocation.paymentId ??
-                                  'pay_auto_${allocation.eventId}',
+                              paymentId: paymentId,
                               allocationId: allocation.allocationId,
                               platformFeeBps: effectiveFeeBps,
                               withholdingTaxBps: effectiveTaxBps,

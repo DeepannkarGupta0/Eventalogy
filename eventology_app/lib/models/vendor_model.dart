@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../core/database/firestore_parsers.dart';
 
 class VendorModel {
@@ -122,7 +123,9 @@ class VendorModel {
       phone: data['phone']?.toString(),
       email: data['email']?.toString(),
       pricingModel: data['pricingModel']?.toString(),
-      portfolioImages: FirestoreParsers.parseNullableStringList(data['portfolioImages']),
+      portfolioImages: FirestoreParsers.parseNullableStringList(
+        data['portfolioImages'],
+      ),
       rating: (data['rating'] as num?)?.toDouble(),
       verified: data['verified'] as bool? ?? false,
       status: data['status']?.toString() ?? 'pending',
@@ -148,7 +151,9 @@ class VendorModel {
       equipmentManifest: FirestoreParsers.parseMap(data['equipmentManifest']),
       maxPowerDrawKva: (data['maxPowerDrawKva'] as num?)?.toDouble(),
       coreCrewHeadcount: (data['coreCrewHeadcount'] as num?)?.toInt(),
-      transportFleet: FirestoreParsers.parseNullableStringList(data['transportFleet']),
+      transportFleet: FirestoreParsers.parseNullableStringList(
+        data['transportFleet'],
+      ),
       setupLeadTimeHours: (data['setupLeadTimeHours'] as num?)?.toDouble(),
       strikeTimeHours: (data['strikeTimeHours'] as num?)?.toDouble(),
       spareEquipmentPolicy: data['spareEquipmentPolicy']?.toString(),
@@ -189,7 +194,8 @@ class VendorModel {
       if (signatoryName != null) 'signatoryName': signatoryName,
       if (signatoryGovtIdUrl != null) 'signatoryGovtIdUrl': signatoryGovtIdUrl,
       if (opsEmergencyPhone != null) 'opsEmergencyPhone': opsEmergencyPhone,
-      if (gstinCertificateUrl != null) 'gstinCertificateUrl': gstinCertificateUrl,
+      if (gstinCertificateUrl != null)
+        'gstinCertificateUrl': gstinCertificateUrl,
       if (bankAccountHolder != null) 'bankAccountHolder': bankAccountHolder,
       if (bankName != null) 'bankName': bankName,
       if (accountNumber != null) 'accountNumber': accountNumber,
@@ -203,11 +209,14 @@ class VendorModel {
       if (transportFleet != null) 'transportFleet': transportFleet,
       if (setupLeadTimeHours != null) 'setupLeadTimeHours': setupLeadTimeHours,
       if (strikeTimeHours != null) 'strikeTimeHours': strikeTimeHours,
-      if (spareEquipmentPolicy != null) 'spareEquipmentPolicy': spareEquipmentPolicy,
+      if (spareEquipmentPolicy != null)
+        'spareEquipmentPolicy': spareEquipmentPolicy,
       if (baseDayRatePaise != null) 'baseDayRatePaise': baseDayRatePaise,
       'escrowTermsAccepted': escrowTermsAccepted,
-      if (insurancePolicyNumber != null) 'insurancePolicyNumber': insurancePolicyNumber,
-      if (insuranceCoveragePaise != null) 'insuranceCoveragePaise': insuranceCoveragePaise,
+      if (insurancePolicyNumber != null)
+        'insurancePolicyNumber': insurancePolicyNumber,
+      if (insuranceCoveragePaise != null)
+        'insuranceCoveragePaise': insuranceCoveragePaise,
       if (cancellationPolicy != null) 'cancellationPolicy': cancellationPolicy,
     };
   }
@@ -304,8 +313,10 @@ class VendorModel {
       spareEquipmentPolicy: spareEquipmentPolicy ?? this.spareEquipmentPolicy,
       baseDayRatePaise: baseDayRatePaise ?? this.baseDayRatePaise,
       escrowTermsAccepted: escrowTermsAccepted ?? this.escrowTermsAccepted,
-      insurancePolicyNumber: insurancePolicyNumber ?? this.insurancePolicyNumber,
-      insuranceCoveragePaise: insuranceCoveragePaise ?? this.insuranceCoveragePaise,
+      insurancePolicyNumber:
+          insurancePolicyNumber ?? this.insurancePolicyNumber,
+      insuranceCoveragePaise:
+          insuranceCoveragePaise ?? this.insuranceCoveragePaise,
       cancellationPolicy: cancellationPolicy ?? this.cancellationPolicy,
     );
   }
@@ -313,5 +324,6 @@ class VendorModel {
   String get id => vendorId;
   List<String> get mediaGallery => portfolioImages ?? [];
   String? get vendorType => categoryIds.isNotEmpty ? categoryIds.first : null;
-  double? get basePrice => baseDayRatePaise != null ? baseDayRatePaise! / 100.0 : 0.0;
+  double? get basePrice =>
+      baseDayRatePaise != null ? baseDayRatePaise! / 100.0 : null;
 }

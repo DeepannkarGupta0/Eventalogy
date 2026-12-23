@@ -3,7 +3,8 @@ class StationTelemetry {
   final String stationName;
   final String department;
   final String operatorName;
-  final String status; // OFFLINE, CHECKED_IN, STANDBY, ACTION_REQUIRED, CRITICAL_ISSUE
+  final String
+  status; // OFFLINE, CHECKED_IN, STANDBY, ACTION_REQUIRED, CRITICAL_ISSUE
   final String lastPingIso;
   final String? activeIssue;
 
@@ -30,14 +31,14 @@ class StationTelemetry {
   }
 
   Map<String, dynamic> toJson() => {
-        'stationId': stationId,
-        'stationName': stationName,
-        'department': department,
-        'operatorName': operatorName,
-        'status': status,
-        'lastPingIso': lastPingIso,
-        if (activeIssue != null) 'activeIssue': activeIssue,
-      };
+    'stationId': stationId,
+    'stationName': stationName,
+    'department': department,
+    'operatorName': operatorName,
+    'status': status,
+    'lastPingIso': lastPingIso,
+    if (activeIssue != null) 'activeIssue': activeIssue,
+  };
 }
 
 class LiveCueState {
@@ -54,7 +55,8 @@ class LiveCueState {
   final String? stageCue;
   final String? operator;
   final String? contingencyAction;
-  final String executionStatus; // PENDING, STANDBY, ACTIVE, COMPLETED, HOLD, SKIPPED
+  final String
+  executionStatus; // PENDING, STANDBY, ACTIVE, COMPLETED, HOLD, SKIPPED
   final String? standbyTimeIso;
   final String? goTimeIso;
   final String? completedTimeIso;
@@ -129,7 +131,8 @@ class LiveCueState {
       standbyTimeIso: standbyTimeIso ?? this.standbyTimeIso,
       goTimeIso: goTimeIso ?? this.goTimeIso,
       completedTimeIso: completedTimeIso ?? this.completedTimeIso,
-      actualDurationSeconds: actualDurationSeconds ?? this.actualDurationSeconds,
+      actualDurationSeconds:
+          actualDurationSeconds ?? this.actualDurationSeconds,
     );
   }
 }
@@ -146,6 +149,7 @@ class LiveOperationsSession {
   final String currentCueNumber;
   final List<LiveCueState> cues;
   final Map<String, StationTelemetry> stations;
+  final bool isDemo;
 
   LiveOperationsSession({
     required this.sessionId,
@@ -159,6 +163,7 @@ class LiveOperationsSession {
     required this.currentCueNumber,
     required this.cues,
     required this.stations,
+    this.isDemo = false,
   });
 
   factory LiveOperationsSession.fromJson(Map<String, dynamic> json) {
@@ -186,6 +191,9 @@ class LiveOperationsSession {
       currentCueNumber: json['currentCueNumber'] as String? ?? '',
       cues: cuesList,
       stations: stationsMap,
+      isDemo:
+          json['isDemo'] == true ||
+          (json['sessionId']?.toString().startsWith('demo-live-ros-') ?? false),
     );
   }
 
@@ -198,6 +206,7 @@ class LiveOperationsSession {
     List<LiveCueState>? cues,
     Map<String, StationTelemetry>? stations,
     String? updatedAtIso,
+    bool? isDemo,
   }) {
     return LiveOperationsSession(
       sessionId: sessionId,
@@ -211,7 +220,7 @@ class LiveOperationsSession {
       currentCueNumber: currentCueNumber ?? this.currentCueNumber,
       cues: cues ?? this.cues,
       stations: stations ?? this.stations,
+      isDemo: isDemo ?? this.isDemo,
     );
   }
 }
-

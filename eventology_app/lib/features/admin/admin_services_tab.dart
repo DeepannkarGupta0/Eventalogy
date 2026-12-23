@@ -6,6 +6,7 @@ import '../../models/service_model.dart';
 import '../../services/firestore/service_repository.dart';
 import '../../core/firebase/firestore_config.dart';
 import '../../core/database/collections.dart';
+import 'admin_widgets.dart';
 
 class AdminServicesTab extends StatefulWidget {
   const AdminServicesTab({super.key});
@@ -16,6 +17,7 @@ class AdminServicesTab extends StatefulWidget {
 
 class _AdminServicesTabState extends State<AdminServicesTab> {
   final _formKey = GlobalKey<FormState>();
+  bool _isSeeding = false;
 
   String _name = '';
   String? _categoryId;
@@ -251,43 +253,58 @@ class _AdminServicesTabState extends State<AdminServicesTab> {
                 children: [
                   ElevatedButton.icon(
                     icon: const Icon(
-                      Icons.download,
+                      Icons.library_add_outlined,
                       color: AppColors.background,
                     ),
-                    label: const Text(
-                      'Seed Initial Services',
-                      style: TextStyle(color: AppColors.background),
+                    label: Text(
+                      _isSeeding ? 'Adding...' : 'Add starter services',
+                      style: const TextStyle(color: AppColors.background),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.success,
                     ),
-                    onPressed: () async {
-                      try {
-                        final result =
-                            await ServiceRepository.seedInitialServices();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "Seed complete: ${result['created']} created, ${result['skipped']} skipped. "
-                                "${(result['errors'] as List).isNotEmpty ? 'Errors: ${result['errors']}' : ''}",
-                              ),
-                              duration: const Duration(seconds: 4),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "Couldn't save changes. Check your connection and try again.",
-                              ),
-                            ),
-                          );
-                        }
-                      }
-                    },
+                    onPressed: _isSeeding
+                        ? null
+                        : () async {
+                            final confirmed = await showAdminConfirm(
+                              context,
+                              title: 'Add starter services?',
+                              message: 'This adds a starter list of common event services to the catalog. Existing service names are skipped. Only use this to initialise an empty catalog.',
+                              confirmLabel: 'Add starter services',
+                            );
+                            if (!confirmed || !mounted) return;
+                            setState(() => _isSeeding = true);
+                            try {
+                              final result =
+                                  await ServiceRepository.seedInitialServices();
+                              if (!mounted) return;
+                              final created = result['created'] ?? 0;
+                              final skipped = result['skipped'] ?? 0;
+                              final errorCount =
+                                  (result['errors'] as List?)?.length ?? 0;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    errorCount > 0
+                                        ? 'Added $created starter services, skipped $skipped. $errorCount could not be added.'
+                                        : 'Added $created starter services, skipped $skipped existing.',
+                                  ),
+                                  duration: const Duration(seconds: 4),
+                                ),
+                              );
+                            } catch (_) {
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    "Couldn't add starter services. Check your connection and try again.",
+                                  ),
+                                ),
+                              );
+                            } finally {
+                              if (mounted) setState(() => _isSeeding = false);
+                            }
+                          },
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(

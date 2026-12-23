@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../../../core/config/api_config.dart';
 import '../models/live_operations_models.dart';
 
@@ -9,7 +11,10 @@ class LiveOperationsClientService {
   static final Map<String, LiveOperationsSession> _mockSessions = {};
 
   static LiveOperationsSession _getOrCreateMockSession(String eventId) {
-    return _mockSessions.putIfAbsent(eventId, () => _generateDemoSession(eventId));
+    return _mockSessions.putIfAbsent(
+      eventId,
+      () => _generateDemoSession(eventId),
+    );
   }
 
   Future<String?> _getToken() async {
@@ -24,13 +29,15 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse('$baseUrl/session/$eventId');
-      final response = await http.get(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .get(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -60,16 +67,18 @@ class LiveOperationsClientService {
       final streamedResponse = await client.send(request);
 
       if (streamedResponse.statusCode == 200) {
-        await for (final chunk in streamedResponse.stream
-            .transform(utf8.decoder)
-            .transform(const LineSplitter())) {
+        await for (final chunk
+            in streamedResponse.stream
+                .transform(utf8.decoder)
+                .transform(const LineSplitter())) {
           final line = chunk.trim();
           if (line.startsWith('data:')) {
             final jsonStr = line.substring(5).trim();
             if (jsonStr.isNotEmpty) {
               try {
                 final decoded = jsonDecode(jsonStr);
-                if (decoded is Map<String, dynamic> && decoded['session'] != null) {
+                if (decoded is Map<String, dynamic> &&
+                    decoded['session'] != null) {
                   current = LiveOperationsSession.fromJson(decoded['session']);
                   yield current;
                 }
@@ -91,14 +100,16 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse('$baseUrl/session/$eventId/cue/$cueNumber/trigger');
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({'action': action}),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'action': action}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -108,7 +119,8 @@ class LiveOperationsClientService {
         throw Exception(decoded['error'] ?? 'Cue trigger failed');
       }
     } catch (e) {
-      if (e.toString().contains('SAFETY ALL-STOP') || e.toString().contains('safety')) {
+      if (e.toString().contains('SAFETY ALL-STOP') ||
+          e.toString().contains('safety')) {
         rethrow;
       }
       final mock = _getOrCreateMockSession(eventId);
@@ -120,8 +132,11 @@ class LiveOperationsClientService {
         if (action == 'GO') {
           newStatus = 'ACTIVE';
           for (int i = 0; i < cueIndex; i++) {
-            if (updatedCues[i].executionStatus == 'ACTIVE' || updatedCues[i].executionStatus == 'STANDBY') {
-              updatedCues[i] = updatedCues[i].copyWith(executionStatus: 'COMPLETED');
+            if (updatedCues[i].executionStatus == 'ACTIVE' ||
+                updatedCues[i].executionStatus == 'STANDBY') {
+              updatedCues[i] = updatedCues[i].copyWith(
+                executionStatus: 'COMPLETED',
+              );
             }
           }
         } else if (action == 'STANDBY') {
@@ -134,7 +149,9 @@ class LiveOperationsClientService {
           newStatus = 'SKIPPED';
         }
         updatedCues[cueIndex] = target.copyWith(executionStatus: newStatus);
-        final nextIdx = (action == 'COMPLETE' || action == 'SKIP') && cueIndex + 1 < updatedCues.length
+        final nextIdx =
+            (action == 'COMPLETE' || action == 'SKIP') &&
+                cueIndex + 1 < updatedCues.length
             ? cueIndex + 1
             : cueIndex;
         final updatedMock = mock.copyWith(
@@ -158,19 +175,23 @@ class LiveOperationsClientService {
   }) async {
     try {
       final token = await _getToken();
-      final url = Uri.parse('$baseUrl/session/$eventId/station/$stationId/telemetry');
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'status': status,
-          if (operatorName != null) 'operatorName': operatorName,
-          if (activeIssue != null) 'activeIssue': activeIssue,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final url = Uri.parse(
+        '$baseUrl/session/$eventId/station/$stationId/telemetry',
+      );
+      final response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'status': status,
+              if (operatorName != null) 'operatorName': operatorName,
+              if (activeIssue != null) 'activeIssue': activeIssue,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -204,24 +225,24 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse('$baseUrl/session/$eventId/safety-hold');
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({'reason': reason}),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'reason': reason}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         return LiveOperationsSession.fromJson(decoded['session']);
       }
     } catch (_) {}
-    final mock = _getOrCreateMockSession(eventId).copyWith(
-      isAllStopHeld: true,
-      allStopReason: reason,
-    );
+    final mock = _getOrCreateMockSession(eventId)
+        .copyWith(isAllStopHeld: true, allStopReason: reason);
     _mockSessions[eventId] = mock;
     return mock;
   }
@@ -230,23 +251,23 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse('$baseUrl/session/$eventId/release-hold');
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         return LiveOperationsSession.fromJson(decoded['session']);
       }
     } catch (_) {}
-    final mock = _getOrCreateMockSession(eventId).copyWith(
-      isAllStopHeld: false,
-      allStopReason: null,
-    );
+    final mock = _getOrCreateMockSession(eventId)
+        .copyWith(isAllStopHeld: false, allStopReason: null);
     _mockSessions[eventId] = mock;
     return mock;
   }
@@ -257,14 +278,18 @@ class LiveOperationsClientService {
   }) async {
     try {
       final token = await _getToken();
-      final url = Uri.parse('$baseUrl/session/$eventId/curfew-analysis?curfewTime=$curfewTime');
-      final response = await http.get(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final url = Uri.parse(
+        '$baseUrl/session/$eventId/curfew-analysis?curfewTime=$curfewTime',
+      );
+      final response = await http
+          .get(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -296,11 +321,11 @@ class LiveOperationsClientService {
           'originalDurationSeconds': 2700,
           'compressedDurationSeconds': 2100,
           'reductionSeconds': 600,
-          'rationale': 'Trim stage transitions and walk-up sting buffer by 10 minutes',
+          'rationale':
+              'Trim stage transitions and walk-up sting buffer by 10 minutes',
         },
       ],
-      'reasoningSummary':
-          'Curfew overrun avoided. Recalculated schedule brings completion 5 minutes ahead of 23:00 curfew.',
+      'reasoningSummary': 'Curfew overrun avoided. Recalculated schedule brings completion 5 minutes ahead of 23:00 curfew.',
     };
   }
 
@@ -311,14 +336,16 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse('$baseUrl/session/$eventId/curfew-compress');
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({'curfewTime': curfewTime}),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'curfewTime': curfewTime}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -336,23 +363,19 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse('$baseUrl/session/$eventId/export/csv');
-      final response = await http.get(
-        url,
-        headers: {
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .get(
+            url,
+            headers: {if (token != null) 'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         return response.body;
       }
     } catch (_) {}
 
-    final mock = _getOrCreateMockSession(eventId);
-    const header = 'Cue Number,Act,Scheduled Time,Title,Operator,Status';
-    final rows = mock.cues.map((c) =>
-        '${c.cueNumber},${c.act},${c.scheduledTime},"${c.title}","${c.operator ?? 'Crew'}",${c.executionStatus}');
-    return [header, ...rows].join('\n');
+    throw Exception('Connect to the show backend to export the call sheet.');
   }
 
   Future<Map<String, dynamic>> exportCallSheetPdf(
@@ -362,32 +385,27 @@ class LiveOperationsClientService {
     try {
       final token = await _getToken();
       final url = Uri.parse(
-          '$baseUrl/session/$eventId/export/pdf?format=json&venueName=$venueName');
-      final response = await http.get(
-        url,
-        headers: {
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
+        '$baseUrl/session/$eventId/export/pdf?format=json&venueName=$venueName',
+      );
+      final response = await http
+          .get(
+            url,
+            headers: {if (token != null) 'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
       }
     } catch (_) {}
 
-    return {
-      'success': true,
-      'sha256Hash':
-          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-      'pageCount': 1,
-      'byteSize': 4096,
-      'pdfBase64': 'JVBERi0xLjQK...',
-    };
+    throw Exception('Connect to the show backend to export the call sheet.');
   }
 
   static LiveOperationsSession _generateDemoSession(String eventId) {
     return LiveOperationsSession(
       sessionId: 'demo-live-ros-$eventId',
+      isDemo: true,
       eventId: eventId,
       createdAtIso: DateTime.now().toIso8601String(),
       updatedAtIso: DateTime.now().toIso8601String(),
@@ -430,7 +448,8 @@ class LiveOperationsClientService {
           title: 'Product Reveal Reel & Stage Pyro FX',
           scheduledTime: '19:10:00',
           durationSeconds: 900,
-          actionSummary: 'Video playback with synchronized cold spark pyrotechnics',
+          actionSummary:
+              'Video playback with synchronized cold spark pyrotechnics',
           audioCue: '5.1 Surround Full Track @ 88dB',
           lightingCue: 'Preset 3: Dynamic Strobes + Fast Sweep',
           videoCue: 'Product Video Playback 4K HDR',
@@ -513,4 +532,3 @@ class LiveOperationsClientService {
     );
   }
 }
-
