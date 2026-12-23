@@ -1,0 +1,588 @@
+/**
+ * Integration tests for Admin Equipment & Kits API and Design/2D Space Planning API.
+ * Uses an in-memory Firestore-shaped store and a controllable auth middleware.
+ */
+
+let mockUser: any = { uid: "admin-1", role: "admin", email: "admin@eventology.test" };
+
+jest.mock("../middleware/auth", () => ({
+  verifyFirebaseToken: (req: any, res: any, next: any) => {
+    if (!mockUser) {
+      res.status(401).json({ error: "Missing token" });
+      return;
+    }
+    req.user = mockUser;
+    next();
+  },
+}));
+
+jest.mock("firebase-admin/firestore", () => ({
+  FieldValue: {
+    serverTimestamp: () => new Date().toISOString(),
+  },
+}));
+
+var mockStore: Record<string, Record<string, any>> = {
+  venues: {},
+  equipment_items: {},
+  event_designs: {},
+};
+var mockCounter = 1;
+
+function makeDoc(colName: string, id?: string) {
+  let docId = id;
+  const ensureId = () => {
+    if (!docId) docId = `${colName}-${mockCounter++}`;
+    return docId;
+  };
+  return {
+    get id() {
+      return ensureId();
+    },
+    get: jest.fn(async () => {
+      const actualId = ensureId();
+      const data = mockStore[colName]?.[actualId];
+      return {
+        id: actualId,
+        exists: data !== undefined,
+        data: () => (data ? JSON.parse(JSON.stringify(data)) : undefined),
+      };
+    }),
+    set: jest.fn(async (data: any, options?: { merge?: boolean }) => {
+      const actualId = ensureId();
+      if (!mockStore[colName]) mockStore[colName] = {};
+      mockStore[colName][actualId] =
+        options?.merge && mockStore[colName][actualId]
+          ? { ...mockStore[colName][actualId], ...JSON.parse(JSON.stringify(data)) }
+          : JSON.parse(JSON.stringify(data));
+    }),
+    update: jest.fn(async (data: any) => {
+      const actualId = ensureId();
+      if (!mockStore[colName]?.[actualId]) throw new Error("not-found");
+      mockStore[colName][actualId] = {
+        ...mockStore[colName][actualId],
+        ...JSON.parse(JSON.stringify(data)),
+      };
+    }),
+    delete: jest.fn(async () => {
+      const actualId = ensureId();
+      delete mockStore[colName]?.[actualId];
+    }),
+  };
+}
+
+function makeQuery(colName: string, filters: Array<{ field: string; value: any }> = [], limitN?: number) {
+  return {
+    where(field: string, _op: string, value: any) {
+      return makeQuery(colName, [...filters, { field, value }], limitN);
+    },
+    limit(n: number) {
+      return makeQuery(colName, filters, n);
+    },
+    async get() {
+      const entries = Object.entries(mockStore[colName] ?? {}).filter(([, data]) =>
+        filters.every((f) => data[f.field] === f.value)
+      );
+      const limited = limitN !== undefined ? entries.slice(0, limitN) : entries;
+      const docs = limited.map(([id, data]) => ({
+        id,
+        exists: true,
+        data: () => JSON.parse(JSON.stringify(data)),
+      }));
+      return {
+        docs,
+        forEach(cb: (doc: any) => void) {
+          docs.forEach(cb);
+        },
+      };
+    },
+  };
+}
+
+jest.mock("../config/firebase", () => ({
+  db: {
+    collection: (colName: string) => {
+      const query = makeQuery(colName);
+      return {
+        ...query,
+        doc: (id?: string) => makeDoc(colName, id),
+        get: () => query.get(),
+        where: (field: string, op: string, value: any) => makeQuery(colName).where(field, op, value),
+        limit: (n: number) => makeQuery(colName).limit(n),
+      };
+    },
+  },
+}));
+
+import express from "express";
+import axios from "axios";
+import { Server } from "http";
+import { adminEquipmentRouter } from "../api/equipment_routes";
+import { designRouter } from "../api/design_routes";
+
+let server: Server;
+let baseUrl = "";
+
+function resetStore() {
+  mockStore.venues = {};
+  mockStore.equipment_items = {};
+  mockStore.event_designs = {};
+  mockCounter = 1;
+  mockUser = { uid: "admin-1", role: "admin", email: "admin@eventology.test" };
+}
+
+const request = (method: string, path: string, data?: any) =>
+  axios.request({
+    method: method as any,
+    url: `${baseUrl}${path}`,
+    data,
+    validateStatus: () => true,
+    headers: { "Content-Type": "application/json" },
+  });
+
+async function createEquipment(body: Record<string, any>) {
+  mockUser = { uid: "admin-1", role: "admin" };
+  const res = await request("post", "/api/admin/equipment", body);
+  expect(res.status).toBe(201);
+  return res.data.item;
+}
+
+beforeAll(async () => {
+  const app = express();
+  app.use(express.json({ limit: "2mb" }));
+  app.use("/api/admin/equipment", adminEquipmentRouter);
+  app.use("/api/design", designRouter);
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, "127.0.0.1", () => resolve());
+  });
+  const addr: any = server.address();
+  baseUrl = `http://127.0.0.1:${addr.port}`;
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+beforeEach(() => {
+  resetStore();
+});
+
+describe("Admin Equipment & Kits Library API", () => {
+  it("rejects non-admin users from the admin equipment API but lets them read the verified design catalog", async () => {
+    mockUser = { uid: "user-1", role: "user" };
+    const adminList = await request("get", "/api/admin/equipment");
+    expect(adminList.status).toBe(403);
+
+    const catalog = await request("get", "/api/design/equipment");
+    expect(catalog.status).toBe(200);
+    expect(catalog.data.items).toEqual([]);
+  });
+
+  it("creates, lists, updates and deletes equipment with validated dimensions", async () => {
+    mockUser = { uid: "admin-1", role: "admin" };
+    const created = await request("post", "/api/admin/equipment", {
+      name: "Round Table 6ft",
+      category: "round_table",
+      footprintWidthM: 1.8,
+      footprintDepthM: 1.8,
+      weightKg: 32,
+      unitPricePaise: 150000,
+      vendorId: "vendor-table",
+    });
+    expect(created.status).toBe(201);
+    expect(created.data.item).toMatchObject({
+      name: "Round Table 6ft",
+      category: "round_table",
+      heightM: 0.75,
+      clearanceM: 0.6,
+      verified: true,
+      active: true,
+    });
+    const id = created.data.item.equipmentId;
+    expect(id).toBeTruthy();
+
+    const list = await request("get", "/api/admin/equipment?verified=true&active=true");
+    expect(list.status).toBe(200);
+    expect(list.data.count).toBe(1);
+
+    const updated = await request("patch", `/api/admin/equipment/${id}`, {
+      unitPricePaise: 175000,
+      notes: "New rate card Oct 2026",
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.data.item.unitPricePaise).toBe(175000);
+    expect(updated.data.item.notes).toBe("New rate card Oct 2026");
+
+    const bad = await request("post", "/api/admin/equipment", {
+      name: "Broken",
+      category: "speaker",
+      footprintWidthM: -2,
+      footprintDepthM: 1,
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.data.errors.join(" ")).toMatch(/footprintWidthM/);
+
+    const removed = await request("delete", `/api/admin/equipment/${id}`);
+    expect(removed.status).toBe(200);
+    const empty = await request("get", "/api/admin/equipment");
+    expect(empty.data.count).toBe(0);
+    const missing = await request("delete", `/api/admin/equipment/${id}`);
+    expect(missing.status).toBe(404);
+  });
+
+  it("imports CSV item-by-item and reports invalid rows instead of silently skipping them", async () => {
+    mockUser = { uid: "admin-1", role: "admin" };
+    const csv = [
+      "name,category,footprintWidthM,footprintDepthM,heightM,unitPriceInr,verified,notes",
+      'Banquet Chair Gold,chair,0.5,0.5,0.95,350,true,"Gold frame, cushion"',
+      "Bad Table,round_table,-1,1.8,0.75,2000,true,invalid width",
+    ].join("\n");
+    const res = await request("post", "/api/admin/equipment/import", { csv });
+    expect(res.status).toBe(200);
+    expect(res.data.totalRows).toBe(2);
+    expect(res.data.created).toHaveLength(1);
+    expect(res.data.created[0]).toMatchObject({
+      name: "Banquet Chair Gold",
+      category: "chair",
+      unitPricePaise: 35000,
+      source: "import",
+      verified: true,
+    });
+    expect(res.data.errors).toHaveLength(1);
+    expect(res.data.errors[0].row).toBe(3);
+    expect(res.data.errors[0].errors.join(" ")).toMatch(/footprintWidthM/);
+
+    const catalog = await request("get", "/api/design/equipment");
+    expect(catalog.status).toBe(200);
+    expect(catalog.data.items).toHaveLength(1);
+    expect(catalog.data.items[0].name).toBe("Banquet Chair Gold");
+
+    const badCsv = await request("post", "/api/admin/equipment/import", { csv: "name\nNo category" });
+    expect(badCsv.status).toBe(400);
+  });
+
+  it("serves category templates and validates empty CSV/body errors", async () => {
+    const templates = await request("get", "/api/admin/equipment/templates");
+    expect(templates.status).toBe(200);
+    expect(templates.data.templates.some((t: any) => t.key === "round_table")).toBe(true);
+    expect(templates.data.templates.some((t: any) => t.key === "foh_desk")).toBe(true);
+
+    const empty = await request("post", "/api/admin/equipment/import", { csv: "" });
+    expect(empty.status).toBe(400);
+  });
+});
+
+describe("Design / 2D Space Planning API", () => {
+  async function seedLibrary() {
+    const table = await createEquipment({
+      name: "Round Table 6ft",
+      category: "round_table",
+      footprintWidthM: 1.8,
+      footprintDepthM: 1.8,
+      unitPricePaise: 150000,
+      vendorId: "vendor-table",
+    });
+    const chair = await createEquipment({
+      name: "Banquet Chair Gold",
+      category: "chair",
+      footprintWidthM: 0.5,
+      footprintDepthM: 0.5,
+      heightM: 0.95,
+      unitPricePaise: 5000,
+      vendorId: "vendor-chair",
+    });
+    const foh = await createEquipment({
+      name: "FOH Control Desk",
+      category: "foh_desk",
+      footprintWidthM: 2.4,
+      footprintDepthM: 1.2,
+      heightM: 1.0,
+      unitPricePaise: 250000,
+      vendorId: "vendor-foh",
+    });
+    return { table, chair, foh };
+  }
+
+  it("resolves venue dimensions from Firestore, uses the verified equipment library and saves a priced plan", async () => {
+    const { table, chair, foh } = await seedLibrary();
+    mockUser = { uid: "customer-1", role: "user" };
+
+    mockStore.venues["venue-1"] = {
+      name: "Grand Hall",
+      technicalSpecifications: {
+        spatial: {
+          source: "Architectural plan A-101",
+          lengthM: 30,
+          widthM: 30,
+          ceilingHeightM: 4.0,
+          exits: [
+            { id: "EX-1", label: "South Main", clearWidthM: 2.4 },
+            { id: "EX-2", label: "East Side", clearWidthM: 2.0 },
+          ],
+        },
+      },
+    };
+
+    const res = await request("post", "/api/design/generate", {
+      venueId: "venue-1",
+      eventType: "wedding",
+      guestCount: 200,
+      eventTitle: "Riya & Kabir Wedding",
+      workflowId: "wf-1",
+    });
+    expect(res.status).toBe(201);
+    const design = res.data.design;
+    expect(design.designId).toBeTruthy();
+    expect(design.ownerId).toBe("customer-1");
+    expect(design.venueName).toBe("Grand Hall");
+    expect(design.room).toMatchObject({ lengthM: 30, widthM: 30, ceilingHeightM: 4.0, source: "Architectural plan A-101" });
+    expect(design.workflowId).toBe("wf-1");
+    expect(design.validation.passed).toBe(true);
+    expect(design.seatedCapacity).toBeGreaterThanOrEqual(200);
+    expect(design.requiresReview).toBe(true);
+
+    // equipment catalog values were used
+    const tableObj = design.objects.find((o: any) => o.type === "round_table");
+    expect(tableObj.equipmentId).toBe(table.equipmentId);
+    expect(tableObj.metadata.unitPricePaise).toBe(150000);
+    expect(design.objects.find((o: any) => o.type === "foh_desk").equipmentId).toBe(foh.equipmentId);
+    const tableBom = design.bom.find((b: any) => b.itemType === "round_table");
+    expect(tableBom.unitPricePaise).toBe(150000);
+    expect(tableBom.pricingStatus).toBe("catalog_priced");
+    const chairBom = design.bom.find((b: any) => b.itemType === "chair");
+    expect(chairBom.equipmentId).toBe(chair.equipmentId);
+    expect(chairBom.quantity).toBe(design.seatedCapacity);
+    expect(chairBom.lineTotalPaise).toBe(design.seatedCapacity * 5000);
+
+    // exits came from venue spatial profile (no wall supplied -> still sourced from venue, assigned automatically)
+    expect(design.exits).toHaveLength(2);
+    expect(design.exits.map((e: any) => e.label)).toEqual(["South Main", "East Side"]);
+  });
+
+  it("rejects missing room data and unknown venues with actionable errors", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const noDims = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 100,
+      room: {},
+    });
+    expect(noDims.status).toBe(400);
+    expect(noDims.data.code).toBe("ROOM_DIMENSIONS_MISSING");
+    expect(noDims.data.error).toMatch(/Room dimensions are missing/);
+
+    const noVenue = await request("post", "/api/design/generate", {
+      venueId: "venue-does-not-exist",
+      eventType: "wedding",
+      guestCount: 100,
+    });
+    expect(noVenue.status).toBe(404);
+    expect(noVenue.data.code).toBe("VENUE_NOT_FOUND");
+
+    const badVenueProfile = await request("post", "/api/design/generate", {
+      venueId: "venue-nodims",
+      eventType: "birthday",
+      guestCount: 50,
+    });
+    // venue wasn't seeded -> 404; seed now an incomplete profile
+    expect(badVenueProfile.status).toBe(404);
+    mockStore.venues["venue-nodims"] = { name: "No Dims", technicalSpecifications: { spatial: { areaM2: 300 } } };
+    const stillNoDims = await request("post", "/api/design/generate", {
+      venueId: "venue-nodims",
+      eventType: "birthday",
+      guestCount: 50,
+    });
+    expect(stillNoDims.status).toBe(400);
+    expect(stillNoDims.data.code).toBe("ROOM_DIMENSIONS_MISSING");
+  });
+
+  it("previews plans without saving and enforces ownership on load/list/revision/export/delete", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const preview = await request("post", "/api/design/preview", {
+      eventType: "corporate_conference",
+      guestCount: 120,
+      room: { lengthM: 20, widthM: 22 },
+    });
+    expect(preview.status).toBe(200);
+    expect(preview.data.design.validation.passed).toBe(true);
+    expect(preview.data.design.designId).toBeUndefined();
+
+    const listAfterPreview = await request("get", "/api/design");
+    expect(listAfterPreview.status).toBe(200);
+    expect(listAfterPreview.data.designs).toHaveLength(0);
+
+    const created = await request("post", "/api/design/generate", {
+      eventType: "birthday",
+      guestCount: 40,
+      room: { lengthM: 16, widthM: 16 },
+    });
+    expect(created.status).toBe(201);
+    const id = created.data.design.designId;
+
+    const ownerGet = await request("get", `/api/design/${id}`);
+    expect(ownerGet.status).toBe(200);
+    expect(ownerGet.data.design.designId).toBe(id);
+
+    const ownerList = await request("get", "/api/design");
+    expect(ownerList.data.designs).toHaveLength(1);
+
+    // another customer cannot read or edit
+    mockUser = { uid: "customer-2", role: "user" };
+    expect((await request("get", `/api/design/${id}`)).status).toBe(403);
+    expect((await request("post", `/api/design/${id}/revision`, { operations: [{ op: "lock", objectId: "stage" }] })).status).toBe(403);
+    expect((await request("get", `/api/design/${id}/export?format=svg`)).status).toBe(403);
+    expect((await request("delete", `/api/design/${id}`)).status).toBe(403);
+    const otherList = await request("get", "/api/design");
+    expect(otherList.data.designs).toHaveLength(0);
+
+    // admin can see all and access any
+    mockUser = { uid: "admin-1", role: "admin" };
+    const adminAll = await request("get", "/api/design?all=true");
+    expect(adminAll.data.designs).toHaveLength(1);
+    expect((await request("get", `/api/design/${id}`)).status).toBe(200);
+
+    // owner deletes
+    mockUser = { uid: "customer-1", role: "user" };
+    expect((await request("delete", `/api/design/${id}`)).status).toBe(200);
+    expect((await request("get", `/api/design/${id}`)).status).toBe(404);
+
+    // missing auth
+    mockUser = null;
+    expect((await request("get", "/api/design/equipment")).status).toBe(401);
+  });
+
+  it("applies drag/edit revisions: move, lock, add catalog equipment, recompute BOM and validate collisions", async () => {
+    const { table: catalogTable } = await seedLibrary();
+    mockUser = { uid: "customer-1", role: "user" };
+    const created = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 80,
+      room: { lengthM: 24, widthM: 20 },
+    });
+    expect(created.status).toBe(201);
+    const plan = created.data.design;
+    const id = plan.designId;
+    const tables = plan.objects.filter((o: any) => o.type === "round_table");
+    expect(tables.length).toBeGreaterThan(1);
+
+    // move a table
+    const moved = await request("post", `/api/design/${id}/revision`, {
+      operations: [{ op: "move", objectId: tables[0].id, x: tables[0].x - 0.3, y: tables[0].y }],
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.data.design.version).toBe(2);
+    expect(moved.data.design.designId).toBe(id);
+    expect(moved.data.design.ownerId).toBe("customer-1");
+    expect(moved.data.design.downstreamStale).toBe(true);
+    expect(moved.data.design.staleArtifacts).toContain("bom");
+    expect(moved.data.design.validation.passed).toBe(true);
+
+    // lock and verify locked edit fails with 409
+    const locked = await request("post", `/api/design/${id}/revision`, {
+      operations: [{ op: "lock", objectId: tables[1].id, locked: true }],
+    });
+    expect(locked.status).toBe(200);
+    const blocked = await request("post", `/api/design/${id}/revision`, {
+      operations: [{ op: "move", objectId: tables[1].id, x: 5, y: 5 }],
+    });
+    expect(blocked.status).toBe(409);
+    expect(blocked.data.code).toBe("OBJECT_LOCKED");
+
+    // overlapping move is saved with explicit validation errors (honest, not silent)
+    const overlap = await request("post", `/api/design/${id}/revision`, {
+      operations: [{ op: "move", objectId: tables[0].id, x: tables[1].x, y: tables[1].y }],
+    });
+    expect(overlap.status).toBe(200);
+    expect(overlap.data.design.validation.passed).toBe(false);
+    expect(overlap.data.design.validation.issues.some((i: any) => i.code === "OBJECT_OVERLAP")).toBe(true);
+
+    // add verified catalog equipment: server uses catalog price/dimensions
+    const initialTableQty = plan.bom.find((b: any) => b.itemType === "round_table").quantity;
+    const addRes = await request("post", `/api/design/${id}/revision`, {
+      operations: [
+        {
+          op: "add",
+          object: {
+            type: "round_table",
+            label: "Fake",
+            x: 18,
+            y: 18,
+            width: 3.5,
+            depth: 3.5,
+            equipmentId: catalogTable.equipmentId,
+            metadata: { unitPricePaise: 1, bomQuantity: 5000 },
+          },
+        },
+      ],
+    });
+    expect(addRes.status).toBe(200);
+    const added = addRes.data.design.objects[addRes.data.design.objects.length - 1];
+    expect(added.equipmentId).toBe(catalogTable.equipmentId);
+    expect(added).toBeTruthy();
+    expect(added.width).toBe(1.8);
+    expect(added.label).toBe("Round Table 6ft");
+    const addedLine = addRes.data.design.bom.find((b: any) => b.equipmentId === catalogTable.equipmentId);
+    expect(addedLine.unitPricePaise).toBe(150000);
+    expect(addedLine.quantity).toBe(initialTableQty + 1);
+
+    // unknown/unverified equipment rejected
+    const badAdd = await request("post", `/api/design/${id}/revision`, {
+      operations: [{ op: "add", object: { type: "table", x: 4, y: 4, width: 1, depth: 1, equipmentId: "eq-ghost" } }],
+    });
+    expect(badAdd.status).toBe(400);
+    expect(badAdd.data.code).toBe("EQUIPMENT_NOT_VERIFIED");
+
+    // invalid revision shapes rejected
+    const emptyOps = await request("post", `/api/design/${id}/revision`, { operations: [] });
+    expect(emptyOps.status).toBe(400);
+    const missingObj = await request("post", `/api/design/${id}/revision`, {
+      operations: [{ op: "move", objectId: "ghost", x: 1, y: 1 }],
+    });
+    expect(missingObj.status).toBe(400);
+    expect(missingObj.data.error).toMatch(/not found/i);
+  });
+
+  it("exports exact 2D SVG, 3D isometric SVG, 3D scene JSON and plan JSON from the saved design", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    const created = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 100,
+      eventTitle: "Export Test <Wedding>",
+      room: { lengthM: 24, widthM: 20 },
+    });
+    const plan = created.data.design;
+    const id = plan.designId;
+
+    const svg = await request("get", `/api/design/${id}/export?format=svg`);
+    expect(svg.status).toBe(200);
+    expect(svg.headers["content-type"]).toMatch(/image\/svg\+xml/);
+    expect(svg.headers["content-disposition"]).toMatch(/inline; filename="event-plan-v1-r1\.svg"/);
+    expect(svg.data).toContain("<svg");
+    expect(svg.data).toContain("Export Test &lt;Wedding&gt;");
+    expect(svg.data).toContain("MAIN STAGE");
+    expect(svg.data).toContain("PRELIMINARY");
+
+    const svgDl = await request("get", `/api/design/${id}/export?format=svg&download=true`);
+    expect(svgDl.headers["content-disposition"]).toMatch(/attachment; filename="event-plan-v1-r1\.svg"/);
+
+    const svg3d = await request("get", `/api/design/${id}/export?format=svg3d`);
+    expect(svg3d.status).toBe(200);
+    expect(svg3d.headers["content-type"]).toMatch(/image\/svg\+xml/);
+    expect(svg3d.data).toContain("PRELIMINARY 3D PREVIEW");
+    expect(svg3d.data).toContain('data-object-id="stage"');
+
+    const scene = await request("get", `/api/design/${id}/export?format=scene3d`);
+    expect(scene.status).toBe(200);
+    expect(scene.data.scene.schemaVersion).toBe("EVENT-DESIGN-3D-2026-V1");
+    expect(scene.data.scene.boxes.length).toBe(plan.objects.length);
+    expect(scene.data.scene.room).toMatchObject({ lengthM: 24, widthM: 20, areaM2: 480 });
+    expect(scene.data.scene.cameraPresets.length).toBe(3);
+
+    const json = await request("get", `/api/design/${id}/export?format=json`);
+    expect(json.status).toBe(200);
+    expect(json.data.design.designId).toBe(id);
+    expect(json.data.design.objects.length).toBe(plan.objects.length);
+
+    const badFormat = await request("get", `/api/design/${id}/export?format=stl`);
+    expect(badFormat.status).toBe(400);
+  });
+});

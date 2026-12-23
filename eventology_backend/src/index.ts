@@ -21,6 +21,8 @@ import { vendorRfqRouter } from "./api/vendor_rfq_routes";
 import { liveOperationsRouter } from "./api/live_operations_routes";
 import { trainingRouter } from "./api/training_routes";
 import { instagramRouter } from "./api/instagram_routes";
+import { adminEquipmentRouter } from "./api/equipment_routes";
+import { designRouter } from "./api/design_routes";
 import { publicRouter } from "./api/public_routes";
 import { mcpRouter, mcpWellKnownRouter, connectorKeysRouter } from "./api/mcp_routes";
 import { createRateLimiter } from "./middleware/rateLimit";
@@ -107,7 +109,9 @@ const apiLimiter = createRateLimiter({
 app.use("/api/", apiLimiter);
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/agent", agentRouter);
+app.use("/api/admin/equipment", adminEquipmentRouter);
 app.use("/api/admin", adminRoutes);
+app.use("/api/design", designRouter);
 app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/settlements", settlementRoutes);

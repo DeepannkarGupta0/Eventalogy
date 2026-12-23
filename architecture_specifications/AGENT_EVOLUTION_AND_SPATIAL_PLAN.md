@@ -1,0 +1,466 @@
+# Eventology Agent Evolution Plan
+## 2D Space Planning, 3D Visuals, Stage & Flow Design, and a Self-Improving Agent System
+
+**Date:** 23 Dec 2026  
+**Status:** Proposed plan (not yet built)  
+**Scope:** Backend agent system (`eventology_backend`), Flutter web studio (`eventology_app`), catalog/data layer, and learning/evaluation pipeline.
+
+---
+
+## 1. Target Outcome
+
+Make Eventology able to take a client brief in plain language and produce a complete, co-ordinated event plan:
+
+- Event brief and assumptions
+- 2D floorplan / space layout (zones, seating, stage, FOH, aisles, exits, accessibility)
+- Stage plot and stage flow (positions, set pieces, AV, lighting, entrances, load-in path)
+- 3D visual scene generated from the exact same layout
+- Equipment Bill of Materials (BOM) and budget
+- Vendor / RFQ packages
+- Run-of-Show (ROS) and logistics schedule
+- Safety / egress / load checks with clear pass-review-fail states
+- One downloadable plan pack (PDF / SVG / DXF) and an interactive web view
+
+The system should improve over time using approved feedback, evaluation results and human edits — safely, without silently training on private data or unverified claims.
+
+---
+
+## 2. Core Design Principle
+
+**The AI decides intent and constraints. A deterministic engine decides geometry and math.**
+
+| Job | Owner |
+| :--- | :--- |
+| Understand the brief, theme, priorities, trade-offs | AI agents (LLM) |
+| Place objects, measure clearances, check egress, calculate loads | Deterministic TypeScript engines |
+| Render 2D drawings / 3D scenes / PDF / DXF | Deterministic serializers and viewers |
+| Approve safety, money and final booking | Human + existing approval / technical-review gates |
+| Improve prompts, routing, retrieval and models | Evaluation + learning loop |
+
+Never ask the LLM to invent raw coordinates, weights or safety clearances. It proposes a layout strategy; the solver verifies and positions it.
+
+**Single source of truth:** one `EventDesignState` feeds the 2D plan, stage plot, 3D scene, BOM, run-of-show and safety report. If one changes, all downstream artifacts are marked stale and regenerated.
+
+---
+
+## 3. What We Already Have (reuse, do not rebuild)
+
+- 14-agent LangGraph workflow with checkpointed state and human approval interrupts
+- Deterministic engineering: electrical, rigging, life-safety egress, wind, acoustics, DMX, RF, accessibility
+- Spatial services: `SpatialLayoutGenerator`, `SpatialConstraintSolver`, `Spatial3DGenerator`, SVG / DXF / Draw.io serializers
+- Logistics: CPM scheduler, dock/elevator planning, Run-of-Show generator, stage cue engine
+- Budget / BOM artifacts, vendor RFQ, settlements and approval gates
+- Training/evaluation foundations under `src/services/training/` (evaluation harness, improvement analyzer, knowledge retrieval, SFT/DPO exporters)
+- Flutter technical floorplan viewer and artifact workspace
+
+The plan upgrades these into one connected **design system** instead of separate reports.
+
+---
+
+## 4. New / Upgraded Agent Lineup
+
+| Agent | Role | Main improvement |
+| :--- | :--- | :--- |
+| Orchestrator | Plan routing, change requests, invalidation | Route to design agents; track layout versions; resumable revisions |
+| Intake & Brief | Turn conversation / planner answers into a structured brief | Completeness guard, unit normalisation, venue-vs-custom space |
+| Design Director (new) | Theme, mood, priorities, experience journey | Produces design principles, not coordinates |
+| Space Planner (new) | 2D space programme + layout strategy | Works with deterministic solver to place zones/objects |
+| Stage & Production Designer (new) | Stage plot, set pieces, AV/lighting positions, stage flow | Shared stage schema with 2D/3D and BOM |
+| Guest Flow & Safety (upgrade) | Aisles, exits, occupancy, accessibility, crowd flow | Validates the actual layout, not just assumptions |
+| 3D Scene Builder (new) | Turn 2D layout + heights/volumes into 3D scene | Deterministic extrusion, camera views, GLB/JSON export |
+| Budget & Procurement (upgrade) | Price the actual BOM items and layout | Real vendor rate cards, trade-off options, alternatives |
+| Logistics & Run-of-Show (upgrade) | Tie every cue to stage zones and equipment | Layout-driven load-in path, set changes and cue timings |
+| Critic / Reviewer (new) | Challenge completeness, conflicts, realism before the customer sees it | Rubric-based review + deterministic checks |
+| Evaluator / Learning (new) | Score runs, cluster failures, maintain golden tests | Feedback, prompt/model comparison, safe training exports |
+
+---
+
+## 5. Canonical Data Model: `EventDesignState`
+
+Add a versioned design document alongside existing workflow state.
+
+### 5.1 Core geometry
+- Units: metres internally, feet shown to Indian users where useful
+- Grid + origin + scale
+- Venue shell: rectangle or polygon, columns, walls, permanent stage, doors/exits, ceiling height
+- Coordinate layers: `architecture`, `stage`, `seating`, `foh`, `circulation`, `decor`, `catering`, `rigging`, `power`, `accessibility`, `annotations`
+- Each object:
+  - `id`, `type`, `layer`
+  - `x`, `y`, `rotation`, `width`, `depth`, `height`
+  - `clearance` / keep-out zones
+  - `source`: catalog / client / assumption / calculated
+  - `constraints`: wall-adjacent, power distance, sightline, load limit, egress path
+
+### 5.2 Stage plot model
+- Stage area, thrust/runway, risers, steps, ramps
+- Backdrop, LED wall, drapes, set pieces
+- Musician / presenter / podium / DJ / performance positions
+- Speaker hangs, subwoofers, monitor wedges, lighting truss and positions
+- Wing space, quick-change area, green room, load-in path
+- Cue zones linked to Run-of-Show cues
+
+### 5.3 Revision metadata
+- `designVersion`, `changeLog`, `parentVersion`
+- Assumptions list and unresolved questions
+- Stale flags on all downstream artifacts when geometry/requirements change
+
+---
+
+## 6. 2D Space Planning Pipeline
+
+1. **Normalise the space**
+   - Venue technical profile, or custom room dimensions from the client
+   - If dimensions are missing: ask or mark as assumption; never invent a room
+2. **Choose layout mode**
+   - Banquet rounds, theatre, cabaret, cocktail standing, exhibition, stage performance, classroom
+   - Template chosen from event type, guest count, stage needs and venue type
+3. **Programme the space**
+   - Area budget: stage, seating, FOH (front of house), aisles, catering, bar, decor, photo, green room, storage
+   - Seats / standing capacity, table count, stage size, exit width requirements
+4. **Solve placement deterministically**
+   - Place stage, seating blocks, aisles, exits, FOH desk, bars, buffet, photo areas
+   - Enforce aisle widths, door clearance, stage sightlines, rigging zones, power runs and accessibility
+   - Return conflicts: "Capacity 320 exceeds safe seated limit 280", "Exit 2 blocked"
+5. **AI design pass**
+   - Theme, visual focus, décor accents, entry experience, lighting mood
+   - Proposes preferences/weights and constraint tweaks, then re-runs the solver
+6. **Generate layers**
+   - Main floorplan, stage plot, guest-flow arrows, rigging/lighting plot, power plan, accessibility plan
+7. **Render and export**
+   - Interactive Flutter canvas with zoom, layers, dimensions and callouts
+   - SVG, PDF, DXF (reuse existing serializers)
+   - Every object editable in later phases (drag, lock, rotate, resize) with solver re-validation
+
+**Acceptance rule:** no overlapping objects, no blocked exits, all clearances measured, all positions have provenance.
+
+---
+
+## 7. 3D Space Planning
+
+- Build 3D only from the solved 2D layout + equipment library heights and volumes
+- Extrude walls, stage, risers, truss, screens, tables, chairs, drapes and major set pieces
+- Pre-set cameras: top view, front stage, audience view, entrance view, wide overview
+- Interactive orbit/pan/zoom in the web studio; optional walkthrough mode later
+- Export: 3D scene JSON and GLB; keep initial load fast (lazy assets, level of detail)
+- AI-generated images are used only for **mood boards / concept visuals**, clearly labelled as illustrative — never as geometry proof
+
+---
+
+## 8. Stage Planning and Flow
+
+- Stage plot generated from same layout: stage zones (upstage, centre, downstage, wings), entries/exits, steps/ramp, accessibility route
+- Production rigging and power checks attached to the stage objects
+- Show flow linked to time:
+  - Doors open → walk-in → welcome → keynotes / performances → dinner / awards → closing → load-out
+  - Each segment has zones, cues, responsible crew position, duration and contingency
+- Run-of-Show generated from the same cue segments; change to stage/guest count marks schedule stale
+- Load-in/load-out path on the 2D layout connects to dock schedule and CPM tasks
+
+---
+
+## 9. Full Plan Generation (One Action, Multiple Outputs)
+
+When the customer clicks **Generate full plan**, produce one versioned plan pack:
+
+1. Event brief, goals, assumptions, open questions
+2. 2D floorplan + zone list + dimensions
+3. Stage plot + stage flow + cue zones
+4. 3D interactive scene
+5. Guest flow + accessibility notes
+6. Equipment BOM and priced budget (with alternatives and over-budget warnings)
+7. Vendor / RFQ package list
+8. Logistics schedule + Run-of-Show
+9. Safety / egress / power / rigging checks (preliminary, review-required)
+10. Download pack (PDF / SVG / DXF) + shareable review page
+
+**Critic gate before customer sees it:**
+- Missing required info → ask
+- Layout conflict → fix or explain
+- Budget overrun → show amount and alternatives
+- Safety hold → route to technical review; never hide behind booking approval
+
+---
+
+## 10. Self-Improving System (Safe Learning Loop)
+
+Do this in stages — retrieval and evaluation first, fine-tuning later.
+
+### Stage A — Observe
+- Log every agent run: prompt version, model, tools, decisions, errors, latency, token cost
+- Store generated artifact versions and which ones were accepted, edited or rejected
+
+### Stage B — Evaluate
+- Build a **golden set** of 30–50 realistic scenarios across event types, cities, budgets and venues
+- Hard automated checks: schema valid, geometry valid, no collisions, egress ok, budget math matches, IDs exist in catalog
+- Rubric scoring: realism, completeness, clarity, budget fit, creative quality, safety caution
+- Use an LLM judge plus human spot checks; track scores per agent and per prompt version
+
+### Stage C — Improve prompts and routing
+- Every change is tested against the golden set; only ship if it improves or ties with lower cost
+- Compare models per task (cheap fast model for extraction/classification, stronger model for concept and complex design)
+- Cluster failures and improve the exact prompt/tool/rule that caused them
+
+### Stage D — Retrieval memory
+- Store approved plans, layouts, stage plots, venue quirks, vendor capabilities and design rules
+- Retrieve similar past events by event type, city, guest count and venue shape
+- Include "lessons learned" from rejected plans and disputes
+
+### Stage E — Fine-tuning (only when data is ready)
+- Export approved, de-identified trajectories using existing training exporters (SFT / DPO)
+- Fine-tune only after 200–500 high-quality human-approved plans exist
+- Keep base model as fallback; canary new models; automatic rollback if eval drops
+- Never train on raw customer PII, payment data or unreviewed safety opinions
+
+### Guardrails
+- Prompt/model/policy versions are explicit and reversible
+- Human approval remains mandatory for safety, money and final booking
+- No self-modifying production code without tests and review
+- Every generated number/spec states its source: catalog, client, calculation or assumption
+
+---
+
+## 11. Technical Workstreams
+
+### Backend
+- Extend `graph/state.ts` with `EventDesignState` and revision metadata
+- Add design services: space programme, layout templates, stage plot builder, 3D scene builder, plan composer
+- Add API endpoints:
+  - `POST /api/design/generate`
+  - `POST /api/design/:id/revision`
+  - `GET /api/design/:id`
+  - `POST /api/design/:id/export`
+  - `POST /api/agent/evaluate` (internal/admin)
+- Reuse existing spatial, engineering, logistics and artifact storage services
+- Persist artifacts and versions with existing Firestore model
+
+### Flutter web studio
+- Upgrade floorplan viewer: layers, labels, dimensions, zoom, object details
+- Add revision actions: regenerate, move/remove item, natural-language change
+- Add stage-plot and 3D tabs inside the plan workspace
+- Add "Generate full plan" action with progress and review gate
+- Keep existing approval, technical review and checkout flows
+
+### Data
+- Equipment library: footprint, height, weight, power draw, rigging needs, price, vendor
+- Layout templates and design rules per event type
+- Venue technical profiles: dimensions, exits, columns, dock, power, rigging, curfew
+- Vendor rate cards and real service coverage per city
+
+### Evaluation / Learning
+- Wire existing `training/` services to the golden set and feedback capture
+- Add admin dashboard for evaluation scores, cost, latency and failure clusters
+
+---
+
+## 12. Phased Roadmap (12 Weeks)
+
+### Phase 0 — Foundations (Weeks 1–2)
+- Define `EventDesignState` and equipment/venue schemas
+- Telemetry + evaluation harness baseline
+- Seed 10 venue profiles and 1 equipment library slice
+- Exit: design schema frozen, golden-set runner works, baseline scores recorded
+
+### Phase 1 — 2D Space Plan MVP (Weeks 3–5)
+- Space programme + layout templates + deterministic placement solver
+- 2D floorplan viewer + SVG/PDF/DXF export
+- Egress/capacity checks hooked to actual layout
+- Exit: 3 event types generate valid, conflict-checked 2D layouts
+
+### Phase 2 — Stage, Flow & Full Plan (Weeks 6–8)
+- Stage plot + stage-flow builder
+- Run-of-Show linked to stage cues and logistics
+- Critic agent + full plan composer + PDF plan pack
+- Exit: one click produces complete plan pack; golden-set score improves
+
+### Phase 3 — 3D Scene (Weeks 9–11)
+- 3D scene builder from solved layout + heights
+- Web viewer with orbit/pan/zoom and preset cameras
+- GLB / scene JSON export; performance tuning
+- Exit: 3D opens in web studio in under ~5s on desktop with no mismatch to 2D
+
+### Phase 4 — Learning Loop v1 (Week 12)
+- Capture accept/edit/reject feedback and edit diffs
+- Prompt/model A/B testing on golden set
+- Approved-plan retrieval memory
+- Exit: measurable improvement on golden set with no regression; decision on fine-tuning data readiness
+
+### Phase 5 — Ongoing
+- Expand layouts, event types, equipment, venue data
+- Fine-tune small adapter models when enough approved data exists
+- Add more design specialities (catering flow, exhibition booths, wedding mandap variants, sound/lighting plots)
+
+---
+
+## 13. KPIs / Acceptance Gates
+
+- **First-pass valid output:** ≥ 95% schema-valid without retry
+- **Geometry correctness:** 0 overlapping/out-of-bounds objects; 100% egress/capacity checks run
+- **Document honesty:** every assumption explicitly tagged; no invented coordinates or ratings
+- **Budget accuracy:** total equals line items; every cost linked to catalog or marked estimate
+- **Speed:** 2D layout under ~15s p95; full plan pack under ~60s p95 (excluding image generation)
+- **Web 3D:** initial load under ~5s desktop, smooth orbit, mobile fallback to 2D view
+- **Quality:** golden-set average score improves each release; human accept rate tracked
+- **Safety:** zero critical hold bypasses; every safety-sensitive output requires human review
+
+---
+
+## 14. Risks and How We Control Them
+
+| Risk | Control |
+| :--- | :--- |
+| AI invents impossible layouts | Solver owns geometry; LLM only proposes intent |
+| 2D/3D/BOM disagree | One shared design document/version; stale invalidation |
+| Model still produces poor creative work | Golden-set evaluation + human feedback + retrieval/fine-tuning later |
+| Cost/latency grow with agents | Cheap models for routine tasks; deterministic engines; caching and retrieval |
+| Sparse venue/vendor data | Show "missing info" explicitly; ask for dimensions; no fake finishing |
+| Unsafe safety claims | Keep preliminary-screening wording; licensed reviewer gates unchanged |
+| Learning from bad data | Only approved, de-identified plans enter training; canary and rollback |
+
+---
+
+## 15. Decisions Needed Before Build Starts
+
+1. First three event types to support (e.g., wedding, corporate conference, birthday/private party)?
+2. Do we first build for **web studio only**, or also keep Android parity?
+3. Who supplies venue technical data and equipment dimensions — catalog team, admin forms, or manual per-event input?
+4. AI budget per plan and preferred model policy (OpenRouter primary + Gemini fallback)?
+5. Is the 2D view **preview-only** first, or full drag/edit capability from day one?
+6. Do we want 3D as interactive in-browser first, or exported file/GLB first?
+7. Timeline target: 4-week fast MVP of 2D planning first, or full 12-week plan?
+
+---
+
+## 16. Immediate Next Step
+
+Start **Phase 0**: freeze `EventDesignState`, build the golden-set evaluation runner, and seed the first venue + equipment fixtures. Phase 1 then delivers the first real 2D floorplan inside the existing studio.
+
+---
+
+## 17. Confirmed Decisions (23 Dec 2026)
+
+- **First event types:** Wedding, Corporate Conference, Birthday / Private Party. Build the layout rules and templates as data so more event types can be added later without rewriting agents.
+- **Platform order:** Flutter **web studio first**; Android comes after the web build is stable.
+- **Equipment data:** managed from a new **Admin → Equipment & Kits Library** section; AI agents only use verified catalog items. Missing dimensions or specs are marked as assumptions, never guessed.
+- **Layout editing:** **full drag-and-drop editing** in the web studio from the first 2D release, including snap-to-grid, rotate, resize, lock, undo/redo, collision warnings and version history.
+- **Output image:** generate a **deterministic image/render from the actual saved layout** (clean 2D plan PNG/PDF and 3D snapshot) — not an AI-redrawn picture that can change the layout. AI mood/concept images stay optional and clearly labelled "concept only".
+- **Schedule:** keep the full 12-week scope, but run workstreams in parallel and target the earliest working milestones (2D editable plan around week 2; full web pack around week 8; weeks 9–12 for hardening, learning loop and buffer).
+
+---
+
+## 18. Recommended Better Ways To Build These Parts
+
+### 18.1 Equipment & Tools Library (better than plain manual entry)
+Add **Admin → Equipment & Kits** with a structured, scalable workflow:
+
+1. **Category templates with defaults** — Speaker, Subwoofer, Lighting Fixture, Truss, LED Panel, Stage Riser, Round Table, Chair, Sofa, Bar Counter, Buffet, Mandap/Stage Set, Power Distro, etc. Admin fills only key dimensions; footprint/clearance/height rules come from the category template.
+2. **Three ways to add stock**
+   - Quick add form (single item with live footprint preview).
+   - **Bulk CSV import** with validation and duplicate detection (fastest way to load hundreds of items).
+   - **Vendor gear list upload** — vendor submits their rate card; admin reviews and approves items into the verified library. This scales much better than admin typing every vendor's items.
+   - Optional **AI spec-sheet reader**: upload a PDF/image spec sheet, AI extracts size/weight/power/price into a **draft** item; admin confirms before it becomes usable. Never auto-approve AI extraction.
+3. **Kits / packages** — one kit like "Round table + 10 chairs" or "PA package" places as a unit in the layout and expands to items for the BOM.
+4. **Fields that matter for 2D/3D/BOM**
+   - Footprint (width × depth), height, optional clearance zone
+   - Weight, power draw (W/kVA), voltage/phase, rigging points, indoor/outdoor use
+   - CAD symbol/colour/layer for the 2D plan
+   - Price/unit and vendor mapping
+   - `verified` flag, source (admin / vendor / AI draft), version
+5. **AI usage rule** — agents may only place verified items with at least width/depth/height. If a spec is missing, the plan asks for it or marks an assumption.
+
+### 18.2 Better Plan Image / Render Approach
+Use a **two-layer visual system**:
+
+- **Exact plan visuals (always match the layout)**
+  - Clean 2D plan image (PNG/PDF/SVG) with optional layers: dimensions, seating, stage, exits, legend.
+  - 3D snapshot / turntable image rendered from the same 3D scene built from the 2D layout.
+  - These are deterministic renders of the saved design; no AI redraw.
+- **Optional concept visuals (for presentation only)**
+  - AI mood/concept image of the theme/stage look, clearly labelled "Concept only — not the actual layout".
+  - Never used for geometry, egress, rigging or measurements.
+
+After any drag/edit:
+1. Save a layout version.
+2. Run collision/aisle/exit/capacity checks automatically.
+3. Refresh 2D render + 3D scene; mark budget/BOM/safety as "needs review" if changes affect them.
+4. One click exports the plan image / PDF / 3D snapshot.
+
+### 18.3 Drag-and-Drop Editing That Stays Safe
+- Canvas on Flutter Web with layers, zoom/pan, grid snapping, multi-select, rotate/resize handles, lock/unlock.
+- Live validation while dragging: collisions red, blocked exits flagged, aisle width warnings, capacity counter, stage clearance warnings.
+- Every drop creates an undo step; version history lets the user preview/restore old layouts.
+- Objects remain linked to real equipment IDs, so the BOM and price update from the layout.
+- Downstream "stale" badges: 3D, safety report, Run-of-Show and budget show when they need regeneration after edits.
+
+### 18.4 Scaling Past the First Three Event Types
+- Layout templates and rules are **configuration data** in Admin: venue layout mode, seating styles, required zones, aisle/Egress rules, stage conventions.
+- Adding a new event type should mean adding templates/rules from Admin, not editing agent code.
+- The same solver, viewer, 3D builder and safety engine work for every event type.
+
+---
+
+## 19. Accelerated Delivery Plan (Target ~8 Weeks + Buffer)
+
+Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin**, **D = evaluation/quality**.
+
+| Week | A — Backend / Agents | B — Web Studio | C — Data / Admin | D — Evaluation |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | Freeze `EventDesignState`; add design service skeleton + revision/stale logic | 2D canvas shell with layers, zoom and grid | Equipment & Kits admin v1 + CSV import; seed venue fixtures (3 event types) | Golden-set runner + baseline metrics; telemetry hooks |
+| **2** | 2D space programme + deterministic solver for 3 event types; SVG/PDF/DXF output | **Editable 2D plan** with drag/drop, rotate, resize, undo/redo, collision warnings | Add 30–50 starter equipment items/kits; event layout templates | Start scoring 2D layouts on hard checks |
+| **3–4** | Stage plot builder + show-flow cue zones linked to Run-of-Show and logistics; BOM/budget linked to layout | Stage plot tab + stage-flow view; auto-save versions | Vendor/open equipment intake + optional AI spec-sheet draft reader | Critic checks for layout/stage/budget/egress; fix failure clusters |
+| **5–6** | 3D scene builder from solved layout + heights; GLB/JSON export; full plan composer | Interactive 3D viewer (orbit/pan/zoom, preset cameras, layer toggle); generate clean plan image/3D snapshot | More equipment specs and venue technical profiles | Golden-set scores for full plan pack |
+| **7–8** | Critic/Reviewer gating, revision API, safe feedback capture; retrieval memory using approved plans | Full plan pack review screen, revision flow, export/download pack | Admin evaluation dashboard; trusted equipment provenance | A/B test prompts/models; publish evaluation report |
+| **9–12** | Hardening, performance, edge cases, optional fine-tune prep, Android readiness tasks | Polish, accessibility, mobile-width layout, bug fixes | Data expansion and cleanup | Ongoing regression runs, canary experiments, user feedback review |
+
+### Fastest path rule
+- **Week 2 milestone is the first demo:** a working 2D floorplan that can be dragged/edited and downloaded as an image/PDF.
+- Build all later layers on the same layout document, so 3D, budget and stage flow do not repeat layout work.
+- Keep heavy optional AI visuals off by default; generate on click only.
+- Reuse existing spatial/engineering/logistics services instead of new engines wherever possible.
+
+### Definition of Done for the Fast Web Release
+- 3 event types generate valid, editable 2D plans with real equipment from the Admin library.
+- Drag/edit is saved in versions with collision/exit/aisle validation.
+- One click exports clean 2D plan image/PDF and 3D snapshot from the same layout.
+- Stage plot, Run-of-Show, BOM and safety checks stay linked to the layout version.
+- Feedback and golden-set evaluation are running before Android work begins.
+
+---
+
+## 20. Build Status — Phase 0/1 First Slice (23 Dec 2026)
+
+**Working now**
+- **Admin Equipment & Kits Library**
+  - Backend module + Firestore collection `equipment_items`; admin-only create/edit/delete/CSV import and template defaults.
+  - Validation rejects missing names, negative/zero sizes, absurd >100m footprints, invalid weights/power/voltage/prices; vendors cannot self-verify.
+  - CSV import checks each row independently and returns per-row errors; supports INR prices, tags, notes and category defaults.
+- **Deterministic 2D Space Planner (Wedding, Corporate Conference, Birthday / Private Party)**
+  - Generates stage, FOH desk, banquet tables or theatre chair rows, aisles, exits, seated capacity and BOM from room dimensions and guest count.
+  - Uses verified venue spatial profiles (`technicalSpecifications.spatial`) when a `venueId` is supplied; missing dimensions fail with a clear error (`ROOM_DIMENSIONS_MISSING`).
+  - Honestly reports `CAPACITY_SHORTFALL`, `EXIT_BLOCKED`, `EXIT_TOO_NARROW`, `INSUFFICIENT_EXITS`, `NO_EXITS`, `AISLE_BLOCKED`, `OBJECT_OVERLAP` and `OUT_OF_BOUNDS`; no silent "all good".
+- **Equipment-grounded layout & BOM**
+  - Only verified + active Admin items are used.
+  - Table/chair/FOH dimensions and prices come from catalog records; missing prices are marked unpriced, never guessed.
+  - Adding equipment via a revision uses server-side catalog dimensions and price; forged client prices are stripped.
+- **Drag/edit revision solver**
+  - Supports move, update (label, width, depth, height, rotation), lock/unlock, remove and add.
+  - Each revision bumps version/revision, marks downstream artifacts stale and recomputes validation, seated capacity and BOM from placed objects.
+  - Locked objects reject edits with HTTP 409; collisions/out-of-bounds can be saved only with explicit validation errors so the editor can show them.
+- **Exact deterministic exports**
+  - 2D plan SVG with layers, dimensions, exits, aisle hatching, BOM and disclaimer.
+  - 3D scene JSON from solved layout heights + isometric 3D snapshot SVG from the same geometry.
+  - No AI-redrawn plan images.
+- **Flutter web studio**
+  - New Admin → Catalog & KYC → **Equipment & Kits** tab: quick add/edit, verified/active controls, CSV paste import with per-row error report, delete with confirmation.
+  - New **2D Space Planner** at `/design-studio` (linked from the web nav “Space Plan” and AI workspace): setup form, saved plans, drag-to-move canvas with 0.25m snap, undo/redo moves, lock/unlock, rotate +15°, resize/label dialog, remove, add verified equipment, live validation/BOM sidebar and SVG/3D exports.
+  - Works on desktop three-panel layout and a stacked mobile-width layout.
+- **Tests**
+  - `design_planner.test.ts` — 26 tests (validation, 3 event types, capacity honesty, exits, equipment grounding, revisions, locks, forged metadata, SVG/3D renderers).
+  - `design_routes.test.ts` — 9 integration tests (admin auth, equipment CRUD/CSV, venue resolution, ownership, preview/generate, revision flow, exports).
+  - Plus `architecture.test.ts` and `security_vulnerabilities_hardening.test.ts`: 44/44 tests total pass; `npx tsc --noEmit` clean; Flutter web release build succeeds.
+
+**Not built yet (next slices)**
+- In-canvas resize handles / multi-select / direct adding from a palette on the canvas (current add comes from the sidebar library and resize via dialog).
+- Interactive 3D orbit viewer in Flutter web (currently exact 3D snapshot SVG + scene JSON export).
+- PDF/DXF export of the new plan document (existing spatial CAD service remains separate).
+- AI Design Director / Critic integration with the design document and golden-set evaluation runner.
+- Cabaret/cocktail and classroom seating templates; more equipment category templates; Android parity.

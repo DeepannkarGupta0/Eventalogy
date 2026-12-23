@@ -345,3 +345,13 @@ git checkout main
 - Hardened all 14 agents: orchestrator reassessment schema retry, intake heuristics + completeness guard, planning sanitization, venue/vendor/service authoritative tool-data enrichment and hallucination rejection, availability date validation/dedupe, budget recommendation/line-item validation, booking pre-execution write guards + duplicate skip + per-vendor/venue verification, communication recipient/ID verification + honest failure stage, logistics clock validation, engineering metadata-driven scenario inputs, technical-review decision validation.
 - Added `agent_quality_upgrade.test.ts` (22 tests). Agent/system suites 18 / 199 tests pass; related workflow suites 8 / 156 tests pass; `npx tsc --noEmit` clean.
 - Fixed stale test fixtures in `artifact_flow.test.ts` and `customer_journey_e2e.test.ts`.
+---
+
+## 15. 23 Dec 2026 - Phase 0/1 Space Planning & Equipment Library Slice
+
+- Added Admin Equipment & Kits Library backend (`services/design/equipment_catalog.ts`, `equipment_service.ts`, `api/equipment_routes.ts`): Firestore `equipment_items`, template defaults, row-by-row CSV import validation, admin-only CRUD.
+- Added deterministic 2D planner (`design_planner.ts`, `design_types.ts`, `design_renderer.ts`, `design_service.ts`, `api/design_routes.ts`): wedding banquet, corporate conference theatre, birthday/private party; stage, FOH, seating, aisles, exits, validation, capacity, BOM; venue spatial profile resolution; revision solver (move/update/lock/remove/add); exact 2D SVG, isometric 3D SVG and 3D scene JSON exports.
+- Only verified + active equipment with real dimensions is used. Catalog prices are server-authoritative; forged client prices are stripped; missing prices are shown as unpriced.
+- Flutter web: Admin -> Catalog & KYC -> Equipment & Kits tab (CRUD + CSV paste import); `/design-studio` 2D Space Planner (generate, saved plans, drag/move with 0.25m snap, move undo/redo, lock/unlock, rotate, resize/label, delete, add verified equipment, validation/BOM panels, SVG/3D exports). Linked from WebNavBar and AI workspace.
+- Tests: `design_planner.test.ts` 26, `design_routes.test.ts` 9; with `architecture` and `security_vulnerabilities_hardening`: 44/44 pass; `npx tsc --noEmit` clean; Flutter web release build succeeds.
+- Not yet: in-canvas resize handles/multi-select, live 3D orbit viewer, PDF/DXF from new design document, AI Design Director/Critic integration, golden-set evaluation runner, Android parity.

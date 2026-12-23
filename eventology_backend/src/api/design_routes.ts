@@ -1,0 +1,187 @@
+/**
+ * Event Design / 2D Space Planning API.
+ *
+ * Mounted at /api/design. Authenticated users can:
+ * - list verified equipment library items for planning
+ * - preview/generate deterministic 2D plans
+ * - load, revise (drag/edit operations) and export saved designs
+ *
+ * Geometry is always owned by the deterministic solver; the AI/UI only sends
+ * requirements and edit operations. Saved plans remain preliminary and require review.
+ */
+
+import { Router, Request, Response } from "express";
+import { verifyFirebaseToken } from "../middleware/auth";
+import { DesignService } from "../services/design/design_service";
+import { EquipmentService } from "../services/design/equipment_service";
+import {
+  buildDesignScene3d,
+  renderDesignSvg2d,
+  renderDesignSvg3d,
+} from "../services/design/design_renderer";
+import { StoredDesign } from "../services/design/design_service";
+
+export const designRouter = Router();
+
+designRouter.use(verifyFirebaseToken);
+
+function sendError(res: Response, err: any, fallback = "Design request failed."): void {
+  const status = typeof err?.status === "number" ? err.status : 500;
+  res.status(status).json({
+    error: status >= 500 ? fallback : err.message,
+    code: err?.code,
+  });
+}
+
+function canAccess(design: StoredDesign, user: any): boolean {
+  return design.ownerId === user?.uid || user?.role === "admin";
+}
+
+designRouter.get("/equipment", async (req: Request, res: Response) => {
+  try {
+    const items = await EquipmentService.list({
+      verifiedOnly: true,
+      activeOnly: true,
+      category: typeof req.query.category === "string" ? req.query.category : undefined,
+      search: typeof req.query.search === "string" ? req.query.search : undefined,
+    });
+    // Only expose planning-safe fields.
+    res.json({
+      items: items.map((i) => ({
+        equipmentId: i.equipmentId,
+        name: i.name,
+        category: i.category,
+        categoryLabel: i.categoryLabel,
+        layer: i.layer,
+        footprintWidthM: i.footprintWidthM,
+        footprintDepthM: i.footprintDepthM,
+        heightM: i.heightM,
+        clearanceM: i.clearanceM,
+        riggingRequired: i.riggingRequired,
+        indoorOutdoor: i.indoorOutdoor,
+        unitPricePaise: i.unitPricePaise,
+        vendorId: i.vendorId,
+        tags: i.tags,
+      })),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not load equipment catalog.");
+  }
+});
+
+designRouter.post("/preview", async (req: Request, res: Response) => {
+  try {
+    const { plan } = await DesignService.resolveRequestAndGenerate(req.body ?? {});
+    res.json({ design: plan });
+  } catch (err) {
+    sendError(res, err, "Could not generate design preview.");
+  }
+});
+
+designRouter.post("/generate", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.generateAndSave((req as any).user.uid, req.body ?? {});
+    res.status(201).json({ design });
+  } catch (err) {
+    sendError(res, err, "Could not generate and save design.");
+  }
+});
+
+designRouter.get("/", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const all = req.query.all === "true" && user?.role === "admin";
+    const designs = await DesignService.listDesigns(user.uid, all);
+    res.json({ designs });
+  } catch (err) {
+    sendError(res, err, "Could not list designs.");
+  }
+});
+
+designRouter.get("/:id", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    res.json({ design });
+  } catch (err) {
+    sendError(res, err, "Could not load design.");
+  }
+});
+
+designRouter.post("/:id/revision", async (req: Request, res: Response) => {
+  try {
+    const operations = req.body?.operations;
+    if (!Array.isArray(operations) || operations.length === 0) {
+      res.status(400).json({ error: "operations must be a non-empty array." });
+      return;
+    }
+    if (operations.length > 500) {
+      res.status(400).json({ error: "A single revision can contain at most 500 operations." });
+      return;
+    }
+    const design = await DesignService.reviseDesign(
+      String(req.params.id),
+      (req as any).user,
+      operations
+    );
+    res.json({ design });
+  } catch (err) {
+    sendError(res, err, "Could not save design revision.");
+  }
+});
+
+designRouter.get("/:id/export", async (req: Request, res: Response) => {
+  try {
+    const design = await DesignService.getDesign(String(req.params.id));
+    if (!design) {
+      res.status(404).json({ error: "Design not found." });
+      return;
+    }
+    if (!canAccess(design, (req as any).user)) {
+      res.status(403).json({ error: "You do not have access to this design." });
+      return;
+    }
+    const format = String(req.query.format ?? "svg").toLowerCase();
+    const download = req.query.download === "1" || req.query.download === "true";
+    const safeName = `event-plan-v${design.version}-r${design.revision}`;
+    const disposition = `${download ? "attachment" : "inline"}; filename="${safeName}.${format === "scene3d" || format === "json" || format === "3d" ? "json" : "svg"}"`;
+    res.setHeader("Content-Disposition", disposition);
+    res.setHeader("Cache-Control", "private, max-age=0, must-revalidate");
+
+    if (format === "svg" || format === "svg2d" || format === "2d") {
+      res.type("image/svg+xml").send(renderDesignSvg2d(design));
+      return;
+    }
+    if (format === "svg3d" || format === "isometric") {
+      res.type("image/svg+xml").send(renderDesignSvg3d(design));
+      return;
+    }
+    if (format === "scene3d" || format === "3d") {
+      res.json({ scene: buildDesignScene3d(design) });
+      return;
+    }
+    if (format === "json") {
+      res.json({ design });
+      return;
+    }
+    res.status(400).json({ error: "Unsupported format. Use svg, svg3d, scene3d or json." });
+  } catch (err) {
+    sendError(res, err, "Could not export design.");
+  }
+});
+
+designRouter.delete("/:id", async (req: Request, res: Response) => {
+  try {
+    await DesignService.deleteDesign(String(req.params.id), (req as any).user);
+    res.json({ success: true });
+  } catch (err) {
+    sendError(res, err, "Could not delete design.");
+  }
+});
