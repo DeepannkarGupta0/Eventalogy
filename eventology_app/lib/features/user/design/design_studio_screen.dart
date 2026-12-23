@@ -48,6 +48,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
 
   String _eventType = 'wedding';
   String _layoutMode = 'auto';
+  bool _openSky = false;
 
   bool _loading = true;
   bool _generating = false;
@@ -209,9 +210,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _guestCtrl.text = '${design.guestCount}';
       _lengthCtrl.text = _fmt(design.lengthM);
       _widthCtrl.text = _fmt(design.widthM);
-      _ceilingCtrl.text = _fmt(design.ceilingHeightM);
+      _ceilingCtrl.text = design.openSky
+          ? ''
+          : _fmt(design.ceilingHeightM ?? 3.5);
       _eventType = design.eventType;
       _layoutMode = design.layoutMode;
+      _openSky = design.openSky;
     });
   }
 
@@ -254,8 +258,10 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _showMessage('Room length and width must be between 3m and 500m.');
       return;
     }
-    if (ceiling == null || ceiling <= 0 || ceiling > 100) {
-      _showMessage('Enter a valid ceiling height in metres (more than 0).');
+    if (!_openSky && (ceiling == null || ceiling <= 0 || ceiling > 100)) {
+      _showMessage(
+        'Enter a valid ceiling height in metres (more than 0), or choose Open ground for no ceiling limit.',
+      );
       return;
     }
 
@@ -264,7 +270,11 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       final body = <String, dynamic>{
         'eventType': _eventType,
         'guestCount': guests,
-        'room': {'lengthM': length, 'widthM': width, 'ceilingHeightM': ceiling},
+        'room': {
+          'lengthM': length,
+          'widthM': width,
+          if (_openSky) 'openSky': true else 'ceilingHeightM': ceiling,
+        },
         if (_titleCtrl.text.trim().isNotEmpty)
           'eventTitle': _titleCtrl.text.trim(),
         if (_layoutMode != 'auto') 'layoutMode': _layoutMode,
@@ -921,6 +931,57 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     );
   }
 
+  Widget _spaceModeOption({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.12)
+              : AppColors.surfaceLighter.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.65)
+                : AppColors.glassBorder,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSetupPanel() {
     return _panel(
       child: Column(
@@ -1025,6 +1086,28 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
           Row(
             children: [
               Expanded(
+                child: _spaceModeOption(
+                  icon: Icons.home_work_outlined,
+                  label: 'Indoor venue',
+                  selected: !_openSky,
+                  onTap: () => setState(() => _openSky = false),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _spaceModeOption(
+                  icon: Icons.wb_sunny_outlined,
+                  label: 'Open ground',
+                  selected: _openSky,
+                  onTap: () => setState(() => _openSky = true),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
                 child: TextField(
                   controller: _lengthCtrl,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -1051,22 +1134,58 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   decoration: _fieldDec('Width (m)', hint: 'e.g. 20'),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _ceilingCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+              if (!_openSky) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _ceilingCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                    ),
+                    decoration: _fieldDec('Ceiling (m)'),
                   ),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                  ),
-                  decoration: _fieldDec('Ceiling (m)'),
                 ),
-              ),
+              ],
             ],
           ),
+          if (_openSky) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.3),
+                ),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.wb_sunny_outlined,
+                    size: 15,
+                    color: AppColors.success,
+                  ),
+                  SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Open ground — no ceiling limit. Height is not roof-constrained; ground support, anchoring and weather safety still need professional verification.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.2,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           ElevatedButton.icon(
             onPressed: _generating || _saving ? null : _generate,
@@ -1419,6 +1538,12 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
           _tagChip(
             plan.layoutMode == 'theatre' ? 'Theatre' : 'Banquet',
             AppColors.info,
+          ),
+          _tagChip(
+            plan.openSky
+                ? 'Open ground · no ceiling limit'
+                : 'Ceiling ${_fmt(plan.ceilingHeightM ?? 3.5)}m',
+            plan.openSky ? AppColors.success : AppColors.textSecondary,
           ),
           _tagChip(
             'v${plan.version} / r${plan.revision}',

@@ -15,7 +15,8 @@ class DesignPlanModel {
   final int seatedCapacity;
   final double lengthM;
   final double widthM;
-  final double ceilingHeightM;
+  final double? ceilingHeightM;
+  final bool openSky;
   final double areaM2;
   final String roomSource;
   final List<DesignObjectModel> objects;
@@ -48,6 +49,7 @@ class DesignPlanModel {
     required this.lengthM,
     required this.widthM,
     required this.ceilingHeightM,
+    required this.openSky,
     required this.areaM2,
     required this.roomSource,
     required this.objects,
@@ -93,6 +95,7 @@ class DesignPlanModel {
     final validation = (json['validation'] is Map)
         ? Map<String, dynamic>.from(json['validation'] as Map)
         : const <String, dynamic>{};
+    final openSky = room['openSky'] == true;
     return DesignPlanModel(
       designId: (json['designId'] ?? '').toString(),
       workflowId: _str(json['workflowId']),
@@ -107,7 +110,12 @@ class DesignPlanModel {
       seatedCapacity: _i(json['seatedCapacity']),
       lengthM: _d(room['lengthM']),
       widthM: _d(room['widthM']),
-      ceilingHeightM: _d(room['ceilingHeightM'], 3.5),
+      ceilingHeightM: openSky
+          ? null
+          : room['ceilingHeightM'] == null
+          ? 3.5
+          : _d(room['ceilingHeightM'], 3.5),
+      openSky: openSky,
       areaM2: _d(room['areaM2']),
       roomSource: (room['source'] ?? 'client_supplied').toString(),
       objects: (json['objects'] is List)
@@ -174,6 +182,7 @@ class DesignPlanModel {
       lengthM: lengthM,
       widthM: widthM,
       ceilingHeightM: ceilingHeightM,
+      openSky: openSky,
       areaM2: areaM2,
       roomSource: roomSource,
       objects: objects ?? this.objects,
