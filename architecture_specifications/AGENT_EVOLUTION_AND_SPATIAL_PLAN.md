@@ -681,6 +681,7 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - Emulator suites: **2 suites / 37 tests passed** → combined **73 suites / 798 tests**.
 - `npx tsc --noEmit` clean.
 - Flutter: **24 test files / 164 tests passed** (new design collaboration/3D walk tests); analyzer clean for changed areas.
+- Web release built/deployed (`8f6a223`) and live checks passed (`/health` 200 uptime, `/api/metrics` 200, invalid shared token 404, notification status 401); 100/100 health load probes at concurrency 10 (p50 297ms, p95 1128ms). Android debug APK rebuilt in 84.9s (204,656,628 bytes).
 
 **Still external / not claimed**
 - Actual RazorpayX payouts/refunds require production credentials + nodal/policy sign-off; configured paths are tested with mocked providers only.

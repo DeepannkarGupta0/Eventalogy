@@ -57,7 +57,7 @@ android {
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
-                logging.lifecycle("[Eventology] android/key.properties not found: release build uses debug signing (not store-ready).")
+                println("[Eventology] android/key.properties not found: release build uses debug signing (not store-ready).")
                 signingConfigs.getByName("debug")
             }
         }

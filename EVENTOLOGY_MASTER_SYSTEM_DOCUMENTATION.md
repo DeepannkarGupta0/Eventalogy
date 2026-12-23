@@ -412,4 +412,4 @@ git checkout main
 - Added fail-closed RazorpayX payout + Razorpay refund adapters with webhook reconciliation and idempotency; configurable live paths tested with mocked providers; unconfigured paths still report `payout_not_configured`.
 - Added Space Plan share links/comments (owner/admin manage; public read-only shared viewer), enhanced equipment-aware 3D viewer + first-person Walk mode, GLB lights/camera/object metadata, kit grouping metadata, and feedback/eval retrieval hints in AI review.
 - Added durable Firestore `agent_jobs` queue/worker endpoints, Prometheus `/api/metrics` + optional alert webhook + uptime health, notification email/FCM adapters + device tokens, and Android release signing hook.
-- Tests: backend non-emulator 71 suites/761 tests; emulator 2/37 -> 73 suites/798 tests; Flutter 24 files/164 tests; tsc clean.
+- Tests: backend non-emulator 71 suites/761 tests; emulator 2/37 -> 73 suites/798 tests; Flutter 24 files/164 tests; tsc clean. Web deployed (`8f6a223`) with live metrics/shared-endpoint smoke and 100-request health load check; Android debug APK rebuilt 84.9s (204.7 MB) with release signing hook.

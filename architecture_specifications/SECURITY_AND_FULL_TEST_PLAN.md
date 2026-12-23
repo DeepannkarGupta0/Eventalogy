@@ -226,7 +226,9 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 ### Verification
 - Backend non-emulator: **71 suites / 761 tests passed**; emulator suites: **2 suites / 37 tests passed** → combined **73 suites / 798 tests**.
 - `npx tsc --noEmit` clean; Flutter full suite **24 files / 164 tests passed**; changed-area analyzer clean.
-- Web/Android updates recorded in deployment report.
+- Web release build succeeded (77.1s, no Wasm dry-run) and deployed via Vercel (commit `8f6a223`); live studio bundle includes Share & comments and WALKTHROUGH strings.
+- Live smoke: `/health` 200 with uptime, `/api/metrics` 200 Prometheus exposition, `/api/notifications/delivery-status` 401, `/api/design/shared/not-a-token` 404 `DESIGN_SHARE_NOT_FOUND`. Basic load smoke: 100/100 `/health` requests at concurrency 10 (p50 297ms, p95 1128ms, max 1305ms).
+- Android debug APK rebuilt in 84.9s → `eventology_app/build/app/outputs/flutter-apk/app-debug.apk` (204,656,628 bytes); release signing hook prints the honest debug-fallback notice when `key.properties` is absent.
 
 ### Remaining external / scope limits
 - Real live payouts/refunds need RazorpayX/Razorpay credentials + policy sign-off (mock-tested only).
