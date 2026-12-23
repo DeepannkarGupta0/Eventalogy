@@ -384,3 +384,8 @@ git checkout main
 ### 23 Dec 2026 - AI review bridge + native build note
 - /api/design/:id/ai-review optional LLM suggestions fail closed to deterministic critique; UI button added. 45 backend + 2 Flutter tests pass. Android AGP 9.1.1; Gradle APK blocked by host paging file (DOS 1455), no APK produced.
 
+
+### 23 Dec 2026 - Security hardening + full test sweep
+- Added PDF/image spec-file draft reader (magic/size/base64 validation, bounded PDF inflate, vision fallback, unverified drafts), authenticated agent planner tool service/endpoints, logistics/technical-review sync endpoints + UI.
+- Hardened vendor profile ownership/status checks, CSV formula neutralisation/row cap, DXF escaping, per-route rate limits, 2,000-object layout cap, explicit Firestore denies, npm audit 0 vulnerabilities.
+- Full backend Jest: 63 suites / 732 tests passed; only 2 emulator suites (37 tests) failed due no local Firebase emulator. Design/security suites pass; tsc clean; web build/deployed; Flutter tests pass. APK memory retry results recorded separately.
