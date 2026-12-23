@@ -21,6 +21,7 @@ import {
   renderDesignSvg3d,
 } from "../services/design/design_renderer";
 import { StoredDesign } from "../services/design/design_service";
+import { vendorGearRouter } from "./vendor_gear_routes";
 import {
   renderDesignDxf,
   renderDesignPdf,
@@ -30,6 +31,7 @@ import {
 export const designRouter = Router();
 
 designRouter.use(verifyFirebaseToken);
+designRouter.use("/vendor/equipment", vendorGearRouter);
 
 function sendError(res: Response, err: any, fallback = "Design request failed."): void {
   const status = typeof err?.status === "number" ? err.status : 500;

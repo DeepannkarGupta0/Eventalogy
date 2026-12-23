@@ -370,3 +370,8 @@ git checkout main
 - Added cabaret, classroom and cocktail deterministic layouts + equipment templates.
 - Added Admin Kits (equipment_kits CRUD + /api/design/kits catalog, Admin → Kits tab) and CSV file picker on web.
 - 42 design tests pass; tsc clean; Flutter web build succeeds.
+
+### 23 Dec 2026 - Vendor gear review + planner kits
+- Vendor gear submissions API + `/vendor/gear` screen; server enforces unverified drafts; admin pending filter + one-click approve; approved/admin items vendor-locked.
+- Planner shows verified kits and adds whole kits in one action (auto free-space placement, max 60 units).
+- 43 design tests pass; tsc clean; Flutter web build succeeds.

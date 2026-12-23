@@ -22,6 +22,8 @@ export interface EquipmentListFilter {
   activeOnly?: boolean;
   category?: string;
   search?: string;
+  vendorId?: string;
+  source?: string;
 }
 
 export interface CsvImportResult {
@@ -69,6 +71,12 @@ export class EquipmentService {
 
     if (filter.verifiedOnly) items = items.filter((i) => i.verified);
     if (filter.activeOnly) items = items.filter((i) => i.active);
+    if (filter.vendorId) {
+      items = items.filter((i) => (i.vendorId ?? "") === filter.vendorId);
+    }
+    if (filter.source) {
+      items = items.filter((i) => i.source === filter.source);
+    }
     if (filter.category) {
       const cat = filter.category.trim().toLowerCase();
       items = items.filter(

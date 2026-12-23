@@ -1,0 +1,156 @@
+/**
+ * Vendor equipment submissions.
+ *
+ * Mounted inside the authenticated design router at /api/design/vendor/equipment.
+ * Vendors can submit equipment for review and manage their own unapproved drafts.
+ * They can never self-verify; approval happens only through the admin equipment API.
+ */
+
+import { Router, Request, Response } from "express";
+import { db } from "../config/firebase";
+import { EquipmentService, equipmentTemplateList } from "../services/design/equipment_service";
+
+export const vendorGearRouter = Router();
+
+async function resolveVendorId(req: Request, res: Response): Promise<string | null> {
+  const user = (req as any).user;
+  if (!user || (user.role !== "vendor" && user.role !== "admin")) {
+    res.status(403).json({ error: "Vendor access required." });
+    return null;
+  }
+  if (typeof user.vendorId === "string" && user.vendorId.trim()) {
+    return user.vendorId.trim();
+  }
+  const uid = user.uid;
+  if (!uid) {
+    res.status(403).json({ error: "Vendor account could not be resolved." });
+    return null;
+  }
+  const snap = await db.collection("vendors").where("userId", "==", uid).limit(1).get();
+  let vendorId: string | null = null;
+  snap.forEach((doc: any) => {
+    if (!vendorId) vendorId = doc.id;
+  });
+  if (!vendorId) {
+    res.status(403).json({ error: "No vendor business profile is linked to this account." });
+    return null;
+  }
+  return vendorId;
+}
+
+function sendError(res: Response, err: any, fallback = "Vendor equipment request failed."): void {
+  const status = typeof err?.status === "number" ? err.status : 500;
+  res.status(status).json({
+    error: status >= 500 ? fallback : err.message,
+    code: err?.code,
+    ...(Array.isArray(err?.errors) ? { errors: err.errors } : {}),
+  });
+}
+
+vendorGearRouter.get("/templates", async (req: Request, res: Response) => {
+  const vendorId = await resolveVendorId(req, res);
+  if (!vendorId) return;
+  res.json({ templates: equipmentTemplateList() });
+});
+
+vendorGearRouter.get("/", async (req: Request, res: Response) => {
+  try {
+    const vendorId = await resolveVendorId(req, res);
+    if (!vendorId) return;
+    const items = await EquipmentService.list({ vendorId });
+    res.json({ items, count: items.length });
+  } catch (err) {
+    sendError(res, err, "Could not load your gear list.");
+  }
+});
+
+vendorGearRouter.post("/", async (req: Request, res: Response) => {
+  try {
+    const vendorId = await resolveVendorId(req, res);
+    if (!vendorId) return;
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const item = await EquipmentService.create(
+      {
+        ...body,
+        vendorId,
+        source: "vendor",
+        verified: false,
+        active: false,
+      },
+      { isAdmin: false, source: "vendor" }
+    );
+    res.status(201).json({
+      item,
+      message: "Submitted for admin review. It is not visible to planners until approved.",
+    });
+  } catch (err) {
+    sendError(res, err, "Could not submit equipment for review.");
+  }
+});
+
+vendorGearRouter.patch("/:id", async (req: Request, res: Response) => {
+  try {
+    const vendorId = await resolveVendorId(req, res);
+    if (!vendorId) return;
+    const id = String(req.params.id);
+    const existing = await EquipmentService.get(id);
+    if (!existing) {
+      res.status(404).json({ error: "Equipment item not found." });
+      return;
+    }
+    if (existing.vendorId !== vendorId) {
+      res.status(403).json({ error: "You can only edit your own equipment submissions." });
+      return;
+    }
+    if (existing.verified || existing.source !== "vendor") {
+      res.status(409).json({
+        error: "Approved or admin-managed equipment is locked. Contact an admin to change it.",
+        code: "VENDOR_GEAR_LOCKED",
+      });
+      return;
+    }
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const item = await EquipmentService.update(
+      id,
+      {
+        ...body,
+        vendorId,
+        source: "vendor",
+        verified: false,
+        active: false,
+      },
+      { isAdmin: false }
+    );
+    res.json({ item });
+  } catch (err) {
+    sendError(res, err, "Could not update your equipment submission.");
+  }
+});
+
+vendorGearRouter.delete("/:id", async (req: Request, res: Response) => {
+  try {
+    const vendorId = await resolveVendorId(req, res);
+    if (!vendorId) return;
+    const id = String(req.params.id);
+    const existing = await EquipmentService.get(id);
+    if (!existing) {
+      res.status(404).json({ error: "Equipment item not found." });
+      return;
+    }
+    if (existing.vendorId !== vendorId) {
+      res.status(403).json({ error: "You can only delete your own equipment submissions." });
+      return;
+    }
+    if (existing.verified || existing.source !== "vendor") {
+      res.status(409).json({
+        error: "Approved or admin-managed equipment cannot be deleted by a vendor.",
+        code: "VENDOR_GEAR_LOCKED",
+      });
+      return;
+    }
+    await EquipmentService.remove(id);
+    res.json({ success: true });
+  } catch (err) {
+    sendError(res, err, "Could not delete your equipment submission.");
+  }
+});

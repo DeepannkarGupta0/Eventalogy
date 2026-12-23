@@ -541,3 +541,29 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - Vendor gear-list submission/approval workflow, AI spec-sheet draft reader, exhibitor/booth layout mode.
 - Planner-side adding full kits as one action (kits are currently exposed in admin + catalog API).
 - Stage plot/flow + ROS/logistics/safety wiring; interactive 3D/GLB; full plan pack + AI agents; golden-set evaluation; Android/UI tests.
+
+---
+
+## 23. Priority 2B — Vendor gear review, planner kits & approval queue (23 Dec 2026)
+
+**Vendor gear submissions**
+- New vendor APIs under `/api/design/vendor/equipment` (authenticated vendor/admin): list own submissions, submit new gear, edit/delete unapproved drafts, fetch category templates.
+- Vendors cannot self-verify or self-activate; server forces `source: "vendor"`, `verified: false`, `active: false`, vendorId from vendor account/claims.
+- Vendor identity falls back to `vendors` lookup by `userId`; cross-vendor edits/deletes return 403.
+- Approved items and admin-managed items are locked for vendors (409 `VENDOR_GEAR_LOCKED`); admin API remains the approval path.
+- Vendor app: new **Gear & equipment** screen (`/vendor/gear`) reachable from Vendor Dashboard appbar. Submit/edit/delete draft gear with dimensions, clearance, weight, power, price and review notes; shows pending/approved status.
+- Admin Equipment & Kits tab: **Pending vendor gear** filter pill, vendor pending/approved badges, and a one-click **Approve vendor gear** action (sets verified + active via admin API).
+
+**Planner kits**
+- Customer Space Planner now loads verified kits from `/api/design/kits` and shows **Kits & packages** in the library panel.
+- **Add kit to plan** auto-places all kit units into free floor space avoiding existing objects/aisles/exit clearance, capped at 60 individual units per action; server still validates dimensions, pricing/provenance and collisions.
+- Added units are selected automatically for dragging; kit additions are a single revision (full undo/redo/history supported).
+
+**Tests/verification**
+- Backend design suites: **43 tests pass** (planner + route/vendor/kits/history/export suites); `npx tsc --noEmit` clean.
+- Flutter web release build succeeds; admin/vendor/planner analyze has no errors or warnings.
+
+**Still open**
+- AI spec-sheet draft reader (PDF/image/plain text → draft equipment form) and vendor gear CSV upload.
+- Exhibition/booth layout mode.
+- Stage plot/flow + Run-of-Show/logistics/safety integration; interactive 3D/GLB; full plan pack + AI agent wiring; evaluation loop; Android/UI tests.

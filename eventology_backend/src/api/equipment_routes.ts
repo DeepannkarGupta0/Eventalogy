@@ -44,6 +44,8 @@ adminEquipmentRouter.get("/", async (req: Request, res: Response) => {
       activeOnly,
       category: typeof req.query.category === "string" ? req.query.category : undefined,
       search: typeof req.query.search === "string" ? req.query.search : undefined,
+      source: typeof req.query.source === "string" ? req.query.source : undefined,
+      vendorId: typeof req.query.vendorId === "string" ? req.query.vendorId : undefined,
     });
     res.json({ items, count: items.length });
   } catch (err) {

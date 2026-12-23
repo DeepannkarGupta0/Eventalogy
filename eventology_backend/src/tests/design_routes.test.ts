@@ -25,6 +25,7 @@ jest.mock("firebase-admin/firestore", () => ({
 var mockStore: Record<string, Record<string, any>> = {
   venues: {},
   events: {},
+  vendors: {},
   equipment_items: {},
   equipment_kits: {},
   event_designs: {},
@@ -129,6 +130,7 @@ let baseUrl = "";
 function resetStore() {
   mockStore.venues = {};
   mockStore.events = {};
+  mockStore.vendors = {};
   mockStore.equipment_items = {};
   mockStore.equipment_kits = {};
   mockStore.event_designs = {};
@@ -265,6 +267,98 @@ describe("Admin Equipment & Kits Library API", () => {
 
     const badCsv = await request("post", "/api/admin/equipment/import", { csv: "name\nNo category" });
     expect(badCsv.status).toBe(400);
+  });
+
+  it("keeps vendor gear submissions as unverified drafts until an admin approves them", async () => {
+    mockStore.vendors["vendor-1"] = { userId: "vendor-user", businessName: "Sound Bros" };
+    mockUser = { uid: "vendor-user", role: "vendor" };
+
+    const templates = await request("get", "/api/design/vendor/equipment/templates");
+    expect(templates.status).toBe(200);
+    expect(templates.data.templates.some((t: any) => t.key === "round_table")).toBe(true);
+
+    // Vendor tries to self-verify/self-activate; server must force draft/privatized fields.
+    const submitted = await request("post", "/api/design/vendor/equipment", {
+      name: "Vendor PA Speaker",
+      category: "speaker",
+      footprintWidthM: 0.5,
+      footprintDepthM: 0.45,
+      heightM: 0.8,
+      unitPricePaise: 900000,
+      verified: true,
+      active: true,
+      source: "admin",
+    });
+    expect(submitted.status).toBe(201);
+    const item = submitted.data.item;
+    expect(item).toMatchObject({
+      name: "Vendor PA Speaker",
+      vendorId: "vendor-1",
+      source: "vendor",
+      verified: false,
+      active: false,
+    });
+    const itemId = item.equipmentId;
+
+    // Vendor can list and edit its own unapproved draft; still cannot self-verify.
+    mockUser = { uid: "vendor-user", role: "vendor" };
+    const myList = await request("get", "/api/design/vendor/equipment");
+    expect(myList.status).toBe(200);
+    expect(myList.data.items).toHaveLength(1);
+
+    const edited = await request("patch", `/api/design/vendor/equipment/${itemId}`, {
+      notes: "Includes stand and cable",
+      verified: true,
+      active: true,
+    });
+    expect(edited.status).toBe(200);
+    expect(edited.data.item).toMatchObject({
+      notes: "Includes stand and cable",
+      verified: false,
+      active: false,
+      source: "vendor",
+    });
+
+    // Not available in the planner catalog while unverified
+    mockUser = { uid: "customer-1", role: "user" };
+    const catalog = await request("get", "/api/design/equipment");
+    expect(catalog.status).toBe(200);
+    expect(catalog.data.items).toHaveLength(0);
+
+    // Another vendor cannot edit/delete it
+    mockStore.vendors["vendor-2"] = { userId: "vendor-2-user", businessName: "Other Vendor" };
+    mockUser = { uid: "vendor-2-user", role: "vendor" };
+    expect(
+      (await request("patch", `/api/design/vendor/equipment/${itemId}`, { notes: "hijack" })).status
+    ).toBe(403);
+    expect((await request("delete", `/api/design/vendor/equipment/${itemId}`)).status).toBe(403);
+
+    // Admin sees it in the pending vendor source filter and approves it
+    mockUser = { uid: "admin-1", role: "admin" };
+    const pending = await request("get", "/api/admin/equipment?source=vendor&verified=false");
+    expect(pending.status).toBe(200);
+    expect(pending.data.items.map((i: any) => i.equipmentId)).toEqual([itemId]);
+
+    const approved = await request("patch", `/api/admin/equipment/${itemId}`, {
+      verified: true,
+      active: true,
+    });
+    expect(approved.status).toBe(200);
+    expect(approved.data.item).toMatchObject({ verified: true, active: true });
+
+    mockUser = { uid: "customer-1", role: "user" };
+    const catalogAfter = await request("get", "/api/design/equipment");
+    expect(catalogAfter.data.items.map((i: any) => i.equipmentId)).toEqual([itemId]);
+
+    // Approved equipment is locked for the vendor
+    mockUser = { uid: "vendor-user", role: "vendor" };
+    const lockedEdit = await request("patch", `/api/design/vendor/equipment/${itemId}`, {
+      notes: "change after approval",
+    });
+    expect(lockedEdit.status).toBe(409);
+    expect(lockedEdit.data.code).toBe("VENDOR_GEAR_LOCKED");
+    const lockedDelete = await request("delete", `/api/design/vendor/equipment/${itemId}`);
+    expect(lockedDelete.status).toBe(409);
   });
 
   it("manages equipment kits/packages and exposes verified active kits with priced items", async () => {
