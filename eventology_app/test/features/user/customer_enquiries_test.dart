@@ -282,11 +282,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('MY ACTIVITY'), findsOneWidget);
-        expect(find.text('My Events'), findsOneWidget);
-        expect(find.text('My Enquiries'), findsOneWidget);
+        expect(find.text('Planning'), findsOneWidget);
+        expect(find.text('My events'), findsOneWidget);
+        expect(find.text('My enquiries'), findsOneWidget);
         expect(
-          find.text('Track vendor & venue availability requests'),
+          find.text('Availability requests sent to venues and vendors'),
           findsOneWidget,
         );
       },

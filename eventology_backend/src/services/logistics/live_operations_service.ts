@@ -201,7 +201,18 @@ export class LiveOperationsService {
   }
 
   /**
-   * Retrieves an active session or creates one on the fly.
+   * Restores a session loaded from durable storage into the in-memory map so
+   * subsequent cue/station actions can mutate it. Does not emit an event.
+   */
+  public static hydrateSession(session: LiveOperationsSession): LiveOperationsSession {
+    const sessionId = session.sessionId || `live-ros-${session.eventId}`;
+    this.sessions.set(sessionId, session);
+    return session;
+  }
+
+  /**
+   * Retrieves an active live operations session. Returns null when no session
+   * has been created; callers must create or sync a Run-of-Show first.
    */
   public static getSession(eventId: string): LiveOperationsSession | null {
     const sessionId = `live-ros-${eventId}`;

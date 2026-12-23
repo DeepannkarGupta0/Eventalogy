@@ -420,6 +420,7 @@ class _VendorQuotationSubmissionDialogState
                         ),
                         const SizedBox(height: 6),
                         TextFormField(
+                          key: const Key('quotation_total_input'),
                           controller: _totalQuoteController,
                           keyboardType: TextInputType.number,
                           inputFormatters: [

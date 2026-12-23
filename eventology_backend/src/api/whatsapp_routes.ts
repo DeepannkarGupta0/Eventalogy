@@ -39,31 +39,13 @@ import {
 } from "../services/whatsapp_messaging_service";
 import { UserChannelIdentityService } from "../services/user_channel_identity_service";
 import { ChannelConversationService } from "../services/channel_conversation_service";
+import { isChannelRateLimited } from "../services/channel_guard_service";
 
 const router = Router();
 
-// ─── Per-waId rate limiting (in-memory, production should use Redis) ──────────
-const rateLimitMap = new Map<string, { count: number; windowStart: number }>();
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const RATE_LIMIT_MAX = 20; // max 20 messages per minute per waId
+// Per-waId rate limiting is persisted in Firestore (see channel_guard_service)
+// so it survives restarts and works across multiple backend instances.
 
-function isRateLimited(waId: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(waId);
-
-  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-    rateLimitMap.set(waId, { count: 1, windowStart: now });
-    return false;
-  }
-
-  entry.count++;
-  if (entry.count > RATE_LIMIT_MAX) {
-    return true;
-  }
-  return false;
-}
-
-// ─── HMAC-SHA256 signature validation ─────────────────────────────────────────
 function validateWebhookSignature(req: Request): boolean {
   const appSecret = process.env.WHATSAPP_APP_SECRET;
   if (!appSecret) {
@@ -164,8 +146,13 @@ async function processMessageValue(value: any): Promise<void> {
 
     console.log(`[WhatsApp] Received message ${messageId} from ${waId}`);
 
-    // 1. Rate limit check
-    if (isRateLimited(waId)) {
+    // 1. Rate limit check (Firestore-backed with in-memory fallback)
+    if (
+      await isChannelRateLimited("whatsapp", waId, {
+        windowMs: 60 * 1000,
+        max: 20,
+      })
+    ) {
       console.warn(`[WhatsApp] Rate limited: ${waId}`);
       await sendWhatsAppText(
         waId,

@@ -17,6 +17,7 @@ import { logisticsAgentNode } from "../agents/logistics_agent";
 import { approvalAgentNode } from "../agents/approval_agent";
 import { bookingAgentNode } from "../agents/booking_agent";
 import { communicationAgentNode } from "../agents/communication_agent";
+import { spacePlannerAgentNode } from "../agents/space_planner_agent";
 
 // ─── Firestore checkpointer (replaces MemorySaver) ───────────────────────────
 if (process.env.NODE_ENV === "production" && !process.env.FIREBASE_SERVICE_ACCOUNT) {
@@ -55,7 +56,8 @@ function orchestratorRoute(state: StateType): string | Send[] {
     next === "logistics_agent" ||
     next === "approval_agent" ||
     next === "booking_agent" ||
-    next === "communication_agent"
+    next === "communication_agent" ||
+    next === "space_planner_agent"
   ) {
     return next;
   }
@@ -80,6 +82,7 @@ const workflow = new StateGraph(GraphState)
   .addNode("approval_agent", approvalAgentNode)
   .addNode("booking_agent", bookingAgentNode)
   .addNode("communication_agent", communicationAgentNode)
+  .addNode("space_planner_agent", spacePlannerAgentNode)
 
   // Entry: always start at orchestrator
   .addEdge(START, "orchestrator_agent")
@@ -102,6 +105,9 @@ const workflow = new StateGraph(GraphState)
   // Approval routes back to orchestrator after interrupt/resume
   // Orchestrator sees approvalStatus and routes to booking or END
   .addEdge("approval_agent", "orchestrator_agent")
+
+  // Space planner tool node returns to orchestrator after creating/reading a draft
+  .addEdge("space_planner_agent", "orchestrator_agent")
 
   // Parallel specialist agents all return to orchestrator
   // LangGraph merges their state via reducers defined in state.ts

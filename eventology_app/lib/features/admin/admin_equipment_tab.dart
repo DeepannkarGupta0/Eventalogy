@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/equipment_item_model.dart';
@@ -1724,6 +1726,34 @@ class _SpecDraftDialogState extends State<_SpecDraftDialog> {
     }
   }
 
+  Future<void> _pasteFromClipboard() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = data?.text?.trim() ?? '';
+      if (text.isEmpty) {
+        if (mounted) {
+          setState(
+            () => _error = 'Clipboard has no text. Copy spec text from a PDF or datasheet first, or enter the values manually.',
+          );
+        }
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _text.text = text;
+          _error = null;
+          _missingFields = const [];
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not read the clipboard. Long-press the text field and paste manually.',
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _text.dispose();
@@ -1796,14 +1826,18 @@ class _SpecDraftDialogState extends State<_SpecDraftDialog> {
               Row(
                 children: [
                   OutlinedButton.icon(
-                    onPressed: _busy || _picking ? null : _pickFile,
+                    onPressed: _busy || _picking || !kIsWeb ? null : _pickFile,
                     icon: const Icon(
                       Icons.attach_file_rounded,
                       size: 16,
                       color: AppColors.textPrimary,
                     ),
                     label: Text(
-                      _picking ? 'Reading file…' : 'Choose PDF / image',
+                      _picking
+                          ? 'Reading file...'
+                          : (kIsWeb
+                                ? 'Choose PDF / image'
+                                : 'File picker on web only'),
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 12.5,
@@ -1816,10 +1850,12 @@ class _SpecDraftDialogState extends State<_SpecDraftDialog> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'PDF, PNG, JPEG or WebP up to 5 MB',
-                      style: TextStyle(
+                      kIsWeb
+                          ? 'PDF, PNG, JPEG or WebP up to 5 MB. Scanned PDFs without text: upload a clear image/scan. If vision is unavailable, paste the spec text.'
+                          : 'File picker is web-only. Paste spec text below or use Paste from clipboard. For scanned PDFs on mobile, type the values into the text box.',
+                      style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11.2,
                       ),
@@ -1828,12 +1864,27 @@ class _SpecDraftDialogState extends State<_SpecDraftDialog> {
                 ],
               ),
               const SizedBox(height: 9),
-              const Text(
-                'Or paste text below:',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11.5,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Or paste text below:',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('spec_paste_clipboard_button'),
+                    onPressed: _busy ? null : _pasteFromClipboard,
+                    icon: const Icon(Icons.content_paste_rounded, size: 14),
+                    label: const Text(
+                      'Paste from clipboard',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               Container(

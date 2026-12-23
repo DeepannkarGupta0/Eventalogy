@@ -619,3 +619,38 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - Backend design tests: 45 pass (incl. AI review owner guard + fail-closed fallback test); `tsc` clean; Flutter test 2/2; web build/deployed.
 - Android native validation: AGP upgraded to 9.1.1 for Flutter SDK compatibility; Gradle then failed while compiling the `jni` plugin because the Windows host paging file ran out of memory (`DOS error 1455` / `JdkImageTransform`). Code is shared Flutter UI; no APK artifact was produced on this host.
 - Known remaining gaps: PDF/image OCR/vision spec reader (pasted text extraction is implemented); true APK build/device test requires a host with sufficient memory/swap.
+
+---
+
+## 26. Whole-App Gap Pass - Honesty, Chat Tools & Operations Linking (23 Dec 2026)
+
+**P0 honesty and onboarding**
+- Removed the hidden live Run-of-Show demo fallback on the backend: `GET /api/operations/session/:eventId`, the SSE stream and CSV/PDF exports now return `404 LIVE_SESSION_NOT_FOUND` when no session was created. `POST /session/create` and `POST /api/design/:id/sync-operations` remain the only ways to create one.
+- Flutter `LiveOperationsClientService` no longer has `_mockSessions`/`_generateDemoSession`; it calls the real backend and surfaces errors. `LiveRunOfShowScreen` and `CrewStationScreen` accept an injectable service for deterministic widget tests and show honest error/empty states.
+- Locked `/api/seed` to explicit local `development`/`test` only (`seed_guard.ts`); unset/staging/production return `403 SEED_DISABLED`.
+- Vendor availability onboarding enforced: unconfigured vendors get empty days/hours and `defaultCapacity: 0` (no fabricated Mon-Sat 09:00-21:00 or `updatedBy: system`); saving requires explicit days/hours/capacity; vendor profile gets `availabilityConfigured: true`; admin activation returns `409 VENDOR_AVAILABILITY_REQUIRED` until availability is configured; booking/reservation paths fail closed for unconfigured vendors. New vendor signups are guided to `/vendor/availability` and stale scaffold values are not presented as saved configuration.
+- Live Ops sessions now persist snapshots to Firestore `live_operations_sessions` and reload into memory after restart; mutations hydrate from durable storage first.
+
+**AI & planner bridge**
+- Added `space_planner_agent` LangGraph node (15-node graph) that auto-calls owner-scoped `createSpacePlanTools` when a user asks for a floor/space/layout plan or sends a sanitized `spacePlanRequest`. Draft/summary/suggest tools are wired; missing room dimensions are skipped honestly and never invented; drafts are emitted as `requires_review` `spatial_layout` artifacts.
+- Wired `generateConceptVisualTool` into `event_planning_agent` instead of calling the image service directly.
+- Strengthened multi-discipline engineering audit: placeholder-input runs are labelled illustrative and carry `engineeringSafetyScore: null` / `complianceStatus: not_evaluated_missing_event_inputs` so they can never be read as an event-specific safety score.
+
+**Planner to Event / Live Ops / Procurement**
+- `POST /api/design/:id/sync-operations` now returns `linkage` and actually links the plan: writes `requirements.spacePlan`, a `spatial_layout` artifact, `stagePlot`, `runOfShowDraft`, `logisticsDraft` to the event; creates a Live Operations session from the deterministic Run-of-Show draft when no session exists (never overwrites an existing live session); and builds draft RFQ packages from the BOM (`VendorRfqService.createDraftRfqBatch`) in `draft` status with no vendor dispatch/notifications.
+- Space Planner UI reports review queue + event linking + live session + draft procurement package count and offers **Open procurement draft** after sync.
+
+**Admin quality, spec fallback, UI cleanup**
+- Added Admin > Security & audit > **Space planner QA** tab (`admin_design_quality_tab.dart`) showing latest golden-set evaluation, failure clusters, scenario checks, user feedback counts/tags, and a Run evaluation action.
+- Admin Equipment spec draft dialog: explicit web-only file picker notice on non-web platforms (no dead button), **Paste from clipboard** action, scanned-PDF guidance, and fail-closed vision error copy.
+- Signup screen centered card capped at 460 px on desktop.
+- Archived legacy `eventology_app/backend/` and the three unreferenced prototype packages under `archive/`; `packages/eventology-mcp` remains.
+- WhatsApp rate limit and Instagram dedupe/rate limit now persist through Firestore (`channel_guard_service.ts`) with in-memory fallback; Firestore rules add explicit backend-only denies for new collections.
+- Updated suite test expectations to the current honest UI copy (no demo preview, real invoice/payment copy, real vendor availability copy) and fixed a real Flutter layout assertion (ListTile inside DecoratedBox) in the admin cancellation queue.
+
+**Tests/verification**
+- Backend non-emulator Jest: **66 suites / 744 tests passed**; added `live_operations_no_demo.test.ts`, `seed_guard.test.ts`, `space_planner_chat_tools.test.ts`, plus new design linkage assertions.
+- Emulator suites (real local Firebase Auth + Firestore): **2 suites / 37 tests passed** → combined **68 suites / 781 tests**.
+- `npx tsc --noEmit` clean.
+- Flutter full suite: **23 test files / 161 tests passed**; added Admin QA widget test; web release build succeeded and deployed.
+- Honest remaining gaps: live payouts/live refunds still disabled (`payout_not_configured`) pending RazorpayX/credentials and policy approval; Firebase console sign-in providers/domains and real authenticated production click-through still need account/console access; signed Android release/Play upload and iOS TestFlight still need signing keys/macOS; 3D is still deterministic boxes (no detailed equipment GLB models), room geometry is rectangular only, planner sharing/comments are not built, long AI runs remain synchronous (no external job queue), and no external monitoring/alerting/cost dashboards are configured.

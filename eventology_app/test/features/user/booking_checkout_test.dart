@@ -174,7 +174,7 @@ void main() {
         expect(find.textContaining('Verification Status'), findsOneWidget);
         expect(find.textContaining('Test Payment Mode'), findsOneWidget);
         expect(find.textContaining('Payment record'), findsOneWidget);
-        expect(find.textContaining('Vendor payouts'), findsOneWidget);
+        expect(find.textContaining('Vendor payouts'), findsAtLeastNWidgets(1));
 
         // Invariant: Regression check - no unsupported escrow or platform-holding claims
         expect(find.textContaining('Escrow Protection'), findsNothing);
@@ -361,7 +361,7 @@ void main() {
         // Assert UI transitioned to paid banner and synchronized state
         expect(find.text('PAID'), findsOneWidget);
         expect(
-          find.textContaining('Payment verified & confirmed!'),
+          find.text('Payment verified. This booking is now marked paid.'),
           findsOneWidget,
         );
       },

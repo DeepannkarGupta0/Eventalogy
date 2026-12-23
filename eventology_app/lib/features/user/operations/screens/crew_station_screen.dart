@@ -10,12 +10,14 @@ class CrewStationScreen extends StatefulWidget {
   final String eventId;
   final String initialStationId;
   final String? eventTitle;
+  final LiveOperationsClientService? service;
 
   const CrewStationScreen({
     super.key,
     required this.eventId,
     this.initialStationId = 'foh_audio',
     this.eventTitle,
+    this.service,
   });
 
   @override
@@ -23,7 +25,7 @@ class CrewStationScreen extends StatefulWidget {
 }
 
 class _CrewStationScreenState extends State<CrewStationScreen> {
-  final LiveOperationsClientService _service = LiveOperationsClientService();
+  late final LiveOperationsClientService _service;
   late String _selectedStationId;
   LiveOperationsSession? _session;
   StreamSubscription<LiveOperationsSession>? _streamSubscription;
@@ -85,6 +87,7 @@ class _CrewStationScreenState extends State<CrewStationScreen> {
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? LiveOperationsClientService();
     _selectedStationId = widget.initialStationId;
     _startLiveStream();
   }

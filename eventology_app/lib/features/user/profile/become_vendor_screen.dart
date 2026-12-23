@@ -249,12 +249,12 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Partner application submitted. Your profile is pending review.',
+              'Partner application submitted. Next: set your operating days, hours, and capacity.',
             ),
             backgroundColor: AppColors.success,
           ),
         );
-        context.go('/vendor');
+        context.go('/vendor/availability');
       }
     } catch (_) {
       if (mounted) {

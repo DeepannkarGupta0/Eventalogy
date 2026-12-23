@@ -398,3 +398,11 @@ git checkout main
 - Auth middleware test-only admin bypass is now disabled when `USE_FIREBASE_EMULATOR=true` (and never active in production); missing tokens return 401 in emulator mode.
 - Emulator suites with live local Auth/Firestore emulators: 2/2 suites, 37/37 tests pass. Combined backend: 65/65 suites, 769/769 tests pass.
 - Android debug APK: `app-debug.apk` built successfully (172 MB) in 212.5s with reduced Gradle heap.
+
+### 23 Dec 2026 - Whole-app gap pass (honesty, chat tools, operations linking)
+
+- **P0 honesty fixed:** Run-of-Show no longer fabricates demo sessions (backend returns 404 `LIVE_SESSION_NOT_FOUND`; Flutter shows honest error/empty state). `/api/seed` runs only in local development/test. Vendor availability no longer invents Mon-Sat 09:00-21:00 / capacity 1; activation requires explicit availability and unconfigured vendors fail closed.
+- **AI/planner:** LangGraph chat auto-calls owner-scoped Space Planner tools (`space_planner_agent`), `generateConceptVisualTool` wired into planning, placeholder multi-physics audits cannot present a numeric safety score.
+- **Operations:** `sync-operations` links plan/stage plot/Run-of-Show/logistics to the event, prepares a Live Operations session when none exists, and creates draft procurement packages from the BOM (not dispatched).
+- **Admin/UI:** Space planner QA tab (evaluation + feedback summary), spec-dialog mobile paste fallback, centered 460px signup, legacy backend + unreferenced packages archived, channel guards/live session persistence in Firestore.
+- **Verification:** non-emulator backend 66 suites / 744 tests; emulator 2 suites / 37 tests; combined 68 / 781; Flutter 23 files / 161 tests; tsc clean; web release built/deployed. Remaining limits listed in `architecture_specifications/SECURITY_AND_FULL_TEST_PLAN.md`.

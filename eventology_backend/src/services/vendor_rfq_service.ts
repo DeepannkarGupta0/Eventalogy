@@ -71,6 +71,10 @@ export interface RfqPackage {
   declinedAt?: string;
   declineReason?: string;
   paymentMilestoneId?: string;
+  /** Optional provenance when this draft was generated from a Space Plan BOM. */
+  sourceDesignId?: string;
+  sourceDesignVersion?: number;
+  sourceDesignRevision?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -86,6 +90,9 @@ export interface RfqBatch {
   totalApprovedCostPaise: number;
   status: "pending" | "partial" | "complete" | "cancelled";
   linkedArtifactId?: string;
+  sourceDesignId?: string;
+  sourceDesignVersion?: number;
+  sourceDesignRevision?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -209,6 +216,7 @@ export class VendorRfqService {
     deliveryDeadlineIso: string;
     specialRequirements?: string[];
     candidateVendors?: VendorProfile[];
+    nowIso?: string;
   }): RfqPackage[] {
     const {
       workflowId,
@@ -221,6 +229,7 @@ export class VendorRfqService {
       deliveryDeadlineIso,
       specialRequirements,
       candidateVendors,
+      nowIso,
     } = params;
 
     // Group items by category
@@ -234,7 +243,7 @@ export class VendorRfqService {
       categoryMap.get(key)!.push({ ...item, category: resolved });
     }
 
-    const now = new Date().toISOString();
+    const now = nowIso ?? new Date().toISOString();
     const packages: RfqPackage[] = [];
 
     for (const [category, items] of categoryMap.entries()) {
@@ -432,6 +441,106 @@ export class VendorRfqService {
       packages: dispatchedPackages,
       totalPackages: dispatchedPackages.length,
       totalEstimatedCostPaise,
+    };
+  }
+
+  /**
+   * Creates a DRAFT procurement batch from a BOM without dispatching to vendors
+   * or sending notifications. Used by the Space Planner BOM -> Procurement draft flow.
+   * Drafts remain editable/unverified and never create bookings or payments.
+   */
+  static async createDraftRfqBatch(params: {
+    workflowId: string;
+    rfqBatchId: string;
+    bomLineItems: BomLineItem[];
+    eventName: string;
+    eventDate?: string;
+    venueName?: string;
+    guestCount?: number;
+    deliveryDeadlineIso: string;
+    specialRequirements?: string[];
+    linkedArtifactId?: string;
+    sourceDesignId?: string;
+    sourceDesignVersion?: number;
+    sourceDesignRevision?: number;
+    nowIso?: string;
+  }): Promise<RfqDispatchResult & { workflowId: string; status: "draft" }> {
+    const now = params.nowIso ?? new Date().toISOString();
+    const packages = this.splitBomIntoRfqPackages({
+      workflowId: params.workflowId,
+      rfqBatchId: params.rfqBatchId,
+      bomLineItems: params.bomLineItems,
+      eventName: params.eventName,
+      eventDate: params.eventDate,
+      venueName: params.venueName,
+      guestCount: params.guestCount,
+      deliveryDeadlineIso: params.deliveryDeadlineIso,
+      specialRequirements: params.specialRequirements,
+      nowIso: now,
+    }).map((pkg) => ({
+      ...pkg,
+      status: "draft" as RfqStatus,
+      sourceDesignId: params.sourceDesignId,
+      sourceDesignVersion: params.sourceDesignVersion,
+      sourceDesignRevision: params.sourceDesignRevision,
+      createdAt: now,
+      updatedAt: now,
+    }));
+
+    const totalEstimatedCostPaise = packages.reduce(
+      (sum, pkg) => sum + pkg.totalEstimatedCostPaise,
+      0
+    );
+
+    const batchRecord: RfqBatch = {
+      rfqBatchId: params.rfqBatchId,
+      workflowId: params.workflowId,
+      eventName: params.eventName,
+      totalPackages: packages.length,
+      dispatchedCount: 0,
+      quotedCount: 0,
+      acceptedCount: 0,
+      totalApprovedCostPaise: 0,
+      status: "pending",
+      linkedArtifactId: params.linkedArtifactId,
+      sourceDesignId: params.sourceDesignId,
+      sourceDesignVersion: params.sourceDesignVersion,
+      sourceDesignRevision: params.sourceDesignRevision,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.offlineBatches.set(params.rfqBatchId, batchRecord);
+    for (const pkg of packages) {
+      this.offlinePackages.set(pkg.packageId, pkg);
+    }
+
+    if (this.shouldUseFirestore()) {
+      try {
+        await db
+          .collection(this.RFQ_BATCH_COLLECTION)
+          .doc(params.rfqBatchId)
+          .set(batchRecord);
+        const batch = db.batch();
+        for (const pkg of packages) {
+          batch.set(db.collection(this.RFQ_COLLECTION).doc(pkg.packageId), pkg);
+        }
+        await batch.commit();
+      } catch (err: any) {
+        console.warn(
+          `[VendorRfqService] Draft RFQ Firestore write skipped:`,
+          err?.message
+        );
+      }
+    }
+
+    return {
+      rfqBatchId: params.rfqBatchId,
+      packages,
+      totalPackages: packages.length,
+      totalEstimatedCostPaise,
+      workflowId: params.workflowId,
+      status: "draft",
     };
   }
 

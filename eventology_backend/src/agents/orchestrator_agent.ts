@@ -4,6 +4,7 @@ import { getLLMProvider } from "../llm/provider";
 import { logAgentAction } from "../services/agent_log_service";
 import { RESET_LIST_SENTINEL, type StateType, type WorkflowStage, type StateChangeLogEntry, type ProductionArtifact } from "../graph/state";
 import type { TechnicalReviewRecord } from "../services/engineering_hold_service";
+import { shouldRunSpacePlanner } from "./space_planner_agent";
 
 /**
  * Marks downstream technical production artifacts as stale and requiring review.
@@ -496,6 +497,10 @@ Rules:
   if (completed.includes("communication_agent") || (state.workflowStatus as any) === "completed") {
     next = "__end__";
     nextStage = "completed";
+  } else if (shouldRunSpacePlanner(state)) {
+    // Auto-invoke owner-scoped Space Planner tools when explicitly requested.
+    next = "space_planner_agent";
+    nextStage = "planning";
   } else if (completed.includes("booking_agent")) {
     next = "communication_agent";
     nextStage = "communication";

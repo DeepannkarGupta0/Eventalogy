@@ -444,28 +444,32 @@ class _AdminCancellationQueueViewState
               ),
             ),
           ),
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 4),
-              visualDensity: VisualDensity.compact,
-              title: const Text(
-                'Record IDs',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
+          Material(
+            color: Colors.transparent,
+            child: Theme(
+              data: Theme.of(context)
+                  .copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 4),
+                visualDensity: VisualDensity.compact,
+                title: const Text(
+                  'Record IDs',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
+                children: [
+                  _detailRow('Request ID', req.requestId),
+                  _detailRow('Booking ID', req.bookingId),
+                  _detailRow('Customer ID', req.customerId),
+                  _detailRow('Vendor ID', req.vendorId),
+                  if (req.allocationId != null)
+                    _detailRow('Allocation ID', req.allocationId!),
+                ],
               ),
-              children: [
-                _detailRow('Request ID', req.requestId),
-                _detailRow('Booking ID', req.bookingId),
-                _detailRow('Customer ID', req.customerId),
-                _detailRow('Vendor ID', req.vendorId),
-                if (req.allocationId != null)
-                  _detailRow('Allocation ID', req.allocationId!),
-              ],
             ),
           ),
         ],
@@ -919,29 +923,32 @@ class _AdminCancellationDecisionDialogState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Theme(
-                      data: Theme.of(context)
-                          .copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: const EdgeInsets.only(bottom: 4),
-                        visualDensity: VisualDensity.compact,
-                        title: const Text(
-                          'Record IDs',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
+                    Material(
+                      color: Colors.transparent,
+                      child: Theme(
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.only(bottom: 4),
+                          visualDensity: VisualDensity.compact,
+                          title: const Text(
+                            'Record IDs',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
+                          children: [
+                            _detailRow('Request ID', req.requestId),
+                            _detailRow('Booking ID', req.bookingId),
+                            _detailRow('Customer ID', req.customerId),
+                            _detailRow('Vendor ID', req.vendorId),
+                            if (req.allocationId != null)
+                              _detailRow('Allocation ID', req.allocationId!),
+                          ],
                         ),
-                        children: [
-                          _detailRow('Request ID', req.requestId),
-                          _detailRow('Booking ID', req.bookingId),
-                          _detailRow('Customer ID', req.customerId),
-                          _detailRow('Vendor ID', req.vendorId),
-                          if (req.allocationId != null)
-                            _detailRow('Allocation ID', req.allocationId!),
-                        ],
                       ),
                     ),
                   ],

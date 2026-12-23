@@ -83,7 +83,15 @@ export interface AvailabilityCheckResult {
   totalCapacity: number;
   conflictReason?: string;
   conflictDetails?: {
-    type: "unconfigured" | "not_operating_day" | "outside_operating_hours" | "blackout" | "capacity_exhausted" | "override_unavailable" | "unsupported_multi_day_or_overnight";
+    type:
+      | "unconfigured"
+      | "admin_override_unconfigured"
+      | "not_operating_day"
+      | "outside_operating_hours"
+      | "blackout"
+      | "capacity_exhausted"
+      | "override_unavailable"
+      | "unsupported_multi_day_or_overnight";
     message: string;
     existingCommitmentsCount?: number;
     conflictingReservationIds?: string[];
@@ -193,21 +201,23 @@ export class AvailabilityService {
     const snap = await docRef.get();
 
     if (!snap.exists) {
+      // Never fabricate a working schedule or capacity for a brand-new vendor.
+      // Empty fields plus isConfigured=false force explicit onboarding and block bookings.
       return {
         vendorId,
         isConfigured: false,
         timezone: this.defaultTimezone,
-        operatingDays: [1, 2, 3, 4, 5, 6], // Mon-Sat default placeholder
-        operatingHours: { open: "09:00", close: "21:00" },
-        setupBufferMinutes: 60,
-        teardownBufferMinutes: 60,
+        operatingDays: [],
+        operatingHours: { open: "", close: "" },
+        setupBufferMinutes: 0,
+        teardownBufferMinutes: 0,
         capacityType: "events_count",
-        defaultCapacity: 1,
+        defaultCapacity: 0,
         blackoutDates: [],
         dateOverrides: [],
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
-        updatedBy: "system",
+        updatedBy: "",
       };
     }
 
@@ -226,25 +236,37 @@ export class AvailabilityService {
     if (!vendorId) throw new Error("vendorId is required.");
     if (!updatedBy) throw new Error("updatedBy is required.");
 
-    // Validate operating days
-    const operatingDays = params.operatingDays ?? [1, 2, 3, 4, 5, 6];
-    if (!Array.isArray(operatingDays) || operatingDays.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) {
-      throw new Error("operatingDays must be an array of integers between 0 (Sunday) and 6 (Saturday).");
+    // Validate explicitly provided fields first so callers get precise errors.
+    // Required fields are enforced below — no implicit Mon-Sat / 09:00-21:00 schedule.
+    if (params.operatingDays !== undefined) {
+      if (!Array.isArray(params.operatingDays) || params.operatingDays.length === 0) {
+        throw new Error("operatingDays must be a non-empty array of integers between 0 (Sunday) and 6 (Saturday).");
+      }
+      if (params.operatingDays.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) {
+        throw new Error("operatingDays must be an array of integers between 0 (Sunday) and 6 (Saturday).");
+      }
     }
 
-    // Validate operating hours
-    const operatingHours = params.operatingHours ?? { open: "09:00", close: "21:00" };
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
-    if (!timeRegex.test(operatingHours.open) || !timeRegex.test(operatingHours.close)) {
-      throw new Error("operatingHours open and close must be valid 24-hour time strings in 'HH:MM' format.");
-    }
-    if (operatingHours.open >= operatingHours.close) {
-      throw new Error(`operatingHours open time ('${operatingHours.open}') must be earlier than close time ('${operatingHours.close}').`);
+    if (params.operatingHours !== undefined) {
+      const hours = params.operatingHours;
+      if (
+        !hours ||
+        typeof hours.open !== "string" ||
+        typeof hours.close !== "string" ||
+        !timeRegex.test(hours.open) ||
+        !timeRegex.test(hours.close)
+      ) {
+        throw new Error("operatingHours open and close must be valid 24-hour time strings in 'HH:MM' format.");
+      }
+      if (hours.open >= hours.close) {
+        throw new Error(`operatingHours open time ('${hours.open}') must be earlier than close time ('${hours.close}').`);
+      }
     }
 
-    // Validate buffers
-    const setupBufferMinutes = params.setupBufferMinutes ?? 60;
-    const teardownBufferMinutes = params.teardownBufferMinutes ?? 60;
+    // Validate buffers (explicit zero when omitted; never invent setup/teardown time)
+    const setupBufferMinutes = params.setupBufferMinutes ?? 0;
+    const teardownBufferMinutes = params.teardownBufferMinutes ?? 0;
     if (!Number.isInteger(setupBufferMinutes) || setupBufferMinutes < 0) {
       throw new Error("setupBufferMinutes must be a non-negative integer.");
     }
@@ -259,10 +281,20 @@ export class AvailabilityService {
       throw new Error(`capacityType must be one of: ${allowedTypes.join(", ")}`);
     }
 
-    const defaultCapacity = params.defaultCapacity ?? 1;
-    if (!Number.isInteger(defaultCapacity) || defaultCapacity < 1) {
+    if (!Number.isInteger(params.defaultCapacity) || (params.defaultCapacity as number) < 1) {
       throw new Error("defaultCapacity must be a positive integer greater than or equal to 1.");
     }
+
+    // Enforce required scheduling fields after per-field validation.
+    if (params.operatingDays === undefined) {
+      throw new Error("operatingDays is required: select at least one operating day.");
+    }
+    if (params.operatingHours === undefined) {
+      throw new Error("operatingHours is required: provide open and close times in HH:MM format.");
+    }
+    const operatingDays = params.operatingDays;
+    const operatingHours = params.operatingHours;
+    const defaultCapacity = params.defaultCapacity as number;
 
     // Validate blackout dates
     const blackoutDates = params.blackoutDates ?? [];
@@ -309,6 +341,18 @@ export class AvailabilityService {
 
     await docRef.set(config, { merge: true });
 
+    // Mirror onboarding completion onto the vendor profile so admin activation and
+    // vendor dashboards can verify that explicit availability was configured.
+    const vendorRef = db.collection("vendors").doc(vendorId);
+    const vendorSnap = await vendorRef.get();
+    if (vendorSnap.exists) {
+      await vendorRef.update({
+        availabilityConfigured: true,
+        availabilityUpdatedAt: now,
+        updatedAt: now,
+      });
+    }
+
     // Audit log
     await db.collection("audit_logs").add({
       action: "set_vendor_availability",
@@ -332,6 +376,9 @@ export class AvailabilityService {
    */
   async addBlackoutDate(vendorId: string, blackout: BlackoutDate, actorId: string): Promise<VendorAvailabilityConfig> {
     const config = await this.getAvailabilityConfig(vendorId);
+    if (!config.isConfigured) {
+      throw new Error("Configure availability before adding blackout dates.");
+    }
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     if (!dateRegex.test(blackout.date)) {
       throw new Error(`Invalid blackout date format '${blackout.date}'. Expected YYYY-MM-DD.`);
@@ -356,6 +403,9 @@ export class AvailabilityService {
    */
   async removeBlackoutDate(vendorId: string, date: string, actorId: string): Promise<VendorAvailabilityConfig> {
     const config = await this.getAvailabilityConfig(vendorId);
+    if (!config.isConfigured) {
+      throw new Error("Configure availability before managing blackout dates.");
+    }
     const updatedBlackouts = config.blackoutDates.filter((b) => b.date !== date);
 
     return await this.setAvailabilityConfig(
@@ -392,7 +442,22 @@ export class AvailabilityService {
     // 1. Check if vendor has configured availability
     if (!config.isConfigured) {
       if (allowAdminOverride) {
-        // Admin override allowed
+        // Admin override bypasses an unconfigured schedule, but never pretends a
+        // schedule or capacity exists. The override is recorded explicitly.
+        return {
+          isAvailable: true,
+          isConfigured: false,
+          vendorId,
+          eventDate,
+          requestedQuantity: quantity,
+          availableCapacity: quantity,
+          totalCapacity: quantity,
+          conflictDetails: {
+            type: "admin_override_unconfigured",
+            message:
+              "Vendor availability is not configured. Admin override bypassed schedule and capacity checks.",
+          },
+        };
       } else {
         return {
           isAvailable: false,
@@ -416,7 +481,7 @@ export class AvailabilityService {
     if (inputStartTime) {
       startDate = this.toDate(inputStartTime);
     } else if (typeof requestedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate.trim())) {
-      const openTime = config.operatingHours?.open || "09:00";
+      const openTime = config.operatingHours?.open || "00:00";
       const tzOffset = timezone === "Asia/Kolkata" ? "+05:30" : "Z";
       startDate = new Date(`${requestedDate.trim()}T${openTime}:00${tzOffset}`);
     } else {
@@ -748,31 +813,28 @@ export class AvailabilityService {
           vendorId,
           isConfigured: false,
           timezone: this.defaultTimezone,
-          operatingDays: [1, 2, 3, 4, 5, 6],
-          operatingHours: { open: "09:00", close: "21:00" },
-          setupBufferMinutes: 60,
-          teardownBufferMinutes: 60,
+          operatingDays: [],
+          operatingHours: { open: "", close: "" },
+          setupBufferMinutes: 0,
+          teardownBufferMinutes: 0,
           capacityType: "events_count",
-          defaultCapacity: 1,
+          defaultCapacity: 0,
           blackoutDates: [],
           dateOverrides: [],
           createdAt: Timestamp.now(),
           updatedAt: Timestamp.now(),
-          updatedBy: "system",
+          updatedBy: "",
         };
 
     const timezone = config.timezone || this.defaultTimezone;
     const eventDate = this.formatDateInTimezone(requestedDate, timezone);
 
-    // If unconfigured and no admin override:
-    // If the vendor availability document exists and isConfigured is false, strictly reject.
-    // If no document exists at all (legacy vendor record), allow default tracking without breaking legacy tests.
+    // Fail closed for every vendor without explicit availability setup.
+    // Admin override is the only way to book an unconfigured vendor.
     if (!config.isConfigured && !adminOverrideReason) {
-      if (configDoc.exists) {
-        throw new Error(
-          `Availability conflict: Vendor '${vendorId}' has not configured operational availability. Configure availability before confirming bookings, or require an authorized admin override.`
-        );
-      }
+      throw new Error(
+        `Availability conflict: Vendor '${vendorId}' has not configured operational availability. Configure availability before confirming bookings, or require an authorized admin override.`
+      );
     }
 
     // Determine time window
@@ -780,7 +842,7 @@ export class AvailabilityService {
     if (inputStartTime) {
       startDate = this.toDate(inputStartTime);
     } else if (typeof requestedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate.trim())) {
-      const openTime = config.operatingHours?.open || "09:00";
+      const openTime = config.operatingHours?.open || "00:00";
       const tzOffset = timezone === "Asia/Kolkata" ? "+05:30" : "Z";
       startDate = new Date(`${requestedDate.trim()}T${openTime}:00${tzOffset}`);
     } else {

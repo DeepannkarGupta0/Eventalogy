@@ -9,11 +9,15 @@
 import { Router, Request, Response } from "express";
 import crypto from "crypto";
 import { processInstagramDirectMessage } from "../services/instagram_agent_bridge";
+import {
+  isChannelRateLimited,
+  isDuplicateChannelMessage,
+} from "../services/channel_guard_service";
 
 export const instagramRouter = Router();
 
-// In-memory message deduplication set
-const processedMessageIds = new Set<string>();
+// Deduplication and per-sender rate limiting use shared Firestore storage
+// (channel_guard_service) with an in-memory fallback for local tests.
 
 /**
  * Validates Meta x-hub-signature-256 HMAC header.
@@ -106,15 +110,12 @@ instagramRouter.post("/webhook", async (req: Request, res: Response) => {
         }
 
         const messageId = message.mid || `${senderId}_${event.timestamp}`;
-        if (processedMessageIds.has(messageId)) {
-          continue; // Deduplicate
+        if (await isDuplicateChannelMessage("instagram", messageId)) {
+          continue; // Deduplicate across restarts/instances
         }
-        processedMessageIds.add(messageId);
-
-        // Keep set size bounded
-        if (processedMessageIds.size > 5000) {
-          const first = processedMessageIds.values().next().value;
-          if (first) processedMessageIds.delete(first);
+        if (await isChannelRateLimited("instagram", String(senderId), { windowMs: 60000, max: 30 })) {
+          console.warn(`[Instagram Bot] Rate limited sender ${senderId}`);
+          continue;
         }
 
         const messageText = message.text || message.quick_reply?.payload;

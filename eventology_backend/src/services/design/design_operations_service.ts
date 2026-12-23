@@ -5,13 +5,17 @@
 
 import { DesignPlan } from "./design_types";
 import { getPlanDetails } from "./design_planning_extras";
-import { CPMSchedulerService, CPMTask, RunOfShowService, RunOfShowCueSheet } from "../logistics";
+import { CPMSchedulerService, CPMTask, RunOfShowService, RunOfShowCueSheet, ROSAct, ROSCue } from "../logistics";
 import {
   EngineeringHoldService,
   TechnicalReviewCategory,
   TechnicalReviewRecord,
   TechnicalReviewerRole,
 } from "../engineering_hold_service";
+import { db } from "../../config/firebase";
+import { LiveOperationsService } from "../logistics/live_operations_service";
+import { VendorRfqService, BomLineItem } from "../vendor_rfq_service";
+import type { ProductionArtifact } from "../../graph/state";
 
 export interface DesignLogisticsDraft {
   loadInSchedule: ReturnType<typeof CPMSchedulerService.calculateSchedule>;
@@ -139,5 +143,300 @@ export async function syncDesignTechnicalReviews(plan: DesignPlan): Promise<{
     requested: true,
     holds: synced,
     note: "Technical review requests recorded; qualified human sign-off is still required and no booking approval was granted.",
+  };
+}
+
+function formatClockFromMinutes(baseHour: number, baseMinute: number, offsetMin: number): string {
+  const total = (((baseHour * 60 + baseMinute + offsetMin) % 1440) + 1440) % 1440;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`;
+}
+
+function actForSegment(segmentId: string): ROSAct {
+  switch (segmentId) {
+    case "load-in":
+      return "load_in";
+    case "av-check":
+      return "sound_check";
+    case "briefing":
+      return "pre_show";
+    case "doors":
+      return "doors_open";
+    case "break":
+      return "intermission";
+    case "load-out":
+      return "strike_load_out";
+    default:
+      return "act_1";
+  }
+}
+
+/**
+ * Converts the deterministic Space Planner Run-of-Show draft into the cue-sheet
+ * shape used by Live Operations. Times are preliminary (doors 18:00 anchor) and
+ * require human review before a live show.
+ */
+export function buildCueSheetFromDesignPlan(plan: DesignPlan): RunOfShowCueSheet {
+  const details = getPlanDetails(plan);
+  const now = new Date().toISOString();
+  const cues: ROSCue[] = details.runOfShow.segments.map((seg, idx) => ({
+    cueId: `design-${plan.designId || "draft"}-${seg.id}`,
+    cueNumber: `CUE-${String(idx + 1).padStart(2, "0")}`,
+    act: actForSegment(seg.id),
+    scheduledTime: formatClockFromMinutes(18, 0, seg.startMin),
+    durationSeconds: Math.max(0, Math.round(seg.durationMin * 60)),
+    title: seg.label,
+    actionSummary: seg.cue,
+    stageCue: seg.zone,
+    operator: seg.owner,
+    prerequisites: seg.linkedObjectIds.length > 0 ? [`Linked layout objects: ${seg.linkedObjectIds.join(", ")}`] : [],
+    contingencyAction: "Hold and confirm with the event manager before continuing.",
+  }));
+  return {
+    version: 1,
+    title: `${plan.eventTitle || plan.eventTypeLabel} - Run of Show (preliminary from Space Plan)`,
+    doorsOpenTime: "18:00:00",
+    eventStartTime: "19:00:00",
+    curfewTime: "22:00:00",
+    totalCues: cues.length,
+    cues,
+    contingencyCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function buildDesignRfqBomItems(plan: DesignPlan): BomLineItem[] {
+  return plan.bom.map((line) => ({
+    itemName: line.label || line.itemType,
+    category: "Other",
+    quantity: Math.max(1, Math.round(line.quantity)),
+    unit: line.unit || "unit",
+    ...(line.unitPricePaise !== null && line.unitPricePaise !== undefined
+      ? { estimatedUnitCostPaise: Math.round(line.unitPricePaise) }
+      : {}),
+    notes: line.pricingStatus === "catalog_priced"
+      ? `Catalog-priced from Space Plan BOM (${line.itemType})`
+      : `Preliminary Space Plan BOM line (${line.itemType}); pricing requires vendor quotes.`,
+  }));
+}
+
+/**
+ * Creates (or refreshes) a DRAFT procurement batch from the plan BOM. Packages
+ * remain in "draft" status and are never dispatched to vendors automatically.
+ */
+export async function syncDesignProcurementDraft(plan: DesignPlan): Promise<{
+  rfqBatchId: string;
+  workflowId: string;
+  packageCount: number;
+  totalEstimatedCostPaise: number;
+  status: "draft";
+  note: string;
+}> {
+  const designId = plan.designId || plan.workflowId || "draft";
+  const workflowId = plan.workflowId || plan.eventId || `design-${designId}`;
+  const bomLineItems = buildDesignRfqBomItems(plan);
+  const rfqBatchId = `rfq-draft-${designId}-v${plan.version}r${plan.revision}`;
+  const note = bomLineItems.length > 0
+    ? "Procurement draft packages created from the BOM. They are not dispatched; human review is required before requesting vendor quotes."
+    : "No BOM lines were available to build procurement drafts.";
+  if (bomLineItems.length === 0) {
+    return {
+      rfqBatchId,
+      workflowId,
+      packageCount: 0,
+      totalEstimatedCostPaise: 0,
+      status: "draft",
+      note,
+    };
+  }
+  const result = await VendorRfqService.createDraftRfqBatch({
+    workflowId,
+    rfqBatchId,
+    bomLineItems,
+    eventName: plan.eventTitle || `${plan.eventTypeLabel} Space Plan`,
+    venueName: plan.venueName,
+    guestCount: plan.guestCount,
+    // Planning deadline placeholder is intentionally blank; confirm with the event schedule.
+    deliveryDeadlineIso: "",
+    linkedArtifactId: `space-plan-${designId}`,
+    sourceDesignId: designId,
+    sourceDesignVersion: plan.version,
+    sourceDesignRevision: plan.revision,
+    nowIso: plan.updatedAt,
+  });
+  return {
+    rfqBatchId: result.rfqBatchId,
+    workflowId,
+    packageCount: result.totalPackages,
+    totalEstimatedCostPaise: result.totalEstimatedCostPaise,
+    status: "draft",
+    note,
+  };
+}
+
+export interface DesignOperationalLinkResult {
+  eventLinked: boolean;
+  eventNote: string;
+  liveOps: {
+    created: boolean;
+    sessionId?: string;
+    skippedReason?: string;
+  };
+  procurement: Awaited<ReturnType<typeof syncDesignProcurementDraft>>;
+}
+
+/**
+ * Syncs the deterministic plan outputs into the event record, Live Operations
+ * (if no session exists yet), and a draft procurement batch. Never overwrites a
+ * running live session, never dispatches RFQs, and never approves a booking.
+ */
+export async function syncDesignOperationalLinks(plan: DesignPlan): Promise<DesignOperationalLinkResult> {
+  const details = getPlanDetails(plan);
+  const logisticsDraft = buildDesignLogisticsDraft(plan);
+  const designId = plan.designId || plan.workflowId || "draft";
+  const artifactId = `space-plan-${designId}`;
+
+  let eventLinked = false;
+  let eventNote = "Plan is not linked to an event yet.";
+  let eventWorkflowId: string | undefined;
+
+  if (plan.eventId) {
+    try {
+      const eventRef = db.collection("events").doc(plan.eventId);
+      const eventSnap = await eventRef.get();
+      if (eventSnap.exists) {
+        const existing = eventSnap.data() || {};
+        eventWorkflowId = typeof existing.workflowId === "string" ? existing.workflowId : undefined;
+        const existingReqs =
+          existing.requirements && typeof existing.requirements === "object" ? existing.requirements : {};
+        const existingArtifacts = Array.isArray(existingReqs.artifacts) ? existingReqs.artifacts : [];
+        const nowIso = new Date().toISOString();
+        const spacePlanArtifact: ProductionArtifact = {
+          artifactId,
+          type: "spatial_layout",
+          title: `Space Plan Draft: ${plan.eventTitle || plan.eventTypeLabel}`,
+          summary: `Preliminary ${plan.layoutMode} layout for ${plan.guestCount} guests (v${plan.version}/r${plan.revision}). ${plan.validation.errorCount} errors, ${plan.validation.warningCount} warnings. Requires human review.`,
+          version: plan.version,
+          format: "json",
+          mimeType: "application/json",
+          content: JSON.stringify(
+            {
+              designId: plan.designId,
+              version: plan.version,
+              revision: plan.revision,
+              layoutMode: plan.layoutMode,
+              guestCount: plan.guestCount,
+              seatedCapacity: plan.seatedCapacity,
+              room: plan.room,
+              validation: plan.validation,
+              stagePlot: details.stagePlot,
+              runOfShow: details.runOfShow,
+              safety: details.safety,
+              critique: details.critique,
+              disclaimer: plan.disclaimer,
+            },
+            null,
+            2
+          ),
+          status: "draft",
+          requiresReview: true,
+          sources: [
+            {
+              title: "Eventology deterministic Space Planner",
+              sourceType: "calculation",
+              entityId: plan.designId,
+              notes: "Preliminary layout; not a certified engineering or safety document.",
+            },
+          ],
+          metadata: {
+            designId: plan.designId,
+            eventId: plan.eventId,
+            version: plan.version,
+            revision: plan.revision,
+            layoutMode: plan.layoutMode,
+            validationPassed: plan.validation.passed,
+          },
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        const artifacts = existingArtifacts.filter((a: any) => a?.artifactId !== artifactId);
+        artifacts.push(spacePlanArtifact);
+        const spacePlanLink = {
+          designId: plan.designId,
+          version: plan.version,
+          revision: plan.revision,
+          layoutMode: plan.layoutMode,
+          guestCount: plan.guestCount,
+          seatedCapacity: plan.seatedCapacity,
+          validationPassed: plan.validation.passed,
+          requiresReview: true,
+          updatedAt: nowIso,
+        };
+        await eventRef.set(
+          {
+            requirements: {
+              ...existingReqs,
+              artifacts,
+              spacePlan: spacePlanLink,
+            },
+            spacePlan: spacePlanLink,
+            stagePlot: details.stagePlot,
+            runOfShowDraft: details.runOfShow,
+            logisticsDraft,
+            updatedAt: new Date(),
+          },
+          { merge: true }
+        );
+        eventLinked = true;
+        eventNote = "Space plan, stage plot, Run-of-Show draft and logistics draft linked to the event.";
+      } else {
+        eventNote = "Event document was not found; plan outputs were not linked to an event.";
+      }
+    } catch (err: any) {
+      eventNote = `Could not link plan to event: ${err?.message || "unknown error"}`;
+    }
+  }
+
+  let liveOps: DesignOperationalLinkResult["liveOps"];
+  if (!plan.eventId || !eventLinked) {
+    liveOps = {
+      created: false,
+      skippedReason: "Plan is not linked to an existing event, so no live Run-of-Show session was created.",
+    };
+  } else {
+    const existingSession = LiveOperationsService.getSession(plan.eventId);
+    if (existingSession) {
+      liveOps = {
+        created: false,
+        sessionId: existingSession.sessionId,
+        skippedReason: "An existing live Run-of-Show session was preserved and not overwritten.",
+      };
+    } else {
+      const cueSheet = buildCueSheetFromDesignPlan(plan);
+      if (cueSheet.cues.length === 0) {
+        liveOps = {
+          created: false,
+          skippedReason: "The plan Run-of-Show draft has no cues to load into Live Operations.",
+        };
+      } else {
+        const session = LiveOperationsService.createSession(plan.eventId, cueSheet);
+        liveOps = { created: true, sessionId: session.sessionId };
+      }
+    }
+  }
+
+  const planForProcurement: DesignPlan = {
+    ...plan,
+    workflowId: plan.workflowId || eventWorkflowId || plan.eventId || `design-${designId}`,
+  };
+  const procurement = await syncDesignProcurementDraft(planForProcurement);
+
+  return {
+    eventLinked,
+    eventNote,
+    liveOps,
+    procurement,
   };
 }

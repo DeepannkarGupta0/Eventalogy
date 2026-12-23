@@ -139,6 +139,9 @@ router.post("/register-vendor", verifyFirebaseToken, async (req: Request, res: R
       insurancePolicyNumber: cleanText(body.insurancePolicyNumber, 120),
       cancellationPolicy: cleanText(body.cancellationPolicy, 80),
       escrowTermsAccepted: body.escrowTermsAccepted === true,
+      // Onboarding gate: availability must be configured explicitly before activation
+      availabilityConfigured: false,
+      availabilityUpdatedAt: null,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: null,
     };
@@ -174,7 +177,10 @@ router.post("/register-vendor", verifyFirebaseToken, async (req: Request, res: R
     return res.status(201).json({
       success: true,
       vendorId,
-      message: "Vendor account created. Your partner profile is pending review.",
+      availabilityConfigured: false,
+      onboardingNextStep: "availability",
+      message:
+        "Vendor account created. Complete your availability setup (operating days, hours, and capacity) while your partner profile is pending review.",
     });
   } catch (err: any) {
     console.error("[register-vendor] Error:", err);

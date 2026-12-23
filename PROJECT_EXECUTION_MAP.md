@@ -3293,6 +3293,8 @@ Resolve the architectural and operational reliability defects identified in the 
 
 ## 74. Milestone 74: Decoupled Open-Source Developer Packages & Stage Cue State Machine (COMPLETED & VERIFIED)
 
+> **Status update 23 Dec 2026:** The three standalone packages below were never imported by the backend, so they were retired to `archive/packages/`. The live implementations live in `eventology_backend/src/services/` (design exporters, spatial/life-safety, logistics Run-of-Show and curfew compression). `packages/eventology-mcp` remains as the stdio bridge.
+
 **Delivered & Operationalized:**
 1. **Open-Source Developer Packages (`packages/`):**
    - **`@eventology/spatial-egress` ([`packages/spatial-egress/`](file:///d:/Projects/Eventology/packages/spatial-egress/)):** Standalone npm package with `package.json`, `README.md`, `tsconfig.json`, exporting NBC 2016 Part 4 mathematical egress proofs under MIT license.

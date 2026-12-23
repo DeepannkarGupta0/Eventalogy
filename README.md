@@ -133,10 +133,9 @@ Eventology/
 │       ├── services/                  # Spatial solver, CAD vectorizer, and ledger
 │       └── tests/                     # Jest test suites
 │
-└── packages/                          # Standalone open-source packages
-    ├── drawio-floorplan/              # Metric Draw.io / XML floorplan generator
-    ├── spatial-egress/                # NBC 2016 life-safety egress engine
-    └── stage-cue-engine/              # Real-time ROS cue sheet executor
+└── packages/                          # MCP bridge package
+    └── eventology-mcp/               # Stdio MCP bridge (other packages archived)
+
 ```
 
 > [!NOTE]

@@ -1659,7 +1659,9 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           title: usingSampleInputs
             ? "Multi-Discipline Physics, Acoustic & Wind Audit (Illustrative - Placeholder Inputs)"
             : "Multi-Discipline Physics, Acoustic & Wind Audit",
-          summary: `${usingSampleInputs ? `Illustrative sample, NOT an event-specific safety score (${placeholderAssumptions.length} placeholder assumption(s)). ` : "Event-scenario inputs supplied. "}Sample index ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
+          summary: usingSampleInputs
+            ? `Insufficient event inputs — illustrative only, NOT an event safety score (${placeholderAssumptions.length} placeholder assumption(s)). Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`
+            : `Event-scenario inputs supplied. Sample index ${multiAudit.engineeringSafetyScore}/100 | Acoustic FOH: ${raytracing.fohEstimatedSplDba.toFixed(1)} dBA | Wind Safety: ${isIndoorCustomSpace ? "N/A (INDOOR)" : windAudit.overallSafe ? "PASS" : "BALLAST REQUIRED"}.`,
           version: 1,
           format: "json",
           mimeType: "application/json",
@@ -1670,6 +1672,7 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           content: JSON.stringify(
             {
               sampleInputs: usingSampleInputs,
+              eventSpecificVerified: !usingSampleInputs,
               inputAssumptions: placeholderAssumptions,
               scenarioInputs: {
                 stagePayloadKg,
@@ -1680,7 +1683,14 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
                 windSpeedKmph,
                 ceilingHeightM: effectiveCeilingH,
               },
-              multiAudit,
+              // Placeholder runs must never present a numeric safety score as if it were event-specific.
+              multiAudit: usingSampleInputs
+                ? {
+                    ...multiAudit,
+                    engineeringSafetyScore: null,
+                    complianceStatus: "not_evaluated_missing_event_inputs",
+                  }
+                : multiAudit,
               acousticRaytracing: raytracing,
               windAudit,
             },
@@ -1690,6 +1700,7 @@ export async function engineeringVerificationAgentNode(state: StateType): Promis
           metadata: {
             workflowId: state.workflowId,
             sampleInputs: usingSampleInputs,
+            notVerifiedForEvent: usingSampleInputs,
             inputAssumptions: placeholderAssumptions,
           },
           createdAt: new Date().toISOString(),

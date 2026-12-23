@@ -70,6 +70,55 @@ export function sanitizeArtifactOptions(raw: unknown): Record<string, boolean> {
   return out;
 }
 
+const SPACE_PLAN_ACTIONS = new Set(["create_draft", "summary", "suggest_edits"]);
+const SPACE_PLAN_LAYOUTS = new Set([
+  "banquet",
+  "theatre",
+  "cabaret",
+  "classroom",
+  "cocktail",
+  "exhibition",
+]);
+
+/**
+ * Sanitize an optional structured Space Planner tool request sent with a chat
+ * message. Owner identity is always taken from auth state, never from here.
+ */
+export function sanitizeSpacePlanRequest(raw: unknown): Record<string, any> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const action = typeof r.action === "string" ? r.action.trim() : "";
+  if (!SPACE_PLAN_ACTIONS.has(action)) return undefined;
+  const out: Record<string, any> = { action };
+  if (typeof r.designId === "string" && r.designId.trim()) {
+    out.designId = r.designId.trim().slice(0, 160);
+  }
+  if (typeof r.eventType === "string" && r.eventType.trim()) {
+    out.eventType = r.eventType.trim().slice(0, 80);
+  }
+  if (typeof r.eventTitle === "string" && r.eventTitle.trim()) {
+    out.eventTitle = r.eventTitle.trim().slice(0, 160);
+  }
+  if (typeof r.layoutMode === "string" && SPACE_PLAN_LAYOUTS.has(r.layoutMode.trim().toLowerCase())) {
+    out.layoutMode = r.layoutMode.trim().toLowerCase();
+  }
+  const guestCount = Number(r.guestCount);
+  if (Number.isFinite(guestCount) && guestCount >= 1 && guestCount <= 100000) {
+    out.guestCount = Math.floor(guestCount);
+  }
+  for (const key of ["lengthM", "widthM"] as const) {
+    const n = Number(r[key]);
+    if (Number.isFinite(n) && n >= 3 && n <= 500) out[key] = n;
+  }
+  const ceiling = Number(r.ceilingHeightM);
+  if (Number.isFinite(ceiling) && ceiling > 0 && ceiling <= 100) {
+    out.ceilingHeightM = ceiling;
+  }
+  if (typeof r.openSky === "boolean") out.openSky = r.openSky;
+  if (typeof r.stageRequired === "boolean") out.stageRequired = r.stageRequired;
+  return out;
+}
+
 export function sanitizeArtifactForPublic(a: any): any {
   if (!a || typeof a !== "object") return null;
 
@@ -471,13 +520,25 @@ export async function prepareChatExecution(params: {
   conversationId?: string;
   eventId?: string;
   userId: string;
+  role?: string;
   initialRequirements?: Record<string, any>;
   artifactOptions?: Record<string, unknown>;
+  spacePlanRequest?: Record<string, unknown>;
 }): Promise<
   | { ok: true; data: PreparedChatExecution; status?: never; error?: never }
   | { ok: false; status: number; error: string; data?: never }
 > {
-  const { message, conversationId, eventId, userId, initialRequirements, artifactOptions } = params;
+  const {
+    message,
+    conversationId,
+    eventId,
+    userId,
+    role,
+    initialRequirements,
+    artifactOptions,
+    spacePlanRequest,
+  } = params;
+  const safeSpacePlanRequest = sanitizeSpacePlanRequest(spacePlanRequest);
 
   if (eventId && typeof eventId === "string") {
     try {
@@ -554,10 +615,12 @@ export async function prepareChatExecution(params: {
           lastError: null,
           metadata: {
             ...(hasCompleteSeededIntake ? { source: "5_step_planner" } : { source: "chat_stream" }),
+            ...(role ? { userRole: role } : {}),
             ...(seededReqs.spaceMode ? { spaceMode: seededReqs.spaceMode } : {}),
             ...(seededReqs.customSpace ? { customSpace: seededReqs.customSpace } : {}),
             ...(seededReqs.state ? { state: seededReqs.state } : {}),
             ...(seededReqs.fullLocation ? { fullLocation: seededReqs.fullLocation } : {}),
+            ...(safeSpacePlanRequest ? { spacePlanRequest: safeSpacePlanRequest } : {}),
             ...sanitizeArtifactOptions(artifactOptions),
           },
           artifacts: [],
@@ -594,6 +657,14 @@ export async function prepareChatExecution(params: {
         userMessage: message,
         conversationHistory: [new HumanMessage(message)],
         currentAgent: "orchestrator_agent",
+        ...(role || safeSpacePlanRequest
+          ? {
+              metadata: {
+                ...(role ? { userRole: role } : {}),
+                ...(safeSpacePlanRequest ? { spacePlanRequest: safeSpacePlanRequest } : {}),
+              },
+            }
+          : {}),
       },
     },
   };
@@ -750,8 +821,9 @@ async function streamGraphExecution(params: {
 // Body: { message: string, conversationId?: string, eventId?: string, initialRequirements?: object }
 
 agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
-  const { message, conversationId, eventId, initialRequirements, artifactOptions } = req.body;
+  const { message, conversationId, eventId, initialRequirements, artifactOptions, spacePlanRequest } = req.body;
   const userId = (req as any).user.uid;
+  const role = (req as any).user.role;
 
   if (!message || typeof message !== "string") {
     res.status(400).json({ error: "message is required and must be a string" });
@@ -767,8 +839,10 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
       conversationId,
       eventId,
       userId,
+      role,
       initialRequirements,
       artifactOptions,
+      spacePlanRequest,
     });
     if (!prepared.ok || !prepared.data) {
       res.status(prepared.status ?? 400).json({ error: prepared.error ?? "Invalid request" });
@@ -813,8 +887,9 @@ agentRouter.post("/chat", verifyFirebaseToken, async (req: express.Request, res:
 // Server-Sent Events stream emitting live per-agent activation & state updates.
 
 agentRouter.post("/chat/stream", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
-  const { message, conversationId, eventId, initialRequirements, artifactOptions } = req.body;
+  const { message, conversationId, eventId, initialRequirements, artifactOptions, spacePlanRequest } = req.body;
   const userId = (req as any).user.uid;
+  const role = (req as any).user.role;
 
   if (!message || typeof message !== "string") {
     res.status(400).json({ error: "message is required and must be a string" });
@@ -827,8 +902,10 @@ agentRouter.post("/chat/stream", verifyFirebaseToken, async (req: express.Reques
       conversationId,
       eventId,
       userId,
+      role,
       initialRequirements,
       artifactOptions,
+      spacePlanRequest,
     });
     if (!prepared.ok || !prepared.data) {
       res.status(prepared.status ?? 400).json({ error: prepared.error ?? "Invalid request" });

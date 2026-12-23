@@ -287,6 +287,9 @@ service cloud.firestore {
     match /ai_recommendations/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /cancellation_requests/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
     match /channel_conversations/{docId} { allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid); allow write: if false; }
+    match /channel_processed_messages/{docId} { allow read, write: if false; }
+    match /channel_rate_limits/{docId} { allow read, write: if false; }
+    match /live_operations_sessions/{docId} { allow read, write: if false; }
     match /channel_identities/{docId} { allow read, write: if false; }
     match /channel_link_tokens/{docId} { allow read, write: if false; }
     match /connector_keys/{docId} { allow read, write: if false; }

@@ -13,6 +13,36 @@ import { db } from "../config/firebase";
 
 export const liveOperationsRouter = express.Router();
 
+const LIVE_SESSIONS_COLLECTION = "live_operations_sessions";
+
+/** Load from process memory, then fall back to Firestore for restart safety. */
+async function loadLiveSession(eventId: string) {
+  const inMemory = LiveOperationsService.getSession(eventId);
+  if (inMemory) return inMemory;
+  try {
+    const snap = await db.collection(LIVE_SESSIONS_COLLECTION).doc(eventId).get();
+    if (snap.exists) {
+      const session = snap.data() as any;
+      if (session && session.eventId === eventId && Array.isArray(session.cues)) {
+        return LiveOperationsService.hydrateSession(session);
+      }
+    }
+  } catch {
+    // Durable lookup is best-effort; in-memory behavior remains unchanged.
+  }
+  return null;
+}
+
+/** Persist the latest session snapshot, failing soft if Firestore is unavailable. */
+async function persistLiveSession(session: any): Promise<void> {
+  if (!session?.eventId) return;
+  try {
+    await db.collection(LIVE_SESSIONS_COLLECTION).doc(String(session.eventId)).set(session);
+  } catch {
+    // Live show actions must not fail because of a persistence hiccup.
+  }
+}
+
 async function isAuthorizedForEvent(user: any, eventId: string): Promise<boolean> {
   if (!user?.uid) return false;
   if (user.role === "admin") return true;
@@ -69,6 +99,7 @@ liveOperationsRouter.post("/session/create", verifyFirebaseToken, async (req: ex
     }
 
     const session = LiveOperationsService.createSession(eventId, cueSheet);
+    await persistLiveSession(session);
     res.json({ success: true, session });
   } catch (err: any) {
     res.status(500).json({ error: err.message || "Failed to create live operations session" });
@@ -78,86 +109,15 @@ liveOperationsRouter.post("/session/create", verifyFirebaseToken, async (req: ex
 // --- GET /api/operations/session/:eventId -------------------------------------
 liveOperationsRouter.get("/session/:eventId", verifyFirebaseToken, async (req: express.Request, res: express.Response) => {
   try {
-    const eventId = req.params.eventId as string;
-    let session = LiveOperationsService.getSession(eventId);
-
-    // If session doesn't exist, generate a realistic default live cue sheet for testing
+    const eventId = String(req.params.eventId || "");
+    const session = await loadLiveSession(eventId);
     if (!session) {
-      session = LiveOperationsService.createSession(eventId, {
-        version: 1,
-        title: "Main Stage Production Run of Show",
-        doorsOpenTime: "18:00:00",
-        eventStartTime: "19:00:00",
-        curfewTime: "23:00:00",
-        totalCues: 5,
-        contingencyCount: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        cues: [
-          {
-            cueId: "cue-01",
-            cueNumber: "CUE-01",
-            act: "doors_open",
-            scheduledTime: "18:00:00",
-            durationSeconds: 3600,
-            title: "Doors Open & Ambient Walk-in",
-            actionSummary: "House lights 50%, ambient playlist at 75dB SPL, lobby displays active",
-            audioCue: "FOH Walk-in Spotify Playlist Track 1",
-            lightingCue: "Warm Amber Architectural Wash Preset 10",
-            operator: "Stage Manager",
-          },
-          {
-            cueId: "cue-02",
-            cueNumber: "CUE-02",
-            act: "pre_show",
-            scheduledTime: "18:55:00",
-            durationSeconds: 300,
-            title: "5-Minute House Call to Seats",
-            actionSummary: "Chime chime chime, announce 5 minutes to showtime, dim foyer lights",
-            audioCue: "Automated Voice of God Announcement 1",
-            lightingCue: "House Lights to 20%",
-            operator: "Stage Manager",
-          },
-          {
-            cueId: "cue-03",
-            cueNumber: "CUE-03",
-            act: "act_1",
-            scheduledTime: "19:00:00",
-            durationSeconds: 1800,
-            title: "Grand Entrance & Keynote / Ceremony",
-            actionSummary: "Blackout house lights, cue intro sting, stage spotlight on entry portal",
-            audioCue: "Dramatic Intro Sting & Wireless Mic 1 Hot",
-            lightingCue: "Blackout + Profile Spot on Centerstage",
-            videoCue: "Roll 32:9 Opening Title Sequence",
-            operator: "Lighting Director",
-          },
-          {
-            cueId: "cue-04",
-            cueNumber: "CUE-04",
-            act: "act_1",
-            scheduledTime: "19:30:00",
-            durationSeconds: 2700,
-            title: "Main Performance / Ceremony Sequence",
-            actionSummary: "Full stage lighting wash, band mix live at 96dB SPL, live video relay on side screens",
-            audioCue: "Full Band Mix Active",
-            lightingCue: "Moving Head Saturated Color Cycle",
-            operator: "A1 Sound Engineer",
-          },
-          {
-            cueId: "cue-05",
-            cueNumber: "CUE-05",
-            act: "strike_load_out",
-            scheduledTime: "22:00:00",
-            durationSeconds: 7200,
-            title: "Post-Event Egress & Strike",
-            actionSummary: "House lights to 100%, mute PA mains, power down high-voltage LED walls",
-            lightingCue: "House Lights 100% Full",
-            operator: "Production Manager",
-          },
-        ],
+      res.status(404).json({
+        error: "No live Run-of-Show session has been created for this event yet. Create or sync a Run-of-Show first.",
+        code: "LIVE_SESSION_NOT_FOUND",
       });
+      return;
     }
-
     res.json({ success: true, session });
   } catch (err: any) {
     res.status(500).json({ error: err.message || "Failed to retrieve session" });
@@ -169,131 +129,40 @@ liveOperationsRouter.get(
   "/session/:eventId/stream",
   verifyFirebaseToken,
   async (req: express.Request, res: express.Response) => {
-  try {
-    const eventId = req.params.eventId as string;
-
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("Connection", "keep-alive");
-    res.setHeader("X-Accel-Buffering", "no");
-    if (typeof (res as any).flushHeaders === "function") {
-      (res as any).flushHeaders();
-    }
-
-    let session = LiveOperationsService.getSession(eventId);
-    if (!session) {
-      session = LiveOperationsService.createSession(eventId, {
-        version: 1,
-        title: "Main Stage Production Run of Show",
-        doorsOpenTime: "18:00:00",
-        eventStartTime: "19:00:00",
-        curfewTime: "23:00:00",
-        totalCues: 5,
-        contingencyCount: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        cues: [
-          {
-            cueId: "cue-01",
-            cueNumber: "CUE-01",
-            act: "doors_open",
-            scheduledTime: "18:00:00",
-            durationSeconds: 3600,
-            title: "Doors Open & Ambient Walk-in",
-            actionSummary: "House doors open, ambient BGM active, lighting house glow",
-            audioCue: "Walk-in Playlist A @ 65dB SPL",
-            lightingCue: "Warm Amber House Glow 40%",
-            videoCue: "Static Event Sponsor Loop 4K",
-            operator: "Stage Manager / FOH",
-            contingencyAction: "Hold music if VIP arrival delayed",
-          },
-          {
-            cueId: "cue-02",
-            cueNumber: "CUE-02",
-            act: "act_1",
-            scheduledTime: "19:00:00",
-            durationSeconds: 600,
-            title: "Opening Keynote & Master of Ceremonies",
-            actionSummary: "Host takes stage, podium spotlight 100%, lower-third title graphic",
-            audioCue: "Wireless Mic 01 (Host) + Opening Sting",
-            lightingCue: "Center Podium Spot 100% + Blue Stage Wash",
-            videoCue: "Opening Title Video & Speaker Lower Third",
-            operator: "Stage Manager / Audio A1",
-          },
-          {
-            cueId: "cue-03",
-            cueNumber: "CUE-03",
-            act: "act_1",
-            scheduledTime: "19:10:00",
-            durationSeconds: 900,
-            title: "Executive Keynote Address",
-            actionSummary: "Keynote presentation with wireless slide advancer and confidence monitor",
-            audioCue: "DPA Headset Mic (Speaker) Active",
-            lightingCue: "Keynote Stage Wash 80%",
-            videoCue: "Keynote Deck Live HDMI 1",
-            operator: "Video Director",
-          },
-          {
-            cueId: "cue-04",
-            cueNumber: "CUE-04",
-            act: "act_2",
-            scheduledTime: "19:25:00",
-            durationSeconds: 2700,
-            title: "Main Performance / Ceremony Sequence",
-            actionSummary: "Full stage lighting wash, band mix live at 96dB SPL, live video relay on side screens",
-            audioCue: "Full Band Mix Active",
-            lightingCue: "Moving Head Saturated Color Cycle",
-            operator: "A1 Sound Engineer",
-          },
-          {
-            cueId: "cue-05",
-            cueNumber: "CUE-05",
-            act: "strike_load_out",
-            scheduledTime: "22:00:00",
-            durationSeconds: 7200,
-            title: "Post-Event Egress & Strike",
-            actionSummary: "House lights to 100%, mute PA mains, power down high-voltage LED walls",
-            lightingCue: "House Lights 100% Full",
-            operator: "Production Manager",
-          },
-        ],
+    try {
+      const eventId = String(req.params.eventId || "");
+      const session = await loadLiveSession(eventId);
+      if (!session) {
+        res.status(404).json({
+          error: "No live Run-of-Show session has been created for this event yet. Create or sync a Run-of-Show first.",
+          code: "LIVE_SESSION_NOT_FOUND",
+        });
+        return;
+      }
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      if (typeof (res as any).flushHeaders === "function") (res as any).flushHeaders();
+      res.write(`data: ${JSON.stringify({ event: "INITIAL_STATE", session })}\n\n`);
+      const onSessionEvent = (eventPayload: LiveOperationsEvent) => {
+        res.write(`data: ${JSON.stringify({ event: eventPayload.eventType, session: eventPayload.session, meta: eventPayload.meta })}\n\n`);
+      };
+      LiveOperationsService.eventBus.on(`session:${eventId}`, onSessionEvent);
+      const heartbeatTimer = setInterval(() => {
+        res.write(`: heartbeat ${new Date().toISOString()}\n\n`);
+      }, 15000);
+      req.on("close", () => {
+        clearInterval(heartbeatTimer);
+        LiveOperationsService.eventBus.off(`session:${eventId}`, onSessionEvent);
       });
-    }
-
-    // Emit initial state immediately to the connecting client
-    res.write(`data: ${JSON.stringify({ event: "INITIAL_STATE", session })}\n\n`);
-
-    // Event listener for live updates
-    const onSessionEvent = (eventPayload: LiveOperationsEvent) => {
-      res.write(
-        `data: ${JSON.stringify({
-          event: eventPayload.eventType,
-          session: eventPayload.session,
-          meta: eventPayload.meta,
-        })}\n\n`
-      );
-    };
-
-    LiveOperationsService.eventBus.on(`session:${eventId}`, onSessionEvent);
-
-    // Keep-alive heartbeat every 15s
-    const heartbeatTimer = setInterval(() => {
-      res.write(`: heartbeat ${new Date().toISOString()}\n\n`);
-    }, 15000);
-
-    // Clean up on disconnect
-    req.on("close", () => {
-      clearInterval(heartbeatTimer);
-      LiveOperationsService.eventBus.off(`session:${eventId}`, onSessionEvent);
-    });
-  } catch (err: any) {
-    if (!res.headersSent) {
-      res.status(500).json({ error: err.message || "Failed to establish live stream" });
+    } catch (err: any) {
+      if (!res.headersSent) res.status(500).json({ error: err.message || "Failed to establish live stream" });
     }
   }
-});
-
+);
 // --- POST /api/operations/session/:eventId/cue/:cueNumber/trigger -------------
+
 const TriggerCueSchema = z.object({
   action: z.enum(["STANDBY", "GO", "HOLD", "COMPLETE", "SKIP"]),
 });
@@ -312,7 +181,9 @@ liveOperationsRouter.post(
       }
 
       const userId = (req as any).user?.uid || "stage_manager";
+      await loadLiveSession(eventId);
       const session = LiveOperationsService.triggerCue(eventId, cueNumber, parse.data.action, userId);
+      await persistLiveSession(session);
       res.json({ success: true, session });
     } catch (err: any) {
       res.status(500).json({ error: err.message || "Failed to trigger cue" });
@@ -340,6 +211,7 @@ liveOperationsRouter.post(
         return;
       }
 
+      await loadLiveSession(eventId);
       const session = LiveOperationsService.updateStationStatus(
         eventId,
         stationId as CrewStationId,
@@ -347,6 +219,7 @@ liveOperationsRouter.post(
         parse.data.operatorName,
         parse.data.activeIssue
       );
+      await persistLiveSession(session);
       res.json({ success: true, session });
     } catch (err: any) {
       res.status(500).json({ error: err.message || "Failed to update telemetry" });
@@ -363,11 +236,13 @@ liveOperationsRouter.post(
       const eventId = req.params.eventId as string;
       const { reason } = req.body;
       const userId = (req as any).user?.uid || "stage_manager";
+      await loadLiveSession(eventId);
       const session = LiveOperationsService.triggerSafetyAllStop(
         eventId,
         reason || "Emergency safety hold triggered by stage manager",
         userId
       );
+      await persistLiveSession(session);
       res.json({ success: true, session });
     } catch (err: any) {
       res.status(500).json({ error: err.message || "Failed to engage safety hold" });
@@ -383,7 +258,9 @@ liveOperationsRouter.post(
     try {
       const eventId = req.params.eventId as string;
       const userId = (req as any).user?.uid || "stage_manager";
+      await loadLiveSession(eventId);
       const session = LiveOperationsService.releaseSafetyAllStop(eventId, userId);
+      await persistLiveSession(session);
       res.json({ success: true, session });
     } catch (err: any) {
       res.status(500).json({ error: err.message || "Failed to release safety hold" });
@@ -399,6 +276,7 @@ liveOperationsRouter.get(
     try {
       const eventId = req.params.eventId as string;
       const curfewTime = (req.query.curfewTime as string) || "23:00:00";
+      await loadLiveSession(eventId);
       const proposal = LiveOperationsService.calculateCurfewCompression(eventId, curfewTime);
       res.json({ success: true, proposal });
     } catch (err: any) {
@@ -416,11 +294,13 @@ liveOperationsRouter.post(
       const eventId = req.params.eventId as string;
       const { curfewTime } = req.body;
       const userId = (req as any).user?.uid || "stage_manager";
+      await loadLiveSession(eventId);
       const result = LiveOperationsService.applyCurfewCompression(
         eventId,
         curfewTime || "23:00:00",
         userId
       );
+      await persistLiveSession(result.session);
       res.json({ success: true, ...result });
     } catch (err: any) {
       res.status(500).json({ error: err.message || "Failed to apply curfew compression" });
@@ -435,11 +315,7 @@ liveOperationsRouter.get(
   async (req: express.Request, res: express.Response) => {
     try {
       const eventId = req.params.eventId as string;
-      let session = LiveOperationsService.getSession(eventId);
-      if (!session) {
-        // Fallback: fetch session route logic generates demo if missing
-        session = LiveOperationsService.getSession(eventId);
-      }
+      const session = await loadLiveSession(eventId);
       if (!session) {
         res.status(404).json({ error: "Session not found for event " + eventId });
         return;
@@ -468,7 +344,7 @@ liveOperationsRouter.get(
       const venueName = (req.query.venueName as string) || "Main Stage Ballroom";
       const asJson = req.query.format === "json";
 
-      const session = LiveOperationsService.getSession(eventId);
+      const session = await loadLiveSession(eventId);
       if (!session) {
         res.status(404).json({ error: "Session not found for event " + eventId });
         return;

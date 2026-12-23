@@ -124,14 +124,22 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
       if (mounted) {
         setState(() {
           _config = config;
-          _selectedDays = List<int>.from(config.operatingDays);
-          _openTime = config.operatingHours.open;
-          _closeTime = config.operatingHours.close;
-          _setupBufferMinutes = config.setupBufferMinutes;
-          _teardownBufferMinutes = config.teardownBufferMinutes;
-          _capacityType = config.capacityType;
-          _defaultCapacity = config.defaultCapacity;
-          _blackoutDates = List<BlackoutDateModel>.from(config.blackoutDates);
+          if (config.isConfigured) {
+            _selectedDays = List<int>.from(config.operatingDays);
+            _openTime = config.operatingHours.open;
+            _closeTime = config.operatingHours.close;
+            _setupBufferMinutes = config.setupBufferMinutes;
+            _teardownBufferMinutes = config.teardownBufferMinutes;
+            _capacityType = config.capacityType;
+            _defaultCapacity = config.defaultCapacity;
+            _blackoutDates = List<BlackoutDateModel>.from(config.blackoutDates);
+          } else {
+            // Never pre-fill a saved schedule for an unconfigured vendor.
+            // Empty days force explicit onboarding; the form controls keep
+            // editable starting values until the vendor saves them.
+            _selectedDays = [];
+            _blackoutDates = [];
+          }
           _commitments = commitments;
           _isLoading = false;
         });

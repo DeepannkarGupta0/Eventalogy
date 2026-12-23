@@ -613,6 +613,7 @@ class _EventProcurementScreenState extends State<EventProcurementScreen> {
     required VoidCallback onTap,
   }) {
     return Material(
+      key: Key('procurement_filter_$label'),
       color: isSelected ? AppColors.primary : AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(

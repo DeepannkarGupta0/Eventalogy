@@ -232,6 +232,26 @@ describe("STEP-DEV-VENDOR-ENQUIRY-MANAGEMENT-01: Vendor Enquiry, Quotation & Boo
     store.bookings = {};
     store.allocations = {};
     store.audit_logs = {};
+    store.reservations = {};
+    // Vendors must have explicit configured availability before bookings can be confirmed.
+    store.vendor_availability = {
+      vnd_lenscraft: {
+        vendorId: "vnd_lenscraft",
+        isConfigured: true,
+        timezone: "Asia/Kolkata",
+        operatingDays: [0, 1, 2, 3, 4, 5, 6],
+        operatingHours: { open: "09:00", close: "21:00" },
+        setupBufferMinutes: 0,
+        teardownBufferMinutes: 0,
+        capacityType: "events_count",
+        defaultCapacity: 5,
+        blackoutDates: [],
+        dateOverrides: [],
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+        updatedBy: "vendor_user_photo",
+      },
+    };
 
     currentTestUser = {
       uid: "vendor_user_photo",

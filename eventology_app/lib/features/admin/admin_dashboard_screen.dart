@@ -27,6 +27,7 @@ import 'admin_users_tab.dart';
 import 'admin_disputes_tab.dart';
 import 'admin_ai_plans_tab.dart';
 import 'admin_agent_logs_tab.dart';
+import 'admin_design_quality_tab.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -1048,6 +1049,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'Users & roles',
       'Audit logs',
       'AI plans',
+      'Space planner QA',
       'Agent logs',
       'Notifications',
       'Settings',
@@ -1064,8 +1066,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             0 => const AdminUsersTab(),
             1 => const AdminAuditLogsTab(),
             2 => const AdminAiPlansTab(),
-            3 => const AdminAgentLogsTab(),
-            4 => const AdminNotificationsTab(),
+            3 => const AdminDesignQualityTab(),
+            4 => const AdminAgentLogsTab(),
+            5 => const AdminNotificationsTab(),
             _ => const AdminSettingsTab(),
           },
         ),

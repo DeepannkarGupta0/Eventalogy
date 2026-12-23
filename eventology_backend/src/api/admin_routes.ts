@@ -156,6 +156,19 @@ router.post("/vendors/:id/status", async (req: Request, res: Response) => {
     if (oldStatus === status) {
       return res.status(400).json({ error: `Vendor is already ${status}` });
     }
+
+    // Enforce availability onboarding before a vendor can be activated and listed.
+    if (status === "active") {
+      const availabilityDoc = await db.collection("vendor_availability").doc(id).get();
+      const availability = availabilityDoc.exists ? availabilityDoc.data() : null;
+      if (!availability || availability.isConfigured !== true) {
+        return res.status(409).json({
+          error:
+            "Vendor cannot be activated until explicit availability (operating days, hours, and capacity) is configured.",
+          code: "VENDOR_AVAILABILITY_REQUIRED",
+        });
+      }
+    }
     
     const batch = db.batch();
     batch.update(vendorRef, { status, updatedAt: FieldValue.serverTimestamp() });

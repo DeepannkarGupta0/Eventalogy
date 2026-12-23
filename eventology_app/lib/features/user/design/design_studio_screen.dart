@@ -71,6 +71,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   Map<String, dynamic>? _aiReview;
   bool _aiReviewLoading = false;
   bool _syncBusy = false;
+  String? _lastProcurementWorkflowId;
+  String? _lastProcurementEventName;
 
   String? get _selectedId =>
       _selectedIds.length == 1 ? _selectedIds.first : null;
@@ -421,12 +423,49 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       final holds = reviews['holds'] is List
           ? (reviews['holds'] as List).length
           : 0;
-      _showMessage(
-        reviews['requested'] == true
-            ? '$holds technical review request(s) queued. Qualified human sign-off is still required.'
-            : (reviews['note'] ?? 'No technical review request needed.')
-                  .toString(),
-      );
+      final linkage = res['linkage'] is Map
+          ? Map<String, dynamic>.from(res['linkage'] as Map)
+          : <String, dynamic>{};
+      final liveOps = linkage['liveOps'] is Map
+          ? Map<String, dynamic>.from(linkage['liveOps'] as Map)
+          : <String, dynamic>{};
+      final procurement = linkage['procurement'] is Map
+          ? Map<String, dynamic>.from(linkage['procurement'] as Map)
+          : <String, dynamic>{};
+      final packageCount = procurement['packageCount'] is num
+          ? (procurement['packageCount'] as num).toInt()
+          : 0;
+      final procWorkflowId = procurement['workflowId']?.toString() ?? '';
+      final parts = <String>[];
+      if (reviews['requested'] == true) {
+        parts.add('$holds technical review request(s) queued');
+      } else {
+        parts.add(
+          (reviews['note'] ?? 'No technical review request needed.').toString(),
+        );
+      }
+      if (linkage['eventLinked'] == true) {
+        parts.add('plan linked to event');
+      }
+      if (liveOps['created'] == true) {
+        parts.add('live Run-of-Show session prepared');
+      }
+      if (packageCount > 0) {
+        parts.add(
+          '$packageCount procurement draft package(s) created (not dispatched)',
+        );
+      }
+      parts.add('Human sign-off is still required.');
+      setState(() {
+        if (packageCount > 0 && procWorkflowId.isNotEmpty) {
+          _lastProcurementWorkflowId = procWorkflowId;
+          _lastProcurementEventName = plan.eventTitle ?? 'Space Plan';
+        } else {
+          _lastProcurementWorkflowId = null;
+          _lastProcurementEventName = null;
+        }
+      });
+      _showMessage(parts.join(' · '));
     } catch (e) {
       if (mounted) _showMessage(e.toString());
     } finally {
@@ -3159,6 +3198,19 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   color: AppColors.info,
                   onTap: _syncBusy || _saving ? null : _syncOperations,
                 ),
+                if (_lastProcurementWorkflowId != null)
+                  _miniAction(
+                    icon: Icons.shopping_cart_checkout_rounded,
+                    label: 'Open procurement draft',
+                    color: AppColors.primary,
+                    onTap: () => context.push(
+                      '/procurement/${Uri.encodeComponent(_lastProcurementWorkflowId!)}',
+                      extra: {
+                        'eventName': _lastProcurementEventName,
+                        'rfqBatchId': null,
+                      },
+                    ),
+                  ),
               ],
             ),
             if (_aiReview != null) ...[

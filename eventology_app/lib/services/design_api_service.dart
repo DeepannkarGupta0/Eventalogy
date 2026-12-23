@@ -211,6 +211,61 @@ class DesignApiService {
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>?> latestEvaluation() async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/evaluate/latest'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode == 404) return null;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load the latest evaluation run.');
+    }
+    final data = jsonDecode(res.body);
+    if (data is Map && data['run'] is Map) {
+      return Map<String, dynamic>.from(data['run'] as Map);
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> runEvaluation() async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/evaluate'),
+          headers: await _headers(),
+          body: jsonEncode({}),
+        )
+        .timeout(const Duration(seconds: 90));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not run the golden evaluation.');
+    }
+    final data = jsonDecode(res.body);
+    if (data is Map && data['run'] is Map) {
+      return Map<String, dynamic>.from(data['run'] as Map);
+    }
+    throw const DesignApiException(
+      'The server returned an unexpected evaluation response.',
+    );
+  }
+
+  Future<Map<String, dynamic>> feedbackSummary() async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/feedback-summary'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load feedback summary.');
+    }
+    final data = jsonDecode(res.body);
+    if (data is Map && data['summary'] is Map) {
+      return Map<String, dynamic>.from(data['summary'] as Map);
+    }
+    return <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> submitFeedback(
     String designId, {
     required String decision,

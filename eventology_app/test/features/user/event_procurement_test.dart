@@ -517,7 +517,10 @@ void main() {
       );
 
       // Tap 'Lighting' filter chip
-      await tester.tap(find.widgetWithText(FilterChip, 'Lighting'));
+      await tester.ensureVisible(
+        find.byKey(const Key('procurement_filter_Lighting')),
+      );
+      await tester.tap(find.byKey(const Key('procurement_filter_Lighting')));
       await tester.pumpAndSettle();
 
       expect(

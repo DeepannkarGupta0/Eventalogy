@@ -178,3 +178,34 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 ### 23 Dec 2026 - Android APK validation
 - Android Gradle Plugin 9.1.1 + Gradle heap reduced to 2 GB (metaspace 1 GB, parallel off, 2 workers).
 - `flutter build apk --debug --no-pub` succeeded in 212.5s → `build/app/outputs/flutter-apk/app-debug.apk`. Only non-blocking Flutter warnings about future Kotlin/plugin migrations and Android SDK XML version.
+
+---
+
+## 9. Whole-App Gap Pass - 23 Dec 2026
+
+### Fixed in this pass
+- **P0 demo fallback removed:** backend live ops GET/stream/export return `404 LIVE_SESSION_NOT_FOUND`; `LiveOperationsClientService` no longer creates mock/demo sessions; widget tests inject a fake service instead of relying on production demo code.
+- **Seed guard:** `/api/seed` only allowed for `NODE_ENV=test|development`; deployed/staging/unset returns `403 SEED_DISABLED` (`seed_guard.ts` + test).
+- **Vendor availability onboarding:** unconfigured vendor returns empty schedule + capacity 0; partial saves rejected; vendor activation blocked with `409 VENDOR_AVAILABILITY_REQUIRED`; reservations fail closed for unconfigured vendors; vendor profile stores `availabilityConfigured`.
+- **Chat/planner tools:** `space_planner_agent` LangGraph node auto-invokes owner-scoped tools; sanitized structured `spacePlanRequest`; `generateConceptVisualTool` wired in planning; placeholder multi-physics outputs fail closed with `engineeringSafetyScore: null`.
+- **Planner operations linkage:** sync writes event spacePlan/stagePlot/runOfShowDraft/logisticsDraft + artifact; creates Live Ops session from ROS when none exists (presest existing session); creates `draft` RFQ packages from BOM with no dispatch.
+- **Admin QA:** new Admin > Space planner QA tab for golden evaluation + feedback summary; DesignApiService methods added; widget test added.
+- **Spec fallback:** web-only picker notice on non-web, clipboard text paste button, scanned PDF / vision guidance.
+- **Scale/state:** WhatsApp rate limit + Instagram dedupe/rate limit persisted in Firestore (`channel_guard_service.ts`) with fallback; Live Ops sessions persisted to Firestore and hydrated after restart; explicit Firestore denies added for `channel_processed_messages`, `channel_rate_limits`, `live_operations_sessions`.
+- **Cleanup:** legacy `eventology_app/backend/` and unreferenced prototype packages archived under `archive/`; stale blueprint/readme notes updated.
+- **UI/workflow tests:** fixed outdated test expectations to current honest copy; fixed Flutter `ListTile` inside decorated container assertion in admin cancellation queue.
+
+### Verification
+- Backend non-emulator: **66 suites / 744 tests passed** (all existing + `live_operations_no_demo`, `seed_guard`, `space_planner_chat_tools`).
+- Backend emulator suites (real local Auth + Firestore emulators): **2 suites / 37 tests passed** → **68 suites / 781 tests** combined.
+- `npx tsc --noEmit`: clean.
+- Flutter full suite: **23 test files / 161 tests passed**; Admin QA widget test added; targeted `flutter test` and design studio test pass.
+- Web release build succeeded and deployed via Vercel; live smoke checked (health/401s/public catalog).
+- Android debug APK rebuild pending/final status noted in final report.
+
+### Still blocked / intentionally not claimed
+- Live payouts and automated live refunds remain disabled (`payout_not_configured`) without RazorpayX/payment credentials and policy sign-off.
+- Production authenticated customer/vendor/admin click-through and Firebase Console provider/domain checks need real test account credentials/console access.
+- Signed Android release/AAB and iOS TestFlight need signing keys/macOS; no Play/App Store release was made.
+- 3D viewer/GLB is still deterministic colored boxes (no realistic equipment models/lighting/walkthrough); rooms are rectangular only; planner sharing/comments/collaboration not built.
+- Long AI graph runs remain synchronous HTTP/SSE (no external job queue/webhooks); external monitoring/alerts/cost/load-testing tooling and FCM/email notifications are not configured.

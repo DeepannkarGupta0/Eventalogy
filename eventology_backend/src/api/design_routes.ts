@@ -34,6 +34,7 @@ import { generateAiDesignReview } from "../services/design/design_ai_review_serv
 import {
   buildDesignLogisticsDraft,
   syncDesignTechnicalReviews,
+  syncDesignOperationalLinks,
 } from "../services/design/design_operations_service";
 import {
   createSpacePlanDraftForUser,
@@ -381,12 +382,14 @@ designRouter.post("/:id/sync-operations", mutationLimiter, async (req: Request, 
       return;
     }
     const reviews = await syncDesignTechnicalReviews(design);
+    const linkage = await syncDesignOperationalLinks(design);
     res.json({
       designId: design.designId,
       version: design.version,
       revision: design.revision,
       operationsNote: "Logistics draft is preliminary; confirm access windows, curfews and crew with the venue.",
       reviews,
+      linkage,
     });
   } catch (err) {
     sendError(res, err, "Could not sync plan operations.");

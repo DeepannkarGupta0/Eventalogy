@@ -393,7 +393,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Cancellation & Refund Status'), findsOneWidget);
-        expect(find.text('Pending review'), findsOneWidget);
+        expect(find.text('Pending Administrative Review'), findsOneWidget);
         expect(find.text('₹50,000.00'), findsOneWidget);
         expect(find.text('Withdraw Cancellation Request'), findsOneWidget);
 
@@ -513,9 +513,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining(
-            'Refund execution was recorded in sandbox test-double mode',
-          ),
+          find.textContaining('This refund was recorded in test mode only'),
           findsOneWidget,
         );
       },

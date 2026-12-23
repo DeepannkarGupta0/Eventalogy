@@ -458,6 +458,13 @@ void main() {
         expect(find.text('Line Array Speaker Cabinets'), findsOneWidget);
         expect(find.text('Dual 18" Subwoofers'), findsOneWidget);
 
+        // Enter the vendor's own quoted total (never prefilled from buyer estimate)
+        await tester.enterText(
+          find.byKey(const Key('quotation_total_input')),
+          '52000',
+        );
+        await tester.pump();
+
         // Submit quotation
         await tester.tap(find.text('Submit Quotation'));
         await tester.pumpAndSettle();
@@ -546,7 +553,7 @@ void main() {
       expect(find.text('Requests (3)'), findsOneWidget);
 
       // Tap 'Audio' filter chip
-      await tester.tap(find.widgetWithText(FilterChip, 'Audio'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Audio'));
       await tester.pumpAndSettle();
 
       expect(find.text('Requests (1)'), findsOneWidget);

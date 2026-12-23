@@ -149,6 +149,8 @@ import axios from "axios";
 import { Server } from "http";
 import { adminEquipmentRouter } from "../api/equipment_routes";
 import { designRouter } from "../api/design_routes";
+import { VendorRfqService } from "../services/vendor_rfq_service";
+import { LiveOperationsService } from "../services/logistics/live_operations_service";
 
 let server: Server;
 let baseUrl = "";
@@ -1302,10 +1304,67 @@ describe("Design / 2D Space Planning API", () => {
       triggeringStatus: "requires_review",
     });
     expect(sync.data.reviews.note).toMatch(/no booking approval/i);
+    expect(sync.data.linkage.eventLinked).toBe(false);
+    expect(sync.data.linkage.liveOps.created).toBe(false);
+    expect(sync.data.linkage.procurement.status).toBe("draft");
+    expect(sync.data.linkage.procurement.packageCount).toBeGreaterThan(0);
+    expect(sync.data.linkage.procurement.note).toMatch(/not dispatched/i);
+    const procWorkflowId = sync.data.linkage.procurement.workflowId;
+    const procPackages = await VendorRfqService.getPackagesByWorkflow(procWorkflowId);
+    expect(procPackages.length).toBeGreaterThan(0);
+    expect(procPackages.every((p) => p.status === "draft")).toBe(true);
 
     mockUser = { uid: "customer-2", role: "user" };
     expect((await request("get", `/api/design/${id}/logistics-draft`)).status).toBe(403);
     expect((await request("post", `/api/design/${id}/sync-operations`)).status).toBe(403);
+  });
+
+  it("links a synced design to its event record, Live Operations session, and draft procurement without overwriting a live session", async () => {
+    mockUser = { uid: "customer-1", role: "user" };
+    mockStore.events["evt_design_link"] = {
+      eventId: "evt_design_link",
+      customerId: "customer-1",
+      title: "Linked Design Event",
+      status: "confirmed",
+      requirements: {},
+    };
+
+    const created = await request("post", "/api/design/generate", {
+      eventType: "wedding",
+      guestCount: 100,
+      eventTitle: "Linked Design Event",
+      eventId: "evt_design_link",
+      workflowId: "wf_design_link",
+      room: { lengthM: 24, widthM: 20 },
+    });
+    expect(created.status).toBe(201);
+    const id = created.data.design.designId;
+
+    const first = await request("post", `/api/design/${id}/sync-operations`);
+    expect(first.status).toBe(200);
+    expect(first.data.linkage.eventLinked).toBe(true);
+    expect(first.data.linkage.liveOps.created).toBe(true);
+    expect(first.data.linkage.liveOps.sessionId).toBe("live-ros-evt_design_link");
+    expect(first.data.linkage.procurement.workflowId).toBe("wf_design_link");
+    expect(first.data.linkage.procurement.status).toBe("draft");
+    expect(first.data.linkage.procurement.packageCount).toBeGreaterThan(0);
+
+    // Event document carries the plan, stage plot, ROS draft, logistics draft and artifact
+    const eventDoc = mockStore.events["evt_design_link"];
+    expect(eventDoc.requirements.spacePlan.designId).toBe(id);
+    expect(eventDoc.requirements.artifacts.some((a: any) => a.artifactId === `space-plan-${id}`)).toBe(true);
+    expect(eventDoc.stagePlot).toBeDefined();
+    expect(eventDoc.runOfShowDraft.segments.length).toBeGreaterThan(0);
+    expect(eventDoc.logisticsDraft.loadInSchedule.tasks.length).toBeGreaterThan(0);
+    const crawlCues = LiveOperationsService.getSession("evt_design_link")?.cues ?? [];
+    expect(crawlCues.length).toBeGreaterThan(0);
+
+    // Second sync preserves the running live session and does not duplicate artifacts
+    const second = await request("post", `/api/design/${id}/sync-operations`);
+    expect(second.status).toBe(200);
+    expect(second.data.linkage.liveOps.created).toBe(false);
+    expect(second.data.linkage.liveOps.sessionId).toBe("live-ros-evt_design_link");
+    expect(mockStore.events["evt_design_link"].requirements.artifacts.filter((a: any) => a.artifactId === `space-plan-${id}`).length).toBe(1);
   });
 
   it("extracts spec-sheet text into unverified draft equipment and imports vendor CSV drafts safely", async () => {

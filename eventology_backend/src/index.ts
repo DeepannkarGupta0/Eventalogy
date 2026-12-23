@@ -26,6 +26,7 @@ import { designRouter } from "./api/design_routes";
 import { publicRouter } from "./api/public_routes";
 import { mcpRouter, mcpWellKnownRouter, connectorKeysRouter } from "./api/mcp_routes";
 import { createRateLimiter } from "./middleware/rateLimit";
+import { isMasterSeedAllowed } from "./config/seed_guard";
 
 dotenv.config();
 
@@ -134,8 +135,13 @@ import { db } from './config/firebase';
 import { Timestamp } from 'firebase-admin/firestore';
 
 app.get('/api/seed', async (req, res) => {
-  if (process.env.NODE_ENV === 'production') {
-    return res.status(403).json({ error: "Master data seeding is strictly disabled in production environments." });
+  // Master data seeding is destructive and must never be reachable on deployed
+  // production/staging instances. Only explicit local development or tests.
+  if (!isMasterSeedAllowed(process.env.NODE_ENV)) {
+    return res.status(403).json({
+      error: "Master data seeding is only allowed in local development or test environments.",
+      code: "SEED_DISABLED",
+    });
   }
   try {
     const locations = [

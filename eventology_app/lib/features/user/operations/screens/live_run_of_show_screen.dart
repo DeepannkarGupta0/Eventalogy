@@ -13,11 +13,13 @@ import '../services/live_operations_client_service.dart';
 class LiveRunOfShowScreen extends StatefulWidget {
   final String eventId;
   final String? eventTitle;
+  final LiveOperationsClientService? service;
 
   const LiveRunOfShowScreen({
     super.key,
     required this.eventId,
     this.eventTitle,
+    this.service,
   });
 
   @override
@@ -25,7 +27,7 @@ class LiveRunOfShowScreen extends StatefulWidget {
 }
 
 class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
-  final LiveOperationsClientService _service = LiveOperationsClientService();
+  late final LiveOperationsClientService _service;
   LiveOperationsSession? _session;
   bool _isLoading = true;
   String? _errorMessage;
@@ -37,6 +39,7 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? LiveOperationsClientService();
     _startLiveStream();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
@@ -459,14 +462,26 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
       ),
     );
 
-    Map<String, dynamic> proposal = {};
+    Map<String, dynamic>? proposal;
     try {
       proposal = await _service.fetchCurfewAnalysis(widget.eventId);
-    } catch (_) {}
+    } catch (e) {
+      proposal = null;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
 
     if (mounted) {
       Navigator.pop(context); // Dismiss loader
-      _showCurfewProposalDialog(proposal);
+      if (proposal != null) {
+        _showCurfewProposalDialog(proposal);
+      }
     }
   }
 
@@ -540,70 +555,83 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'PROJECTED FINISH',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'PROJECTED FINISH',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          Text(
-                            origFinish,
-                            style: const TextStyle(
-                              color: AppColors.error,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              origFinish,
+                              style: const TextStyle(
+                                color: AppColors.error,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const Icon(
-                        Icons.arrow_forward,
-                        color: AppColors.textSecondary,
-                        size: 16,
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.arrow_forward,
+                          color: AppColors.textSecondary,
+                          size: 16,
+                        ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'RECOVERED FINISH',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'RECOVERED FINISH',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          Text(
-                            compFinish,
-                            style: const TextStyle(
-                              color: AppColors.success,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              compFinish,
+                              style: const TextStyle(
+                                color: AppColors.success,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text(
-                            'CURFEW LIMIT',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'CURFEW LIMIT',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          Text(
-                            curfewTime,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              curfewTime,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -988,9 +1016,38 @@ class _LiveRunOfShowScreenState extends State<LiveRunOfShowScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
           ? Center(
-              child: Text(
-                _errorMessage!,
-                style: const TextStyle(color: AppColors.error),
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.event_busy_outlined,
+                      size: 40,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _loadSession,
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: const Text('Try again'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(color: AppColors.glassBorder),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
           : _session == null

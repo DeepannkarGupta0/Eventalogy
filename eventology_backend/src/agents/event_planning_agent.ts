@@ -5,7 +5,9 @@ import { createAgentTask, updateAgentTaskStatus } from "../services/agent_task_s
 import { saveAIPlan } from "../services/ai_plan_service";
 import { executeTool } from "../utils/tool_executor";
 import { getAllCategoriesTool, getEventTypesTool, getPackagesTool } from "../tools/services";
-import { imageGenerationService, type VisualCategory } from "../services/visual/image_generation_service";
+import { generateConceptVisualTool } from "../tools/visual_generation";
+import type { VisualCategory } from "../services/visual/image_generation_service";
+import type { GenerateConceptVisualResult } from "../services/visual/image_generation_service";
 import { dedupeStrings, parseInrAmount } from "../utils/agent_helpers";
 import type { StateType, EventPlan, ProductionArtifact } from "../graph/state";
 
@@ -317,7 +319,7 @@ ${JSON.stringify(req, null, 2)}${
           visualCategory = "stage";
         }
 
-        const visualRes = await imageGenerationService.generate({
+        const visualRaw = await generateConceptVisualTool.invoke({
           eventType: eventTypeStr,
           category: visualCategory,
           themeDescription: plan.summary || `${eventTypeStr} production design`,
@@ -326,6 +328,10 @@ ${JSON.stringify(req, null, 2)}${
           aspectRatio: "16:9",
           workflowId: state.workflowId,
         });
+        const visualRes: GenerateConceptVisualResult =
+          typeof visualRaw === "string"
+            ? JSON.parse(visualRaw)
+            : (visualRaw as unknown as GenerateConceptVisualResult);
 
         emittedArtifacts.push({
           artifactId: `concept-visual-${state.workflowId}-v1`,

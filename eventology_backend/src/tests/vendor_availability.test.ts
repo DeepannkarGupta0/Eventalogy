@@ -333,6 +333,10 @@ describe("STEP-DEV-VENDOR-AVAILABILITY-CALENDAR-01 Integration Tests", () => {
       expect(res.status).toBe(200);
       expect(res.data.config.vendorId).toBe("vnd_lenscraft");
       expect(res.data.config.isConfigured).toBe(false);
+      expect(res.data.config.operatingDays).toEqual([]);
+      expect(res.data.config.operatingHours).toEqual({ open: "", close: "" });
+      expect(res.data.config.defaultCapacity).toBe(0);
+      expect(res.data.config.updatedBy).toBe("");
       expect(res.data.config.timezone).toBe("Asia/Kolkata");
     });
 
@@ -365,6 +369,26 @@ describe("STEP-DEV-VENDOR-AVAILABILITY-CALENDAR-01 Integration Tests", () => {
       } catch (err: any) {
         expect(err.response.status).toBe(400);
         expect(err.response.data.error).toContain("defaultCapacity must be a positive integer");
+      }
+    });
+
+    test("Rejects partial configuration without explicit days, hours and capacity", async () => {
+      try {
+        await axios.put(
+          `${baseURL}/vendor/vnd_lenscraft`,
+          {
+            operatingDays: [1, 2, 3, 4, 5],
+          },
+          { headers: { Authorization: "Bearer valid_token" } }
+        );
+        fail("Expected HTTP 400");
+      } catch (err: any) {
+        expect(err.response.status).toBe(400);
+        // Must not fabricate defaultCapacity or operatingHours.
+        expect(
+          err.response.data.error.includes("defaultCapacity") ||
+            err.response.data.error.includes("operatingHours")
+        ).toBe(true);
       }
     });
 

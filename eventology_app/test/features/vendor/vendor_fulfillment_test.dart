@@ -373,7 +373,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('REJECTED'), findsOneWidget);
-        expect(find.text('Completion Rejected by Admin'), findsOneWidget);
+        expect(find.text('Completion needs another look'), findsOneWidget);
         expect(
           find.textContaining('Wrap photos missing stage lighting handover.'),
           findsOneWidget,

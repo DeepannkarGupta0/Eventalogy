@@ -100,7 +100,8 @@ availabilityRoutes.put("/vendor/:vendorId", verifyFirebaseToken, async (req: Req
     const isValidation =
       error.message.includes("must be") ||
       error.message.includes("required") ||
-      error.message.includes("Invalid");
+      error.message.includes("Invalid") ||
+      error.message.includes("Configure availability");
     return res.status(isValidation ? 400 : 500).json({
       error: error?.message || "Failed to save vendor availability configuration.",
     });
