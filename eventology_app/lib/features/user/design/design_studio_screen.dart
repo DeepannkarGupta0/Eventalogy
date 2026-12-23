@@ -11,6 +11,7 @@ import '../../../models/equipment_item_model.dart';
 import '../../../services/artifact_action_service.dart';
 import '../../../services/design_api_service.dart';
 import 'widgets/design_canvas.dart';
+import 'widgets/design_3d_viewer.dart';
 
 class DesignStudioScreen extends StatefulWidget {
   final String? initialDesignId;
@@ -60,11 +61,13 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   DesignPlanModel? _transformBackup;
 
   // View options / layer visibility
-  final Set<String> _hiddenLayers = {};
+  Set<String> _hiddenLayers = {};
   bool _showGrid = true;
   bool _showLabels = true;
   bool _showDimensions = true;
   bool _snapToGrid = true;
+  bool _show3d = false;
+  Map<String, dynamic>? _planDetails;
 
   String? get _selectedId =>
       _selectedIds.length == 1 ? _selectedIds.first : null;
@@ -238,7 +241,106 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         _history = entries;
         if (entries.isNotEmpty) _currentEntryId = entries.first.entryId;
       });
+      await _refreshPlanDetails(designId);
     } catch (_) {}
+  }
+
+  Future<void> _refreshPlanDetails(String designId) async {
+    try {
+      final details = await _api.planDetails(designId);
+      if (!mounted || _current?.designId != designId) return;
+      setState(() => _planDetails = details);
+    } catch (_) {}
+  }
+
+  Future<void> _sendFeedback(String decision) async {
+    final plan = _current;
+    if (plan == null || plan.designId.isEmpty || _saving) return;
+    final reasonCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          decision == 'accepted'
+              ? 'Accept this plan?'
+              : decision == 'rejected'
+              ? 'Reject this plan?'
+              : 'What needs changing?',
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: SizedBox(
+          width: 380,
+          child: TextField(
+            controller: reasonCtrl,
+            maxLines: 3,
+            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+            decoration: InputDecoration(
+              hintText: 'Optional note for the planning team',
+              hintStyle: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12.5,
+              ),
+              filled: true,
+              fillColor: AppColors.surfaceLighter.withValues(alpha: 0.5),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9),
+                borderSide: const BorderSide(color: AppColors.glassBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9),
+                borderSide: const BorderSide(color: AppColors.glassBorder),
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: decision == 'accepted'
+                  ? AppColors.success
+                  : decision == 'rejected'
+                  ? AppColors.error
+                  : AppColors.primary,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              minimumSize: const Size(0, 42),
+            ),
+            child: const Text(
+              'Send feedback',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+    final text = reasonCtrl.text.trim();
+    reasonCtrl.dispose();
+    if (confirmed != true) return;
+    try {
+      await _api.submitFeedback(
+        plan.designId,
+        decision: decision,
+        reason: text,
+        tags: [decision],
+      );
+      _showMessage('Thanks — feedback saved to improve future plans.');
+    } catch (e) {
+      _showMessage(e.toString());
+    }
   }
 
   Future<void> _openDesign(DesignPlanModel design) async {
@@ -264,6 +366,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _selectedVenueId = design.venueId ?? '';
       _selectedEventId = design.eventId ?? '';
       _selectedWorkflowId = design.workflowId ?? '';
+      _planDetails = null;
+      _show3d = false;
     });
     if (design.designId.isNotEmpty) {
       await _refreshHistory(design.designId);
@@ -294,6 +398,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       _selectedVenueId = '';
       _selectedEventId = '';
       _selectedWorkflowId = '';
+      _planDetails = null;
+      _show3d = false;
     });
   }
 
@@ -364,6 +470,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
           'cabaret': 'Cabaret',
           'classroom': 'Classroom',
           'cocktail': 'Cocktail standing',
+          'exhibition': 'Exhibition / expo',
         }[mode] ??
         mode;
   }
@@ -1142,6 +1249,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         'pdf' => 'PDF plan pack',
         'dxf' => 'DXF CAD drawing',
         'svg3d' => '3D snapshot SVG',
+        'glb' => '3D model GLB',
         'scene3d' || 'json' => '3D scene JSON',
         _ => 'Plan export',
       };
@@ -1289,6 +1397,16 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                     ),
                   ),
                   PopupMenuItem(
+                    value: 'glb',
+                    child: Text(
+                      'Download 3D model (GLB)',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem(
                     value: 'scene3d',
                     child: Text(
                       'Download 3D scene (JSON)',
@@ -1408,6 +1526,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                       const SizedBox(height: 12),
                       _buildBomPanel(),
                       const SizedBox(height: 12),
+                      _buildCritiquePanel(),
+                      const SizedBox(height: 12),
                       _buildHistoryPanel(),
                     ],
                   ),
@@ -1433,6 +1553,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                 _buildValidationPanel(),
                 const SizedBox(height: 12),
                 _buildBomPanel(),
+                const SizedBox(height: 12),
+                _buildCritiquePanel(),
                 const SizedBox(height: 12),
                 _buildHistoryPanel(),
                 const SizedBox(height: 14),
@@ -1725,6 +1847,10 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                     DropdownMenuItem(
                       value: 'cocktail',
                       child: Text('Cocktail standing'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'exhibition',
+                      child: Text('Exhibition / expo'),
                     ),
                   ],
                   onChanged: (v) => setState(() => _layoutMode = v ?? 'auto'),
@@ -2359,31 +2485,75 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          Expanded(
-            child: Focus(
-              focusNode: _canvasFocus,
-              onKeyEvent: _onKeyEvent,
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (_) => _canvasFocus.requestFocus(),
-                child: DesignCanvas(
-                  plan: plan,
-                  selectedIds: _selectedIds,
-                  enabled: !_saving,
-                  showGrid: _showGrid,
-                  showLabels: _showLabels,
-                  showDimensions: _showDimensions,
-                  snapToGrid: _snapToGrid,
-                  hiddenLayers: _hiddenLayers,
-                  onSelectionChanged: (ids) {
-                    if (_saving) return;
-                    setState(() => _selectedIds = ids);
-                  },
-                  onObjectsPreview: _onObjectsPreview,
-                  onObjectsCommit: _onObjectsCommit,
-                ),
-              ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
             ),
+            child: Row(
+              children: [
+                Icon(
+                  _show3d
+                      ? Icons.view_in_ar_outlined
+                      : Icons.edit_location_alt_outlined,
+                  size: 15,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _show3d ? '3D Preview' : '2D Edit',
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                _canvasModeButton(
+                  label: '2D Edit',
+                  icon: Icons.edit_location_alt_outlined,
+                  active: !_show3d,
+                  onTap: () => setState(() => _show3d = false),
+                ),
+                const SizedBox(width: 6),
+                _canvasModeButton(
+                  label: '3D Preview',
+                  icon: Icons.view_in_ar_outlined,
+                  active: _show3d,
+                  onTap: () => setState(() => _show3d = true),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _show3d
+                ? Design3DViewer(plan: plan)
+                : Focus(
+                    focusNode: _canvasFocus,
+                    onKeyEvent: _onKeyEvent,
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: (_) => _canvasFocus.requestFocus(),
+                      child: DesignCanvas(
+                        plan: plan,
+                        selectedIds: _selectedIds,
+                        enabled: !_saving,
+                        showGrid: _showGrid,
+                        showLabels: _showLabels,
+                        showDimensions: _showDimensions,
+                        snapToGrid: _snapToGrid,
+                        hiddenLayers: _hiddenLayers,
+                        onSelectionChanged: (ids) {
+                          if (_saving) return;
+                          setState(() => _selectedIds = ids);
+                        },
+                        onObjectsPreview: _onObjectsPreview,
+                        onObjectsCommit: _onObjectsCommit,
+                      ),
+                    ),
+                  ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -2393,16 +2563,20 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.open_with_rounded,
+                Icon(
+                  _show3d
+                      ? Icons.threed_rotation_rounded
+                      : Icons.open_with_rounded,
                   size: 14,
                   color: AppColors.textSecondary,
                 ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Drag to move (shift/ctrl tap = multi-select, drag empty floor = marquee). Corner handles resize; top handle rotates. Ctrl+C/V copies/pastes.',
-                    style: TextStyle(
+                    _show3d
+                        ? 'Drag to orbit, scroll/pinch to zoom. Presets: Stage, Audience, Top. Edit geometry in 2D mode.'
+                        : 'Drag to move (shift/ctrl tap = multi-select, drag empty floor = marquee). Corner handles resize; top handle rotates. Ctrl+C/V copies/pastes.',
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11.2,
                       height: 1.3,
@@ -2425,6 +2599,51 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _canvasModeButton({
+    required String label,
+    required IconData icon,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(7),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: active
+              ? AppColors.primary.withValues(alpha: 0.15)
+              : AppColors.surfaceLighter.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: active
+                ? AppColors.primary.withValues(alpha: 0.55)
+                : AppColors.glassBorder,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: active ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? AppColors.textPrimary : AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2626,6 +2845,261 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                 );
               }).toList();
             })(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCritiquePanel() {
+    final plan = _current;
+    final details = _planDetails;
+    final critique = details?['critique'] is Map
+        ? Map<String, dynamic>.from(details!['critique'] as Map)
+        : null;
+    final safety = details?['safety'] is Map
+        ? Map<String, dynamic>.from(details!['safety'] as Map)
+        : null;
+    final runOfShow = details?['runOfShow'] is Map
+        ? Map<String, dynamic>.from(details!['runOfShow'] as Map)
+        : null;
+    final stagePlot = details?['stagePlot'] is Map
+        ? Map<String, dynamic>.from(details!['stagePlot'] as Map)
+        : null;
+    final segments = runOfShow?['segments'] is List
+        ? (runOfShow!['segments'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+        : <Map<String, dynamic>>[];
+    final findings = safety?['findings'] is List
+        ? (safety!['findings'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+        : <Map<String, dynamic>>[];
+    final zones = stagePlot?['zones'] is List
+        ? stagePlot!['zones'] as List
+        : const [];
+    final improvements = critique?['improvements'] is List
+        ? (critique!['improvements'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+
+    String fmtMin(dynamic v) {
+      final m = v is num ? v.round() : int.tryParse('$v') ?? 0;
+      final sign = m < 0 ? '-' : '';
+      final a = m.abs();
+      return '$sign${a ~/ 60}:${(a % 60).toString().padLeft(2, '0')}';
+    }
+
+    return _panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.movie_filter_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Stage flow, safety & critique',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (plan == null)
+            const Text(
+              'Generate a plan to build the stage plot, Run-of-Show, safety screening and critique.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.8,
+                height: 1.4,
+              ),
+            )
+          else if (details == null)
+            const Text(
+              'Preparing stage plot and show flow…',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11.8),
+            )
+          else ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: [
+                _tagChip(
+                  'Critique ${critique?['score'] ?? '-'}/100 · ${critique?['grade'] ?? '-'}',
+                  AppColors.info,
+                ),
+                _tagChip(
+                  safety?['status'] == 'preliminary_pass'
+                      ? 'Safety: preliminary pass'
+                      : 'Safety: review required',
+                  safety?['status'] == 'preliminary_pass'
+                      ? AppColors.success
+                      : AppColors.warning,
+                ),
+                _tagChip('${zones.length} stage zone(s)', AppColors.info),
+                _tagChip('${segments.length} flow blocks', AppColors.info),
+                if (safety?['estimatedMaxTravelDistanceM'] != null)
+                  _tagChip(
+                    'Far exit ≈ ${safety!['estimatedMaxTravelDistanceM']}m',
+                    AppColors.textSecondary,
+                  ),
+              ],
+            ),
+            if (improvements.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Critic suggestions',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              ...improvements
+                  .take(3)
+                  .map(
+                    (s) => Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        '• $s',
+                        style: const TextStyle(
+                          color: AppColors.warning,
+                          fontSize: 11.2,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+            if (segments.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Run-of-Show (preliminary)',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              ...segments
+                  .take(6)
+                  .map(
+                    (seg) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 66,
+                            child: Text(
+                              '${fmtMin(seg['startMin'])}–${fmtMin(seg['endMin'])}',
+                              style: const TextStyle(
+                                color: AppColors.info,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '${seg['label']} · ${seg['zone']}',
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 11.3,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              if (segments.length > 6)
+                Text(
+                  '+ ${segments.length - 6} more blocks in the PDF plan pack',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 10.5,
+                  ),
+                ),
+            ],
+            if (findings.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Safety findings',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              ...findings.take(3).map((f) {
+                final color = f['severity'] == 'error'
+                    ? AppColors.error
+                    : f['severity'] == 'warning'
+                    ? AppColors.warning
+                    : AppColors.info;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    '• ${f['message']}',
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 11.1,
+                      height: 1.35,
+                    ),
+                  ),
+                );
+              }),
+            ],
+            const SizedBox(height: 9),
+            const Text(
+              'Was this plan useful?',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _miniAction(
+                  icon: Icons.thumb_up_alt_outlined,
+                  label: 'Accept',
+                  color: AppColors.success,
+                  onTap: _saving ? null : () => _sendFeedback('accepted'),
+                ),
+                _miniAction(
+                  icon: Icons.edit_note_rounded,
+                  label: 'Needs edits',
+                  onTap: _saving ? null : () => _sendFeedback('edited'),
+                ),
+                _miniAction(
+                  icon: Icons.thumb_down_alt_outlined,
+                  label: 'Reject',
+                  color: AppColors.error,
+                  onTap: _saving ? null : () => _sendFeedback('rejected'),
+                ),
+              ],
+            ),
           ],
         ],
       ),
@@ -3283,6 +3757,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                 child: Text(
                   plan.layoutMode == 'cocktail'
                       ? 'guests accommodated at highboy tables'
+                      : plan.layoutMode == 'exhibition'
+                      ? 'visitors accommodated (booths + standing area)'
                       : 'seated guests in placed layout',
                   style: const TextStyle(
                     color: AppColors.textSecondary,

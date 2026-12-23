@@ -6,6 +6,20 @@ import 'package:http/http.dart' as http;
 import '../core/config/api_config.dart';
 import '../models/equipment_item_model.dart';
 
+class SpecDraftResult {
+  final bool ok;
+  final EquipmentItemModel? item;
+  final List<String> missingFields;
+  final String message;
+
+  const SpecDraftResult({
+    required this.ok,
+    required this.item,
+    required this.missingFields,
+    required this.message,
+  });
+}
+
 class EquipmentImportResult {
   final List<EquipmentItemModel> created;
   final List<Map<String, dynamic>> errors;
@@ -237,6 +251,53 @@ class EquipmentApiService {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       _throwHttp(res, 'Could not delete equipment kit.');
     }
+  }
+
+  Future<SpecDraftResult> draftFromSpec(String text) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/spec-draft'),
+          headers: await _headers(),
+          body: jsonEncode({'text': text}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode == 422) {
+      String message = 'Could not read required fields from the spec text.';
+      final missing = <String>[];
+      try {
+        final body = jsonDecode(res.body);
+        if (body is Map) {
+          if (body['error'] != null) message = body['error'].toString();
+          if (body['missingFields'] is List) {
+            missing.addAll(
+              (body['missingFields'] as List).map((e) => e.toString()),
+            );
+          }
+        }
+      } catch (_) {}
+      return SpecDraftResult(
+        ok: false,
+        item: null,
+        missingFields: missing,
+        message: message,
+      );
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not extract a draft from the spec text.');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    final item = data['item'] is Map
+        ? EquipmentItemModel.fromJson(
+            Map<String, dynamic>.from(data['item'] as Map),
+          )
+        : null;
+    return SpecDraftResult(
+      ok: item != null,
+      item: item,
+      missingFields: const [],
+      message: (data['message'] ?? 'Draft created. Review before approval.')
+          .toString(),
+    );
   }
 
   Future<EquipmentImportResult> importCsv(String csv) async {

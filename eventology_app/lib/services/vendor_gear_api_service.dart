@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/config/api_config.dart';
 import '../models/equipment_item_model.dart';
+import 'equipment_api_service.dart';
 
 class VendorGearException implements Exception {
   final String message;
@@ -123,6 +124,40 @@ class VendorGearApiService {
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     return EquipmentItemModel.fromJson(
       Map<String, dynamic>.from(data['item'] as Map),
+    );
+  }
+
+  Future<EquipmentImportResult> importCsv(String csv) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/import'),
+          headers: await _headers(),
+          body: jsonEncode({'csv': csv}),
+        )
+        .timeout(const Duration(seconds: 90));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not import your gear CSV.');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return EquipmentImportResult(
+      created: (data['created'] is List)
+          ? (data['created'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) =>
+                      EquipmentItemModel.fromJson(Map<String, dynamic>.from(e)),
+                )
+                .toList()
+          : const [],
+      errors: (data['errors'] is List)
+          ? (data['errors'] as List)
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+          : const [],
+      totalRows: data['totalRows'] is num
+          ? (data['totalRows'] as num).toInt()
+          : 0,
     );
   }
 

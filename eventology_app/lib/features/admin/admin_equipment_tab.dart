@@ -84,6 +84,25 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
     }
   }
 
+  Future<void> _openSpecDraft() async {
+    final created = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _SpecDraftDialog(api: _api),
+    );
+    if (created == true) {
+      await _reload();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Draft created as unverified + inactive. Review it below, then verify and activate.',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _approveVendor(EquipmentItemModel item) async {
     final confirmed = await showAdminConfirm(
       context,
@@ -161,6 +180,33 @@ class _AdminEquipmentTabState extends State<AdminEquipmentTab> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  OutlinedButton.icon(
+                    onPressed: _openSpecDraft,
+                    icon: const Icon(
+                      Icons.document_scanner_outlined,
+                      size: 17,
+                      color: AppColors.textPrimary,
+                    ),
+                    label: const Text(
+                      'Spec draft',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.glassBorder),
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _openImport,
                     icon: const Icon(
@@ -1607,6 +1653,208 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SpecDraftDialog extends StatefulWidget {
+  final EquipmentApiService api;
+
+  const _SpecDraftDialog({required this.api});
+
+  @override
+  State<_SpecDraftDialog> createState() => _SpecDraftDialogState();
+}
+
+class _SpecDraftDialogState extends State<_SpecDraftDialog> {
+  final TextEditingController _text = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  List<String> _missingFields = const [];
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _extract() async {
+    final text = _text.text.trim();
+    if (text.isEmpty) {
+      setState(() => _error = 'Paste spec-sheet text first.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _missingFields = const [];
+    });
+    try {
+      final result = await widget.api.draftFromSpec(text);
+      if (!mounted) return;
+      if (result.ok) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = result.message;
+        _missingFields = result.missingFields;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.toString();
+        _missingFields = const [];
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(20),
+      title: const Text(
+        'Spec-sheet draft reader',
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Paste manufacturer text with name, dimensions, weight, power and price. The reader extracts only what is present; missing required fields are listed instead of guessed. A valid draft is saved as unverified + inactive until you review and approve it.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.3,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLighter.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.glassBorder),
+                ),
+                child: const Text(
+                  'Example:\nName: JBL SRX 725\n2-way passive speaker\nDimensions: 612 x 381 x 405 mm\nWeight: 27 kg\nPower: 1500W\nVoltage: 230V\nPrice: INR 85,000',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.3,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _text,
+                minLines: 7,
+                maxLines: 12,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 12.2,
+                  height: 1.4,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Paste spec text here…',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.surfaceLighter.withValues(alpha: 0.5),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppColors.glassBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppColors.glassBorder),
+                  ),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 9),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: AppColors.error,
+                    fontSize: 12.2,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              if (_missingFields.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  'Missing required fields: ${_missingFields.join(', ')}. Add them to the text and try again, or use Add equipment manually.',
+                  style: const TextStyle(
+                    color: AppColors.warning,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        ElevatedButton.icon(
+          onPressed: _busy ? null : _extract,
+          icon: _busy
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.black,
+                  ),
+                )
+              : const Icon(
+                  Icons.auto_fix_high_rounded,
+                  size: 16,
+                  color: Colors.black,
+                ),
+          label: Text(
+            _busy ? 'Reading…' : 'Create draft',
+            style: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.black,
+            elevation: 0,
+            minimumSize: const Size(0, 42),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9),
             ),
           ),
         ),

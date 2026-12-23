@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/equipment_item_model.dart';
 import '../../../services/vendor_gear_api_service.dart';
+import '../../../services/csv_picker_stub.dart'
+    if (dart.library.js_interop) '../../../services/csv_picker_web.dart';
 
 /// Vendor gear list: submit real equipment for admin verification.
 /// Submitted items stay draft/inactive until an admin approves them.
@@ -62,6 +64,15 @@ class _VendorGearViewState extends State<VendorGearView> {
       ),
     );
     if (saved == true) await _reload();
+  }
+
+  Future<void> _openImport() async {
+    final created = await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _VendorCsvDialog(api: _api),
+    );
+    if (created != null && created > 0) await _reload();
   }
 
   Future<void> _delete(EquipmentItemModel item) async {
@@ -155,6 +166,14 @@ class _VendorGearViewState extends State<VendorGearView> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Import gear CSV',
+            onPressed: _loading ? null : _openImport,
+            icon: const Icon(
+              Icons.upload_file_outlined,
+              color: AppColors.textPrimary,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
@@ -856,6 +875,283 @@ class _VendorGearFormDialogState extends State<_VendorGearFormDialog> {
               fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VendorCsvDialog extends StatefulWidget {
+  final VendorGearApiService api;
+
+  const _VendorCsvDialog({required this.api});
+
+  @override
+  State<_VendorCsvDialog> createState() => _VendorCsvDialogState();
+}
+
+class _VendorCsvDialogState extends State<_VendorCsvDialog> {
+  final TextEditingController _csv = TextEditingController(
+    text: 'name,category,footprintWidthM,footprintDepthM,heightM,unitPriceInr,notes',
+  );
+  bool _busy = false;
+  bool _picking = false;
+  String? _fileName;
+  String? _error;
+  List<String> _rowErrors = const [];
+  int? _createdCount;
+  int? _totalRows;
+
+  @override
+  void dispose() {
+    _csv.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    setState(() => _picking = true);
+    try {
+      final file = await pickCsvFile();
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        if (file != null) {
+          _csv.text = file.content;
+          _fileName = file.name;
+          _error = null;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        _error = 'Could not read that file. Paste the CSV text instead.';
+      });
+    }
+  }
+
+  Future<void> _import() async {
+    final csv = _csv.text.trim();
+    if (!csv.contains('\n') || csv.split('\n').length < 2) {
+      setState(() => _error = 'Add a header row and at least one gear row.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _rowErrors = const [];
+      _createdCount = null;
+      _totalRows = null;
+    });
+    try {
+      final res = await widget.api.importCsv(csv);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _createdCount = res.created.length;
+        _totalRows = res.totalRows;
+        _rowErrors = res.errors
+            .map(
+              (e) =>
+                  'Row ${e['row']}: ${e['errors'] is List ? (e['errors'] as List).join(' ') : e['errors']}',
+            )
+            .toList();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(20),
+      title: const Text(
+        'Import gear CSV',
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      content: SizedBox(
+        width: 580,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Paste or choose a CSV with a header row. Valid rows are saved as unverified drafts for admin review; invalid rows are listed, never silently skipped.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.2,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Required: name, category, footprintWidthM, footprintDepthM\nOptional: heightM, clearanceM, weightKg, powerDrawW, voltageV, unitPriceInr, notes',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.3,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy || _picking ? null : _pick,
+                    icon: const Icon(
+                      Icons.folder_open_rounded,
+                      size: 16,
+                      color: AppColors.textPrimary,
+                    ),
+                    label: Text(
+                      _picking ? 'Reading file…' : 'Choose CSV file',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.glassBorder),
+                      minimumSize: const Size(0, 40),
+                    ),
+                  ),
+                  if (_fileName != null) ...[
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        'Loaded: $_fileName',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.success,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 9),
+              TextField(
+                controller: _csv,
+                minLines: 8,
+                maxLines: 14,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 12,
+                  height: 1.4,
+                  fontFamily: 'monospace',
+                ),
+                decoration: InputDecoration(
+                  hintText: 'name,category,...\nVendor Chair,chair,0.5,0.5,0.9,450,Gold frame',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.surfaceLighter.withValues(alpha: 0.5),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppColors.glassBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppColors.glassBorder),
+                  ),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: AppColors.error,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              if (_createdCount != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Saved $_createdCount of ${_totalRows ?? 0} row(s) as drafts for review.'
+                  '${_rowErrors.isEmpty ? '' : ' ${_rowErrors.length} row(s) need fixing:'}',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12.2,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                ..._rowErrors
+                    .take(8)
+                    .map(
+                      (e) => Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          e,
+                          style: const TextStyle(
+                            color: AppColors.warning,
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => Navigator.of(context).pop(_createdCount ?? 0),
+          child: Text(
+            _createdCount != null ? 'Done' : 'Cancel',
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        ElevatedButton.icon(
+          onPressed: _busy ? null : _import,
+          icon: _busy
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.black,
+                  ),
+                )
+              : const Icon(
+                  Icons.upload_file_outlined,
+                  size: 16,
+                  color: Colors.black,
+                ),
+          label: Text(
+            _busy ? 'Importing…' : 'Import rows',
+            style: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.black,
+            elevation: 0,
           ),
         ),
       ],

@@ -162,6 +162,45 @@ class DesignApiService {
         .toList();
   }
 
+  Future<Map<String, dynamic>> planDetails(String designId) async {
+    final res = await _client
+        .get(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/plan-details'),
+          headers: await _headers(json: false),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not load stage plot and show flow.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> submitFeedback(
+    String designId, {
+    required String decision,
+    String? reason,
+    List<String>? tags,
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/${Uri.encodeComponent(designId)}/feedback'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'decision': decision,
+            if (reason != null && reason.trim().isNotEmpty)
+              'reason': reason.trim(),
+            if (tags != null && tags.isNotEmpty) 'tags': tags,
+          }),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not save feedback.');
+    }
+    final data = jsonDecode(res.body);
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   Future<List<DesignKitModel>> kits() async {
     final res = await _client
         .get(Uri.parse('$_baseUrl/kits'), headers: await _headers(json: false))
@@ -342,7 +381,8 @@ class DesignApiService {
       _throwHttp(res, 'Could not export this space plan.');
     }
     final isJson = format == 'json' || format == 'scene3d' || format == '3d';
-    final ext = format == 'png' || format == 'pdf' || format == 'dxf'
+    final ext =
+        format == 'png' || format == 'pdf' || format == 'dxf' || format == 'glb'
         ? format
         : isJson
         ? 'json'
@@ -351,6 +391,7 @@ class DesignApiService {
       'png' => 'image/png',
       'pdf' => 'application/pdf',
       'dxf' => 'application/dxf',
+      'glb' => 'model/gltf-binary',
       'json' || 'scene3d' || '3d' => 'application/json',
       _ => 'image/svg+xml',
     };
