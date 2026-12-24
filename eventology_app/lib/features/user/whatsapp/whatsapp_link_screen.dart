@@ -10,7 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_web_container.dart';
 import '../../../core/widgets/web_nav_bar.dart';
 
-/// Lets customers connect WhatsApp and Instagram to their Eventology account.
+/// Lets customers connect WhatsApp and Instagram to their Eventalogy account.
 class WhatsAppLinkScreen extends StatefulWidget {
   final http.Client? httpClient;
   final Future<String?> Function()? tokenProvider;
@@ -294,7 +294,7 @@ class _WhatsAppLinkScreenState extends State<WhatsAppLinkScreen> {
         children: [
           if (_waLinked)
             const _StatusBanner(
-              text: 'WhatsApp is linked. You can now message the Eventology assistant on WhatsApp.',
+              text: 'WhatsApp is linked. You can now message the Eventalogy assistant on WhatsApp.',
               isError: false,
             )
           else if (!_waCodeSent) ...[
@@ -361,7 +361,7 @@ class _WhatsAppLinkScreenState extends State<WhatsAppLinkScreen> {
             ),
           ] else ...[
             const Text(
-              '1. Send "Hi" to the Eventology WhatsApp number from this phone.\n'
+              '1. Send "Hi" to the Eventalogy WhatsApp number from this phone.\n'
               '2. Paste the confirmation code you receive below.',
               style: TextStyle(
                 color: AppColors.textSecondary,

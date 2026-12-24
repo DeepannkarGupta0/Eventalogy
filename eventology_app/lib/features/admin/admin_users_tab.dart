@@ -63,7 +63,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
           : 'Change role to ${_roleLabel(newRole)}?',
       message: newRole == 'admin'
           ? 'Admins can open this console, manage vendors, approve settlements and change other users. Only continue if this person needs full access.'
-          : 'This changes what $name can see and do in Eventology immediately.',
+          : 'This changes what $name can see and do in Eventalogy immediately.',
       confirmLabel: 'Change role',
       destructive: newRole == 'admin',
     );
@@ -79,8 +79,8 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       context,
       title: isActive ? 'Disable $name?' : 'Enable $name?',
       message: isActive
-          ? 'The account stays on record but this person will not be able to sign in or use Eventology until re-enabled.'
-          : 'This person will be able to sign in and use Eventology again.',
+          ? 'The account stays on record but this person will not be able to sign in or use Eventalogy until re-enabled.'
+          : 'This person will be able to sign in and use Eventalogy again.',
       confirmLabel: isActive ? 'Disable user' : 'Enable user',
       destructive: isActive,
     );

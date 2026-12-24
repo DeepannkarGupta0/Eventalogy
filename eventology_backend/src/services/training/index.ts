@@ -1,5 +1,5 @@
 /**
- * Eventology Self-Improvement & Training Services
+ * Eventalogy Self-Improvement & Training Services
  *
  * Exports:
  * - KnowledgeRetrievalService (PKU In-Context Grounding & Prompt Injection)

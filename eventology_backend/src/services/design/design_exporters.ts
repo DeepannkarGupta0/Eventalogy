@@ -57,7 +57,7 @@ export function renderDesignPdf(plan: DesignPlan): Promise<Buffer> {
       margin: 30,
       info: {
         Title: pdfSafe(plan.eventTitle || `${plan.eventTypeLabel} Preliminary Space Plan`),
-        Author: "Eventology",
+        Author: "Eventalogy",
         Subject: "Preliminary 2D space plan (not certified)",
       },
     });
@@ -512,7 +512,7 @@ export function renderDesignGlb(plan: DesignPlan): Buffer {
   const gltf = {
     asset: {
       version: "2.0",
-      generator: "Eventology deterministic design exporter",
+      generator: "Eventalogy deterministic design exporter",
       extras: {
         schemaVersion: scene.schemaVersion,
         units: scene.units,

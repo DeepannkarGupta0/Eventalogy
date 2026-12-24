@@ -178,7 +178,7 @@ void main() {
 
         // Invariant: Regression check - no unsupported escrow or platform-holding claims
         expect(find.textContaining('Escrow Protection'), findsNothing);
-        expect(find.textContaining('held on the Eventology'), findsNothing);
+        expect(find.textContaining('held on the Eventalogy'), findsNothing);
 
         // Invariant: Checkout button is enabled with exact formatted amount
         expect(

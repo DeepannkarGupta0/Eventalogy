@@ -166,6 +166,36 @@ export class DesignService {
     const venueExitsInput = Array.isArray(rawBody.venueExits) ? rawBody.venueExits : [];
     const venueExits = [...(venueExitsInput.length ? venueExitsInput : extractedExits)];
 
+    // Optional non-rectangular room support. The notch is cut from the
+    // north-east corner. Layout is generated inside the remaining main
+    // rectangle so the solver never places items inside the cut-out.
+    const requestedShape = suppliedRoom.shape === "l_shape" ? "l_shape" : "rect";
+    const rawNotch =
+      suppliedRoom.notch && typeof suppliedRoom.notch === "object"
+        ? (suppliedRoom.notch as Record<string, unknown>)
+        : {};
+    const notchWidthM = Number(rawNotch.widthM);
+    const notchDepthM = Number(rawNotch.depthM);
+    const hasValidNotch =
+      requestedShape === "l_shape" &&
+      Number.isFinite(notchWidthM) &&
+      Number.isFinite(notchDepthM) &&
+      notchWidthM > 0 &&
+      notchDepthM > 0 &&
+      notchWidthM < Number(widthM) - 3 &&
+      notchDepthM < Number(lengthM) - 3;
+    if (requestedShape === "l_shape" && !hasValidNotch) {
+      throw new DesignInputError(
+        "L-shaped rooms need notch.widthM and notch.depthM that leave at least 3m in both directions.",
+        "ROOM_NOTCH_INVALID"
+      );
+    }
+    const roomNotch = hasValidNotch
+      ? { widthM: Math.round(notchWidthM * 100) / 100, depthM: Math.round(notchDepthM * 100) / 100 }
+      : undefined;
+    const rawPhotos = Array.isArray(suppliedRoom.photos) ? suppliedRoom.photos : [];
+    const photoCount = Math.min(4, rawPhotos.length);
+
     const request: DesignPlanRequest = {
       eventType: rawBody.eventType as string,
       guestCount: rawBody.guestCount as number,
@@ -178,6 +208,8 @@ export class DesignService {
           : ceilingHeightM !== undefined
             ? { ceilingHeightM: ceilingHeightM as number }
             : {}),
+        ...(requestedShape === "l_shape" ? { shape: "l_shape" as const, notch: roomNotch } : {}),
+        ...(photoCount > 0 ? { photos: rawPhotos.slice(0, 4).map(String) } : {}),
         exits: suppliedRoomExits,
         source:
           asOptionalString(suppliedRoom.source) ??
@@ -196,7 +228,35 @@ export class DesignService {
     const equipmentLibrary = await EquipmentService.list({ verifiedOnly: true, activeOnly: true });
     request.equipmentLibrary = equipmentLibrary;
 
-    const plan = generateDesignPlan(request);
+    const solverRequest: DesignPlanRequest =
+      roomNotch !== undefined
+        ? {
+            ...request,
+            room: {
+              ...request.room,
+              widthM: Math.max(3, Number(widthM) - roomNotch.widthM),
+            },
+          }
+        : request;
+    const plan = generateDesignPlan(solverRequest);
+    if (roomNotch !== undefined) {
+      const fullWidth = Number(widthM);
+      const fullLength = Number(lengthM);
+      plan.room.widthM = Math.round(fullWidth * 100) / 100;
+      plan.room.shape = "l_shape";
+      plan.room.notch = roomNotch;
+      plan.room.areaM2 =
+        Math.round((fullWidth * fullLength - roomNotch.widthM * roomNotch.depthM) * 100) / 100;
+      plan.assumptions.push(
+        "L-shaped room: the north-east notch is excluded from usable area and the initial layout stays in the main rectangle."
+      );
+    }
+    if (photoCount > 0) {
+      plan.room.photoCount = photoCount;
+      plan.assumptions.push(
+        `Room photos attached (${photoCount}) from the user's own room. Entered dimensions are the source of truth; photos are for planning reference only.`
+      );
+    }
     plan.workflowId = asOptionalString(rawBody.workflowId);
     plan.eventId = asOptionalString(rawBody.eventId);
     return { plan, request };

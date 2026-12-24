@@ -42,7 +42,7 @@ async function runTest() {
   const tools = [getLocationsTool, submitOutputTool];
   const modelWithTools = llm.bindTools(tools, { tool_choice: "any" }); // Ensure a tool is always called
 
-  const systemPrompt = `You are the Eventology Event Intake Agent.
+  const systemPrompt = `You are the Eventalogy Event Intake Agent.
 Extract event requirements from the user.
 You can use get_locations to check supported cities.
 IMPORTANT: You MUST call the "submit_intake_results" tool to provide your final answer and follow-up question. Do not respond with regular text.`;

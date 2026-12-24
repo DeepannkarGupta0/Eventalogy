@@ -1,9 +1,9 @@
 /**
  * Instagram Agent Bridge Service (Minimal Entry-Point Connector)
  *
- * Connects Instagram Direct Messages to Eventology's unified omnichannel pipeline:
+ * Connects Instagram Direct Messages to Eventalogy's unified omnichannel pipeline:
  * - Supports 15-minute `LNK-IG-...` linking tokens via UserChannelIdentityService
- * - Prompts unlinked users cleanly to connect via Eventology Studio Connectors
+ * - Prompts unlinked users cleanly to connect via Eventalogy Studio Connectors
  * - Routes linked users through ChannelConversationService (Firestore-backed)
  * - Delivers concise replies with direct Studio handoff links
  */
@@ -165,7 +165,7 @@ export async function invokeAgentForInstagram(
   const studioUrl = ChannelConversationService.getStudioUrl(finalState?.eventId);
   const responseText = rawText.includes(studioUrl)
     ? rawText
-    : `${rawText.slice(0, 720)}\n\nOpen in Eventology Studio: ${studioUrl}`;
+    : `${rawText.slice(0, 720)}\n\nOpen in Eventalogy Studio: ${studioUrl}`;
 
   // Check for moodboard / visual concepts in artifacts
   let moodboardImageUrl: string | undefined;
@@ -200,7 +200,7 @@ export async function invokeAgentForInstagram(
 /**
  * Handles incoming Instagram DM webhook event:
  * 1. Consumes LNK-IG-... linking tokens sent via DM
- * 2. Prompts unlinked accounts cleanly to link via Eventology Studio Connectors
+ * 2. Prompts unlinked accounts cleanly to link via Eventalogy Studio Connectors
  * 3. Dispatches linked user messages through ChannelConversationService with Studio handoff links
  */
 export async function processInstagramDirectMessage(
@@ -221,7 +221,7 @@ export async function processInstagramDirectMessage(
       );
       await sendInstagramText(
         igsid,
-        `Instagram connected to Eventology! DM your event brief anytime, or open Studio: ${STUDIO_BASE_URL}/planner`
+        `Instagram connected to Eventalogy! DM your event brief anytime, or open Studio: ${STUDIO_BASE_URL}/planner`
       );
     } catch (err: any) {
       await sendInstagramText(
@@ -241,7 +241,7 @@ export async function processInstagramDirectMessage(
   if (!identity || identity.status !== "linked" || !identity.userId) {
     await sendInstagramText(
       igsid,
-      `Welcome to Eventology! Connect your Instagram to sync event briefs with Studio:\n\n` +
+      `Welcome to Eventalogy! Connect your Instagram to sync event briefs with Studio:\n\n` +
         `1. Open ${STUDIO_BASE_URL}/connectors\n` +
         `2. Generate an Instagram Linking Token (LNK-IG-...)\n` +
         `3. DM that code here (expires in 15 mins).`

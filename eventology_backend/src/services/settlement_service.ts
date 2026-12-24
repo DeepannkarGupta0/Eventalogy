@@ -1047,7 +1047,7 @@ export class SettlementService {
         amountPaise: settlement.netAmountPaise,
         currency: "INR",
         referenceId: settlementId,
-        narration: `Eventology settlement ${settlementId}`.slice(0, 30),
+        narration: `Eventalogy settlement ${settlementId}`.slice(0, 30),
         accountHolderName,
         accountNumber,
         ifscCode,

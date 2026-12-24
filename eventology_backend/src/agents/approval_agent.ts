@@ -5,6 +5,7 @@ import { db } from "../config/firebase";
 import { FieldValue } from "firebase-admin/firestore";
 import type { StateType, ApprovalRequest, ArtifactValidationStatus } from "../graph/state";
 import { EventCuratorOversightService } from "../services/event_curator_oversight_service";
+import { PlanApprovalService } from "../services/plan_approval_service";
 
 /**
  * Approval Agent — Human-in-the-Loop interrupt node.
@@ -175,11 +176,42 @@ export async function approvalAgentNode(state: StateType): Promise<Partial<State
       return art;
     });
 
+    // Customer approval does NOT dispatch inquiries to venues/vendors.
+    // It submits the plan to the SINGLE admin approval queue instead. Only the
+    // admin approval (PlanApprovalService.approveAndDispatch) creates enquiry
+    // records and notifications for matched venues/vendors.
+    let adminApproval: { approvalId: string; status: string } | null = null;
+    let adminApprovalError: string | null = null;
+    if (approved) {
+      try {
+        const record = await PlanApprovalService.submitFromState(state.userId, state, {
+          conversationId: state.conversationId || state.workflowId,
+          eventId: state.eventId,
+          note: userNote,
+        });
+        adminApproval = { approvalId: record.approvalId, status: record.status };
+      } catch (err: any) {
+        // Never lose the customer's approval decision if queueing fails.
+        // No inquiry is dispatched anywhere until an admin approval exists.
+        adminApprovalError = String(err?.message || "Could not queue plan for admin approval.");
+        await logAgentAction(state.workflowId, "approval_agent", "admin_queue_failed", "warning", {
+          error: adminApprovalError,
+        });
+      }
+    }
+
     return {
       approvalStatus: approved ? "approved" : "rejected",
       pendingApprovals: [updatedApproval],
+      metadata: {
+        ...(state.metadata ?? {}),
+        adminApprovalPending: Boolean(adminApproval),
+        planApprovalId: adminApproval?.approvalId ?? null,
+        adminApprovalStatus: adminApproval?.status ?? null,
+        adminApprovalError,
+      },
       currentAgent: "orchestrator_agent",
-      currentStage: approved ? "booking" : "completed",
+      currentStage: approved ? "approval_pending" : "completed",
       workflowStatus: approved ? "active" : "completed",
       artifacts: updatedArtifacts,
       agentHistory: [{

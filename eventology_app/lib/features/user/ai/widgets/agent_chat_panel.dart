@@ -65,7 +65,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
           ),
         ),
         content: const Text(
-          'The plan moves forward and the assistant can continue with venues, vendors and bookings. You will still review quotes before paying.',
+          'Your plan will be sent for one admin review. Enquiries go to the matched venues and vendors only after the admin approves the plan. You will still review quotes before paying.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 13.5,
@@ -231,6 +231,10 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
                 snapshot.approvalStatus == 'pending' &&
                 !snapshot.hasActiveTechnicalHolds)
               _buildApprovalGateCard(snapshot.pendingApprovals.first),
+            if (snapshot != null &&
+                snapshot.adminApprovalPending &&
+                snapshot.adminApprovalStatus == 'pending_admin_approval')
+              _buildAdminApprovalNotice(),
             if (widget.controller.error != null)
               _buildErrorBanner(widget.controller.error!),
             _buildInputBar(),
@@ -517,6 +521,40 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
     );
   }
 
+  Widget _buildAdminApprovalNotice() {
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.fromLTRB(
+        widget.isCompact ? 10 : 14,
+        0,
+        widget.isCompact ? 10 : 14,
+        8,
+      ),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.hourglass_top_rounded, color: AppColors.primary, size: 18),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Sent for admin review. Enquiries will go to the matched venues and vendors only after approval.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildApprovalGateCard(AgentApprovalSummary approval) {
     return Container(
       width: double.infinity,
@@ -557,7 +595,9 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
           ),
           const SizedBox(height: 8),
           Text(
-            approval.summary.isNotEmpty ? approval.summary : 'Your plan is ready to review. Approve it to continue with bookings.',
+            approval.summary.isNotEmpty
+                ? approval.summary
+                : 'Your plan is ready to review. Approve it to send it for admin review.',
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -577,7 +617,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
                     : _confirmApprovePlan,
                 icon: const Icon(Icons.check_rounded, size: 16),
                 label: const Text(
-                  'Approve & continue',
+                  'Approve & send for admin review',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(

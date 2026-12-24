@@ -59,7 +59,7 @@ async function resolveVendorId(req: Request, res: Response): Promise<string | nu
   }
   const status = String(vData.status ?? "").toLowerCase();
   if (["suspended", "inactive", "disabled", "rejected", "blocked"].includes(status)) {
-    res.status(403).json({ error: "Your vendor account is not active. Contact Eventology support." });
+    res.status(403).json({ error: "Your vendor account is not active. Contact Eventalogy support." });
     return null;
   }
   return vendorId;

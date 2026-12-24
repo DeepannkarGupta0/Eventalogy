@@ -1,5 +1,5 @@
 /**
- * Deterministic 2D Space Planner for Eventology.
+ * Deterministic 2D Space Planner for Eventalogy.
  *
  * The AI proposes event type, guest count, layout mode and room data.
  * This module owns all geometry: stage, seating, aisles, exits, capacity,

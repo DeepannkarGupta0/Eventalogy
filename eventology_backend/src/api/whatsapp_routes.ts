@@ -201,7 +201,7 @@ async function processMessageValue(value: any): Promise<void> {
         );
         await sendWhatsAppText(
           waId,
-          `✅ WhatsApp connected to Eventology! Send your event brief anytime, or open Studio: ${ChannelConversationService.getStudioUrl()}`
+          `✅ WhatsApp connected to Eventalogy! Send your event brief anytime, or open Studio: ${ChannelConversationService.getStudioUrl()}`
         );
       } catch (err: any) {
         await sendWhatsAppText(waId, `⚠️ ${err?.message || "Invalid or expired linking token."}`);
@@ -293,7 +293,7 @@ async function processMessageValue(value: any): Promise<void> {
         const studioUrl = ChannelConversationService.getStudioUrl();
         const reply = result.responseText.includes(studioUrl)
           ? result.responseText
-          : `${result.responseText}\n\nOpen in Eventology Studio: ${studioUrl}`;
+          : `${result.responseText}\n\nOpen in Eventalogy Studio: ${studioUrl}`;
         await sendWhatsAppText(waId, reply);
       }
     } catch (err) {

@@ -260,7 +260,7 @@ export async function spacePlannerAgentNode(state: StateType): Promise<Partial<S
       requiresReview: true,
       sources: [
         {
-          title: "Eventology deterministic Space Planner",
+          title: "Eventalogy deterministic Space Planner",
           sourceType: "calculation",
           entityId: draft.designId,
           notes: "Preliminary layout draft; not verified for safety, booking, or pricing.",

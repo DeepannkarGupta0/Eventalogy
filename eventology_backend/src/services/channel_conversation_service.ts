@@ -69,7 +69,7 @@ function buildStudioUrl(eventId?: string | null): string {
 function formatConciseChannelReply(rawText: string, eventId?: string | null, maxLen = 750): string {
   const cleaned = (rawText || "I have updated your event specifications.").trim();
   const studioUrl = buildStudioUrl(eventId);
-  const handoffSuffix = `\n\nOpen in Eventology Studio: ${studioUrl}`;
+  const handoffSuffix = `\n\nOpen in Eventalogy Studio: ${studioUrl}`;
 
   if (cleaned.includes(studioUrl)) {
     return cleaned;
@@ -119,7 +119,7 @@ export class ChannelConversationService {
         isLinked: false,
         requiresAuthLink: true,
         promptText:
-          `Welcome to Eventology! Your ${channel === "whatsapp" ? "WhatsApp" : "Instagram"} account is not yet connected to an Eventology profile. ` +
+          `Welcome to Eventalogy! Your ${channel === "whatsapp" ? "WhatsApp" : "Instagram"} account is not yet connected to an Eventalogy profile. ` +
           `Open ${STUDIO_BASE_URL}/connectors (Settings > Connected Channels), generate a 15-minute Linking Token, and send the code here.`,
       };
     }

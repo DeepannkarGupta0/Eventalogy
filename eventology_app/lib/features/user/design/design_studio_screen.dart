@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../models/design_plan_model.dart';
 import '../../../models/equipment_item_model.dart';
 import '../../../services/artifact_action_service.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/design_api_service.dart';
 import 'widgets/design_canvas.dart';
 import 'widgets/design_3d_viewer.dart';
@@ -35,6 +36,9 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   String _eventType = 'wedding';
   String _layoutMode = 'auto';
   bool _openSky = false;
+  String _roomShape = 'rect';
+  final _notchWidthCtrl = TextEditingController(text: '6');
+  final _notchDepthCtrl = TextEditingController(text: '8');
 
   bool _loading = true;
   bool _generating = false;
@@ -97,6 +101,8 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
     _lengthCtrl.dispose();
     _widthCtrl.dispose();
     _ceilingCtrl.dispose();
+    _notchWidthCtrl.dispose();
+    _notchDepthCtrl.dispose();
     _canvasFocus.dispose();
     super.dispose();
   }
@@ -611,6 +617,23 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       );
       return;
     }
+    double? notchWidth;
+    double? notchDepth;
+    if (_roomShape == 'l_shape') {
+      notchWidth = double.tryParse(_notchWidthCtrl.text.trim());
+      notchDepth = double.tryParse(_notchDepthCtrl.text.trim());
+      if (notchWidth == null ||
+          notchDepth == null ||
+          notchWidth <= 0 ||
+          notchDepth <= 0 ||
+          notchWidth >= width - 3 ||
+          notchDepth >= length - 3) {
+        _showMessage(
+          'For an L-shaped room, enter a notch width and depth that keep at least 3m in both directions.',
+        );
+        return;
+      }
+    }
 
     setState(() => _generating = true);
     try {
@@ -621,6 +644,10 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
           'lengthM': length,
           'widthM': width,
           if (_openSky) 'openSky': true else 'ceilingHeightM': ceiling,
+          if (_roomShape == 'l_shape') ...{
+            'shape': 'l_shape',
+            'notch': {'widthM': notchWidth, 'depthM': notchDepth},
+          },
         },
         if (_titleCtrl.text.trim().isNotEmpty)
           'eventTitle': _titleCtrl.text.trim(),
@@ -642,6 +669,11 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         _currentEntryId = result.historyEntryId;
       });
       if (plan.designId.isNotEmpty) await _refreshHistory(plan.designId);
+      if (plan.designId.isNotEmpty) {
+        AnalyticsService.instance.track('plan_generated',
+            page: '/design-studio',
+            properties: {'designId': plan.designId, 'shape': plan.roomShape});
+      }
       if (!mounted) return;
       setState(() {
         _generating = false;
@@ -2036,6 +2068,79 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
               ],
             ],
           ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Rectangle room'),
+                selected: _roomShape == 'rect',
+                onSelected: (_) => setState(() => _roomShape = 'rect'),
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surface,
+                labelStyle: TextStyle(
+                  color: _roomShape == 'rect'
+                      ? Colors.black
+                      : AppColors.textPrimary,
+                  fontSize: 12,
+                ),
+              ),
+              ChoiceChip(
+                label: const Text('L-shaped room'),
+                selected: _roomShape == 'l_shape',
+                onSelected: (_) => setState(() => _roomShape = 'l_shape'),
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surface,
+                labelStyle: TextStyle(
+                  color: _roomShape == 'l_shape'
+                      ? Colors.black
+                      : AppColors.textPrimary,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          if (_roomShape == 'l_shape') ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _notchWidthCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                    ),
+                    decoration: _fieldDec('Notch width (m)'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _notchDepthCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                    ),
+                    decoration: _fieldDec('Notch depth (m)'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'The notch is cut from the north-east corner. Items start in the main rectangle; drag them if needed.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.5,
+                height: 1.35,
+              ),
+            ),
+          ],
           if (_openSky) ...[
             const SizedBox(height: 8),
             Container(

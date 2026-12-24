@@ -139,7 +139,7 @@ class UserProfileView extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user?.email ?? 'Eventology account',
+                                user?.email ?? 'Eventalogy account',
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
@@ -181,8 +181,20 @@ class UserProfileView extends StatelessWidget {
                         icon: Icons.assignment_outlined,
                         label: 'My enquiries',
                         subtitle:
-                            'Availability requests sent to venues and vendors',
+                            'Quotes from venues and vendors after admin approval',
                         onTap: () => context.push('/my-enquiries'),
+                      ),
+                      _ProfileItem(
+                        icon: Icons.hourglass_top_rounded,
+                        label: 'Plan approvals',
+                        subtitle: 'Plans sent for admin review',
+                        onTap: () => context.push('/plan-approvals'),
+                      ),
+                      _ProfileItem(
+                        icon: Icons.bookmark_added_outlined,
+                        label: 'Shortlist',
+                        subtitle: 'Venues and vendors saved for your plan',
+                        onTap: () => context.push('/shortlist'),
                       ),
                       _ProfileItem(
                         icon: Icons.add_circle_outline_rounded,

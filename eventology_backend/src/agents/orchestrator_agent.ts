@@ -505,14 +505,17 @@ Rules:
     next = "communication_agent";
     nextStage = "communication";
   } else if (currentApprovalStatus === "approved") {
-    // Consequential booking execution gate:
-    // Strictly prohibits booking if technical review holds are active, rejected, or missing sign-off!
+    // Safety first: an active engineering hold or rejected technical review
+    // still blocks the plan from moving to admin approval.
     if (hasActiveTechnicalHolds || isTechnicalRejected) {
       next = "technical_review_agent";
       nextStage = "technical_hold";
     } else {
-      next = "booking_agent";
-      nextStage = "booking";
+      // The customer approved the plan in chat. Inquiries must NOT go to
+      // venues/vendors yet: the single admin approval dispatches them through
+      // PlanApprovalService.approveAndDispatch. Park the plan in the admin queue.
+      next = "__end__";
+      nextStage = "approval_pending";
     }
   } else if (!state.intakeComplete) {
     next = "event_intake_agent";

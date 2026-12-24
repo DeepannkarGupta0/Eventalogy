@@ -73,7 +73,7 @@ afterAll((done) => {
   server.close(done);
 });
 
-describe("Eventology MCP Server, Connector Keys & Transport Suite", () => {
+describe("Eventalogy MCP Server, Connector Keys & Transport Suite", () => {
   beforeEach(() => {
     ConnectorKeyService.resetMemoryStore();
     mockAuthUser = { uid: "mcp-planner-001", email: "planner@eventology.in" };
@@ -83,7 +83,7 @@ describe("Eventology MCP Server, Connector Keys & Transport Suite", () => {
     it("exposes public discovery metadata at /.well-known/mcp.json", async () => {
       const res = await axios.get(`${baseUrl}/.well-known/mcp.json`, { proxy: false });
       expect(res.status).toBe(200);
-      expect(res.data.name).toBe("Eventology MCP Server");
+      expect(res.data.name).toBe("Eventalogy MCP Server");
       expect(res.data.transports.streamableHttp).toContain("/mcp");
       expect(res.data.transports.sse).toContain("/mcp/sse");
       expect(res.data.transports.stdioPackage).toBe("@eventology/mcp");

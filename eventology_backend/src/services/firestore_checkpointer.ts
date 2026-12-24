@@ -17,7 +17,7 @@ const COLLECTION = "_agent_checkpoints";
  *
  * There is no official Firestore adapter for LangGraph.js — the only
  * production-supported adapters are SQLite and PostgreSQL. Because the
- * Eventology stack is Firestore-first and Cloud SQL is not in scope, a
+ * Eventalogy stack is Firestore-first and Cloud SQL is not in scope, a
  * custom implementation extending BaseCheckpointSaver is the correct and
  * necessary approach.
  *

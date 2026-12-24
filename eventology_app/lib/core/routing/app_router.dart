@@ -11,6 +11,8 @@ import '../../features/user/profile/user_profile_view.dart';
 import '../../features/user/events/screens/my_events_screen.dart';
 import '../../features/user/events/screens/event_detail_screen.dart';
 import '../../features/user/enquiries/screens/customer_enquiries_screen.dart';
+import '../../features/user/profile/shortlist_screen.dart';
+import '../../features/user/ai/my_plan_approvals_screen.dart';
 import '../../features/user/catalog/screens/vendor_listing_screen.dart';
 import '../../features/user/catalog/screens/venue_listing_screen.dart';
 import '../../features/user/catalog/screens/vendor_detail_screen.dart';
@@ -25,7 +27,10 @@ import '../../features/vendor/profile/vendor_profile_view.dart';
 import '../../features/vendor/availability/vendor_availability_view.dart';
 import '../../features/vendor/gear/vendor_gear_view.dart';
 import '../../features/auth/signup_screen.dart';
+import '../../features/auth/partner_required_screen.dart';
 import '../../services/auth_state_notifier.dart';
+import '../../core/config/app_variant.dart';
+import '../../services/analytics_service.dart';
 import '../../features/user/whatsapp/whatsapp_link_screen.dart';
 import '../../features/user/profile/become_vendor_screen.dart';
 
@@ -53,6 +58,8 @@ final appRouter = GoRouter(
   initialLocation: '/',
   refreshListenable: authStateNotifier,
   redirect: (context, state) {
+    // First-party analytics screen view (no-op until consent is granted).
+    AnalyticsService.instance.logScreen(state.uri.path);
     // If it's the splash screen or root on mobile, let it be.
     if (state.matchedLocation == '/' && !kIsWeb) {
       return null;
@@ -83,6 +90,28 @@ final appRouter = GoRouter(
     final role = authStateNotifier.role;
     final isGoingToLoginOrSignup =
         state.matchedLocation == '/login' || state.matchedLocation == '/signup';
+
+    // App split: Partner build = vendors/venues only. Customer build = clients
+    // and admins only. Vendor accounts are sent to the Partner app notice.
+    if (AppVariant.isPartner) {
+      if (!isLoggedIn) {
+        return isGoingToLoginOrSignup ? null : '/login';
+      }
+      if (role != 'vendor') {
+        return state.matchedLocation == '/partner-required'
+            ? null
+            : '/partner-required';
+      }
+      if (!state.matchedLocation.startsWith('/vendor')) {
+        return '/vendor';
+      }
+      return null;
+    }
+    if (isLoggedIn && role == 'vendor') {
+      return state.matchedLocation == '/partner-required'
+          ? null
+          : '/partner-required';
+    }
 
     // 1. Public Routes that do NOT require authentication
     final isPublicRoute =
@@ -176,6 +205,10 @@ final appRouter = GoRouter(
     ),
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
+    GoRoute(
+      path: '/partner-required',
+      builder: (context, state) => const PartnerRequiredScreen(),
+    ),
     GoRoute(
       path: '/admin',
       builder: (context, state) => const AdminDashboardScreen(),
@@ -321,6 +354,14 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/my-enquiries',
       builder: (context, state) => const CustomerEnquiriesScreen(),
+    ),
+    GoRoute(
+      path: '/shortlist',
+      builder: (context, state) => const ShortlistScreen(),
+    ),
+    GoRoute(
+      path: '/plan-approvals',
+      builder: (context, state) => const MyPlanApprovalsScreen(),
     ),
     GoRoute(
       path: '/my-bookings',

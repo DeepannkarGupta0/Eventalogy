@@ -344,7 +344,7 @@ export async function syncDesignOperationalLinks(plan: DesignPlan): Promise<Desi
           requiresReview: true,
           sources: [
             {
-              title: "Eventology deterministic Space Planner",
+              title: "Eventalogy deterministic Space Planner",
               sourceType: "calculation",
               entityId: plan.designId,
               notes: "Preliminary layout; not a certified engineering or safety document.",

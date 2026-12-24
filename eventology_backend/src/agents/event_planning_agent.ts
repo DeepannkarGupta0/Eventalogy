@@ -280,7 +280,7 @@ ${JSON.stringify(req, null, 2)}${
         : ["Estimates and service scopes are preliminary subject to specialist discovery."],
       sources: [
         {
-          title: "Eventology Category & Package Catalog",
+          title: "Eventalogy Category & Package Catalog",
           sourceType: "catalog",
           notes: "Derived from standard catalog service templates and planner rules.",
         },
@@ -350,7 +350,7 @@ ${JSON.stringify(req, null, 2)}${
           requiresReview: false,
           sources: [
             {
-              title: "Eventology AI Visual Studio",
+              title: "Eventalogy AI Visual Studio",
               sourceType: "web",
               notes: `Provider model: ${visualRes.modelUsed}`,
             },

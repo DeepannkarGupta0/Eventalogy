@@ -28,6 +28,8 @@ import 'admin_disputes_tab.dart';
 import 'admin_ai_plans_tab.dart';
 import 'admin_agent_logs_tab.dart';
 import 'admin_design_quality_tab.dart';
+import 'admin_plan_approvals_tab.dart';
+import 'admin_analytics_tab.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -280,7 +282,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Eventology',
+                      'Eventalogy',
                       style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
@@ -516,7 +518,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ),
                       SizedBox(width: 8),
                       Text(
-                        'Eventology Admin',
+                        'Eventalogy Admin',
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 17,
@@ -1022,7 +1024,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ── Console 3: Live operations ────────────────────────────────────────
 
   Widget _buildLiveOpsConsole() {
-    final subTabs = ['Events', 'Enquiries', 'Disputes', 'Client reviews'];
+    final subTabs = [
+      'Events',
+      'Plan approvals',
+      'Analytics',
+      'Enquiries',
+      'Disputes',
+      'Client reviews',
+    ];
     return Column(
       children: [
         _buildSubTabSelector(
@@ -1033,8 +1042,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Expanded(
           child: switch (_opsSubIndex) {
             0 => const AdminEventsTab(),
-            1 => const AdminEnquiriesTab(),
-            2 => const AdminDisputesTab(),
+            1 => const AdminPlanApprovalsTab(),
+            2 => const AdminAnalyticsTab(),
+            3 => const AdminEnquiriesTab(),
+            4 => const AdminDisputesTab(),
             _ => const AdminReviewsTab(),
           },
         ),

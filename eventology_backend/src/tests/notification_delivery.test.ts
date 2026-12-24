@@ -25,7 +25,7 @@ describe("NotificationDeliveryService email adapter", () => {
 
   it("sends email through Resend when configured and reports failures honestly", async () => {
     process.env.RESEND_API_KEY = "re_test_key";
-    process.env.NOTIFICATION_EMAIL_FROM = "Eventology <alerts@eventology.test>";
+    process.env.NOTIFICATION_EMAIL_FROM = "Eventalogy <alerts@eventology.test>";
     const fetchMock = jest.fn(async (url: any, init: any) => {
       expect(String(url)).toBe("https://api.resend.com/emails");
       expect(init.headers.Authorization).toBe("Bearer re_test_key");

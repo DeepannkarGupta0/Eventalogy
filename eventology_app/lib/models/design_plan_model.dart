@@ -19,6 +19,10 @@ class DesignPlanModel {
   final bool openSky;
   final double areaM2;
   final String roomSource;
+  final String roomShape;
+  final double? notchWidthM;
+  final double? notchDepthM;
+  final int roomPhotoCount;
   final List<DesignObjectModel> objects;
   final List<DesignExitModel> exits;
   final List<DesignAisleModel> aisles;
@@ -52,6 +56,10 @@ class DesignPlanModel {
     required this.openSky,
     required this.areaM2,
     required this.roomSource,
+    this.roomShape = 'rect',
+    this.notchWidthM,
+    this.notchDepthM,
+    this.roomPhotoCount = 0,
     required this.objects,
     required this.exits,
     required this.aisles,
@@ -118,6 +126,14 @@ class DesignPlanModel {
       openSky: openSky,
       areaM2: _d(room['areaM2']),
       roomSource: (room['source'] ?? 'client_supplied').toString(),
+      roomShape: (room['shape'] ?? 'rect').toString(),
+      notchWidthM: room['notch'] is Map
+          ? _d((room['notch'] as Map)['widthM'], 0)
+          : null,
+      notchDepthM: room['notch'] is Map
+          ? _d((room['notch'] as Map)['depthM'], 0)
+          : null,
+      roomPhotoCount: _i(room['photoCount']),
       objects: (json['objects'] is List)
           ? (json['objects'] as List)
                 .whereType<Map>()
@@ -185,6 +201,10 @@ class DesignPlanModel {
       openSky: openSky,
       areaM2: areaM2,
       roomSource: roomSource,
+      roomShape: roomShape,
+      notchWidthM: notchWidthM,
+      notchDepthM: notchDepthM,
+      roomPhotoCount: roomPhotoCount,
       objects: objects ?? this.objects,
       exits: exits,
       aisles: aisles,

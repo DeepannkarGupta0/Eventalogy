@@ -10,6 +10,9 @@ export interface CustomSpaceSpec {
   lengthFt?: number | null;
   widthFt?: number | null;
   ceilingHeightFt?: number | null;
+  shape?: "rect" | "l_shape";
+  notchWidthFt?: number | null;
+  notchDepthFt?: number | null;
   photoNames?: string[];
   photoUrls?: string[];
   notes?: string;

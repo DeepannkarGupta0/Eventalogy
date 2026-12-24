@@ -117,8 +117,9 @@ service cloud.firestore {
         || (isVendor() && resource.data.vendorId != null
             && exists(/databases/$(database)/documents/vendors/$(resource.data.vendorId))
             && get(/databases/$(database)/documents/vendors/$(resource.data.vendorId)).data.userId == request.auth.uid);
-      allow create: if isAuthenticated()
-        && request.resource.data.customerId == request.auth.uid;
+      // Enquiries are created ONLY by the backend Admin SDK after the single
+      // admin approval of an AI plan. Clients cannot write enquiries directly.
+      allow create: if isAdmin();
       allow update: if isAdmin()
         || ((isAuthenticated() && resource.data.customerId == request.auth.uid
             || (isVendor() && resource.data.vendorId != null
@@ -314,6 +315,13 @@ service cloud.firestore {
     match /event_design_comments/{docId} { allow read, write: if false; }
     match /agent_jobs/{docId} { allow read, write: if false; }
     match /device_tokens/{docId} { allow read, write: if false; }
+    // Plan approval gate and shortlist are backend-API only.
+    match /plan_approvals/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /user_shortlists/{docId} { allow read, write: if false; }
+    match /analytics_events/{docId} { allow read, write: if false; }
 
     // Default deny catch-all
     match /{document=**} {

@@ -120,7 +120,7 @@ describe("Milestone 63: Instagram Bot & Agent Bridge Integration", () => {
                 timestamp: 1732000000,
                 message: {
                   mid: "m_test_msg_001",
-                  text: "Hey Eventology, I want to plan a 200 guest destination wedding in Udaipur!",
+                  text: "Hey Eventalogy, I want to plan a 200 guest destination wedding in Udaipur!",
                 },
               },
             ],
@@ -150,7 +150,7 @@ describe("Milestone 63: Instagram Bot & Agent Bridge Integration", () => {
                 timestamp: 1732000000,
                 message: {
                   mid: "m_test_msg_001", // duplicate of above
-                  text: "Hey Eventology, duplicate message!",
+                  text: "Hey Eventalogy, duplicate message!",
                 },
               },
               {

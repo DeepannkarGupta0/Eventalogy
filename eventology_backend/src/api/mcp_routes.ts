@@ -7,7 +7,7 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { verifyFirebaseToken } from "../middleware/auth";
 import { ConnectorKeyService, type ConnectorScope } from "../services/connector_key_service";
 import {
-  createEventologyMcpServer,
+  createEventalogyMcpServer,
   MCP_TOOL_CATALOG,
   type McpAuthContext,
 } from "../services/mcp_tool_registry";
@@ -61,7 +61,7 @@ export async function authenticateMcpRequest(
     return;
   }
 
-  // 1. Scoped Eventology Connector API Key
+  // 1. Scoped Eventalogy Connector API Key
   if (token.startsWith("evt_mcp_")) {
     const verification = await ConnectorKeyService.verifyKey(token);
     if (!verification.valid || !verification.userId) {
@@ -180,7 +180,7 @@ mcpRouter.post("/", authenticateMcpRequest, async (req: Request, res: Response) 
         },
       });
 
-      const server = createEventologyMcpServer(authContext);
+      const server = createEventalogyMcpServer(authContext);
       transport.onclose = () => {
         if (transport.sessionId) {
           streamableSessions.delete(transport.sessionId);
@@ -198,7 +198,7 @@ mcpRouter.post("/", authenticateMcpRequest, async (req: Request, res: Response) 
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
     });
-    const server = createEventologyMcpServer(authContext);
+    const server = createEventalogyMcpServer(authContext);
 
     res.on("close", () => {
       statelessTransport.close().catch(() => {});
@@ -252,7 +252,7 @@ mcpRouter.get("/", authenticateMcpRequest, async (req: Request, res: Response) =
 
   // Fallback for legacy SSE clients connecting directly to GET /mcp
   const transport = new SSEServerTransport("/mcp/messages", res);
-  const server = createEventologyMcpServer(authContext);
+  const server = createEventalogyMcpServer(authContext);
   sseSessions.set(transport.sessionId, {
     transport,
     userId: authContext.userId!,
@@ -309,7 +309,7 @@ mcpRouter.delete("/", authenticateMcpRequest, async (req: Request, res: Response
 mcpRouter.get("/sse", authenticateMcpRequest, async (req: Request, res: Response) => {
   const authContext: McpAuthContext = (req as any).mcpAuth;
   const transport = new SSEServerTransport("/mcp/messages", res);
-  const server = createEventologyMcpServer(authContext);
+  const server = createEventalogyMcpServer(authContext);
 
   sseSessions.set(transport.sessionId, {
     transport,
@@ -355,7 +355,7 @@ mcpWellKnownRouter.get("/mcp.json", (req: Request, res: Response) => {
   const studioUrl = (process.env.EVENTOLOGY_APP_URL || "https://eventology-website.vercel.app/studio").replace(/\/+$/, "");
 
   res.json({
-    name: "Eventology MCP Server",
+    name: "Eventalogy MCP Server",
     version: "1.0.0",
     description:
       "Corporate event production, deterministic NBC 2016 spatial safety, Draw.io CAD floorplans, show cues, and human-approved checkout.",

@@ -292,7 +292,7 @@ class FirebaseAuthService {
           'name': (user.displayName?.trim().isNotEmpty ?? false)
               ? user.displayName!.trim()
               : (fallbackName ??
-                  (user.phoneNumber?.isNotEmpty == true ? user.phoneNumber : 'Eventology User')),
+                  (user.phoneNumber?.isNotEmpty == true ? user.phoneNumber : 'Eventalogy User')),
           'photoUrl': user.photoURL,
           'role': 'user',
           'isAnonymous': user.isAnonymous,

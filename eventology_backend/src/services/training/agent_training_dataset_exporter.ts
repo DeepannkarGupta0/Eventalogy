@@ -44,7 +44,7 @@ export class AgentTrainingDatasetExporter {
 
     for (const sample of samples) {
       const systemContent = [
-        `You are Eventology's Specialist Production Engineer.`,
+        `You are Eventalogy's Specialist Production Engineer.`,
         `You must produce millimeter-accurate, structurally sound event specifications.`,
         `RULES:`,
         `1. Strictly obey NBC 2016 Part 4 egress widths and diagonal remoteness.`,

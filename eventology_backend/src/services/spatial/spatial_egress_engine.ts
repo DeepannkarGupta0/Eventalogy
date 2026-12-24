@@ -249,7 +249,7 @@ export class SpatialEgressEngine {
           certificateId: `EV-CERT-NBC-${hash.substring(0, 10).toUpperCase()}`,
           hash,
           timestamp: new Date().toISOString(),
-          authority: "Eventology Spatial Life-Safety Verification Authority",
+          authority: "Eventalogy Spatial Life-Safety Verification Authority",
           verdict: "NON_COMPLIANT",
         },
       };
@@ -463,7 +463,7 @@ export class SpatialEgressEngine {
       certificateId,
       hash,
       timestamp: new Date().toISOString(),
-      authority: "Eventology Spatial Life-Safety Verification Authority",
+      authority: "Eventalogy Spatial Life-Safety Verification Authority",
       verdict: overallCompliance === "APPROVED_NBC_2016" ? "COMPLIANT" : "NON_COMPLIANT",
     };
 

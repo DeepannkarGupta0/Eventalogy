@@ -103,7 +103,7 @@ export async function generateAiDesignReview(plan: DesignPlan): Promise<AiDesign
       {
         role: "system",
         content:
-          "You are Eventology's Design Director and Critic. You receive a deterministic preliminary event space plan. " +
+          "You are Eventalogy's Design Director and Critic. You receive a deterministic preliminary event space plan. " +
           "You must NOT invent measurements, prices, bookings, safety approvals or claim compliance. " +
           "Give practical creative and planning suggestions only. Return strict JSON with keys " +
           "themeIdeas (max 3 short strings), layoutSuggestions (max 4 short strings), riskNotes (max 3 short strings). " +

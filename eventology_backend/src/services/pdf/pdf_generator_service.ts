@@ -50,9 +50,9 @@ export class PdfGeneratorService {
           bufferPages: true,
           info: {
             Title: artifact.title,
-            Author: "Eventology Autonomous Engineering System",
+            Author: "Eventalogy Autonomous Engineering System",
             Subject: `Official Production Deliverable: ${artifact.type}`,
-            Keywords: "Eventology, Production Specification, PE Verification, Run-of-Show, BOM",
+            Keywords: "Eventalogy, Production Specification, PE Verification, Run-of-Show, BOM",
             CreationDate: new Date(),
           },
         });
@@ -729,7 +729,7 @@ export class PdfGeneratorService {
     doc.strokeColor("#CBD5E1").lineWidth(0.5).moveTo(45, footerY).lineTo(550, footerY).stroke();
 
     doc.fillColor("#94A3B8").fontSize(7.5).font("Helvetica");
-    doc.text("Eventology Systems • Official Production Document • Subject to Local Fire & NBC Codes", 45, footerY + 5);
+    doc.text("Eventalogy Systems • Official Production Document • Subject to Local Fire & NBC Codes", 45, footerY + 5);
     doc.text(`Page ${currentPage} of ${totalPages}`, 450, footerY + 5, { align: "right", width: 100 });
   }
 }

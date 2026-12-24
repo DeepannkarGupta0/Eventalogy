@@ -1,5 +1,5 @@
 /**
- * Shared deterministic helpers for Eventology agent nodes.
+ * Shared deterministic helpers for Eventalogy agent nodes.
  * Pure functions only (no network/Firestore) so they are easy to unit test.
  */
 

@@ -464,7 +464,7 @@ class _UserHomeViewState extends State<UserHomeView> {
                 return _buildStateCard(
                   icon: Icons.apartment_outlined,
                   title: 'No venues listed yet',
-                  body: 'Verified venues will appear here as they join Eventology.',
+                  body: 'Verified venues will appear here as they join Eventalogy.',
                   actionLabel: 'Open venue catalog',
                   onAction: () => context.push('/venues'),
                 );
@@ -496,7 +496,7 @@ class _UserHomeViewState extends State<UserHomeView> {
                 return _buildStateCard(
                   icon: Icons.apartment_outlined,
                   title: 'No venues listed yet',
-                  body: 'Verified venues will appear here as they join Eventology.',
+                  body: 'Verified venues will appear here as they join Eventalogy.',
                   actionLabel: 'Open venue catalog',
                   onAction: () => context.push('/venues'),
                 );
@@ -569,7 +569,7 @@ class _UserHomeViewState extends State<UserHomeView> {
                 return _buildStateCard(
                   icon: Icons.groups_outlined,
                   title: 'No crews listed yet',
-                  body: 'Verified production crews will appear here as they join Eventology.',
+                  body: 'Verified production crews will appear here as they join Eventalogy.',
                   actionLabel: 'Open crew directory',
                   onAction: () => context.push('/vendors'),
                 );
@@ -601,7 +601,7 @@ class _UserHomeViewState extends State<UserHomeView> {
                 return _buildStateCard(
                   icon: Icons.groups_outlined,
                   title: 'No crews listed yet',
-                  body: 'Verified production crews will appear here as they join Eventology.',
+                  body: 'Verified production crews will appear here as they join Eventalogy.',
                   actionLabel: 'Open crew directory',
                   onAction: () => context.push('/vendors'),
                 );

@@ -148,7 +148,7 @@ export class UserChannelIdentityService {
     }
 
     if (new Date(tokenDoc.expiresAt).getTime() < Date.now()) {
-      throw new Error("Linking token has expired. Please generate a new link token from the Eventology app.");
+      throw new Error("Linking token has expired. Please generate a new link token from the Eventalogy app.");
     }
 
     if (tokenDoc.channel !== channel) {

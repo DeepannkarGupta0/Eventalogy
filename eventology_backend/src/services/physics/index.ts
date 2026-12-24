@@ -1,5 +1,5 @@
 /**
- * Eventology Deterministic Physics & Engineering Services
+ * Eventalogy Deterministic Physics & Engineering Services
  *
  * Exports pure, deterministic calculations for:
  * - Electrical load analysis (Single-phase, Balanced 3-phase, Unbalanced 3-phase)

@@ -193,6 +193,9 @@ export function extractPublicState(state: any) {
     availableVendorCount: (state.availableVendorIds ?? []).length,
     budgetBreakdown: state.budgetBreakdown,
     approvalStatus: state.approvalStatus,
+    adminApprovalPending: Boolean(state.metadata?.adminApprovalPending),
+    planApprovalId: state.metadata?.planApprovalId ?? null,
+    adminApprovalStatus: state.metadata?.adminApprovalStatus ?? null,
     recommendations: state.recommendations,
     pendingApprovals: (state.pendingApprovals ?? []).map((a: any) => ({
       approvalId: a.approvalId,
@@ -309,6 +312,13 @@ function normalizeCustomSpace(raw: unknown): CustomSpaceSpec | undefined {
     ...(toPositiveFiniteNumber(cs.widthFt) !== undefined ? { widthFt: toPositiveFiniteNumber(cs.widthFt) } : {}),
     ...(toPositiveFiniteNumber(cs.ceilingHeightFt) !== undefined
       ? { ceilingHeightFt: toPositiveFiniteNumber(cs.ceilingHeightFt) }
+      : {}),
+    ...(cs.shape === "l_shape" ? { shape: "l_shape" as const } : {}),
+    ...(toPositiveFiniteNumber(cs.notchWidthFt) !== undefined
+      ? { notchWidthFt: toPositiveFiniteNumber(cs.notchWidthFt) }
+      : {}),
+    ...(toPositiveFiniteNumber(cs.notchDepthFt) !== undefined
+      ? { notchDepthFt: toPositiveFiniteNumber(cs.notchDepthFt) }
       : {}),
     ...(Array.isArray(cs.photoNames) ? { photoNames: toTrimmedStringList(cs.photoNames) } : {}),
     ...(Array.isArray(cs.photoUrls) ? { photoUrls: toTrimmedStringList(cs.photoUrls) } : {}),
@@ -462,6 +472,13 @@ function buildSeededRequirements(
     const ceilingHeightFt =
       toPositiveFiniteNumber(rawCustom?.ceilingHeightFt) ??
       toPositiveFiniteNumber(msgHeightMatch?.[1]);
+    if (rawCustom?.shape === "l_shape") customSpace.shape = "l_shape";
+    if (toPositiveFiniteNumber(rawCustom?.notchWidthFt) !== undefined) {
+      customSpace.notchWidthFt = toPositiveFiniteNumber(rawCustom?.notchWidthFt);
+    }
+    if (toPositiveFiniteNumber(rawCustom?.notchDepthFt) !== undefined) {
+      customSpace.notchDepthFt = toPositiveFiniteNumber(rawCustom?.notchDepthFt);
+    }
 
     if (lengthFt !== undefined) customSpace.lengthFt = lengthFt;
     if (widthFt !== undefined) customSpace.widthFt = widthFt;

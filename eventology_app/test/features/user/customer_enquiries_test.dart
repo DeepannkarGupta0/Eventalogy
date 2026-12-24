@@ -286,7 +286,7 @@ void main() {
         expect(find.text('My events'), findsOneWidget);
         expect(find.text('My enquiries'), findsOneWidget);
         expect(
-          find.text('Availability requests sent to venues and vendors'),
+          find.text('Quotes from venues and vendors after admin approval'),
           findsOneWidget,
         );
       },

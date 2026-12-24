@@ -538,7 +538,7 @@ class TechnicalFloorplanModel {
         'calculatedAreaM2': calculatedAreaM2 > 0 ? calculatedAreaM2 : lenM * widM,
         'perimeterM': 2 * (lenM + widM),
         'diagonalDistanceM': math.sqrt(lenM * lenM + widM * widM),
-        'sourceDocCitation': 'Eventology Interactive Floorplan Model',
+        'sourceDocCitation': 'Eventalogy Interactive Floorplan Model',
       },
       if (stage != null) 'stage': stage!.toJson(),
       'equipmentZones': equipmentZones.map((e) => e.toJson()).toList(),

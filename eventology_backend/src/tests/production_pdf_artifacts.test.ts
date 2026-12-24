@@ -338,7 +338,7 @@ describe("Milestone 45C: Production PDF Deliverables & Storage Workflow", () => 
 
   describe("2. ArtifactStorageService Local Storage Fallback & Integrity", () => {
     it("persists buffer to local storage fallback and calculates valid SHA-256", async () => {
-      const testBuffer = Buffer.from("%PDF-1.4 Mock Eventology Technical Deliverable Buffer");
+      const testBuffer = Buffer.from("%PDF-1.4 Mock Eventalogy Technical Deliverable Buffer");
       const uploadResult = await ArtifactStorageService.uploadArtifact({
         artifactId: "art-storage-test-01",
         workflowId: "wf-storage-test",

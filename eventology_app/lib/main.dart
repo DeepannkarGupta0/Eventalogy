@@ -5,13 +5,17 @@ import 'core/firebase/firebase_options.dart';
 import 'core/firebase/emulator_config.dart';
 import 'core/firebase/firestore_config.dart';
 import 'core/theme/app_theme.dart';
+import 'core/config/app_variant.dart';
 import 'core/routing/app_router.dart';
+import 'core/widgets/analytics_consent_banner.dart';
+import 'services/analytics_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   // Clean HTML5 URL path strategy (removes '#' from web URLs)
   usePathUrlStrategy();
+  AppVariant.initFromEnvironment();
 
   try {
     await Firebase.initializeApp(
@@ -22,7 +26,8 @@ void main() async {
     } else {
       FirestoreConfig.configureSettings();
     }
-    runApp(const EventologyApp());
+    await AnalyticsService.instance.init();
+    runApp(const EventalogyApp());
   } catch (e) {
     debugPrint('Firebase initialization failed: $e');
 
@@ -36,16 +41,19 @@ void main() async {
   }
 }
 
-class EventologyApp extends StatelessWidget {
-  const EventologyApp({super.key});
+class EventalogyApp extends StatelessWidget {
+  const EventalogyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Eventology | Event Venues, Vendors & Planning',
+      title: 'Eventalogy | Event Venues, Vendors & Planning',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: appRouter,
+      builder: (context, child) => AnalyticsConsentBanner(
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

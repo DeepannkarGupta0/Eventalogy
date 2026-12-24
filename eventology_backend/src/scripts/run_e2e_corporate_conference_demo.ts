@@ -1,5 +1,5 @@
 /**
- * Eventology End-to-End Corporate Conference Demonstration Script
+ * Eventalogy End-to-End Corporate Conference Demonstration Script
  *
  * Exercises the complete multi-agent workflow using a realistic corporate conference dataset:
  * 1. Five-Step Planner & AI Architect shared canonical state

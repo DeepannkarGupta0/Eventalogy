@@ -173,7 +173,7 @@ export function getLLMProvider(options?: LLMProviderOptions) {
         baseURL: "https://openrouter.ai/api/v1",
         defaultHeaders: {
           "HTTP-Referer": process.env.EVENTOLOGY_WEB_URL || "https://eventology.io",
-          "X-Title": "Eventology AI Agent Runtime",
+          "X-Title": "Eventalogy AI Agent Runtime",
         },
       },
     });

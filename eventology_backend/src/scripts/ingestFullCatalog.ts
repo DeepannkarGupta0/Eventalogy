@@ -18,7 +18,7 @@ async function fetchText(url: string, retries = 1): Promise<string | null> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EventologyCatalogSync/1.0)' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EventalogyCatalogSync/1.0)' },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!res.ok) {

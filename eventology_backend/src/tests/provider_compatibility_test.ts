@@ -44,7 +44,7 @@ async function runCompatibilityTest() {
     console.error(`[ERROR] Conversational Response: ${err.message}`);
   }
 
-  // B & D & F: Structured Intake & Tool Calling (Using bindTools paradigm used across Eventology)
+  // B & D & F: Structured Intake & Tool Calling (Using bindTools paradigm used across Eventalogy)
   try {
     const modelWithTools = llm.bindTools([
       {

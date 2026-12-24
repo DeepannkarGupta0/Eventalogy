@@ -24,14 +24,25 @@ export interface DesignExitInput {
   widthM?: number;
 }
 
+export interface DesignRoomNotch {
+  widthM: number;
+  depthM: number;
+}
+
 export interface DesignRoomInput {
   lengthM: number;
   widthM: number;
   ceilingHeightM?: number;
   /** True for open ground / open-sky venues: no ceiling limit applies. */
   openSky?: boolean;
+  /** "l_shape" cuts a rectangular notch out of the north-east corner. */
+  shape?: "rect" | "l_shape";
+  /** Optional dimension-based notch for L-shaped rooms (no photo guessing). */
+  notch?: DesignRoomNotch;
   exits?: DesignExitInput[];
   source?: string;
+  /** 2-4 photo references for the draft estimate step (not measurements). */
+  photos?: string[];
 }
 
 export interface DesignPlanRequest {
@@ -136,6 +147,9 @@ export interface DesignPlan {
     openSky: boolean;
     areaM2: number;
     source: string;
+    shape?: "rect" | "l_shape";
+    notch?: DesignRoomNotch;
+    photoCount?: number;
   };
   venueId?: string;
   venueName?: string;

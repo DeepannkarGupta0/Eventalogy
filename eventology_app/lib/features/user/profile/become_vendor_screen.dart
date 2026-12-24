@@ -182,7 +182,7 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'You must accept Eventology Milestone Escrow terms to proceed',
+              'You must accept Eventalogy Milestone Escrow terms to proceed',
             ),
             backgroundColor: AppColors.error,
           ),
@@ -824,7 +824,7 @@ class _BecomeVendorScreenState extends State<BecomeVendorScreen> {
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            'I accept the Eventology 25% - 50% - 25% Milestone Escrow Agreement. Advance (25%) on contract, Mid-milestone (50%) on loading dock soundcheck signoff, Final release (25%) upon strike completion.',
+                            'I accept the Eventalogy 25% - 50% - 25% Milestone Escrow Agreement. Advance (25%) on contract, Mid-milestone (50%) on loading dock soundcheck signoff, Final release (25%) upon strike completion.',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 13,

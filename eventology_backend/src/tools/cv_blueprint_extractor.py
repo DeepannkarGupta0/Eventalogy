@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Eventology Computer Vision Blueprint Extractor
+Eventalogy Computer Vision Blueprint Extractor
 ----------------------------------------------
 Industrial-grade Computer Vision pipeline using OpenCV, NumPy, and SciPy:
 - Grayscale & Gaussian/Bilateral Filtering for noise cancellation in scans
@@ -12,7 +12,7 @@ Industrial-grade Computer Vision pipeline using OpenCV, NumPy, and SciPy:
     - Wall Boundary Discontinuities -> Ingress / Egress Door Openings
 - Metric Scale Calibration:
     - Resolves physical meters per pixel using known dimensions or standard ratios
-- Outputs deterministic JSON matching Eventology SpatialLayout specifications.
+- Outputs deterministic JSON matching Eventalogy SpatialLayout specifications.
 """
 
 import sys
@@ -370,7 +370,7 @@ def extract_features(img, known_length_m=None, known_width_m=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Eventology OpenCV Blueprint Vectorizer")
+    parser = argparse.ArgumentParser(description="Eventalogy OpenCV Blueprint Vectorizer")
     parser.add_argument("--input", type=str, default="", help="Path to blueprint image or raw base64")
     parser.add_argument("--base64", type=str, default="", help="Raw base64 string of blueprint image")
     parser.add_argument("--length", type=float, default=None, help="Known reference length in meters")

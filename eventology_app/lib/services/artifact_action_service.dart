@@ -134,12 +134,12 @@ class ArtifactActionService {
         ProductionArtifact(
           artifactId: 'artifact-$wf-brief-v1',
           type: 'generic_document',
-          title: fallbackTitle ?? 'Eventology Production Specification',
-          summary: fallbackSummary ?? 'Eventology technical specification PDF.',
+          title: fallbackTitle ?? 'Eventalogy Production Specification',
+          summary: fallbackSummary ?? 'Eventalogy technical specification PDF.',
           format: 'markdown',
           mimeType: 'text/markdown',
           content: fallbackContent ??
-              '# ${fallbackTitle ?? 'Eventology Production Specification'}\n\n${fallbackSummary ?? ''}',
+              '# ${fallbackTitle ?? 'Eventalogy Production Specification'}\n\n${fallbackSummary ?? ''}',
           status: 'draft',
           requiresReview: true,
           createdAt: DateTime.now().toIso8601String(),

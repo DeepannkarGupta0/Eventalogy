@@ -68,6 +68,9 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   final TextEditingController _customLengthCtrl = TextEditingController();
   final TextEditingController _customWidthCtrl = TextEditingController();
   final TextEditingController _customHeightCtrl = TextEditingController();
+  String _customRoomShape = 'rect';
+  final TextEditingController _customNotchWidthCtrl = TextEditingController();
+  final TextEditingController _customNotchDepthCtrl = TextEditingController();
   final TextEditingController _customNotesCtrl = TextEditingController();
   final TextEditingController _customPhotoUrlCtrl = TextEditingController();
   final List<PickedSpacePhoto> _customPhotos = [];
@@ -101,11 +104,19 @@ class _UserPlannerViewState extends State<UserPlannerView> {
   final TextEditingController _visionNotesCtrl = TextEditingController();
 
   static const List<String> _stepTitles = [
-    'Event Type',
-    'Location & Space',
-    'Date & Scale',
-    'Budget Scope',
-    'Services & Vision',
+    'Event type',
+    'Location & room',
+    'Date & guests',
+    'Budget',
+    'Services',
+  ];
+
+  static const List<String> _stepHelp = [
+    'Start with the occasion. Pick a type or choose Other to type your own.',
+    'Choose country, state and city first. Then pick a listed venue style or your own room.',
+    'Set the date and how many guests you expect so the plan can size the space.',
+    'Give a total budget. You can ask the assistant to adjust it later.',
+    'Pick the services you need and add any must-have notes for the plan.',
   ];
 
   @override
@@ -172,6 +183,8 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     _customLengthCtrl.dispose();
     _customWidthCtrl.dispose();
     _customHeightCtrl.dispose();
+    _customNotchWidthCtrl.dispose();
+    _customNotchDepthCtrl.dispose();
     _customNotesCtrl.dispose();
     _customPhotoUrlCtrl.dispose();
     _guestCountCtrl.dispose();
@@ -483,7 +496,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
       );
     } else {
       promptBuffer.writeln(
-        '   Space Mode: Eventology Curated Venue ($_effectiveVenueStyle) — Eventology handles CAD design & production specs.',
+        '   Space Mode: Eventalogy Curated Venue ($_effectiveVenueStyle) — Eventalogy handles CAD design & production specs.',
       );
     }
 
@@ -514,6 +527,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
           'lengthFt': double.tryParse(len),
           'widthFt': double.tryParse(wid),
           'ceilingHeightFt': double.tryParse(hgt),
+          'shape': _customRoomShape,
+          if (_customRoomShape == 'l_shape') ...{
+            'notchWidthFt': double.tryParse(_customNotchWidthCtrl.text.trim()),
+            'notchDepthFt': double.tryParse(_customNotchDepthCtrl.text.trim()),
+          },
           'photoNames': _customPhotos.map((p) => p.name).toList(),
           'photoUrls': _customPhotoUrls,
           'notes': customNotes,
@@ -847,10 +865,11 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Step ${_currentStep + 1} of 5',
+                      'Step ${_currentStep + 1} of 5 · ${_stepHelp[_currentStep]}',
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
+                        height: 1.35,
                       ),
                     ),
                   ],
@@ -1291,7 +1310,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
             final optA = _buildSpaceModeCard(
               mode: 'eventalogy_venue',
               icon: Icons.apartment_outlined,
-              title: 'Eventology finds the venue',
+              title: 'Eventalogy finds the venue',
               subtitle: 'We source a verified venue and check layout, power and safety.',
             );
             final optB = _buildSpaceModeCard(
@@ -2107,13 +2126,95 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           const Text(
-            'Space photos / floorplan (optional, up to 5)',
+            'Room shape',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Rectangle'),
+                selected: _customRoomShape == 'rect',
+                onSelected: (_) => setState(() => _customRoomShape = 'rect'),
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surface,
+                labelStyle: TextStyle(
+                  color: _customRoomShape == 'rect'
+                      ? Colors.black
+                      : AppColors.textPrimary,
+                  fontSize: 12,
+                ),
+              ),
+              ChoiceChip(
+                label: const Text('L-shaped room'),
+                selected: _customRoomShape == 'l_shape',
+                onSelected: (_) => setState(() => _customRoomShape = 'l_shape'),
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surface,
+                labelStyle: TextStyle(
+                  color: _customRoomShape == 'l_shape'
+                      ? Colors.black
+                      : AppColors.textPrimary,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          if (_customRoomShape == 'l_shape') ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildDimInput(
+                    _customNotchWidthCtrl,
+                    'Notch width (ft)',
+                    'e.g. 10',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildDimInput(
+                    _customNotchDepthCtrl,
+                    'Notch depth (ft)',
+                    'e.g. 12',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'The notch is cut from one corner. Keep at least 10 ft free in both directions.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.5,
+                height: 1.35,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          const Text(
+            'Room photos / floorplan (2-4 photos recommended, up to 5)',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Enter length, width and height first. Photos help prepare the draft room estimate; you review and confirm all measurements before the plan is saved.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5,
+              height: 1.35,
             ),
           ),
           const SizedBox(height: 8),

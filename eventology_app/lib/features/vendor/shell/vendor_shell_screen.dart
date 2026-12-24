@@ -85,7 +85,7 @@ class _VendorShellScreenState extends State<VendorShellScreen> {
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Eventology',
+                      'Eventalogy',
                       style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
@@ -135,7 +135,7 @@ class _VendorShellScreenState extends State<VendorShellScreen> {
                       ),
                       SizedBox(width: 10),
                       Text(
-                        'Back to Eventology',
+                        'Back to Eventalogy',
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13,

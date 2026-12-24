@@ -1,7 +1,7 @@
 /**
  * Knowledge Retrieval & Context Grounding Service (Milestone 62 / Component C)
  *
- * Grounded RAG & Few-Shot Context Injection for Autonomous Eventology Agents:
+ * Grounded RAG & Few-Shot Context Injection for Autonomous Eventalogy Agents:
  * - Ingests and caches Production Knowledge Units (PKUs) generated during post-event closeout.
  * - Injects verified historical facts (peak electrical loads, load-cell rigging weights,
  *   FOH acoustic levels, diesel fuel burn rates, operational gotchas) into agent prompt contexts.

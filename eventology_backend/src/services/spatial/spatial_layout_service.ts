@@ -271,7 +271,7 @@ export class SpatialLayoutService {
     .join("\n  ")}
   <rect x="60" y="340" width="680" height="50" fill="rgba(245, 158, 11, 0.1)" stroke="#F59E0B" stroke-width="1" rx="4" />
   <text x="80" y="365" fill="#FCD34D" font-family="monospace" font-size="10" font-weight="600">REMEDIATION REQUIRED: Record verified room lengthM and widthM in venue profile.</text>
-  <text x="80" y="380" fill="#FCD34D" font-family="monospace" font-size="10">Eventology strictly prohibits guessing or silently inventing venue dimensions.</text>
+  <text x="80" y="380" fill="#FCD34D" font-family="monospace" font-size="10">Eventalogy strictly prohibits guessing or silently inventing venue dimensions.</text>
 </svg>`;
   }
 }

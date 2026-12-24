@@ -259,7 +259,7 @@ describe("ProductionArtifact State Foundation Tests", () => {
         lastError: null,
         agentHistory: [{ agent: "event_intake_agent", stage: "intake", status: "success", startedAt: "2026-10-20T10:00:00Z" }],
         conversationHistory: [
-          { content: "Hello Eventology", role: "user" },
+          { content: "Hello Eventalogy", role: "user" },
           { content: "Welcome! Let us plan your event.", role: "assistant" },
         ],
         artifacts: [sampleArtifact],

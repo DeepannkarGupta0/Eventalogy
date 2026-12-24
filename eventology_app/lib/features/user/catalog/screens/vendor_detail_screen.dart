@@ -8,8 +8,9 @@ import '../../../../core/utils/image_url.dart';
 import '../../../../models/vendor_model.dart';
 import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
+import '../../../../services/plan_approval_api_service.dart';
+import '../../../../services/analytics_service.dart';
 import '../../../../services/public_catalog_service.dart';
-import '../widgets/manual_enquiry_sheet.dart';
 
 class VendorDetailScreen extends StatefulWidget {
   final String vendorId;
@@ -68,12 +69,12 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
     setState(() => _future = _load());
   }
 
-  Future<void> _handleEnquiry(VendorModel vendor) async {
+  Future<void> _addToShortlist(VendorModel vendor) async {
     final user = authStateNotifier.user ?? FirebaseAuth.instance.currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Sign in to request a quote from this vendor.'),
+          content: const Text('Sign in to save this vendor to your shortlist.'),
           backgroundColor: AppColors.surfaceHighlight,
           action: SnackBarAction(
             label: 'Sign in',
@@ -84,13 +85,43 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
       );
       return;
     }
-
-    final success = await ManualEnquirySheet.show(context, vendor: vendor);
-    if (success == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Enquiry sent to ${vendor.businessName}.')),
+    try {
+      await PlanApprovalApiService().addToShortlist(
+        type: 'vendor',
+        itemId: vendor.vendorId,
+        name: vendor.businessName,
       );
+      AnalyticsService.instance.track('shortlist_added',
+          page: '/vendors/${vendor.vendorId}',
+          properties: {'type': 'vendor', 'itemId': vendor.vendorId});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${vendor.businessName} added to your shortlist.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
     }
+  }
+
+  void _addToPlan(VendorModel vendor) {
+    context.push(
+      '/ai-chat',
+      extra: {
+        'autoOpenChat': true,
+        'initialMessage': 'I want to include ${vendor.businessName} in my event plan.',
+        'initialRequirements': {
+          'preferredVendorId': vendor.vendorId,
+          'preferredVendorName': vendor.businessName,
+        },
+      },
+    );
   }
 
   String _dayRateLabel(int? paise) {
@@ -409,7 +440,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                           Expanded(
                             child: Text(
                               vendor.verified
-                                  ? 'Eventology has reviewed this partner\'s business details.'
+                                  ? 'Eventalogy has reviewed this partner\'s business details.'
                                   : 'This partner\'s business details have not been verified yet. Confirm credentials and terms directly before booking.',
                               style: const TextStyle(
                                 color: AppColors.textSecondary,
@@ -484,13 +515,14 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: () => _handleEnquiry(vendor),
+                        key: const Key('vendor_add_to_plan_btn'),
+                        onPressed: () => _addToPlan(vendor),
                         icon: const Icon(
-                          Icons.request_quote_outlined,
+                          Icons.auto_awesome_rounded,
                           size: 18,
                         ),
                         label: const Text(
-                          'Request a quote',
+                          'Add to plan',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -509,6 +541,42 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const Key('vendor_add_to_shortlist_btn'),
+                        onPressed: () => _addToShortlist(vendor),
+                        icon: const Icon(
+                          Icons.bookmark_add_outlined,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Add to shortlist',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.glassBorder),
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Enquiries are sent only after you review an AI plan and an admin approves it.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        height: 1.4,
                       ),
                     ),
                   ],

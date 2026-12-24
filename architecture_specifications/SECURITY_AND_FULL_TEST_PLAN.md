@@ -236,3 +236,28 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Signed release AAB/APK + iOS TestFlight need keystore/passwords/Play console and macOS/Xcode.
 - Rooms remain rectangular; 3D is stylized primitive geometry not photorealistic equipment CAD; sharing is read-only + comments, not live co-editing.
 - Job worker is Firestore polling inside backend process; no external Redis/queue, external monitoring/alerting service, or live email/FCM/WhatsApp/Instagram credentials configured.
+
+---
+
+## 11. Eventalogy Roadmap Pass 1 - 24 Dec 2026
+
+### Added / fixed
+- **Inquiry approval gate:** new `plan_approvals` queue and `PlanApprovalService`. Customer AI-plan approval now queues a pending admin approval instead of routing to booking_agent; one admin approval approves the plan and atomically dispatches `enquiries` + partner notifications + audit log, creating/attaching the event. Admin rejection blocks later approval. Admin-only role checks enforced.
+- **No direct inquiries:** venue/vendor detail screens now show **Add to plan** and **Add to shortlist** only; manual enquiry sheet removed. Website browse/detail/packages WhatsApp lead buttons removed; shortlist is browser-local with a `/shortlist` page. Firestore rules deny non-admin `enquiries` creates and keep `plan_approvals`, `user_shortlists`, `analytics_events` backend-only.
+- **Brand + planner wording:** visible Eventology -> Eventalogy across website, app, backend user-facing strings; app web title/manifest updated. Five-step planner titles/helpers rewritten with clearer order (event, place/room, date/guests, budget, services); AI intake prompt rewritten to ask facts in a fixed practical order. Android app label/package IDs kept stable for deployment safety; client/admin vs partner app split implemented as build entrypoints/variant (`main_partner.dart`, `--dart-define=PARTNER_APP=true`) with `/partner-required` guard (store listing IDs still need console access).
+- **First-party analytics + consent:** backend `POST /api/analytics/events` (rate-limited, sanitized, no PII) + admin-only `GET /api/analytics/admin/summary`; website replaces PostHog loader with first-party tracker + consent banner + automatic page_view/ui_click; Flutter `AnalyticsService` + consent overlay + route/screen tracking + key action events; Admin > Live operations > Analytics tab; website privacy policy section 14 added and third-party analytics references removed.
+- **Room measurement-first + non-rectangular:** `POST /api/design/room-estimate` requires user-entered length/width/height first and 2-4 photos, supports rectangle or L-shape notch, returns a draft requiring confirmation (photos are references, never measurements). Planner custom-space form adds Rectangle / L-shaped room + notch width/depth. Design planner accepts `room.shape = "l_shape"` with `notch` (north-east cut-out), subtracts notch area, keeps initial layout in main rectangle. Design studio adds room shape/notch fields; model parses shape/notch/photoCount.
+- **Security/agent tests:** `security_rules.test.ts`, `plan_approval_gate.test.ts`, `analytics_service.test.ts`, `room_estimate.test.ts`; website App Router analytics wrapped in Suspense.
+
+### Verification
+- Backend non-emulator: **75 suites / 776 tests passed** (`npx jest --runInBand --silent --testPathIgnorePatterns emulator --forceExit`), including 4 new test files (15 new tests). `npx tsc --noEmit` clean.
+- Flutter full suite: **165 tests passed**; changed-area analyzer has no errors (existing repo info/warning lints remain). New tests cover plan approval/shortlist API client and analytics consent/tracking.
+- Website `npm run build` succeeded (31 pages incl. `/shortlist`); first build failed with transient Windows `spawn UNKNOWN`, immediate retry passed.
+- Not re-run this pass: Firebase emulator suites (2 suites / 37 tests previously passed); emulator harness not started. Android debug/release APK was not rebuilt per user instruction to hold APK/build pushes. Nothing deployed yet this pass.
+
+### Still blocked / not done
+- Firebase Console access to deploy updated `firestore.rules` and create separate partner/customer app IDs; until rules deploy, production still uses old enquiry rule.
+- Email/FCM/WhatsApp/Instagram credentials and payment/payout credentials remain pending.
+- Signed APK/AAB, Play upload, live authenticated click-through, production deploy of backend/website/studio.
+- Android analytics consent is session-scoped (in-memory) rather than persistent across launches; website shortlist is browser-local and not yet synced to app account.
+- Photo-to-plan UI currently accepts photos in the 5-step custom-space planner (web picker) and dimensions-first draft API; Android gallery picker for the design studio and 2D canvas drawing of the L-shaped notch cut-out are not built. 3D/CAD output remains stylized primitive geometry, not photorealistic equipment models.

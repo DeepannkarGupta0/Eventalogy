@@ -130,7 +130,7 @@ class _SharedDesignPlanScreenState extends State<SharedDesignPlanScreen> {
         actions: [
           TextButton(
             onPressed: () => context.go('/home'),
-            child: const Text('Open Eventology'),
+            child: const Text('Open Eventalogy'),
           ),
         ],
       ),

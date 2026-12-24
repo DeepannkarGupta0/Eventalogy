@@ -1,5 +1,5 @@
 /**
- * Lightweight operational observability for Eventology backend.
+ * Lightweight operational observability for Eventalogy backend.
  * No external service is required: exposes Prometheus-style counters and
  * optional webhook alerts when ALERT_WEBHOOK_URL is configured.
  */
@@ -50,7 +50,7 @@ export async function sendOperationalAlert(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: `[Eventology backend] ${message}`,
+        text: `[Eventalogy backend] ${message}`,
         service: "eventology-agent-runtime",
         timestamp: new Date().toISOString(),
         details,

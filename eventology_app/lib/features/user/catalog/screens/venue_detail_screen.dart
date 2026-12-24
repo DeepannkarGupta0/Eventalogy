@@ -8,8 +8,9 @@ import '../../../../core/utils/image_url.dart';
 import '../../../../models/venue_model.dart';
 import '../../../../services/auth_state_notifier.dart';
 import '../../../../services/firestore/catalog_repository.dart';
+import '../../../../services/plan_approval_api_service.dart';
+import '../../../../services/analytics_service.dart';
 import '../../../../services/public_catalog_service.dart';
-import '../widgets/manual_enquiry_sheet.dart';
 
 class VenueDetailScreen extends StatefulWidget {
   final String venueId;
@@ -85,14 +86,12 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     setState(() => _future = _load());
   }
 
-  Future<void> _handleEnquiry(VenueModel venue) async {
+  Future<void> _addToShortlist(VenueModel venue, String? city) async {
     final user = authStateNotifier.user ?? FirebaseAuth.instance.currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Sign in to send an availability enquiry to this venue.',
-          ),
+          content: const Text('Sign in to save this venue to your shortlist.'),
           backgroundColor: AppColors.surfaceHighlight,
           action: SnackBarAction(
             label: 'Sign in',
@@ -103,13 +102,44 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
       );
       return;
     }
-
-    final success = await ManualEnquirySheet.show(context, venue: venue);
-    if (success == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Enquiry sent to ${venue.name}.')));
+    try {
+      await PlanApprovalApiService().addToShortlist(
+        type: 'venue',
+        itemId: venue.venueId,
+        name: venue.name,
+        city: city ?? '',
+      );
+      AnalyticsService.instance.track('shortlist_added',
+          page: '/venues/${venue.venueId}',
+          properties: {'type': 'venue', 'itemId': venue.venueId});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${venue.name} added to your shortlist.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
     }
+  }
+
+  void _addToPlan(VenueModel venue, String? city) {
+    context.push(
+      '/ai-chat',
+      extra: {
+        'autoOpenChat': true,
+        'initialMessage':
+            'I want to plan an event at ${venue.name}${city != null && city.isNotEmpty ? ' in $city' : ''}.',
+        'initialRequirements': {
+          if (city != null && city.isNotEmpty) 'location': city,
+          'preferredVenueId': venue.venueId,
+          'preferredVenueName': venue.name,
+        },
+      },
+    );
   }
 
   String _formatRupees(num amount) =>
@@ -490,13 +520,15 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: () => _handleEnquiry(venue),
+                        key: const Key('venue_add_to_plan_btn'),
+                        onPressed: () =>
+                            _addToPlan(venue, data.locationLabel?.split(',').first.trim()),
                         icon: const Icon(
-                          Icons.calendar_month_rounded,
+                          Icons.auto_awesome_rounded,
                           size: 18,
                         ),
                         label: const Text(
-                          'Check availability & request a quote',
+                          'Add to plan',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -515,6 +547,43 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const Key('venue_add_to_shortlist_btn'),
+                        onPressed: () =>
+                            _addToShortlist(venue, data.locationLabel?.split(',').first.trim()),
+                        icon: const Icon(
+                          Icons.bookmark_add_outlined,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Add to shortlist',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.glassBorder),
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Enquiries are sent only after you review an AI plan and an admin approves it.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        height: 1.4,
                       ),
                     ),
                   ],

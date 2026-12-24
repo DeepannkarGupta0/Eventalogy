@@ -14,7 +14,7 @@ const options = {
     'Authorization': 'Bearer YOUR_API_KEY_HERE',
     'Content-Type': 'application/json',
     'HTTP-Referer': 'http://localhost:3000',
-    'X-Title': 'Eventology'
+    'X-Title': 'Eventalogy'
   }
 };
 

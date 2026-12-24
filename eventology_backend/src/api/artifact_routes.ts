@@ -33,7 +33,7 @@ artifactRouter.post("/:workflowId/generate-pdf", verifyFirebaseToken, async (req
     }
 
     let targetArtifact: ProductionArtifact | null = null;
-    let eventName = "Eventology Production";
+    let eventName = "Eventalogy Production";
     let venueName = "Main Convention Hall";
     let guestCount = 350;
 

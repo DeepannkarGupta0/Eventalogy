@@ -318,6 +318,12 @@ class _AccountMenuButton extends StatelessWidget {
           case 'enquiries':
             context.push('/my-enquiries');
             break;
+          case 'shortlist':
+            context.push('/shortlist');
+            break;
+          case 'plan_approvals':
+            context.push('/plan-approvals');
+            break;
           case 'admin':
             context.push('/admin');
             break;
@@ -352,6 +358,20 @@ class _AccountMenuButton extends StatelessWidget {
           child: _MenuItemLabel(
             icon: Icons.assignment_outlined,
             label: 'My Enquiries',
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'plan_approvals',
+          child: _MenuItemLabel(
+            icon: Icons.hourglass_top_rounded,
+            label: 'Plan Approvals',
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'shortlist',
+          child: _MenuItemLabel(
+            icon: Icons.bookmark_added_outlined,
+            label: 'Shortlist',
           ),
         ),
         if (role == 'admin')

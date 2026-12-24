@@ -81,7 +81,7 @@ export class RunOfShowExportService {
           bufferPages: true,
           info: {
             Title: `Run of Show Call Sheet: ${session.sessionId}`,
-            Author: "Eventology Autonomous Engineering System",
+            Author: "Eventalogy Autonomous Engineering System",
             Subject: "Day-of-Event Master Run of Show Call Sheet",
             CreationDate: new Date(),
           },

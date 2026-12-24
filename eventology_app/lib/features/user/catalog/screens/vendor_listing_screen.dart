@@ -82,7 +82,7 @@ class _VendorListingScreenState extends State<VendorListingScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Production teams listed on Eventology for audio, lighting, staging, décor and hospitality.',
+                      'Production teams listed on Eventalogy for audio, lighting, staging, décor and hospitality.',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 13.5,

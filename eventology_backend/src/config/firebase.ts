@@ -63,7 +63,7 @@ if (!getApps().length) {
   }
 }
 
-// The Eventology project uses the 'user-data' named Firestore database,
+// The Eventalogy project uses the 'user-data' named Firestore database,
 // not the default database. All agent tools and services must use this instance.
 export const db = getFirestore("user-data");
 try {

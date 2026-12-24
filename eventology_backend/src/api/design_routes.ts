@@ -46,6 +46,7 @@ import {
   runGoldenSetEvaluation,
 } from "../services/design/design_evaluation_service";
 import { DesignCollaborationService } from "../services/design/design_collaboration_service";
+import { buildRoomDraft } from "../services/design/room_estimate_service";
 
 export const designRouter = Router();
 
@@ -240,6 +241,25 @@ designRouter.post("/preview", previewLimiter, async (req: Request, res: Response
     res.json({ design: plan });
   } catch (err) {
     sendError(res, err, "Could not generate design preview.");
+  }
+});
+
+// Measurement-first room draft from dimensions + 2-4 room photos.
+designRouter.post("/room-estimate", previewLimiter, async (req: Request, res: Response) => {
+  try {
+    const result = buildRoomDraft(req.body ?? {});
+    if (!result.ok) {
+      res.status(400).json({
+        error: result.errors[0],
+        errors: result.errors,
+        fieldErrors: result.fieldErrors,
+        code: "ROOM_DRAFT_INVALID",
+      });
+      return;
+    }
+    res.json({ success: true, draft: result.draft });
+  } catch (err) {
+    sendError(res, err, "Could not build the room draft.");
   }
 });
 

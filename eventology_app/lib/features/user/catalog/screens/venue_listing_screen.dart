@@ -77,7 +77,7 @@ class _VenueListingScreenState extends State<VenueListingScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Event spaces listed on Eventology, with capacity and pricing as provided by each venue.',
+                      'Event spaces listed on Eventalogy, with capacity and pricing as provided by each venue.',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 13.5,

@@ -33,7 +33,7 @@ async function runProviderCheck() {
       greeting: z.string().describe("Greeting text")
     });
     const structuredLlm = llm.withStructuredOutput(Schema);
-    const res = await structuredLlm.invoke("Say hello to Eventology.");
+    const res = await structuredLlm.invoke("Say hello to Eventalogy.");
     console.log("Structured Response:", JSON.stringify(res, null, 2));
     console.log("Structured Output: PASS");
   } catch (err: any) {

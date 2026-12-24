@@ -658,7 +658,7 @@ class _VendorAvailabilityViewState extends State<VendorAvailabilityView> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'You have not configured your operating schedule. Eventology requires explicit availability to prevent double bookings and confirm quotations.',
+            'You have not configured your operating schedule. Eventalogy requires explicit availability to prevent double bookings and confirm quotations.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 12,

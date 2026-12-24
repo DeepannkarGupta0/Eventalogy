@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import '../../../../core/config/api_config.dart';
 import '../models/agent_workflow_models.dart';
 
+import '../../../../services/analytics_service.dart';
+
 class AgentApiService {
   final http.Client _client;
   final String _baseUrl;
@@ -324,6 +326,10 @@ class AgentSessionController extends ChangeNotifier {
           approved: approved,
           note: note,
         ),
+      );
+      AnalyticsService.instance.track(
+        approved ? 'plan_submitted' : 'plan_changes_requested',
+        page: '/ai-chat',
       );
     } catch (e) {
       _error = "Couldn't reach the planning service. Check your connection and try again.";

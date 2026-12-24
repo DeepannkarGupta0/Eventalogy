@@ -205,7 +205,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Join Eventology',
+                    'Join Eventalogy',
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,

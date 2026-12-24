@@ -116,7 +116,7 @@ function requireScope(
 
 export const MCP_TOOL_CATALOG: McpToolMetadata[] = [
   { name: "list_event_types", category: "discovery", description: "List supported corporate and social event types.", requiresAuth: false },
-  { name: "list_locations", category: "discovery", description: "List active cities/locations supported by Eventology.", requiresAuth: false },
+  { name: "list_locations", category: "discovery", description: "List active cities/locations supported by Eventalogy.", requiresAuth: false },
   { name: "list_service_categories", category: "discovery", description: "List active production and hospitality service categories.", requiresAuth: false },
   { name: "search_venues", category: "discovery", description: "Search verified venues by city, capacity, and venue type.", requiresAuth: false },
   { name: "get_venue_details", category: "discovery", description: "Get full technical and amenity details for a venue.", requiresAuth: false },
@@ -132,13 +132,13 @@ export const MCP_TOOL_CATALOG: McpToolMetadata[] = [
   { name: "generate_floorplan_xml", category: "engineering", description: "Generate deterministic Draw.io mxGraphModel XML floorplan and embed URL.", requiresAuth: false },
   { name: "generate_stage_cues", category: "engineering", description: "Generate SMPTE show cues and curfew time-compression schedule.", requiresAuth: false },
   { name: "generate_concept_visual", category: "engineering", description: "Generate a photorealistic 8K event production concept render.", requiresAuth: true },
-  { name: "plan_event_with_agent", category: "planning", description: "Run Eventology's multi-agent LangGraph planner to produce recommendations and budget.", requiresAuth: true },
-  { name: "create_event_workspace", category: "handoff", description: "Create a draft corporate event workspace and return its Eventology Studio URL.", requiresAuth: true },
+  { name: "plan_event_with_agent", category: "planning", description: "Run Eventalogy's multi-agent LangGraph planner to produce recommendations and budget.", requiresAuth: true },
+  { name: "create_event_workspace", category: "handoff", description: "Create a draft corporate event workspace and return its Eventalogy Studio URL.", requiresAuth: true },
   { name: "create_vendor_enquiry", category: "handoff", description: "Send a non-binding availability enquiry to a vendor for an event.", requiresAuth: true },
   { name: "prepare_booking_checkout", category: "handoff", description: "Validate availability and create a pending checkout URL for human approval (never auto-charges).", requiresAuth: true },
 ];
 
-export function createEventologyMcpServer(context: McpAuthContext): McpServer {
+export function createEventalogyMcpServer(context: McpAuthContext): McpServer {
   const server = new McpServer(
     {
       name: "eventology-mcp",
@@ -149,7 +149,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
         tools: {},
       },
       instructions:
-        "Eventology MCP Server exposes deterministic corporate event discovery, NBC 2016 spatial safety proofs, Draw.io floorplans, show-cue timing, multi-agent planning, and two-step human-approved checkout links.",
+        "Eventalogy MCP Server exposes deterministic corporate event discovery, NBC 2016 spatial safety proofs, Draw.io floorplans, show-cue timing, multi-agent planning, and two-step human-approved checkout links.",
     }
   );
 
@@ -159,7 +159,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
     "list_event_types",
     {
       title: "List Event Types",
-      description: "Returns active event types supported by Eventology (e.g., Corporate Summit, Product Launch, Gala).",
+      description: "Returns active event types supported by Eventalogy (e.g., Corporate Summit, Product Launch, Gala).",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -173,7 +173,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
     "list_locations",
     {
       title: "List Locations",
-      description: "Returns active cities and states supported by Eventology.",
+      description: "Returns active cities and states supported by Eventalogy.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -187,7 +187,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
     "list_service_categories",
     {
       title: "List Service Categories",
-      description: "Returns active service and production crew categories in Eventology.",
+      description: "Returns active service and production crew categories in Eventalogy.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -201,7 +201,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
     "search_venues",
     {
       title: "Search Venues",
-      description: "Search verified Eventology venues by city, capacity range, and venue type.",
+      description: "Search verified Eventalogy venues by city, capacity range, and venue type.",
       inputSchema: {
         city: z.string().optional().describe("City name to filter by"),
         minCapacity: z.number().optional().describe("Minimum guest capacity required"),
@@ -647,9 +647,9 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
   server.registerTool(
     "plan_event_with_agent",
     {
-      title: "Plan Event with Eventology Agent",
+      title: "Plan Event with Eventalogy Agent",
       description:
-        "Invokes Eventology's LangGraph multi-agent planner to synthesize venue/vendor matches, budget breakdown, and an Eventology Studio URL.",
+        "Invokes Eventalogy's LangGraph multi-agent planner to synthesize venue/vendor matches, budget breakdown, and an Eventalogy Studio URL.",
       inputSchema: {
         brief: z.string().describe("Corporate or event planning brief (city, date, guests, budget, requirements)"),
         eventId: z.string().optional().describe("Optional existing eventId to attach the planning session to"),
@@ -732,7 +732,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
     {
       title: "Create Event Workspace",
       description:
-        "Creates a draft corporate event workspace in Eventology and returns its eventId and direct Eventology Studio URL.",
+        "Creates a draft corporate event workspace in Eventalogy and returns its eventId and direct Eventalogy Studio URL.",
       inputSchema: {
         title: z.string().min(2).describe("Corporate or social event title"),
         eventDateStr: z.string().describe("Event date in ISO format (e.g. 2026-12-20)"),
@@ -810,7 +810,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
       title: "Create Vendor Enquiry",
       description: "Send a non-binding availability and quote enquiry to a vendor for an existing event.",
       inputSchema: {
-        eventId: z.string().describe("Eventology event ID"),
+        eventId: z.string().describe("Eventalogy event ID"),
         vendorId: z.string().describe("Target vendor ID"),
         serviceId: z.string().describe("Service ID being enquired about"),
         message: z.string().describe("Human-readable enquiry brief"),
@@ -847,9 +847,9 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
     {
       title: "Prepare Booking Checkout (Two-Step Human Approval)",
       description:
-        "Validates venue/vendor availability and creates a PENDING booking draft + Eventology Studio checkout URL for human review and payment sign-off. NEVER auto-charges or finalizes escrow payment.",
+        "Validates venue/vendor availability and creates a PENDING booking draft + Eventalogy Studio checkout URL for human review and payment sign-off. NEVER auto-charges or finalizes escrow payment.",
       inputSchema: {
-        eventId: z.string().describe("Eventology event ID owned by the authenticated user"),
+        eventId: z.string().describe("Eventalogy event ID owned by the authenticated user"),
         venueId: z.string().optional().describe("Venue ID to prepare booking for"),
         vendorId: z.string().optional().describe("Vendor ID to prepare booking for"),
         serviceId: z.string().optional().describe("Service ID if booking a vendor service"),
@@ -1011,7 +1011,7 @@ export function createEventologyMcpServer(context: McpAuthContext): McpServer {
         checkoutUrl,
         studioUrl: buildStudioEventUrl(args.eventId),
         message:
-          "Pending checkout draft created. Open the Eventology Studio checkoutUrl to review terms and authorize payment.",
+          "Pending checkout draft created. Open the Eventalogy Studio checkoutUrl to review terms and authorize payment.",
       });
     }
   );

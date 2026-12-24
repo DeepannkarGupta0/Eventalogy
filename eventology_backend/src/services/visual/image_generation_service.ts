@@ -104,7 +104,7 @@ export class ImageGenerationService {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": process.env.EVENTOLOGY_WEB_URL || "https://eventology.in",
-        "X-Title": "Eventology AI Visual Studio",
+        "X-Title": "Eventalogy AI Visual Studio",
       },
       body: JSON.stringify({
         model: process.env.OPENROUTER_IMAGE_MODEL || "black-forest-labs/flux-1.1-pro",

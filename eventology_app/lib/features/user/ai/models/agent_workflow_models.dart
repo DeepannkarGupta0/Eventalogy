@@ -102,8 +102,8 @@ const List<AgentNodeDescriptor> kAgentPipelineCatalog = [
   ),
   AgentNodeDescriptor(
     nodeId: 'booking_agent',
-    title: 'Booking & Allocation',
-    role: 'Creates event, enquiry, booking & reservation records in Firestore',
+    title: 'Admin Approval & Enquiries',
+    role: 'After one admin approval, sends enquiries to matched venues/vendors',
     mode: 'LLM',
     group: 'Execution',
   ),
@@ -250,6 +250,9 @@ class AgentStateSnapshot {
   final List<Map<String, dynamic>> candidateVendors;
   final AgentBudgetBreakdown? budgetBreakdown;
   final String approvalStatus;
+  final bool adminApprovalPending;
+  final String? planApprovalId;
+  final String? adminApprovalStatus;
   final List<AgentApprovalSummary> pendingApprovals;
   final List<String> createdBookingIds;
   final List<String> createdEnquiryIds;
@@ -281,6 +284,9 @@ class AgentStateSnapshot {
     this.candidateVendors = const [],
     this.budgetBreakdown,
     this.approvalStatus = 'none',
+    this.adminApprovalPending = false,
+    this.planApprovalId,
+    this.adminApprovalStatus,
     this.pendingApprovals = const [],
     this.createdBookingIds = const [],
     this.createdEnquiryIds = const [],
@@ -329,6 +335,9 @@ class AgentStateSnapshot {
             )
           : null,
       approvalStatus: map['approvalStatus']?.toString() ?? 'none',
+      adminApprovalPending: map['adminApprovalPending'] == true,
+      planApprovalId: map['planApprovalId']?.toString(),
+      adminApprovalStatus: map['adminApprovalStatus']?.toString(),
       pendingApprovals: toMapList(map['pendingApprovals'])
           .map(AgentApprovalSummary.fromMap)
           .toList(),

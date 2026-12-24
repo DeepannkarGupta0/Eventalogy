@@ -689,3 +689,15 @@ Parallel tracks: **A = agents/backend**, **B = web studio UI**, **C = data/admin
 - Signed release APK/AAB and iOS TestFlight require an upload keystore/passwords, Play account, macOS/Xcode/signing; only the signing hook + debug APK are available.
 - Rooms remain rectangular-only; 3D is stylized primitive geometry (not photorealistic equipment CAD models); shared plans are read-only + comments (no live multi-user co-editing).
 - Job worker is Firestore-backed polling in the backend process (no external Redis/BullMQ), and external monitoring/alert service, real email/FCM providers, WhatsApp/Instagram tokens still require deployment credentials.
+
+---
+
+## 28. Eventalogy Roadmap Pass 1 - 24 Dec 2026
+
+- Added single admin approval gate (`plan_approvals`) between customer AI-plan approval and partner inquiries; `PlanApprovalService` dispatches enquiries/notifications/audit atomically on approve and blocks rejected requests.
+- `orchestrator_agent` no longer routes approved plans to `booking_agent`; safety holds still route to `technical_review_agent` before admin queue. Approval agent queues plan for admin and logs queue errors without losing customer decision.
+- Rewrote `event_intake_agent` prompt to ask facts in fixed order (event type, location, date, guests, budget, services), with own-room length/width/height asked before photos; custom-space schema now preserves `shape`, `notchWidthFt`, `notchDepthFt`.
+- Added first-party analytics service/routes, consent-gated website/Flutter trackers, admin analytics tab, and privacy policy analytics section.
+- Added measurement-first `room-estimate` draft endpoint (dimensions first, 2-4 photos, optional L-shape notch) and L-shape room support in design planner/service/types; `dark`/CAD realism still primitive.
+- Brand rename to Eventalogy in visible strings; Flutter partner/customer variant entrypoints added; Firestore rules restrict direct enquiry creation and new backend collections.
+- Verification: backend 75 suites / 776 non-emulator tests pass; Flutter 165 tests pass; website production build succeeds. No deploy/APK per instruction.

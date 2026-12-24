@@ -106,6 +106,47 @@ class DesignApiService {
     );
   }
 
+  /// Measurement-first room draft for 2-4 room photos. Dimensions must be
+  /// entered by the user first; the draft is never saved until confirmed.
+  Future<Map<String, dynamic>> roomEstimateDraft({
+    required double lengthM,
+    required double widthM,
+    double? ceilingHeightM,
+    bool openSky = false,
+    String shape = 'rect',
+    double? notchWidthM,
+    double? notchDepthM,
+    required List<String> photos,
+    String notes = '',
+  }) async {
+    final res = await _client
+        .post(
+          Uri.parse('$_baseUrl/room-estimate'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'room': {
+              'lengthM': lengthM,
+              'widthM': widthM,
+              if (openSky) 'openSky': true else 'ceilingHeightM': ceilingHeightM,
+              'shape': shape,
+              if (shape == 'l_shape')
+                'notch': {'widthM': notchWidthM, 'depthM': notchDepthM},
+            },
+            'photos': photos.take(4).toList(),
+            if (notes.trim().isNotEmpty) 'notes': notes.trim(),
+          }),
+        )
+        .timeout(_timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      _throwHttp(res, 'Could not prepare the room draft.');
+    }
+    final data = jsonDecode(res.body);
+    if (data is Map && data['draft'] is Map) {
+      return Map<String, dynamic>.from(data['draft'] as Map);
+    }
+    return <String, dynamic>{};
+  }
+
   Future<DesignMutationResult> generate(Map<String, dynamic> request) async {
     final res = await _client
         .post(

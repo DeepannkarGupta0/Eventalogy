@@ -1,5 +1,5 @@
 
-describe("Eventology LangGraph Architecture Tests", () => {
+describe("Eventalogy LangGraph Architecture Tests", () => {
   
   describe("1. State Creation & Defaults", () => {
     it("should initialize default state correctly", () => {
