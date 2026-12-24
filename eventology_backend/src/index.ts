@@ -57,20 +57,29 @@ app.use((req, res, next) => {
 });
 
 // Hardened CORS policy: Whitelist allowed origins in production
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
-  : process.env.NODE_ENV === "production"
-  ? [
-      "https://eventology-website.vercel.app",
-      "https://eventologyweb.vercel.app",
-      "https://eventology-web.vercel.app",
-      "https://eventology.in",
-      "https://app.eventology.in",
-      "https://eventalogy.io",
-      "https://app.eventalogy.io",
-      "https://eventalogy.in",
-    ]
-  : ["*"];
+const firstPartyOrigins = [
+  "https://eventalogy.com",
+  "https://www.eventalogy.com",
+  "https://app.eventalogy.com",
+  "https://eventalogy.io",
+  "https://app.eventalogy.io",
+  "https://eventalogy.in",
+  "https://eventology.in",
+  "https://app.eventology.in",
+  "https://www.eventology.in",
+  "https://eventology-website.vercel.app",
+  "https://eventologyweb.vercel.app",
+  "https://eventology-web.vercel.app",
+];
+const configuredOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
+  : [];
+const allowedOrigins =
+  process.env.NODE_ENV === "production"
+    ? Array.from(new Set([...configuredOrigins, ...firstPartyOrigins]))
+    : configuredOrigins.length > 0
+    ? Array.from(new Set([...configuredOrigins, ...firstPartyOrigins]))
+    : ["*"];
 
 const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {

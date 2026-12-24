@@ -14,7 +14,7 @@ services:
       - key: FIREBASE_PROJECT_ID
         value: eventalogy-p1
       - key: CORS_ORIGIN
-        value: https://eventology-website.vercel.app,https://eventalogy-p1.web.app,https://app.eventology.in
+        value: https://eventalogy.com,https://www.eventalogy.com,https://eventology-website.vercel.app,https://eventalogy-p1.web.app,https://app.eventology.in
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL
