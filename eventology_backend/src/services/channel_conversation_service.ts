@@ -42,7 +42,7 @@ interface StoredChannelConversation {
 }
 
 const CONVERSATIONS_COLLECTION = "channel_conversations";
-const STUDIO_BASE_URL = (process.env.EVENTOLOGY_APP_URL || "https://eventology-website.vercel.app/studio").replace(/\/+$/, "");
+import { buildStudioLink } from "../utils/studio_links";
 
 // In-memory conversation mappings for offline/test isolation
 const inMemoryConversations = new Map<string, StoredChannelConversation>();
@@ -61,9 +61,9 @@ function shouldUseFirestore(): boolean {
 
 function buildStudioUrl(eventId?: string | null): string {
   if (eventId) {
-    return `${STUDIO_BASE_URL}/my-events/${encodeURIComponent(eventId)}`;
+    return buildStudioLink(`/my-events/${encodeURIComponent(eventId)}`);
   }
-  return `${STUDIO_BASE_URL}/planner`;
+  return buildStudioLink("/planner");
 }
 
 function formatConciseChannelReply(rawText: string, eventId?: string | null, maxLen = 750): string {
@@ -120,7 +120,7 @@ export class ChannelConversationService {
         requiresAuthLink: true,
         promptText:
           `Welcome to Eventalogy! Your ${channel === "whatsapp" ? "WhatsApp" : "Instagram"} account is not yet connected to an Eventalogy profile. ` +
-          `Open ${STUDIO_BASE_URL}/connectors (Settings > Connected Channels), generate a 15-minute Linking Token, and send the code here.`,
+          `Open ${buildStudioLink("/connectors")} (Settings > Connected Channels), generate a 15-minute Linking Token, and send the code here.`,
       };
     }
 
@@ -185,7 +185,7 @@ export class ChannelConversationService {
             promptText:
               `You have ${userEvents.length} active events. Which event would you like to discuss?\n` +
               userEvents.map((e, idx) => `${idx + 1}. ${e.title} (ID: ${e.eventId})`).join("\n") +
-              `\nReply with the event ID or manage in ${STUDIO_BASE_URL}/my-events.`,
+              `\nReply with the event ID or manage in ${buildStudioLink("/my-events")}.`,
           };
         }
       }

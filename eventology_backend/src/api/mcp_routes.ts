@@ -11,6 +11,7 @@ import {
   MCP_TOOL_CATALOG,
   type McpAuthContext,
 } from "../services/mcp_tool_registry";
+import { buildStudioLink } from "../utils/studio_links";
 
 interface StreamableSessionEntry {
   transport: StreamableHTTPServerTransport;
@@ -368,7 +369,7 @@ mcpWellKnownRouter.get("/mcp.json", (req: Request, res: Response) => {
     authentication: {
       type: "bearer",
       keyPrefix: "evt_mcp_",
-      manageKeysUrl: `${studioUrl}/connectors`,
+      manageKeysUrl: buildStudioLink("/connectors"),
       keysApiEndpoint: `${origin}/api/connectors/keys`,
       supportsFirebaseJwt: true,
     },

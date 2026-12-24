@@ -38,8 +38,10 @@ Store these in Render environment variables (backend) and local `.env` only — 
 
 ### Instagram Messaging
 - `INSTAGRAM_PAGE_ACCESS_TOKEN` (or `META_PAGE_ACCESS_TOKEN`)
+- `INSTAGRAM_BUSINESS_ACCOUNT_ID` (IG Business Account ID used as messaging target; distinguishes the account from the linked Facebook Page)
 - `INSTAGRAM_APP_SECRET` (or `META_APP_SECRET`)
 - `INSTAGRAM_VERIFY_TOKEN` (random string)
+- `INSTAGRAM_GRAPH_VERSION` (default `v21.0`) and optional `INSTAGRAM_GRAPH_URL` override.
 - Instagram Professional account linked to the Facebook Page; Meta app permissions `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_manage_metadata`.
 - Webhook URL: `https://eventology-backend-kffn.onrender.com/api/instagram/webhook`.
 
@@ -81,9 +83,12 @@ Store these in Render environment variables (backend) and local `.env` only — 
 
 ### D. Instagram Messaging
 1. Configure Meta webhook `GET/POST /api/instagram/webhook` with `INSTAGRAM_VERIFY_TOKEN`; verify signature with `INSTAGRAM_APP_SECRET`.
-2. Existing bridge runs DMs through the same Eventalogy planner; verify it only works for linked users for account actions; unlinked users get a linking prompt.
-3. Add tokens/permissions renewal checklist (Meta long-lived tokens; page token refresh).
-4. Keep rate limits/dedupe in Firestore (`channel_guard_service`).
+2. Check setup with `GET /api/instagram/status` (authenticated; returns booleans only). It reports token/app secret/verify token/business account readiness and the messages endpoint target.
+3. Existing bridge runs DMs through the shared `ChannelConversationService` planner (same logic as WhatsApp); verify it only works for linked users for account actions; unlinked users get a linking prompt (`LNK-IG-...`).
+4. Webhook handles text, quick-reply payloads and postbacks; attachments receive a short text-only reply. Replies use quick replies and fall back to plain text when Meta rejects quick replies.
+5. App > Messaging channels shows Instagram configured/linked state and supports unlinking.
+6. Add tokens/permissions renewal checklist (Meta long-lived tokens; page token refresh).
+7. Keep rate limits/dedupe in Firestore (`channel_guard_service`).
 
 ### E. Razorpay payments + RazorpayX payouts (sync flow)
 1. Set keys and webhook secrets on Render; `RAZORPAY_API_BASE_URL` defaults to live API. `isUsingTestDouble()` must be false once live keys exist; sandbox endpoints stay disabled in production.

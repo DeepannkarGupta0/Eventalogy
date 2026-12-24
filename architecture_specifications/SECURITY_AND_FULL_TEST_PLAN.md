@@ -327,3 +327,21 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Flutter live Razorpay checkout window and FCM `firebase_messaging` client plugin/token-registration wiring after credentials.
 - Full backend non-emulator suite and emulator suites not re-run this pass; only design/auth targeted tests were rerun after the final changes.
 - Remaining product work: photorealistic equipment CAD/3D, real authenticated payment/settlement click-through.
+
+---
+
+## 15. Instagram Integration Pass - 24 Dec 2026
+
+### Added / fixed
+- **Messaging service:** supports `INSTAGRAM_BUSINESS_ACCOUNT_ID` as the message target (falls back to `me`), configurable `INSTAGRAM_GRAPH_VERSION` (default `v21.0`) / `INSTAGRAM_GRAPH_URL`, sanitized provider errors, validation for recipient/attachment URL, and plain-text fallback when Meta rejects quick replies.
+- **Webhook hardening:** handles text, quick-reply payloads, postbacks, ignores echoes/read events, dedupes and rate-limits; image/sticker-only DMs get a clear text-only reply.
+- **Agent bridge:** removed dead duplicate graph invocation path; DMs use shared `ChannelConversationService`; approval quick replies now send Approve/Reject; link tokens persist metadata; errors return a friendly DM instead of crashing.
+- **Setup status:** `GET /api/instagram/status` (authenticated, booleans only) reports token/app-secret/verify-token/business-account readiness, graph version and endpoint target.
+- **App connector:** Instagram card now checks status, shows linked identity + unlink button, shows an honest "not enabled yet" notice when server credentials are missing; copy no longer hardcodes an unverified handle.
+- **Deep links:** all channel/studio links now use hash URLs (`/studio/index.html#/...`) via shared `studio_links.ts` helper (channel conversation, Instagram/WhatsApp messages, MCP links); fixes links broken by the hash routing change.
+- **Env/docs:** `.env.example` and `INTEGRATIONS_PLAN_2026-12.md` updated with Instagram Business Account ID and graph settings.
+
+### Verification
+- Backend `tsc --noEmit` clean; `instagram_messaging_service`, `instagram_agent_bridge`, `omnichannel_identity`, `mcp_server` suites passed (31 tests).
+- Flutter analyzer no errors; `studio_redesign_test.dart` passed (3 tests).
+- Android artifacts were not rebuilt in this small Instagram pass (previous artifacts remain valid; next full build will include the connector UI update).

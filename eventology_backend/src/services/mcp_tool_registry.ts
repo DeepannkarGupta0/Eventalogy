@@ -34,6 +34,7 @@ import {
 } from "../tools/availability";
 import { createEnquiryTool } from "../tools/bookings";
 import { generateConceptVisualTool } from "../tools/visual_generation";
+import { buildStudioLink } from "../utils/studio_links";
 
 export interface McpAuthContext {
   userId: string | null;
@@ -67,10 +68,7 @@ function shouldUseFirestore(): boolean {
 }
 
 export function buildStudioEventUrl(eventId: string, query?: Record<string, string>): string {
-  const base = `${STUDIO_BASE_URL}/my-events/${encodeURIComponent(eventId)}`;
-  if (!query || Object.keys(query).length === 0) return base;
-  const qs = new URLSearchParams(query).toString();
-  return `${base}?${qs}`;
+  return buildStudioLink(`/my-events/${encodeURIComponent(eventId)}`, query);
 }
 
 function textResult(payload: unknown, isError = false) {
@@ -715,7 +713,7 @@ export function createEventalogyMcpServer(context: McpAuthContext): McpServer {
         eventId: resolvedEventId,
         studioUrl: resolvedEventId
           ? buildStudioEventUrl(resolvedEventId)
-          : `${STUDIO_BASE_URL}/planner`,
+          : buildStudioLink("/planner"),
         summaryText,
         eventRequirements: finalState?.eventRequirements ?? {},
         budgetBreakdown: finalState?.budgetBreakdown ?? null,

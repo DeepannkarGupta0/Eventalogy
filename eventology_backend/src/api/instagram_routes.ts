@@ -10,11 +10,24 @@ import { Router, Request, Response } from "express";
 import crypto from "crypto";
 import { processInstagramDirectMessage } from "../services/instagram_agent_bridge";
 import {
+  getInstagramConfigStatus,
+  sendInstagramText,
+} from "../services/instagram_messaging_service";
+import { verifyFirebaseToken } from "../middleware/auth";
+import {
   isChannelRateLimited,
   isDuplicateChannelMessage,
 } from "../services/channel_guard_service";
 
 export const instagramRouter = Router();
+
+/**
+ * GET /api/instagram/status
+ * Authenticated setup status (booleans only; never returns secrets).
+ */
+instagramRouter.get("/status", verifyFirebaseToken, (_req: Request, res: Response) => {
+  res.json({ success: true, ...getInstagramConfigStatus() });
+});
 
 // Deduplication and per-sender rate limiting use shared Firestore storage
 // (channel_guard_service) with an in-memory fallback for local tests.
@@ -104,25 +117,56 @@ instagramRouter.post("/webhook", async (req: Request, res: Response) => {
       for (const event of messagingEvents) {
         const senderId = event.sender?.id;
         const message = event.message;
+        const postback = event.postback;
 
-        if (!senderId || !message || message.is_echo) {
-          continue; // Skip echoes or empty messages
-        }
+        if (!senderId) continue;
+        if (message?.is_echo) continue; // Skip echoes
 
-        const messageId = message.mid || `${senderId}_${event.timestamp}`;
+        const messageId =
+          message?.mid ||
+          postback?.mid ||
+          `${senderId}_${event.timestamp || Date.now()}_${postback ? "postback" : "msg"}`;
+        const messageText =
+          message?.text ||
+          message?.quick_reply?.payload ||
+          postback?.payload ||
+          postback?.title;
+        const hasAttachment =
+          Array.isArray(message?.attachments) && message.attachments.length > 0;
+
+        if (!messageText && !hasAttachment) continue;
+
         if (await isDuplicateChannelMessage("instagram", messageId)) {
           continue; // Deduplicate across restarts/instances
         }
-        if (await isChannelRateLimited("instagram", String(senderId), { windowMs: 60000, max: 30 })) {
+        if (
+          await isChannelRateLimited("instagram", String(senderId), {
+            windowMs: 60000,
+            max: 30,
+          })
+        ) {
           console.warn(`[Instagram Bot] Rate limited sender ${senderId}`);
           continue;
         }
 
-        const messageText = message.text || message.quick_reply?.payload;
         if (messageText && typeof messageText === "string") {
           // Fire-and-forget processing via agent bridge
           processInstagramDirectMessage(senderId, messageText).catch((err) => {
-            console.error(`[Instagram Bot] Error processing DM from ${senderId}:`, err.message);
+            console.error(
+              `[Instagram Bot] Error processing DM from ${senderId}:`,
+              err.message
+            );
+          });
+        } else if (hasAttachment) {
+          // Keep the bot responsive to images/stickers without guessing content.
+          sendInstagramText(
+            senderId,
+            "I can only read text messages right now. Please type your event details (event type, city, date, guests and budget)."
+          ).catch((err) => {
+            console.error(
+              `[Instagram Bot] Could not reply about attachment from ${senderId}:`,
+              err?.message || err
+            );
           });
         }
       }

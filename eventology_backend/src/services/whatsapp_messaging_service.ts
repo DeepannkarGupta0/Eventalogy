@@ -1,4 +1,5 @@
 import axios from "axios";
+import { buildStudioLink } from "../utils/studio_links";
 
 const BASE_URL = "https://graph.facebook.com/v20.0";
 
@@ -101,14 +102,14 @@ export async function sendApprovalPrompt(
  * Send an account-linking prompt to an unlinked user.
  */
 export async function sendLinkingPrompt(to: string, token: string): Promise<void> {
-  const appUrl = (process.env.EVENTOLOGY_APP_URL ?? process.env.EVENTOLOGY_WEB_URL ?? "https://eventology-website.vercel.app/studio").replace(/\/+$/, "");
-  const linkUrl = `${appUrl}/link-whatsapp?code=${token}`;
+  const linkUrl = buildStudioLink("/link-whatsapp", { code: token });
+  const connectorsUrl = buildStudioLink("/connectors");
 
   const text =
     `👋 Welcome to *Eventalogy*!\n\n` +
     `Connect your WhatsApp in 1 tap to plan events and sync quotes with Studio:\n\n` +
     `🔗 ${linkUrl}\n\n` +
-    `Or open *Connectors* in Eventalogy Studio (${appUrl}/connectors) and enter code *${token.slice(0, 8).toUpperCase()}* (or DM a \`LNK-WH-...\` token here).\n\n` +
+    `Or open *Connectors* in Eventalogy Studio (${connectorsUrl}) and enter code *${token.slice(0, 8).toUpperCase()}* (or DM a \`LNK-WH-...\` token here).\n\n` +
     `_(Expires in 15 minutes)_`;
 
   await sendWhatsAppText(to, text);
