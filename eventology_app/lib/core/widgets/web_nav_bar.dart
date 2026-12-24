@@ -98,7 +98,7 @@ class WebNavBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                       const SizedBox(width: 10),
                       const Text(
-                        'EVENTOLOGY',
+                        'EVENTALOGY',
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 14.5,

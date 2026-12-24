@@ -4,17 +4,16 @@ import '../../core/theme/app_colors.dart';
 import '../../services/firebase_auth_service.dart';
 
 /// Shared multi-provider Firebase Auth actions used by LoginScreen & SignupScreen:
-/// Google Sign-In, Phone OTP (SMS), Apple, GitHub, Microsoft, and Guest (Anonymous).
+/// Google Sign-In, Phone OTP (SMS), Apple, GitHub and Microsoft.
+/// Guest / anonymous access is intentionally not offered: sign-in is compulsory.
 class AuthProviderButtons extends StatefulWidget {
   final bool isBusy;
   final ValueChanged<bool> onBusyChanged;
-  final bool showGuestOption;
 
   const AuthProviderButtons({
     super.key,
     required this.isBusy,
     required this.onBusyChanged,
-    this.showGuestOption = true,
   });
 
   @override
@@ -30,21 +29,6 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
     } catch (_) {
       _showSnack(
         "Couldn't sign in with that provider. Check your connection and try again.",
-        isError: true,
-      );
-    } finally {
-      if (mounted) widget.onBusyChanged(false);
-    }
-  }
-
-  Future<void> _runGuest() async {
-    if (widget.isBusy) return;
-    widget.onBusyChanged(true);
-    try {
-      await FirebaseAuthService.signInAsGuest();
-    } catch (_) {
-      _showSnack(
-        "Couldn't start a guest session. Check your connection and try again.",
         isError: true,
       );
     } finally {
@@ -363,25 +347,6 @@ class _AuthProviderButtonsState extends State<AuthProviderButtons> {
           ],
         ),
 
-        if (widget.showGuestOption) ...[
-          const SizedBox(height: 10),
-          TextButton.icon(
-            onPressed: widget.isBusy ? null : _runGuest,
-            icon: const Icon(
-              Icons.person_outline_rounded,
-              size: 16,
-              color: AppColors.textSecondary,
-            ),
-            label: const Text(
-              'Continue as Guest',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }

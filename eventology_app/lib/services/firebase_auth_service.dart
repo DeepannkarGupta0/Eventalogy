@@ -210,24 +210,6 @@ class FirebaseAuthService {
     }
   }
 
-  static Future<UserCredential> signInAsGuest() async {
-    try {
-      final credential = await _auth.signInAnonymously();
-      if (credential.user != null) {
-        await _ensureUserDocument(
-          credential.user!,
-          fallbackName: 'Guest Explorer',
-          providerId: 'anonymous',
-        );
-      }
-      return credential;
-    } on FirebaseAuthException catch (e) {
-      throw _handleAuthException(e, providerLabel: 'anonymous');
-    } catch (_) {
-      throw Exception('Could not start guest session.');
-    }
-  }
-
   static Future<UserCredential> signUp({
     required String email,
     required String password,

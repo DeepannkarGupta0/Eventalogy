@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'core/firebase/firebase_options.dart';
 import 'core/firebase/emulator_config.dart';
@@ -13,8 +12,7 @@ import 'services/analytics_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Clean HTML5 URL path strategy (removes '#' from web URLs)
-  usePathUrlStrategy();
+  // Default hash URL strategy works when the studio is hosted under /studio/.
   AppVariant.initFromEnvironment();
 
   try {

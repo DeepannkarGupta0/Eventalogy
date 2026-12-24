@@ -54,131 +54,75 @@ class LoadingScreen extends StatelessWidget {
   }
 }
 
+/// Central route guard. Sign-in is compulsory for every app screen except
+/// `/login` and `/signup`.
+String? routeGuard({
+  required String location,
+  required bool isLoading,
+  required bool isLoggedIn,
+  required String role,
+  required bool isPartner,
+}) {
+  if (isLoading) {
+    final loadingAllowed =
+        location == '/loading' || location == '/login' || location == '/signup';
+    return loadingAllowed ? null : '/loading';
+  }
+
+  final isAuthPage = location == '/login' || location == '/signup';
+
+  // Partner app = vendors and venues only.
+  if (isPartner) {
+    if (!isLoggedIn) return isAuthPage ? null : '/login';
+    if (role != 'vendor') {
+      return location == '/partner-required' ? null : '/partner-required';
+    }
+    return location.startsWith('/vendor') ? null : '/vendor';
+  }
+
+  // Customer app = clients and admins only. Vendors use the Partner app.
+  if (isLoggedIn && role == 'vendor') {
+    return location == '/partner-required' ? null : '/partner-required';
+  }
+
+  // Compulsory sign-in: nothing else is reachable without an account.
+  if (!isLoggedIn) {
+    return isAuthPage ? null : '/login';
+  }
+
+  if (isAuthPage || location == '/loading') {
+    return role == 'admin' ? '/admin' : '/home';
+  }
+
+  // Shared plan links stay accessible for signed-in users of any role.
+  if (location.startsWith('/shared-plan/')) return null;
+
+  if (role == 'admin') {
+    return location.startsWith('/admin') ? null : '/admin';
+  }
+  if (location.startsWith('/admin')) return '/home';
+  if (location.startsWith('/vendor')) return '/become-vendor';
+
+  return null;
+}
+
 final appRouter = GoRouter(
   initialLocation: '/',
   refreshListenable: authStateNotifier,
   redirect: (context, state) {
     // First-party analytics screen view (no-op until consent is granted).
     AnalyticsService.instance.logScreen(state.uri.path);
-    // If it's the splash screen or root on mobile, let it be.
+    // Mobile splash screen is shown at root while auth state initializes.
     if (state.matchedLocation == '/' && !kIsWeb) {
       return null;
     }
-
-    if (authStateNotifier.isLoading) {
-      final isPublic =
-          state.matchedLocation == '/' ||
-          state.matchedLocation == '/loading' ||
-          state.matchedLocation == '/home' ||
-          state.matchedLocation == '/venues' ||
-          state.matchedLocation.startsWith('/venues/') ||
-          state.matchedLocation == '/vendors' ||
-          state.matchedLocation.startsWith('/vendors/') ||
-          state.matchedLocation == '/vendors_tab' ||
-          state.matchedLocation == '/planner' ||
-          state.matchedLocation.startsWith('/planner/') ||
-          state.matchedLocation == '/ai-chat' ||
-          state.matchedLocation == '/become-vendor' ||
-          state.matchedLocation.startsWith('/shared-plan/') ||
-          state.matchedLocation == '/login' ||
-          state.matchedLocation == '/signup';
-      if (isPublic) return null;
-      return '/loading';
-    }
-
-    final isLoggedIn = authStateNotifier.isAuthenticated;
-    final role = authStateNotifier.role;
-    final isGoingToLoginOrSignup =
-        state.matchedLocation == '/login' || state.matchedLocation == '/signup';
-
-    // App split: Partner build = vendors/venues only. Customer build = clients
-    // and admins only. Vendor accounts are sent to the Partner app notice.
-    if (AppVariant.isPartner) {
-      if (!isLoggedIn) {
-        return isGoingToLoginOrSignup ? null : '/login';
-      }
-      if (role != 'vendor') {
-        return state.matchedLocation == '/partner-required'
-            ? null
-            : '/partner-required';
-      }
-      if (!state.matchedLocation.startsWith('/vendor')) {
-        return '/vendor';
-      }
-      return null;
-    }
-    if (isLoggedIn && role == 'vendor') {
-      return state.matchedLocation == '/partner-required'
-          ? null
-          : '/partner-required';
-    }
-
-    // 1. Public Routes that do NOT require authentication
-    final isPublicRoute =
-        isGoingToLoginOrSignup ||
-        state.matchedLocation == '/loading' ||
-        state.matchedLocation == '/' ||
-        state.matchedLocation == '/home' ||
-        state.matchedLocation == '/venues' ||
-        state.matchedLocation.startsWith('/venues/') ||
-        state.matchedLocation == '/vendors' ||
-        state.matchedLocation.startsWith('/vendors/') ||
-        state.matchedLocation == '/vendors_tab' ||
-        state.matchedLocation == '/planner' ||
-        state.matchedLocation.startsWith('/planner/') ||
-        state.matchedLocation == '/ai-chat' ||
-        state.matchedLocation == '/become-vendor' ||
-        state.matchedLocation.startsWith('/shared-plan/');
-
-    // Unauthenticated visitors: allow public browsing, protect private endpoints
-    if (!isLoggedIn) {
-      if (isPublicRoute) {
-        return null;
-      }
-      return '/login';
-    }
-
-    // 2. Authenticated users: redirect away from login/signup/loading
-    if (isGoingToLoginOrSignup || state.matchedLocation == '/loading') {
-      if (role == 'admin') return '/admin';
-      if (role == 'vendor') return '/vendor';
-      return '/home';
-    }
-
-    // Shared plan links stay accessible for signed-in users of any role.
-    if (state.matchedLocation.startsWith('/shared-plan/')) {
-      return null;
-    }
-
-    // 3. Admin Routing
-    if (role == 'admin') {
-      if (state.matchedLocation.startsWith('/admin')) {
-        return null;
-      }
-      return '/admin';
-    }
-
-    // 4. Non-admins cannot access Admin routes
-    if (state.matchedLocation.startsWith('/admin')) {
-      if (role == 'vendor') return '/vendor';
-      return '/home';
-    }
-
-    // 5. Vendor Routing: Vendors must ONLY access vendor routes (except /become-vendor when profile is missing)
-    if (role == 'vendor') {
-      if (!state.matchedLocation.startsWith('/vendor') &&
-          state.matchedLocation != '/become-vendor') {
-        return '/vendor';
-      }
-      return null;
-    }
-
-    // 6. User Routing: Regular users must NOT access vendor operational routes
-    if (state.matchedLocation.startsWith('/vendor')) {
-      return '/become-vendor';
-    }
-
-    return null;
+    return routeGuard(
+      location: state.matchedLocation,
+      isLoading: authStateNotifier.isLoading,
+      isLoggedIn: authStateNotifier.isAuthenticated,
+      role: authStateNotifier.role,
+      isPartner: AppVariant.isPartner,
+    );
   },
   routes: [
     GoRoute(

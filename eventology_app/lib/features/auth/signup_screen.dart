@@ -485,7 +485,6 @@ class _SignupScreenState extends State<SignupScreen> {
                   AuthProviderButtons(
                     isBusy: _isLoading,
                     onBusyChanged: (val) => setState(() => _isLoading = val),
-                    showGuestOption: false,
                   ),
                   const SizedBox(height: 24),
 

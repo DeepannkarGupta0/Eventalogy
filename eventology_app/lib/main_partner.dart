@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'core/config/app_variant.dart';
 import 'core/firebase/firebase_options.dart';
@@ -15,7 +14,7 @@ import 'services/analytics_service.dart';
 /// (or --dart-define=PARTNER_APP=true with lib/main.dart).
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  usePathUrlStrategy();
+  // Default hash URL strategy works when the studio is hosted under /studio/.
   AppVariant.forcePartnerForEntrypoint();
 
   try {

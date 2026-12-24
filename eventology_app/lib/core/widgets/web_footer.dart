@@ -43,7 +43,7 @@ class WebFooter extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     const Text(
-                      'EVENTOLOGY',
+                      'EVENTALOGY',
                       style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 12,

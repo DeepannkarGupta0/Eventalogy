@@ -101,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   SizedBox(height: 24),
                   Text(
-                    'EVENTOLOGY',
+                    'EVENTALOGY',
                     style: TextStyle(
                       fontSize: 42,
                       fontWeight: FontWeight.w900,
@@ -111,7 +111,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'THE ART OF EXQUISITE CELEBRATIONS',
+                    'EVENT PLANNING WORKSPACE',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
