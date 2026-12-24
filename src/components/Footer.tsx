@@ -12,7 +12,7 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               <img src="/logo.png" alt="Eventalogy" className="h-9 w-9 rounded-lg object-contain" />
               <span className="font-outfit text-lg font-bold tracking-widest text-white uppercase">
-                EVENTOLOGY
+                EVENTALOGY
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-400 max-w-sm">

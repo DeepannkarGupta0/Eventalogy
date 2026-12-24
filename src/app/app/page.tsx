@@ -55,7 +55,7 @@ export default function WebAppGatewayPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Open the Eventalogy workspace directly in your browser or download the Android app. Browse verified venues, request quotes from production partners, and track every booking and payment milestone.
+              Open the Eventalogy workspace directly in your browser or download the signed-in Android app. Sign in with your account to browse venues, plan your event, request quotes from production partners, and track bookings and payment milestones.
             </p>
 
             {(context.item || context.brief) && (
