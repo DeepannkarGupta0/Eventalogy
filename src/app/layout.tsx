@@ -6,7 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eventology.in"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eventalogy.com"),
   title: "Eventalogy | Event Venues, Vendors & Production Platform",
   description:
     "Plan weddings, corporate galas, concerts and celebrations with verified venues, production vendors, and a digital planning studio.",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     title: "Eventalogy | Event Venues, Vendors & Production Platform",
     description:
       "Verified venues, production partners, and milestone escrow for weddings, corporate summits, and live events across India.",
-    url: "https://eventology.in",
+    url: process.env.NEXT_PUBLIC_SITE_URL || "https://eventalogy.com",
     siteName: "Eventalogy International",
     images: [
       {

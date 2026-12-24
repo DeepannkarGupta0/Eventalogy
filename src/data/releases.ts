@@ -41,7 +41,7 @@ export const MCP_ENDPOINTS = {
   discoveryManifest: "https://eventology-backend-kffn.onrender.com/.well-known/mcp.json",
   legacySse: "https://eventology-backend-kffn.onrender.com/mcp/sse",
   connectorsKeysApi: "https://eventology-backend-kffn.onrender.com/api/connectors/keys",
-  studioConnectorsUrl: "https://eventology-website.vercel.app/studio/connectors",
+  studioConnectorsUrl: "https://eventalogy.com/studio/connectors",
   webStudioUrl: "/studio/index.html",
   localSkillUrl: "/skills/eventology-planner/SKILL.md",
   tarballUrl: `${GITHUB_RELEASE_BASE}/eventology-mcp-1.0.0.tgz`,

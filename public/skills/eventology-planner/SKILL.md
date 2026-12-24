@@ -11,7 +11,7 @@ Use this skill whenever the user asks to plan, scope, engineer, price, or coordi
 
 - Connect to the **Eventology MCP server** either remotely (`https://eventology-backend-kffn.onrender.com/mcp`) or via the local stdio bridge (`npx -y --package=https://github.com/DeepannkarGupta0/Eventalogy/releases/download/v1.1.0/eventology-mcp-1.0.0.tgz eventology-mcp`).
 - Discovery metadata: `https://eventology-backend-kffn.onrender.com/.well-known/mcp.json`
-- Authenticate with a scoped personal API key (`evt_mcp_...`) generated from [Eventology Studio Connectors](https://eventology-website.vercel.app/studio/connectors) (`POST /api/connectors/keys`).
+- Authenticate with a scoped personal API key (`evt_mcp_...`) generated from [Eventology Studio Connectors](https://eventalogy.com/studio/connectors) (`POST /api/connectors/keys`).
 
 ## Recommended Planning Workflow
 
@@ -43,7 +43,7 @@ Before presenting a layout to a corporate client:
 2. To request formal crew quotes without committing funds, call `create_vendor_enquiry`.
 3. **Two-Step Checkout Rule**: NEVER promise or attempt auto-charging. When the user is ready to lock a venue/vendor/package, call `prepare_booking_checkout`.
    - It validates availability and creates a `pending_approval` draft booking.
-   - Present the returned `checkoutUrl` (`https://eventology-website.vercel.app/studio/my-events/<eventId>?checkoutBookingId=<bookingId>`) so the human organizer can review terms and authorize Razorpay escrow payment in Eventology Studio.
+   - Present the returned `checkoutUrl` (`https://eventalogy.com/studio/my-events/<eventId>?checkoutBookingId=<bookingId>`) so the human organizer can review terms and authorize Razorpay escrow payment in Eventology Studio.
 
 ## Output Guidelines for Corporate Clients
 - Keep summaries calm, structured, and executive-ready (Venue shortlist, Crew & BOM, Budget breakdown in INR, NBC 2016 Egress status, and Studio link).

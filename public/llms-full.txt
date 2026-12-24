@@ -1,6 +1,6 @@
 # Eventalogy — Complete Platform & API Guide for AI Assistants
 
-Eventalogy (https://eventology-website.vercel.app/) is an Indian event-tech marketplace and deterministic production studio covering 5,600+ venues and 3,248+ vendors across 698 Indian locations.
+Eventalogy (https://eventalogy.com/) is an Indian event-tech marketplace and deterministic production studio covering 5,600+ venues and 3,248+ vendors across 698 Indian locations.
 
 ## Core Capabilities
 1. **Curated Discovery (`/browse`):** Strictly split into Venues (palaces, convention halls, resorts, lawns) and Vendors (audio, lighting, trussing, catering, power/DGs, decor, photography).
@@ -12,6 +12,6 @@ Eventalogy (https://eventology-website.vercel.app/) is an Indian event-tech mark
 5. **Model Context Protocol (MCP) & AI Skills:**
    - Streamable HTTP Endpoint: https://eventology-backend-kffn.onrender.com/mcp
    - Discovery Manifest: https://eventology-backend-kffn.onrender.com/.well-known/mcp.json
-   - Portable Skill (`eventology-planner`): https://eventology-website.vercel.app/skills/eventology-planner/SKILL.md
-   - Releases, Client Configs & Tarballs: https://eventology-website.vercel.app/releases
+   - Portable Skill (`eventology-planner`): https://eventalogy.com/skills/eventology-planner/SKILL.md
+   - Releases, Client Configs & Tarballs: https://eventalogy.com/releases
 6. **Contact & WhatsApp Concierge:** +91 80000 93812 (https://wa.me/918000093812)
