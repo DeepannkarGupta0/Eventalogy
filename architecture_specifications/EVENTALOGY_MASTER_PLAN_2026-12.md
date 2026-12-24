@@ -35,7 +35,7 @@
   - Website first-party tracker replaces PostHog loader; consent banner; automatic page_view + ui_click; privacy policy section 14 added.
   - App `AnalyticsService` with consent overlay; GoRouter screen tracking + shortlist/plan events; Admin "Analytics" tab.
   - Note: Android consent is session-scoped (in-memory store) until persistent storage is added; web uses localStorage.
-- [x] Phase 4 — app variant split (functional).
+- [x] Phase 4 - app variant split + true Android flavors (customer `com.eventology_app`, partner `com.eventology_app.partner`), separate Firebase Android apps, debug/release APK + AAB built (release files debug-signed until keystore supplied).
   - `lib/main_partner.dart` / `--dart-define=PARTNER_APP=true` = Partner app (vendors/venues only).
   - Customer build = clients + admins only; vendor accounts redirected to `/partner-required`.
   - Separate Play/App Store package IDs and store listings need Firebase console/Play access (blocked).
@@ -43,7 +43,8 @@
   - Backend `/api/design/room-estimate` validates user-entered length/width/height first + 2–4 photos, supports rectangle or L-shape notch, returns draft requiring confirmation.
   - Planner custom-space form adds Rectangle / L-shaped room and notch width/depth; passes via `customSpace`.
   - Design planner supports `room.shape = "l_shape"` with `notch` (north-east cut-out), subtracts notch from area, keeps initial layout in main rectangle.
-  - Pending: richer photo picker on Android, 2D canvas drawing of the notch cut-out, CAD/3D realism improvements.
+  - Done: image picker on Android/iOS/web, design studio 2-4 photo draft + confirm flow, 2D canvas L-shape notch drawing, backend notch validation, hash share links.
+  - Pending: photoreal equipment/CAD/3D improvements.
 - [x] Phase 6 — agents, security tests (in progress).
   - Intake prompt rewritten to ask facts in a clear fixed order and avoid vague vibe questions.
   - Security rules tests added (no direct enquiry writes, shortlists/approvals/analytics denied to clients).

@@ -283,3 +283,47 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - **Brand/copy polish:** login/splash now show `EVENTALOGY` (not `EVENTOLOGY`) and plain sign-in copy; web footer/nav/home and website Footer updated.
 - **Verification:** `flutter test --no-pub` **172 tests passed** (new `compulsory_signin_test.dart` covers all routes, role redirects, partner build and no guest option); analyzer has no errors. Web build succeeded in 86.3s; Vercel production deploy aliased `https://eventology-website.vercel.app`. Browser check: `/studio/index.html?check=2#/venues` loads Flutter, redirects to `.../studio/index.html?check=2#/login`, screenshots show Eventalogy sign-in screen with no guest option. Commits: Eventology `a1f02c8` (main + `fix/webapp-p0-batch1`); website `2cb4cf1` (`ui/website-redesign`).
 - **Anonymous token hardening:** `verifyFirebaseToken` now returns 401 `ANONYMOUS_SIGN_IN_DISABLED` for `firebase.sign_in_provider === "anonymous"`; Firestore `isAuthenticated()` also rejects anonymous tokens. Rules redeployed (`firebase deploy --only firestore:rules`) and backend redeployed via `eventology_system_documentation` push; health restarted and new tests pass (`anonymous_auth_rejection.test.ts`). Commit `7205700`.
+
+---
+
+## 14. Separate Android Apps, Room Planner Finish & Integration Plan - 24 Dec 2026
+
+### Android split and builds
+- Added true Android product flavors in `eventology_app/android/app/build.gradle.kts`:
+  - `customer` = clients + admins, applicationId `com.eventology_app`, entrypoint `lib/main.dart`, label `Eventalogy`.
+  - `partner` = vendors + venues, applicationId `com.eventology_app.partner`, entrypoint `lib/main_partner.dart`, label `Eventalogy Partner`.
+- Created the partner Android app in Firebase project `eventalogy-p1`: package `com.eventology_app.partner`, app id `1:605358096794:android:992de5266d255429b17a23`. Flavor-specific `google-services.json` files now live under `android/app/src/customer/` and `android/app/src/partner/`.
+- Added `tool/build_android_apps.ps1` build helper.
+- Built final artifacts (copied under `eventology_app/dist/android-2026-12-24/`, gitignored):
+  - `Eventalogy-customer-debug.apk` — 174,817,023 bytes — SHA256 `C63A6D3465B35D28F8ACB227BBD81D43783775376A045F3BC37006734D873988`
+  - `Eventalogy-partner-debug.apk` — 174,817,503 bytes — SHA256 `6F49F6012FBF7AAA7220458F1DC1FBABE8E6E535EAE7FDDB73A737890D144432`
+  - `Eventalogy-customer-release-debugsigned.apk` — 67,281,627 bytes — SHA256 `244EE3677BF58FC8AF083CCEF62D04802DAE1D1947CC495C45C8C1653F4EB897`
+  - `Eventalogy-partner-release-debugsigned.apk` — 67,281,987 bytes — SHA256 `9B156951E2E8B32B837C150327FCD4DB90CD6CC2A4C5B7FB16FC95FBE0574205`
+  - `Eventalogy-customer-release-debugsigned.aab` — 65,755,450 bytes — SHA256 `4CA7A34E968DFBD20530322262667A17E9A3F9BF2DD2B9213C47D641C2CA16CD`
+  - `Eventalogy-partner-release-debugsigned.aab` — 65,757,244 bytes — SHA256 `C8448055ECDD4CF6D8DCB8AB313D9D4B9E231111D963C7C1310FC4E5A0786782`
+- **Signing caveat:** release APK/AAB files use the debug signing fallback because `android/key.properties` is absent. They install/test on devices but are not Play-store ready until the upload keystore is supplied.
+
+### Room planner finished
+- Cross-platform room photo picker (`image_picker`) replaces the previous no-op Android stub; works on Android, iOS and web, resizes/compresses to 1280px/quality 60 and caps at 4-5 photos. iOS photo-library/camera descriptions added.
+- Design studio adds a 2-4 room photo picker; before generating it calls `POST /api/design/room-estimate`, shows a confirm dialog with dimensions/shape/notch/area/photo count, and only then generates and saves the plan.
+- 2D canvas draws the L-shaped room polygon with the north-east notch marked and clips the grid inside the usable room.
+- Backend validation adds `OBJECT_IN_NOTCH` error when an object overlaps the L-shape cut-out.
+- Share links updated for hash routing (`/studio/index.html#/?sharedPlan=...`) in Flutter dialog and design route response.
+- Android analytics consent now persists across app restarts via `shared_preferences` (web keeps localStorage).
+
+### Integration plan
+- Added `architecture_specifications/INTEGRATIONS_PLAN_2026-12.md` with current-state table, exact credentials/env vars, webhook URLs, event → notification sync map, Razorpay live checkout gap, build order and security rules for Email/Resend, FCM, WhatsApp Cloud API, Instagram Messaging, Razorpay and RazorpayX.
+- Updated `eventology_backend/.env.example` with all missing integration env keys.
+
+### Verification
+- Flutter full suite: **172 tests passed**, analyzer no errors.
+- Backend `npx tsc --noEmit` clean; design/room/auth targeted suites **57 + 9 tests passed** (`design_planner`, `design_routes`, `design_room_notch`, `room_estimate`, `anonymous_auth_rejection`).
+- Web studio rebuilt (84.6s, `--base-href /studio/`) and deployed via Vercel (`ce3395f` live; browser check `/studio/index.html?final=1#/venues` redirects to `#/login` and loads Flutter). Eventology commit `7d48c0b` pushed to main/fix/`eventology_system_documentation`; Render deployment `8816178851` succeeded; `/health` 200.
+- Android builds all succeeded: customer debug 34.7s, partner debug 24.6s, customer release 103.4s, partner release 100.7s, customer AAB 12.2s, partner AAB 12.0s.
+
+### Remaining / needs access
+- Play Console access + upload keystore/passwords for store-signed release and upload (AABs currently debug-signed).
+- Integration credentials listed in `INTEGRATIONS_PLAN_2026-12.md` (Firebase service account on Render/FCM, Resend, WhatsApp Cloud API, Instagram Messaging, Razorpay + RazorpayX).
+- Flutter live Razorpay checkout window and FCM `firebase_messaging` client plugin/token-registration wiring after credentials.
+- Full backend non-emulator suite and emulator suites not re-run this pass; only design/auth targeted tests were rerun after the final changes.
+- Remaining product work: photorealistic equipment CAD/3D, real authenticated payment/settlement click-through.
