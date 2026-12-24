@@ -2,7 +2,7 @@
 
 > **Official Brand Name:** Eventalogy International *(note the "a" in Eventalogy)*  
 > **Brand Tagline:** Curating Extraordinary Celebrations Worldwide.  
-> **Live Production Website:** [https://eventology-website.vercel.app](https://eventology-website.vercel.app)  
+> **Live Production Website:** [https://eventalogy.com](https://eventalogy.com) (Vercel alias: [https://eventology-website.vercel.app](https://eventology-website.vercel.app))  
 > **Document Purpose:** Single-source master handover documenting all system architecture, repositories, frontends, backends, 3D storytelling scroll implementation, security rules, and next-step roadmap for continuing development in a new thread.
 
 ---

@@ -140,7 +140,7 @@ Eventology/
 
 > [!NOTE]
 > **Marketing Website Repository / Branch:**  
-> The dedicated Next.js 15 marketing website (`eventology.in`) is maintained in its own dedicated branch: **`website`** (and standalone repo **`Eventology-Website`**). The `main` branch is reserved strictly for the core product engineering platform, Flutter multiplatform app, and backend engine.
+> The dedicated Next.js 15 marketing website (`eventalogy.com`) is maintained in its own dedicated branch: **`ui/website-redesign`** (and standalone folder **`Eventology-Website`**). The `main` branch is reserved strictly for the core product engineering platform, Flutter multiplatform app, and backend engine.
 
 ---
 
