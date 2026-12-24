@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { COMPANY_INFO } from "@/data/legacySiteData";
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/masoom-sharma")) return null;
+
   return (
     <footer className="relative z-10 border-t border-[#E8E2D5] bg-[#141518] text-slate-400 py-14 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-10">

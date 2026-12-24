@@ -78,6 +78,8 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  if (pathname?.startsWith("/masoom-sharma")) return null;
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-borderLight bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
