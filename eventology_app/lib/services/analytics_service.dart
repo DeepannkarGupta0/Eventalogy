@@ -42,7 +42,12 @@ class AnalyticsService {
   String get _surface => kIsWeb ? 'web_app' : 'android';
 
   Future<void> init() async {
-    _consent = await _store.read(_consentKey) == 'granted';
+    final storedConsent = await _store.read(_consentKey);
+    if (storedConsent != null) {
+      _consent = storedConsent == 'granted';
+    } else if (_consent == null) {
+      _consent = false;
+    }
     _sessionId = await _store.read(_sessionKey);
     if (_sessionId == null || _sessionId!.isEmpty) {
       _sessionId =

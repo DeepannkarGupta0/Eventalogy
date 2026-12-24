@@ -469,7 +469,7 @@ designRouter.post("/:id/share", shareLimiter, async (req: Request, res: Response
     res.status(201).json({
       success: true,
       share,
-      path: `/shared-plan/${share.token}`,
+      path: `/studio/index.html#/?sharedPlan=${encodeURIComponent(share.token)}`,
     });
   } catch (err) {
     sendError(res, err, "Could not create a share link.");

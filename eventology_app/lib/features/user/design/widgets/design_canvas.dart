@@ -595,24 +595,73 @@ class _DesignPainter extends CustomPainter {
       Paint()..color = const Color(0xFF0F1014),
     );
     final roomRect = _r(0, 0, plan.widthM, plan.lengthM);
+    final notchW = plan.roomShape == 'l_shape' ? (plan.notchWidthM ?? 0) : 0.0;
+    final notchD = plan.roomShape == 'l_shape' ? (plan.notchDepthM ?? 0) : 0.0;
+    final hasNotch = notchW > 0 && notchD > 0 && notchW < plan.widthM && notchD < plan.lengthM;
+    final roomPath = Path();
+    if (hasNotch) {
+      // L-shaped room: rectangular cut-out at the north-east corner.
+      roomPath
+        ..moveTo(_p(0, 0).dx, _p(0, 0).dy)
+        ..lineTo(_p(plan.widthM - notchW, 0).dx, _p(plan.widthM - notchW, 0).dy)
+        ..lineTo(_p(plan.widthM - notchW, notchD).dx, _p(plan.widthM - notchW, notchD).dy)
+        ..lineTo(_p(plan.widthM, notchD).dx, _p(plan.widthM, notchD).dy)
+        ..lineTo(_p(plan.widthM, plan.lengthM).dx, _p(plan.widthM, plan.lengthM).dy)
+        ..lineTo(_p(0, plan.lengthM).dx, _p(0, plan.lengthM).dy)
+        ..close();
+    } else {
+      roomPath.addRect(roomRect);
+    }
 
-    canvas.drawRect(roomRect, Paint()..color = const Color(0xFF17191F));
+    canvas.drawPath(roomPath, Paint()..color = const Color(0xFF17191F));
 
     if (showGrid) {
       final step = scale >= 26 ? 1.0 : 2.0;
       final gridPaint = Paint()
         ..color = const Color(0xFF252932)
         ..strokeWidth = 1;
+      canvas.save();
+      canvas.clipPath(roomPath);
       for (double x = step; x < plan.widthM; x += step) {
         canvas.drawLine(_p(x, 0), _p(x, plan.lengthM), gridPaint);
       }
       for (double y = step; y < plan.lengthM; y += step) {
         canvas.drawLine(_p(0, y), _p(plan.widthM, y), gridPaint);
       }
+      canvas.restore();
     }
 
-    canvas.drawRect(
-      roomRect,
+    if (hasNotch) {
+      // Cut-out area marker inside the notch.
+      final nr = _r(plan.widthM - notchW, 0, notchW, notchD);
+      canvas.drawRect(
+        nr,
+        Paint()
+          ..color = const Color(0xFF0F1014).withValues(alpha: 0.75)
+          ..style = PaintingStyle.fill,
+      );
+      _drawDashedRect(
+        canvas,
+        nr,
+        Paint()
+          ..color = const Color(0xFF6B7280)
+          ..strokeWidth = 1,
+      );
+      _label(
+        canvas,
+        'NOTCH (cut-out)\n${notchW.toStringAsFixed(1)}m × ${notchD.toStringAsFixed(1)}m',
+        nr.center,
+        maxWidth: 110,
+        style: const TextStyle(
+          color: Color(0xFF9CA3AF),
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    }
+
+    canvas.drawPath(
+      roomPath,
       Paint()
         ..color = const Color(0xFFE5E7EB)
         ..style = PaintingStyle.stroke

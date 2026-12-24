@@ -11,6 +11,8 @@ import '../../../models/equipment_item_model.dart';
 import '../../../services/artifact_action_service.dart';
 import '../../../services/analytics_service.dart';
 import '../../../services/design_api_service.dart';
+import '../planner/web_photo_picker_stub.dart'
+    if (dart.library.html) '../planner/web_photo_picker_web.dart';
 import 'widgets/design_canvas.dart';
 import 'widgets/design_3d_viewer.dart';
 import 'widgets/design_share_dialog.dart';
@@ -39,6 +41,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
   String _roomShape = 'rect';
   final _notchWidthCtrl = TextEditingController(text: '6');
   final _notchDepthCtrl = TextEditingController(text: '8');
+  final List<PickedSpacePhoto> _roomPhotos = [];
 
   bool _loading = true;
   bool _generating = false;
@@ -591,6 +594,117 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
         .replaceFirst(RegExp(r'\.$'), '');
   }
 
+  Future<void> _pickRoomPhotos() async {
+    final picked = await pickSpacePhotos(limit: 4);
+    if (picked.isEmpty || !mounted) return;
+    setState(() {
+      for (final p in picked) {
+        if (_roomPhotos.length < 4) _roomPhotos.add(p);
+      }
+    });
+  }
+
+  Future<bool?> _confirmRoomDraft(Map<String, dynamic> draft) {
+    final dims = draft['dimensions'] is Map
+        ? Map<String, dynamic>.from(draft['dimensions'] as Map)
+        : <String, dynamic>{};
+    final shape = draft['shape']?.toString() == 'l_shape'
+        ? 'L-shaped room'
+        : 'Rectangle room';
+    final notch = draft['notch'] is Map
+        ? Map<String, dynamic>.from(draft['notch'] as Map)
+        : null;
+    final assumptions = draft['assumptions'] is List
+        ? (draft['assumptions'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          'Confirm room draft',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: SizedBox(
+          width: 380,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Length ${dims['lengthM']}m × width ${dims['widthM']}m'
+                  '${dims['openSky'] == true ? ' · open ground' : ' · height ${dims['ceilingHeightM']}m'}',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$shape · ${draft['areaM2']} m² usable area'
+                  '${notch != null ? ' · notch ${notch['widthM']}m × ${notch['depthM']}m' : ''}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${draft['photoCount'] ?? 0} room photo(s) attached as planning references.',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                  ),
+                ),
+                for (final line in assumptions) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '• $line',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                const Text(
+                  'Your entered dimensions are the source of truth. Photos are not measurements. Edit the dimensions above if anything is wrong, or confirm to generate the 2D plan.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Edit details'),
+          ),
+          ElevatedButton(
+            key: const Key('confirm_room_draft_btn'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.black,
+            ),
+            child: const Text('Confirm & generate'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _generate() async {
     if (_generating || _saving) return;
     final guests = int.tryParse(_guestCtrl.text.trim());
@@ -635,6 +749,47 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
       }
     }
 
+    final photoRefs = _roomPhotos.map((p) => p.dataUrl).toList();
+    if (photoRefs.length == 1) {
+      _showMessage(
+        'Add 2 to 4 room photos for a draft estimate, or remove the single photo.',
+      );
+      return;
+    }
+    if (photoRefs.length >= 2) {
+      try {
+        final draft = await _api.roomEstimateDraft(
+          lengthM: length,
+          widthM: width,
+          ceilingHeightM: ceiling,
+          openSky: _openSky,
+          shape: _roomShape,
+          notchWidthM: notchWidth,
+          notchDepthM: notchDepth,
+          photos: photoRefs.take(4).toList(),
+          notes: _titleCtrl.text.trim(),
+        );
+        if (!mounted) return;
+        AnalyticsService.instance.track('room_estimate_draft',
+            page: '/design-studio',
+            properties: {
+              'photos': photoRefs.length,
+              'shape': _roomShape,
+              'areaM2': draft['areaM2'] ?? 0,
+            });
+        final confirmed = await _confirmRoomDraft(draft);
+        if (confirmed != true) return;
+        AnalyticsService.instance.track('room_estimate_confirmed',
+            page: '/design-studio',
+            properties: {'photos': photoRefs.length, 'shape': _roomShape});
+      } catch (e) {
+        _showMessage(
+          e.toString().replaceFirst('Exception: ', '').replaceFirst('DesignApiException: ', ''),
+        );
+        return;
+      }
+    }
+
     setState(() => _generating = true);
     try {
       final body = <String, dynamic>{
@@ -648,6 +803,7 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
             'shape': 'l_shape',
             'notch': {'widthM': notchWidth, 'depthM': notchDepth},
           },
+          if (photoRefs.isNotEmpty) 'photos': photoRefs.take(4).toList(),
         },
         if (_titleCtrl.text.trim().isNotEmpty)
           'eventTitle': _titleCtrl.text.trim(),
@@ -2173,6 +2329,77 @@ class _DesignStudioScreenState extends State<DesignStudioScreen> {
                   ),
                 ],
               ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Room photos (own room, optional 2-4)',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                key: const Key('design_room_photos_btn'),
+                onPressed: _generating || _saving ? null : _pickRoomPhotos,
+                icon: const Icon(
+                  Icons.add_a_photo_outlined,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                label: const Text(
+                  'Add photos',
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const Text(
+            'Enter length, width and height first. 2-4 photos prepare a draft estimate; you confirm the dimensions before the plan is generated.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              height: 1.35,
+            ),
+          ),
+          if (_roomPhotos.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < _roomPhotos.length; i++)
+                  InputChip(
+                    avatar: const Icon(
+                      Icons.image_outlined,
+                      size: 15,
+                      color: AppColors.primary,
+                    ),
+                    label: Text(
+                      _roomPhotos[i].name.length > 22
+                          ? '${_roomPhotos[i].name.substring(0, 22)}...'
+                          : _roomPhotos[i].name,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 11,
+                      ),
+                    ),
+                    deleteIcon: const Icon(
+                      Icons.close,
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                    onDeleted: () =>
+                        setState(() => _roomPhotos.removeAt(i)),
+                    backgroundColor: AppColors.surface,
+                    side: const BorderSide(color: AppColors.glassBorder),
+                  ),
+              ],
             ),
           ],
           const SizedBox(height: 12),

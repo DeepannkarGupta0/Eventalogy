@@ -24,9 +24,30 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.eventology_app"
+
+        // Separate installable apps:
+        //   customer = clients + admins (Android + web entrypoint lib/main.dart)
+        //   partner  = vendors + venues (Android entrypoint lib/main_partner.dart)
+        flavorDimensions += "app"
+        productFlavors {
+            create("customer") {
+                dimension = "app"
+                applicationId = "com.eventology_app"
+                resValue("string", "app_name", "Eventalogy")
+            }
+            create("partner") {
+                dimension = "app"
+                applicationId = "com.eventology_app.partner"
+                resValue("string", "app_name", "Eventalogy Partner")
+            }
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Eventalogy uses selected room photos to prepare a draft room layout. Photos are never used to guess measurements.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Eventalogy lets you take room photos for a draft room layout.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

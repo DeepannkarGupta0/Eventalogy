@@ -74,8 +74,11 @@ class _DesignShareDialogState extends State<DesignShareDialog> {
   String _shareUrl(String token) {
     final base = Uri.base;
     final origin = base.hasScheme ? '${base.scheme}://${base.authority}' : '';
-    final path = base.path.startsWith('/studio') ? '/studio' : '/';
-    return '$origin$path?sharedPlan=${Uri.encodeQueryComponent(token)}';
+    // The studio is hosted at /studio/index.html with hash-based routing.
+    final path = base.path.startsWith('/studio')
+        ? '/studio/index.html'
+        : '/index.html';
+    return '$origin$path#/?sharedPlan=${Uri.encodeQueryComponent(token)}';
   }
 
   Future<void> _copyLink(String token) async {

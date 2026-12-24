@@ -345,6 +345,23 @@ export function validateDesignPlan(
         objectIds: [obj.id],
       });
     }
+    const notch = planLike.room.shape === "l_shape" ? planLike.room.notch : undefined;
+    if (notch && notch.widthM > 0 && notch.depthM > 0) {
+      const notchRect: DesignRect = {
+        x: room.width - notch.widthM,
+        y: 0,
+        width: notch.widthM,
+        depth: notch.depthM,
+      };
+      if (rectsOverlap(r, notchRect)) {
+        issues.push({
+          code: "OBJECT_IN_NOTCH",
+          severity: "error",
+          message: `"${obj.label}" is inside the L-shaped room cut-out (notch). Move it into the usable floor area.`,
+          objectIds: [obj.id],
+        });
+      }
+    }
   }
 
   // Object-object overlaps

@@ -1,6 +1,6 @@
-// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
-import 'dart:async';
-import 'dart:html' as html;
+import 'dart:convert';
+
+import 'package:image_picker/image_picker.dart';
 
 class PickedSpacePhoto {
   final String name;
@@ -9,36 +9,37 @@ class PickedSpacePhoto {
   const PickedSpacePhoto({required this.name, required this.dataUrl});
 }
 
-Future<List<PickedSpacePhoto>> pickSpacePhotos() async {
-  final completer = Completer<List<PickedSpacePhoto>>();
-  final input = html.FileUploadInputElement()
-    ..accept = 'image/*'
-    ..multiple = true;
-
-  input.onChange.listen((_) async {
-    final files = input.files;
-    if (files == null || files.isEmpty) {
-      if (!completer.isCompleted) completer.complete(const []);
-      return;
-    }
-
+/// Web-safe photo picker (image_picker uses a browser file input on web).
+Future<List<PickedSpacePhoto>> pickSpacePhotos({int limit = 5}) async {
+  try {
+    final picker = ImagePicker();
+    final files = await picker.pickMultiImage(
+      imageQuality: 60,
+      maxWidth: 1280,
+    );
+    if (files.isEmpty) return const [];
     final results = <PickedSpacePhoto>[];
-    for (final file in files.take(5)) {
-      final reader = html.FileReader();
-      final readCompleter = Completer<String?>();
-      reader.onLoadEnd.listen((_) {
-        readCompleter.complete(reader.result as String?);
-      });
-      reader.onError.listen((_) => readCompleter.complete(null));
-      reader.readAsDataUrl(file);
-      final dataUrl = await readCompleter.future;
-      if (dataUrl != null && dataUrl.isNotEmpty) {
-        results.add(PickedSpacePhoto(name: file.name, dataUrl: dataUrl));
-      }
+    for (final file in files.take(limit.clamp(1, 5))) {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) continue;
+      final mime = _mimeFromName(file.name);
+      results.add(
+        PickedSpacePhoto(
+          name: file.name,
+          dataUrl: 'data:$mime;base64,${base64Encode(bytes)}',
+        ),
+      );
     }
-    if (!completer.isCompleted) completer.complete(results);
-  });
+    return results;
+  } catch (_) {
+    return const [];
+  }
+}
 
-  input.click();
-  return completer.future;
+String _mimeFromName(String name) {
+  final lower = name.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return 'image/jpeg';
 }
