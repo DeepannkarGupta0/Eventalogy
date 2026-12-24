@@ -121,7 +121,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
   },
   {
     id: "android-apk",
-    title: "Eventology Android App",
+    title: "Eventalogy Android App",
     subtitle: "Android companion for venue discovery, quote requests, day-of check-ins and payment tracking.",
     badge: "Android APK",
     filename: "eventology-release.apk",
@@ -139,7 +139,7 @@ export const RELEASE_ASSETS: ReleaseAsset[] = [
   },
   {
     id: "web-studio",
-    title: "Eventology Web Studio",
+    title: "Eventalogy Web Studio",
     subtitle: "Browser-native corporate event planning studio, 2D layout workbench, and connector key generator.",
     badge: "Web App",
     filename: "Web Studio",

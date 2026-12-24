@@ -41,7 +41,7 @@ export default function TechnologyPage() {
             Planning tools that show their working
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-textSecondary">
-            Eventology combines floor planning, budget estimates and vendor quotes in one workspace.
+            Eventalogy combines floor planning, budget estimates and vendor quotes in one workspace.
             Here is what the tools do — and what they do not.
           </p>
         </div>

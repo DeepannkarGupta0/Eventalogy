@@ -4,8 +4,8 @@ export default function TeamPage() {
   return (
     <SitemapPageShell
       eyebrow="About the team"
-      title="How Eventology is built"
-      subtitle="Eventology is built by a small team at NIT Raipur, combining product engineering with event operations."
+      title="How Eventalogy is built"
+      subtitle="Eventalogy is built by a small team at NIT Raipur, combining product engineering with event operations."
       cards={[
         {
           tag: "Product & engineering",

@@ -140,7 +140,7 @@ export default function ReleasesClientView({
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-            Download verified distribution packages for Eventology — including the{" "}
+            Download verified distribution packages for Eventalogy — including the{" "}
             <code className="rounded bg-[#F5F1E8] px-1.5 py-0.5 font-mono text-sm text-[#18181B]">
               @eventology/mcp
             </code>{" "}
@@ -531,7 +531,7 @@ export default function ReleasesClientView({
                 <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
                 <span>
                   <strong>Two-Step Checkout Guarantee:</strong> AI agents can prepare draft checkouts via{" "}
-                  <code className="font-mono">prepare_booking_checkout</code>, while final payment approval always requires human sign-off in Eventology Studio.
+                  <code className="font-mono">prepare_booking_checkout</code>, while final payment approval always requires human sign-off in Eventalogy Studio.
                 </span>
               </div>
               <Link

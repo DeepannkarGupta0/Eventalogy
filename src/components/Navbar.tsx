@@ -17,8 +17,9 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Our Services", href: "/services", desc: "Plan weddings, corporate events & shows" },
       { label: "Venues & Vendors", href: "/browse", desc: "Compare venues and production partners" },
+      { label: "Shortlist", href: "/shortlist", desc: "Venues, vendors and packages saved in this browser" },
       { label: "Cost Estimate", href: "/cost-estimator", desc: "How event budgets are built" },
-      { label: "Create Your Event", href: "/app", desc: "Open the Eventology planning studio" },
+      { label: "Create Your Event", href: "/app", desc: "Open the Eventalogy planning studio" },
       { label: "Pricing", href: "/pricing", desc: "Packages listed by venues and partners" },
     ],
   },
@@ -26,7 +27,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Resources",
     items: [
       { label: "Planning notes", href: "/resources/blog", desc: "Practical notes for planning events" },
-      { label: "How teams plan", href: "/resources/case-studies", desc: "Ways teams use Eventology" },
+      { label: "How teams plan", href: "/resources/case-studies", desc: "Ways teams use Eventalogy" },
       { label: "Checklists", href: "/resources/templates", desc: "What to include in a brief or schedule" },
       { label: "How payments work", href: "/escrow", desc: "Milestone payments and settlements" },
       { label: "Releases & developer tools", href: "/releases", desc: "Release notes, app downloads and dev tools" },
@@ -36,9 +37,9 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Company",
     items: [
-      { label: "About Us", href: "/about", desc: "What Eventology does and how it works" },
-      { label: "Our Team", href: "/team", desc: "How Eventology is built" },
-      { label: "Careers", href: "/careers", desc: "Work with Eventology" },
+      { label: "About Us", href: "/about", desc: "What Eventalogy does and how it works" },
+      { label: "Our Team", href: "/team", desc: "How Eventalogy is built" },
+      { label: "Careers", href: "/careers", desc: "Work with Eventalogy" },
       { label: "Partner With Us", href: "/partner", desc: "Onboard your venue or vendor team" },
       { label: "Reviews", href: "/testimonials", desc: "Verified reviews from completed bookings" },
     ],
@@ -49,7 +50,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { label: "Helpdesk", href: "/support", desc: "WhatsApp support and help" },
       { label: "FAQs", href: "/faqs", desc: "Answers on planning, quotes and payments" },
       { label: "Privacy Policy", href: "/privacy", desc: "How we handle your data" },
-      { label: "Terms of Service", href: "/terms", desc: "Rules for using Eventology" },
+      { label: "Terms of Service", href: "/terms", desc: "Rules for using Eventalogy" },
     ],
   },
 ];
@@ -85,7 +86,7 @@ export default function Navbar() {
             E
           </span>
           <span className="font-outfit text-lg font-black tracking-[0.14em] text-textPrimary uppercase">
-            Eventology
+            Eventalogy
           </span>
         </Link>
 

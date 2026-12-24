@@ -12,7 +12,7 @@ export default function PrivacyPolicyPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B8860B] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Eventology Home</span>
+            <span>Back to Eventalogy Home</span>
           </Link>
 
           <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 uppercase tracking-wider">
@@ -21,10 +21,10 @@ export default function PrivacyPolicyPage() {
           </div>
 
           <h1 className="font-outfit text-3xl sm:text-5xl font-black text-[#18181B] tracking-tight">
-            Privacy Policy &ndash; Eventology
+            Privacy Policy &ndash; Eventalogy
           </h1>
           <p className="text-xs text-slate-500 font-medium">
-            Last updated: 22 December 2026 &bull; Eventology
+            Last updated: 24 December 2026 &bull; Eventalogy
           </p>
         </div>
 
@@ -32,18 +32,18 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-[#18181B]">1. Introduction</h2>
             <p>
-              <strong>1.1</strong> This Privacy Policy, effective as of 1st March 2025, is established by &ldquo;Eventology India&rdquo; to outline the collection, use, disclosure, protection, and management of personal data related to its event-tech services, including event planning, setup, and management services. This policy complies with the &ldquo;Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011&rdquo; and other relevant Indian data protection laws and regulations.
+              <strong>1.1</strong> This Privacy Policy, effective as of 1st March 2025, is established by &ldquo;Eventalogy India&rdquo; to outline the collection, use, disclosure, protection, and management of personal data related to its event-tech services, including event planning, setup, and management services. This policy complies with the &ldquo;Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011&rdquo; and other relevant Indian data protection laws and regulations.
             </p>
             <p>
-              WHEREAS, &ldquo;Eventology India&rdquo; serves a wide range of events such as weddings, college fests, private parties, childbirth celebrations, and more, catering to both individual users and businesses;
+              WHEREAS, &ldquo;Eventalogy India&rdquo; serves a wide range of events such as weddings, college fests, private parties, childbirth celebrations, and more, catering to both individual users and businesses;
             </p>
             <p>
-              WHEREAS, &ldquo;Eventology India&rdquo; is committed to protecting the integrity and confidentiality of its users&apos; data. Its policy is designed to limit data sharing with third-party service providers and to use reputable providers bound by appropriate safeguards.
+              WHEREAS, &ldquo;Eventalogy India&rdquo; is committed to protecting the integrity and confidentiality of its users&apos; data. Its policy is designed to limit data sharing with third-party service providers and to use reputable providers bound by appropriate safeguards.
             </p>
             <p>
-              NOW, THEREFORE, &ldquo;Eventology India&rdquo; outlines through this Privacy Policy the principles and procedures governing the collection, use, disclosure, protection, and management of personal data to ensure compliance, transparency, and user trust.
+              NOW, THEREFORE, &ldquo;Eventalogy India&rdquo; outlines through this Privacy Policy the principles and procedures governing the collection, use, disclosure, protection, and management of personal data to ensure compliance, transparency, and user trust.
             </p>
-            <p><strong>1.2</strong> This Privacy Policy outlines how Eventology (&ldquo;we&rdquo;, &ldquo;our&rdquo;, &ldquo;us&rdquo;) collects, uses, processes, shares, and secures your information.</p>
+            <p><strong>1.2</strong> This Privacy Policy outlines how Eventalogy (&ldquo;we&rdquo;, &ldquo;our&rdquo;, &ldquo;us&rdquo;) collects, uses, processes, shares, and secures your information.</p>
             <p><strong>1.3</strong> We are committed to protecting your privacy and complying with applicable Indian laws, including the Information Technology Act, 2000, and its associated rules.</p>
             <p><strong>1.4</strong> By using our platform, you consent to the Terms &amp; Conditions outlined in this policy.</p>
           </section>
@@ -52,7 +52,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-lg font-bold text-[#18181B]">2. Scope and Applicability</h2>
             <p><strong>2.1</strong> This Privacy Policy applies to:</p>
             <ul className="space-y-1 pl-5 list-disc">
-              <li>2.1.1 Users visiting or registering on Eventology&apos;s website/app</li>
+              <li>2.1.1 Users visiting or registering on Eventalogy&apos;s website/app</li>
               <li>2.1.2 Clients using our event management and coordination services</li>
               <li>2.1.3 Vendors, planners, and other service partners</li>
             </ul>
@@ -89,9 +89,10 @@ export default function PrivacyPolicyPage() {
             <div>
               <p className="font-semibold text-[#18181B]">3.4 Technical and Usage Data</p>
               <ul className="pl-5 list-disc space-y-0.5 mt-1">
-                <li>3.4.1 Browser type, device identifiers</li>
-                <li>3.4.2 Pages viewed, session durations</li>
-                <li>3.4.3 Referring URLs and clicks</li>
+                <li>3.4.1 Browser type, device identifiers (only when analytics consent is given)</li>
+                <li>3.4.2 Pages viewed, session durations (stored in our own database)</li>
+                <li>3.4.3 Referring URLs and button clicks (no form field values)</li>
+                <li>3.4.4 A random session ID kept in your browser to group page views</li>
               </ul>
             </div>
           </section>
@@ -126,7 +127,7 @@ export default function PrivacyPolicyPage() {
               <p className="font-semibold text-[#18181B]">6.1 Third-Party Service Providers</p>
               <ul className="pl-5 list-disc space-y-0.5 mt-1">
                 <li>6.1.1 Payment gateways (e.g., Razorpay, Paytm)</li>
-                <li>6.1.2 Analytics (Google Analytics, Meta Pixel)</li>
+                <li>6.1.2 Analytics: our own first-party analytics database (no Google Analytics, Meta Pixel or ad networks)</li>
                 <li>6.1.3 Hosting and infrastructure providers</li>
                 <li>6.1.4 Event vendors and subcontractors</li>
               </ul>
@@ -176,7 +177,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-lg font-bold text-[#18181B]">11. Grievance Redressal</h2>
             <p><strong>11.1</strong> In compliance with Indian law, we have appointed a Grievance Officer:</p>
             <ul className="pl-5 list-disc space-y-1">
-              <li>Grievance Officer, Eventology</li>
+              <li>Grievance Officer, Eventalogy</li>
               <li>Email: <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a></li>
               <li>Response Time: Within 15 days</li>
             </ul>
@@ -194,9 +195,16 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-bold text-[#18181B]">14. Contact Information</h2>
+            <h2 className="text-lg font-bold text-[#18181B]">14. First-party Analytics &amp; Consent</h2>
+            <p><strong>14.1</strong> Our website and apps ask for consent before sending analytics. If you decline, page views and clicks are not recorded.</p>
+            <p><strong>14.2</strong> When you allow analytics, we store the page path, event name, button label, app surface, a random session ID and the time of the action in our own database. We do not store passwords, payment details or text typed into forms.</p>
+            <p><strong>14.3</strong> We do not use third-party advertising trackers. You can withdraw consent at any time by clearing site or app data, which resets the consent choice.</p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-[#18181B]">15. Contact Information</h2>
             <p>
-              <strong>14.1</strong> For any queries, contact us at:{" "}
+              <strong>15.1</strong> For any queries, contact us at:{" "}
               <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a>{" "}
               or{" "}
               <a href="https://wa.me/918000093812" className="text-[#B8860B] font-semibold hover:underline">WhatsApp +91 80000 93812</a>

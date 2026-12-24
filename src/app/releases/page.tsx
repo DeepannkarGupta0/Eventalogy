@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import ReleasesClientView from "@/components/ReleasesClientView";
 
 export const metadata: Metadata = {
-  title: "Releases, MCP Server & AI Skills | Eventology",
+  title: "Releases, MCP Server & AI Skills | Eventalogy",
   description:
-    "Download verified Eventology releases: @eventology/mcp stdio package, eventology-planner AI Skill, 7 AI client config presets, remote MCP endpoint, Web Studio, and Android APK v1.1.0.",
+    "Download verified Eventalogy releases: @eventology/mcp stdio package, eventology-planner AI Skill, 7 AI client config presets, remote MCP endpoint, Web Studio, and Android APK v1.1.0.",
 };
 
 export default function ReleasesPage() {

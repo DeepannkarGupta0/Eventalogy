@@ -4,10 +4,10 @@ export default function CareersPage() {
   return (
     <SitemapPageShell
       eyebrow="Careers"
-      title="Come build Eventology with us"
+      title="Come build Eventalogy with us"
       subtitle="We are a small team building practical tools for event planners, venues and production partners across India."
       ctaLabel="Message us on WhatsApp"
-      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology!%20I%27d%20like%20to%20talk%20about%20working%20with%20you."
+      ctaHref="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%27d%20like%20to%20talk%20about%20working%20with%20you."
       cards={[
         {
           tag: "Product & engineering",

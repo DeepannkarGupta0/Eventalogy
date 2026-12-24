@@ -25,12 +25,12 @@ export default function TermsOfServicePage() {
 
         <div className="mt-10 space-y-9 border-t border-borderLight pt-10 text-sm leading-relaxed text-textSecondary">
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-textPrimary">1. Using Eventology</h2>
+            <h2 className="text-xl font-bold text-textPrimary">1. Using Eventalogy</h2>
             <p>
-              By using the Eventology website, planning studio or mobile app, you agree to these
+              By using the Eventalogy website, planning studio or mobile app, you agree to these
               terms. The platform connects event organizers (&ldquo;customers&rdquo;), venues and
               production partners (&ldquo;vendors&rdquo;). Venue and vendor services are provided by
-              those businesses, not by Eventology.
+              those businesses, not by Eventalogy.
             </p>
           </section>
 
@@ -67,7 +67,7 @@ export default function TermsOfServicePage() {
             <p>
               Cancellation and refund requests are reviewed against the vendor&apos;s policy and the
               payments already recorded for the booking. Disputes should first be raised with the
-              other party through the booking. If they are not resolved, contact Eventology with the
+              other party through the booking. If they are not resolved, contact Eventalogy with the
               booking reference and supporting details so the event team can review the record.
             </p>
           </section>

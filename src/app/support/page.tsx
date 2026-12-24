@@ -4,16 +4,16 @@ export default function SupportPage() {
   return (
     <SitemapPageShell
       eyebrow="Support"
-      title="Get help from the Eventology team"
+      title="Get help from the Eventalogy team"
       subtitle="Tell us what is going on and we will help. WhatsApp is the fastest way to reach us."
       ctaLabel="Chat on WhatsApp"
-      ctaHref="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20need%20help."
+      ctaHref="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20need%20help."
       cards={[
         {
           tag: "WhatsApp",
           title: "+91 80000 93812",
           body: "For help with an event plan, a booking, or listing your business. Include your booking or event reference if you have one.",
-          href: "https://wa.me/918000093812?text=Hi%20Eventology!%20I%20need%20help.",
+          href: "https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20need%20help.",
           cta: "Open WhatsApp",
         },
         {
@@ -26,7 +26,7 @@ export default function SupportPage() {
         {
           tag: "Policies",
           title: "Privacy & terms",
-          body: "Read how we handle personal data, the rules for using Eventology, and how payments and milestones work.",
+          body: "Read how we handle personal data, the rules for using Eventalogy, and how payments and milestones work.",
           href: "/privacy",
           cta: "Read privacy policy",
         },

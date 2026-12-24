@@ -2,8 +2,9 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
+import ShortlistButton from "@/components/ShortlistButton";
 import { getPublicApiBase } from "@/lib/catalogApi";
 
 interface PublicPackage {
@@ -166,15 +167,12 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
               <span>Plan with this package</span>
               <ArrowRight className="h-4 w-4" />
             </button>
-            <a
-              href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'd like details on the ${pkg.name} package.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
+            <ShortlistButton
+              type="package"
+              itemId={id}
+              name={pkg.name}
               className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-background px-5 py-3 text-sm font-semibold text-textPrimary hover:border-brand-gold"
-            >
-              <MessageCircle className="h-4 w-4 text-brand-goldDark" />
-              <span>Ask on WhatsApp</span>
-            </a>
+            />
           </div>
         </div>
       </div>

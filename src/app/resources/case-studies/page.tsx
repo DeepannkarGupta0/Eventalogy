@@ -4,7 +4,7 @@ export default function CaseStudiesPage() {
   return (
     <SitemapPageShell
       eyebrow="How teams plan"
-      title="Ways teams plan with Eventology"
+      title="Ways teams plan with Eventalogy"
       subtitle="Examples of how the workspace fits different kinds of events. We publish verified customer stories only when the customer approves them."
       cards={[
         {

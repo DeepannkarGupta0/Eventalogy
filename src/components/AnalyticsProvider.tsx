@@ -1,21 +1,165 @@
 "use client";
 
-import Script from "next/script";
+import { useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { getPublicApiBase } from "@/lib/catalogApi";
+
+const CONSENT_KEY = "eventalogy_analytics_consent";
+const SESSION_KEY = "eventalogy_analytics_session";
+
+function getSessionId(): string {
+  try {
+    let sid = window.localStorage.getItem(SESSION_KEY);
+    if (!sid) {
+      sid =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `s_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(SESSION_KEY, sid);
+    }
+    return sid;
+  } catch {
+    return `s_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function hasAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(CONSENT_KEY) === "granted";
+  } catch {
+    return false;
+  }
+}
+
+export function sendAnalyticsEvent(
+  name: string,
+  page: string,
+  properties: Record<string, string | number | boolean> = {}
+) {
+  if (!hasAnalyticsConsent()) return;
+  try {
+    fetch(`${getPublicApiBase()}/api/analytics/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        name,
+        surface: "website",
+        page,
+        sessionId: getSessionId(),
+        properties,
+      }),
+    }).catch(() => {});
+  } catch {
+    // Analytics must never break the page.
+  }
+}
 
 /**
- * Env-gated PostHog analytics loader.
- * Set NEXT_PUBLIC_POSTHOG_KEY (and optionally NEXT_PUBLIC_POSTHOG_HOST)
- * in Vercel / .env.local to activate pageview & session analytics.
+ * First-party analytics with a consent banner. No event is sent until the
+ * visitor accepts analytics. Events go to our own backend only.
  */
 export default function AnalyticsProvider() {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [consent, setConsent] = useState<"granted" | "denied" | null>(null);
+  const [ready, setReady] = useState(false);
 
-  if (!key) return null;
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CONSENT_KEY);
+      if (saved === "granted" || saved === "denied") setConsent(saved);
+    } catch {
+      // ignore storage errors
+    }
+    setReady(true);
+  }, []);
+
+  // Page views on every route change once consent is granted.
+  useEffect(() => {
+    if (consent !== "granted") return;
+    const page = searchParams?.toString()
+      ? `${pathname}?${searchParams.toString()}`
+      : pathname || "/";
+    sendAnalyticsEvent("page_view", page, {
+      path: pathname || "/",
+      query: searchParams?.toString() || "",
+    });
+  }, [pathname, searchParams, consent]);
+
+  // Interaction tracking for buttons and links (no form field values).
+  useEffect(() => {
+    if (consent !== "granted") return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const el = target?.closest("button, a") as HTMLElement | null;
+      if (!el) return;
+      const custom = el.getAttribute("data-analytics");
+      const label = (
+        custom ||
+        el.getAttribute("aria-label") ||
+        el.textContent ||
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 80);
+      if (!label) return;
+      const href = el.getAttribute("href") || "";
+      sendAnalyticsEvent(custom || "ui_click", pathname || "/", {
+        label,
+        tag: el.tagName.toLowerCase(),
+        href: href.slice(0, 200),
+      });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [pathname, consent]);
+
+  const choose = (value: "granted" | "denied") => {
+    try {
+      window.localStorage.setItem(CONSENT_KEY, value);
+    } catch {
+      // ignore
+    }
+    setConsent(value);
+  };
 
   return (
-    <Script id="posthog-init" strategy="afterInteractive">
-      {`!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onFeatureFlags".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);posthog.init(${JSON.stringify(key)},{api_host:${JSON.stringify(host)},person_profiles:'identified_only'});`}
-    </Script>
+    <>
+      {ready && consent === null && (
+        <div
+          role="dialog"
+          aria-label="Analytics consent"
+          className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-3xl rounded-2xl border border-[#E8E2D5] bg-white p-4 shadow-2xl sm:flex sm:items-center sm:gap-4 sm:px-5"
+        >
+          <p className="flex-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+            We use first-party analytics to see which pages help you plan. No
+            ad trackers and no form data. You can say no and still use the site.{" "}
+            <Link href="/privacy" className="font-semibold text-[#B8860B] hover:underline">
+              Privacy policy
+            </Link>
+          </p>
+          <div className="mt-3 flex gap-2 sm:mt-0 sm:shrink-0">
+            <button
+              type="button"
+              onClick={() => choose("denied")}
+              className="flex-1 rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold text-[#18181B] hover:border-[#B8860B] sm:flex-none"
+            >
+              No thanks
+            </button>
+            <button
+              type="button"
+              onClick={() => choose("granted")}
+              className="flex-1 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 sm:flex-none"
+            >
+              Allow analytics
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

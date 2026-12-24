@@ -10,7 +10,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="Eventology" className="h-9 w-9 rounded-lg object-contain" />
+              <img src="/logo.png" alt="Eventalogy" className="h-9 w-9 rounded-lg object-contain" />
               <span className="font-outfit text-lg font-bold tracking-widest text-white uppercase">
                 EVENTOLOGY
               </span>
@@ -79,7 +79,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>&copy; {new Date().getFullYear()} Eventology India. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Eventalogy India. All rights reserved.</p>
           <div className="flex items-center gap-5">
             <Link href="/terms" className="hover:text-slate-300">Terms</Link>
             <Link href="/privacy" className="hover:text-slate-300">Privacy</Link>

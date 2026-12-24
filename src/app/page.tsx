@@ -244,7 +244,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-goldDark">
-                Listed on Eventology
+                Listed on Eventalogy
               </p>
               <h2 className="font-playfair text-3xl font-bold tracking-tight text-textPrimary sm:text-4xl">
                 Venues and partners you can plan with
@@ -252,7 +252,7 @@ export default function HomePage() {
               <p className="text-sm text-textSecondary">
                 {counts.venues > 0 || counts.vendors > 0
                   ? `${counts.venues.toLocaleString("en-IN")} venues and ${counts.vendors.toLocaleString("en-IN")} production vendors listed.`
-                  : "Live listings from the Eventology catalog."}
+                  : "Live listings from the Eventalogy catalog."}
               </p>
             </div>
             <Link
@@ -432,7 +432,7 @@ export default function HomePage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <a
-              href="https://wa.me/918000093812?text=Hi%20Eventology!%20I%27d%20like%20help%20planning%20an%20event."
+              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%27d%20like%20help%20planning%20an%20event."
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-surface px-6 py-3 text-sm font-semibold text-textPrimary transition-colors hover:border-brand-gold"

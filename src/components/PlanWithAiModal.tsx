@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, MessageCircle, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 
 interface PlanWithAiModalProps {
   isOpen: boolean;
@@ -38,7 +38,7 @@ export default function PlanWithAiModal({
     : "";
   const brief = selectedItemName
     ? `Plan an event with ${selectionLabel}${note.trim() ? ` — ${note.trim()}` : ""}`
-    : note.trim() || "Plan my event with Eventology";
+    : note.trim() || "Plan my event with Eventalogy";
 
   const handleContinue = (event: React.FormEvent) => {
     event.preventDefault();
@@ -114,18 +114,10 @@ export default function PlanWithAiModal({
           </button>
         </form>
 
-        <div className="flex items-center justify-between gap-3 border-t border-borderLight pt-4 text-xs text-textSecondary">
-          <span>Prefer WhatsApp?</span>
-          <a
-            href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! ${brief}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:underline"
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-            <span>Chat with us</span>
-          </a>
-        </div>
+        <p className="border-t border-borderLight pt-4 text-xs leading-relaxed text-textSecondary">
+          Enquiries are sent only after you review your AI plan and an admin
+          approves it in the planning studio.
+        </p>
       </div>
     </div>
   );

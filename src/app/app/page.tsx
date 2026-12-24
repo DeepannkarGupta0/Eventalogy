@@ -46,7 +46,7 @@ export default function WebAppGatewayPage() {
         <section className="border-b border-[#E8E2D5] bg-gradient-to-b from-[#FFFDF9] via-[#FAF8F5] to-white py-14 md:py-20 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl space-y-6">
             <p className="text-xs font-bold uppercase tracking-widest text-[#B8860B]">
-              Eventology Web Studio &amp; Android App
+              Eventalogy Web Studio &amp; Android App
             </p>
 
             <h1 className="font-outfit text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#18181B] leading-[1.08]">
@@ -55,7 +55,7 @@ export default function WebAppGatewayPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Open the Eventology workspace directly in your browser or download the Android app. Browse verified venues, request quotes from production partners, and track every booking and payment milestone.
+              Open the Eventalogy workspace directly in your browser or download the Android app. Browse verified venues, request quotes from production partners, and track every booking and payment milestone.
             </p>
 
             {(context.item || context.brief) && (
@@ -122,7 +122,7 @@ export default function WebAppGatewayPage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
                     <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
                     <span className="ml-2 font-mono text-xs text-slate-500">
-                      Eventology Studio
+                      Eventalogy Studio
                     </span>
                   </div>
                   <div className="flex items-center gap-4">
@@ -147,7 +147,7 @@ export default function WebAppGatewayPage() {
                 <div className="w-full h-[640px] bg-white">
                   <iframe
                     src={studioSrc}
-                    title="Eventology Web App"
+                    title="Eventalogy Web App"
                     className="w-full h-full border-0"
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                     loading="lazy"
@@ -328,7 +328,7 @@ export default function WebAppGatewayPage() {
           <div className="mx-auto max-w-6xl rounded-2xl border border-[#E8E2D5] bg-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#18181B]">
-                Connect Eventology to Antigravity, Claude, Gemini CLI, Cursor &amp; more
+                Connect Eventalogy to Antigravity, Claude, Gemini CLI, Cursor &amp; more
               </p>
               <p className="text-xs text-slate-600">
                 Download the @eventology/mcp stdio package, eventology-planner SKILL.md, and all 7 AI client config presets.

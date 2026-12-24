@@ -13,7 +13,7 @@ const STEPS = [
   {
     icon: FileCheck2,
     title: "1. Accept a quote",
-    body: "When you accept a vendor quote, Eventology records the agreed amount and creates a payment milestone for that booking.",
+    body: "When you accept a vendor quote, Eventalogy records the agreed amount and creates a payment milestone for that booking.",
   },
   {
     icon: CreditCard,
@@ -36,7 +36,7 @@ export default function EscrowInfoPage() {
             Payments &amp; milestones
           </p>
           <h1 className="mt-3 font-playfair text-4xl font-bold tracking-tight text-textPrimary sm:text-5xl">
-            How payments work on Eventology
+            How payments work on Eventalogy
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-textSecondary">
             Every booking has a clear payment record. Quotes, payments, completion checks and
@@ -52,7 +52,7 @@ export default function EscrowInfoPage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <a
-              href="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20have%20a%20question%20about%20payments."
+              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20have%20a%20question%20about%20payments."
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-surface px-5 py-3 text-sm font-semibold text-textPrimary hover:border-brand-gold"
@@ -120,7 +120,7 @@ export default function EscrowInfoPage() {
               <li className="flex gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                 <span>
-                  Eventology is not a bank. Online payments are collected through Razorpay, and
+                  Eventalogy is not a bank. Online payments are collected through Razorpay, and
                   settlement records are kept on the platform to show what has been approved.
                 </span>
               </li>

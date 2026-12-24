@@ -28,7 +28,7 @@ export default function ContactPage() {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const lines = [
-      "Hi Eventology! I'd like help planning an event.",
+      "Hi Eventalogy! I'd like help planning an event.",
       `Name: ${formData.name}`,
       formData.email.trim() ? `Email: ${formData.email}` : "",
       formData.phone.trim() ? `Phone: ${formData.phone}` : "",
@@ -53,7 +53,7 @@ export default function ContactPage() {
             Contact
           </p>
           <h1 className="mt-3 font-playfair text-4xl font-bold tracking-tight text-textPrimary sm:text-5xl">
-            Talk to the Eventology team
+            Talk to the Eventalogy team
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-textSecondary">
             Planning an event, listing a venue, or already have a booking? Send us a message on
@@ -65,7 +65,7 @@ export default function ContactPage() {
       <section className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
         <div className="space-y-5 lg:col-span-5">
           <div className="rounded-2xl border border-borderLight bg-surface p-6">
-            <h2 className="text-lg font-bold text-textPrimary">Eventology</h2>
+            <h2 className="text-lg font-bold text-textPrimary">Eventalogy</h2>
             <div className="mt-4 space-y-4 text-sm text-textSecondary">
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-goldDark" />

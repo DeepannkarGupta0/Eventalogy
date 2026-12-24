@@ -117,7 +117,7 @@ export default function SitemapPageShell({
             </p>
           </div>
           <a
-            href="https://wa.me/918000093812?text=Hi%20Eventology!%20I%20have%20a%20question."
+            href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20have%20a%20question."
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-background px-5 py-2.5 text-sm font-semibold text-textPrimary transition-colors hover:border-brand-gold"

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import "./globals.css";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
@@ -6,12 +7,12 @@ import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eventology.in"),
-  title: "Eventology | Event Venues, Vendors & Production Platform",
+  title: "Eventalogy | Event Venues, Vendors & Production Platform",
   description:
     "Plan weddings, corporate galas, concerts and celebrations with verified venues, production vendors, and a digital planning studio.",
   keywords: [
-    "Eventology",
-    "Eventology International",
+    "Eventalogy",
+    "Eventalogy International",
     "luxury event planning",
     "destination wedding planners",
     "event venues India",
@@ -19,19 +20,19 @@ export const metadata: Metadata = {
     "event planning web app",
     "event milestone escrow",
   ],
-  authors: [{ name: "Eventology International" }],
+  authors: [{ name: "Eventalogy International" }],
   openGraph: {
-    title: "Eventology | Event Venues, Vendors & Production Platform",
+    title: "Eventalogy | Event Venues, Vendors & Production Platform",
     description:
       "Verified venues, production partners, and milestone escrow for weddings, corporate summits, and live events across India.",
     url: "https://eventology.in",
-    siteName: "Eventology International",
+    siteName: "Eventalogy International",
     images: [
       {
         url: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1200&auto=format&fit=crop",
         width: 1200,
         height: 630,
-        alt: "Eventology International",
+        alt: "Eventalogy International",
       },
     ],
     locale: "en_IN",
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Eventology | Event Venues, Vendors & Production Platform",
+    title: "Eventalogy | Event Venues, Vendors & Production Platform",
     description:
       "Verified venues, production partners, and milestone escrow for weddings, corporate summits, and live events across India.",
     images: ["https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1200&auto=format&fit=crop"],
@@ -62,7 +63,9 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#FAF8F5] text-[#18181B] antialiased min-h-screen font-outfit selection:bg-[#FDE68A] selection:text-[#78350F] flex flex-col">
-        <AnalyticsProvider />
+        <Suspense fallback={null}>
+          <AnalyticsProvider />
+        </Suspense>
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

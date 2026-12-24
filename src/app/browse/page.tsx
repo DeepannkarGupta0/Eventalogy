@@ -10,13 +10,13 @@ import {
   MapPin,
   ShieldCheck,
   Star,
-  MessageCircle,
   Zap,
   Volume2,
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
+import ShortlistButton from "@/components/ShortlistButton";
 import { mapApiVenue, mapApiVendor, getPublicApiBase } from "@/lib/catalogApi";
 import type { VenueItem, VendorItem } from "@/data/catalog";
 
@@ -178,7 +178,7 @@ function BrowseContent() {
               </h1>
               <p className="text-sm text-slate-600 max-w-2xl">
                 {totalCounts.venues > 0 || totalCounts.vendors > 0
-                  ? `${totalCounts.venues.toLocaleString("en-IN")} venues and ${totalCounts.vendors.toLocaleString("en-IN")} production vendors listed on Eventology.`
+                  ? `${totalCounts.venues.toLocaleString("en-IN")} venues and ${totalCounts.vendors.toLocaleString("en-IN")} production vendors listed on Eventalogy.`
                   : "Browse listed venues and production vendors, or ask the planning assistant for a shortlist."}
               </p>
             </div>
@@ -406,15 +406,13 @@ function BrowseContent() {
                       >
                         Plan with This Venue
                       </button>
-                      <a
-                        href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'm interested in booking ${venue.name} (${venue.city}).`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
+                      <ShortlistButton
+                        type="venue"
+                        itemId={venue.id}
+                        name={venue.name}
+                        city={venue.city}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors"
+                      />
                     </div>
                   </div>
                 ))}
@@ -520,15 +518,13 @@ function BrowseContent() {
                     >
                       Plan with This Vendor
                     </button>
-                    <a
-                      href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'd like a quote from ${vendor.name} (${vendor.category}).`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
+                    <ShortlistButton
+                      type="vendor"
+                      itemId={vendor.id}
+                      name={vendor.name}
+                      city={vendor.city}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-bold text-[#18181B] hover:border-[#B8860B] transition-colors"
+                    />
                   </div>
                 </div>
               ))}

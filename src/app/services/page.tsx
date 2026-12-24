@@ -5,7 +5,7 @@ export default function ServicesPage() {
     <SitemapPageShell
       eyebrow="What you can plan"
       title="Plan the whole event, or just the part you need quotes for"
-      subtitle="Eventology is built around real venue and vendor listings and quotes. Start with a short brief and add to it as you go."
+      subtitle="Eventalogy is built around real venue and vendor listings and quotes. Start with a short brief and add to it as you go."
       cards={[
         {
           tag: "Weddings & celebrations",

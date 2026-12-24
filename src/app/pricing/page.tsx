@@ -44,7 +44,7 @@ export default function PricingPage() {
         <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <p className="text-sm font-semibold text-brand-goldDark">Packages</p>
           <h1 className="mt-3 font-playfair text-4xl font-bold tracking-tight text-textPrimary sm:text-5xl">
-            Packages listed on Eventology
+            Packages listed on Eventalogy
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-textSecondary">
             Packages are published by venues and partners. Prices, inclusions and availability are

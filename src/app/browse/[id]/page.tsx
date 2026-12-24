@@ -8,13 +8,13 @@ import {
   Building2,
   CheckCircle2,
   MapPin,
-  MessageCircle,
   PhoneCall,
   ShieldCheck,
   Star,
   Users,
 } from "lucide-react";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
+import ShortlistButton from "@/components/ShortlistButton";
 import type { VenueItem, VendorItem } from "@/data/catalog";
 import { getPublicApiBase, mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
 
@@ -258,15 +258,13 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
                   <span>Plan with this {isVenue ? "venue" : "vendor"}</span>
                 </button>
 
-                <a
-                  href={`https://wa.me/918000093812?text=${encodeURIComponent(`Hi Eventology! I'd like to check availability and pricing for ${title} (${city}).`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <ShortlistButton
+                  type={isVenue ? "venue" : "vendor"}
+                  itemId={listing.item.id}
+                  name={title}
+                  city={city}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderLight bg-background px-5 py-3 text-sm font-semibold text-textPrimary transition-colors hover:border-brand-gold"
-                >
-                  <MessageCircle className="h-4 w-4 text-emerald-700" />
-                  <span>Ask on WhatsApp</span>
-                </a>
+                />
               </div>
 
               <p className="text-center text-xs leading-relaxed text-textSecondary">

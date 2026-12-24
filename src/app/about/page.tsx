@@ -3,9 +3,9 @@ import SitemapPageShell from "@/components/SitemapPageShell";
 export default function AboutPage() {
   return (
     <SitemapPageShell
-      eyebrow="About Eventology"
+      eyebrow="About Eventalogy"
       title="Event planning without the guesswork"
-      subtitle="Eventology brings venues, production partners and planning tools together so you can compare real options and keep every decision in one place."
+      subtitle="Eventalogy brings venues, production partners and planning tools together so you can compare real options and keep every decision in one place."
       cards={[
         {
           tag: "For customers",
@@ -25,7 +25,7 @@ export default function AboutPage() {
           cta: "See how payments work",
         },
       ]}
-      note="Eventology is based in Raipur, Chhattisgarh and works with venues and production partners across India."
+      note="Eventalogy is based in Raipur, Chhattisgarh and works with venues and production partners across India."
     />
   );
 }

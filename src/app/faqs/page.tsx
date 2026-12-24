@@ -33,7 +33,7 @@ export default function FaqsPage() {
           title: "How do I list my venue or business?",
           body: "Create a partner account and submit your business details for review. Approved listings appear in the public catalog.",
           href: "/partner",
-          cta: "Partner with Eventology",
+          cta: "Partner with Eventalogy",
         },
         {
           tag: "Safety checks",

@@ -4,7 +4,7 @@ export default function PartnerPage() {
   return (
     <SitemapPageShell
       eyebrow="Partner with us"
-      title="List your venue or production service on Eventology"
+      title="List your venue or production service on Eventalogy"
       subtitle="Receive structured quote requests from customers and keep your listing details accurate and up to date."
       ctaLabel="Apply as a partner"
       ctaHref="/app"
