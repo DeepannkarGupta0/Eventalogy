@@ -5,7 +5,10 @@ service cloud.firestore {
     // ── HELPER FUNCTIONS ───────────────────────────────────────────────────
 
     function isAuthenticated() {
-      return request.auth != null;
+      // Guest / anonymous sessions are not accepted anywhere in the platform.
+      return request.auth != null
+        && (!('firebase' in request.auth.token)
+          || request.auth.token.firebase.sign_in_provider != 'anonymous');
     }
 
     function isAdmin() {

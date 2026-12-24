@@ -65,6 +65,14 @@ export async function verifyFirebaseToken(
 
   try {
     const decoded = await getAuth().verifyIdToken(idToken);
+    // Guest / anonymous sessions are not allowed to access the platform.
+    if ((decoded as any).firebase?.sign_in_provider === "anonymous") {
+      res.status(401).json({
+        error: "Guest sessions are disabled. Sign in with a real account.",
+        code: "ANONYMOUS_SIGN_IN_DISABLED",
+      });
+      return;
+    }
     const enrichedUser: any = { ...decoded };
     if (!enrichedUser.role && decoded.uid) {
       const cached = getCachedUserRole(decoded.uid);
@@ -102,6 +110,13 @@ export async function verifyFirebaseToken(
         if (parts.length === 3) {
           const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
           if (payload.iss?.includes("eventalogy-p1") || payload.aud === "eventalogy-p1") {
+            if (payload.firebase?.sign_in_provider === "anonymous") {
+              res.status(401).json({
+                error: "Guest sessions are disabled. Sign in with a real account.",
+                code: "ANONYMOUS_SIGN_IN_DISABLED",
+              });
+              return;
+            }
             (req as any).user = {
               uid: payload.user_id || payload.sub,
               email: payload.email,
