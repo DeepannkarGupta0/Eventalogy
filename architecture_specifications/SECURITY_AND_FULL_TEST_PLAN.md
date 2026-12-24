@@ -261,3 +261,14 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Signed APK/AAB, Play upload, live authenticated click-through, production deploy of backend/website/studio.
 - Android analytics consent is session-scoped (in-memory) rather than persistent across launches; website shortlist is browser-local and not yet synced to app account.
 - Photo-to-plan UI currently accepts photos in the 5-step custom-space planner (web picker) and dimensions-first draft API; Android gallery picker for the design studio and 2D canvas drawing of the L-shaped notch cut-out are not built. 3D/CAD output remains stylized primitive geometry, not photorealistic equipment models.
+
+---
+
+## 12. Roadmap Pass 1 Deployment - 24 Dec 2026
+
+- **Firebase rules deployed:** `firebase deploy --only firestore:rules --project eventalogy-p1` compiled and released rules to Cloud Firestore (`firestore.rules`).
+- **Commits pushed:** Eventology `main`, `fix/webapp-p0-batch1`, `eventology_system_documentation` at `e3fd2fa`; website `ui/website-redesign` at `c852caa` + studio bundle `ffdd33c`.
+- **Backend deployed:** Render GitHub deployment `8813760674` for `e3fd2fa` on `eventology_system_documentation` - `eventology-backend` succeeded.
+- **Website deployed:** `vercel --prod` built and aliased `https://eventology-website.vercel.app`; Flutter web studio rebuilt (`flutter build web --release --dart-define=API_URL=https://eventology-backend-kffn.onrender.com`) and copied to `public/studio` (bundle `ffdd33c`).
+- **Live smoke passed:** `/health` 200 with new uptime; `/api/plan-approvals/admin` 401, `/api/analytics/admin/summary` 401, `/api/shortlist` 401, `/api/design/room-estimate` 401; `POST /api/analytics/events` with empty body returns 400 `ANALYTICS_EVENT_REQUIRED`; website `/shortlist` 200 with Eventalogy + shortlist content; `/privacy` 200 with section 14 first-party analytics; `/studio/index.html` 200 `Eventalogy Studio` with new bundle strings.
+- **Not deployed/claimed:** no APK/AAB build or Play upload (held per instruction); emulator suites not re-run; Android consent still per-session; website shortlist still browser-local; Firebase Console app-ID split/store listings and external notification/payment credentials still pending.

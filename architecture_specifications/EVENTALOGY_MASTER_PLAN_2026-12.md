@@ -50,8 +50,11 @@
   - Pending: full security penetration pass, additional route-level tests, bug bounty style checks.
 
 ## Still blocked / needs user
-- Firebase Console access (rules deploy, new app IDs for store split).
+- Separate store app IDs/Play listings need Firebase Console/Play access.
 - Email/FCM/WhatsApp/Instagram credentials.
 - Payments/payouts credentials and policy approval.
 - Signed release APK/AAB and Play upload.
 - Live authenticated click-through test accounts.
+
+## Deployment (24 Dec 2026)
+- Deployed: Firestore rules, backend (`e3fd2fa`), website marketing pages and rebuilt Flutter web studio (`ffdd33c`). Live smoke passed.
