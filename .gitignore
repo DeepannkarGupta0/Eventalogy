@@ -36,3 +36,8 @@ video_studio/MoneyPrinterTurbo/config.toml
 video_studio/MoneyPrinterTurbo/storage/
 __pycache__/
 *.pyc
+
+# Generated audit reports and scraped raw data (local only)
+data_audit/
+eventology_backend/data_audit/
+eventology_backend/scrape_output/

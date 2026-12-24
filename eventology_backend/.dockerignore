@@ -1,6 +1,8 @@
-node_modules
-dist
-storage
+/node_modules
+/dist
+/storage
+/data_audit
+/scrape_output
 .env
 .env.*
 *.log

@@ -51,7 +51,7 @@ publicRouter.get("/image", async (req: express.Request, res: express.Response) =
     const upstream = await fetch(target.toString(), {
       redirect: "follow",
       signal: AbortSignal.timeout(15000),
-      headers: { Accept: "image/*", "User-Agent": "EventologyImageProxy/1.0" },
+      headers: { Accept: "image/*", "User-Agent": "EventalogyImageProxy/1.0" },
     });
     if (!upstream.ok) {
       res.status(502).json({ error: "Image host returned an error" });
@@ -111,11 +111,11 @@ async function getCatalogMeta() {
   }
   const [locationsSnap, venueTypesSnap, categoriesSnap, venuesCount, vendorsCount, packagesCount] =
     await Promise.all([
-      db.collection("locations").limit(800).get(),
+      db.collection("locations").where("active", "==", true).limit(800).get(),
       db.collection("venueTypes").limit(50).get(),
       db.collection("categories").limit(50).get(),
-      db.collection("venues").count().get(),
-      db.collection("vendors").count().get(),
+      db.collection("venues").where("status", "==", "active").count().get(),
+      db.collection("vendors").where("status", "==", "active").count().get(),
       db.collection("packages").count().get(),
     ]);
 
@@ -154,10 +154,14 @@ async function getCatalogMeta() {
 }
 
 async function fetchOrderedCollection(colName: string, limitCount: number) {
+  const isCatalogListing = colName === "venues" || colName === "vendors";
+  const base = isCatalogListing
+    ? db.collection(colName).where("status", "==", "active")
+    : db.collection(colName);
   try {
-    return await db.collection(colName).orderBy("createdAt", "desc").limit(limitCount).get();
+    return await base.orderBy("createdAt", "desc").limit(limitCount).get();
   } catch {
-    return await db.collection(colName).limit(limitCount).get();
+    return await base.limit(limitCount).get();
   }
 }
 
@@ -322,6 +326,7 @@ publicRouter.get("/catalog/:id", async (req: express.Request, res: express.Respo
       db.collection("venues").doc(id).get(),
       db.collection("vendors").doc(id).get(),
     ]);
+    // mapPublicVenueDoc / mapPublicVendorDoc hide suspended + inactive listings automatically.
     if (venueSnap.exists) {
       const venue = mapPublicVenueDoc(venueSnap, meta);
       if (!venue) {
@@ -370,7 +375,7 @@ publicRouter.post("/demo-chat", async (req: express.Request, res: express.Respon
     const meta = await getCatalogMeta();
     const llm = getLLMProvider({ role: "chat", temperature: 0.35 });
 
-    const systemPrompt = `You are the Eventalogy Event Concierge on the Eventology website.
+    const systemPrompt = `You are the Eventalogy Event Concierge on the Eventalogy website.
 We have ${meta.counts.venues.toLocaleString("en-IN")} verified venues and ${meta.counts.vendors.toLocaleString("en-IN")} verified production vendors across ${meta.counts.locations} Indian cities.
 Respond concisely in 2-3 sentences with a helpful, human, luxury-hospitality tone, summarizing the recommended venue tier, core production needs, and 25/50/25 milestone escrow protection. Then ask 1 clarifying follow-up question (like target date or city/vibe).`;
 
@@ -404,7 +409,7 @@ Respond concisely in 2-3 sentences with a helpful, human, luxury-hospitality ton
  * POST /api/public/pre-plan
  * OpenAPI / ChatGPT / Gemini / Claude / Grok action endpoint.
  * Accepts structured event parameters and returns a pre-plan, shortlisted
- * venues/vendors, indicative budget split, and a deep-link into Eventology Web App.
+ * venues/vendors, indicative budget split, and a deep-link into Eventalogy Web App.
  */
 publicRouter.post("/pre-plan", async (req: express.Request, res: express.Response) => {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
