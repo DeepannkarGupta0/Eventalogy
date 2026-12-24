@@ -4,9 +4,13 @@
 
 :root {
   --font-outfit: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-playfair: 'Playfair Display', Georgia, serif;
-  --background: #FAF8F5;
-  --foreground: #18181B;
+  --font-sora: 'Sora', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --background: #F7F3EC;
+  --foreground: #111114;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -16,6 +20,11 @@ body {
   overflow-x: hidden;
 }
 
+::selection {
+  background: #F25F3A;
+  color: #ffffff;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -23,25 +32,47 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #FAF8F5;
+  background: #F7F3EC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E5DECF;
+  background: #D8CEBD;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #C59B27;
+  background: #F25F3A;
 }
 
-/* Warm Light Luxury Card & Text Styles */
+/* Brand gradients & event-tech accents */
+.gradient-text {
+  background: linear-gradient(100deg, #F59E0B 0%, #F25F3A 42%, #C026D3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-cool {
+  background: linear-gradient(100deg, #F25F3A 0%, #C026D3 55%, #7C3AED 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-cta {
+  background: linear-gradient(100deg, #F59E0B 0%, #F25F3A 48%, #C026D3 100%);
+}
+
+.gradient-cta:hover {
+  filter: brightness(1.06);
+}
+
 .warm-gold-gradient {
-  background: linear-gradient(135deg, #B8860B 0%, #D4AF37 50%, #C59B27 100%);
+  background: linear-gradient(135deg, #F59E0B 0%, #F25F3A 55%, #C026D3 100%);
 }
 
 .gold-gradient-text {
-  background: linear-gradient(135deg, #A16207 0%, #B8860B 50%, #78350F 100%);
+  background: linear-gradient(135deg, #B45309 0%, #C2410C 55%, #9D174D 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -58,4 +89,42 @@ body {
 .paper-grain {
   background-image: radial-gradient(rgba(24, 24, 27, 0.04) 1px, transparent 0);
   background-size: 24px 24px;
+}
+
+/* Soft event-tech grid used behind hero / dark panels */
+.tech-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 20, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 20, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 35%, transparent 100%);
+}
+
+.tech-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.card-lift {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 55px -28px rgba(17, 17, 20, 0.35);
+}
+
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float {
+    animation: none !important;
+  }
 }

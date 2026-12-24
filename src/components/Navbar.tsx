@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
+import { Menu, X, ChevronDown, ArrowRight, Sparkles } from "lucide-react";
 
 interface NavItem {
   label: string;
@@ -81,22 +81,25 @@ export default function Navbar() {
   if (pathname?.startsWith("/masoom-sharma")) return null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-borderLight bg-surface/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-ink/10 bg-[#F7F3EC]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181B] text-brand-goldBright font-outfit text-sm font-black tracking-tight shadow-sm group-hover:bg-textSecondary transition-colors">
+        <Link href="/" className="group flex items-center gap-2.5">
+          <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-ink font-display text-sm font-extrabold tracking-tight text-white shadow-sm transition-transform group-hover:-rotate-3">
             E
+            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-accent" />
           </span>
-          <span className="font-outfit text-lg font-black tracking-[0.14em] text-textPrimary uppercase">
-            Eventalogy
+          <span className="font-display text-[17px] font-extrabold tracking-[-0.03em] text-textPrimary">
+            EVENTALOGY
           </span>
         </Link>
 
         {/* Desktop 5-Pillar Sitemap Nav */}
-        <nav className="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-700">
+        <nav className="hidden items-center gap-0.5 text-[13.5px] font-medium text-textSecondary lg:flex">
           <Link
             href="/"
-            className="rounded-lg px-3.5 py-2 hover:text-textPrimary hover:bg-slate-100/80 transition-colors"
+            className={`rounded-full px-3.5 py-2 transition-colors hover:bg-white hover:text-textPrimary ${
+              pathname === "/" ? "bg-white text-textPrimary shadow-sm" : ""
+            }`}
           >
             Home
           </Link>
@@ -113,25 +116,27 @@ export default function Navbar() {
                 onClick={() =>
                   setOpenDropdown((prev) => (prev === group.title ? null : group.title))
                 }
-                className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 hover:text-textPrimary hover:bg-slate-100/80 transition-colors"
+                className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 transition-colors hover:bg-white hover:text-textPrimary ${
+                  openDropdown === group.title ? "bg-white text-textPrimary" : ""
+                }`}
               >
                 <span>{group.title}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-textMuted" />
               </button>
 
               {openDropdown === group.title && (
-                <div className="absolute left-0 top-full pt-1.5 w-72 z-50">
-                  <div className="rounded-2xl border border-borderLight bg-surface p-2 shadow-xl">
+                <div className="absolute left-0 top-full z-50 w-72 pt-2">
+                  <div className="rounded-2xl border border-borderLight bg-white p-2 shadow-card">
                     {group.items.map((item) => (
                       <Link
                         key={item.href + item.label}
                         href={item.href}
                         onClick={() => setOpenDropdown(null)}
-                        className="block rounded-xl px-3.5 py-2.5 hover:bg-background transition-colors"
+                        className="block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-background"
                       >
                         <p className="text-xs font-bold text-textPrimary">{item.label}</p>
                         {item.desc && (
-                          <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                          <p className="mt-0.5 text-[11px] leading-snug text-textSecondary">
                             {item.desc}
                           </p>
                         )}
@@ -144,32 +149,34 @@ export default function Navbar() {
           ))}
           <Link
             href="/releases"
-            className="rounded-lg px-3.5 py-2 hover:text-textPrimary hover:bg-slate-100/80 transition-colors"
+            className="rounded-full px-3.5 py-2 transition-colors hover:bg-white hover:text-textPrimary"
           >
             Releases
           </Link>
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/browse"
-            className="rounded-xl border border-slate-200 bg-surface px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 transition-colors"
+            className="rounded-full border border-ink/15 bg-white/70 px-4 py-2 text-xs font-semibold text-textPrimary transition-colors hover:border-ink/30 hover:bg-white"
           >
             Browse
           </Link>
           {isOnAppPage ? (
             <a
               href="/studio/"
-              className="flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+              className="gradient-cta flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white shadow-glow transition"
             >
+              <Sparkles className="h-3.5 w-3.5" />
               <span>Launch Studio</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </a>
           ) : (
             <Link
               href="/app"
-              className="flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+              className="gradient-cta flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white shadow-glow transition"
             >
+              <Sparkles className="h-3.5 w-3.5" />
               <span>Open studio</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -178,7 +185,7 @@ export default function Navbar() {
 
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden rounded-lg p-2 text-slate-700 hover:bg-slate-100"
+          className="rounded-xl border border-ink/10 bg-white/70 p-2 text-textPrimary transition-colors hover:bg-white lg:hidden"
           aria-label="Toggle navigation menu"
         >
           {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -187,11 +194,11 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-surface px-4 py-4 space-y-2 max-h-[80vh] overflow-y-auto">
+        <div className="max-h-[80vh] space-y-2 overflow-y-auto border-t border-ink/10 bg-white px-4 py-4 lg:hidden">
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="block rounded-lg px-3 py-2 text-sm font-bold text-textPrimary hover:bg-slate-50"
+            className="block rounded-xl px-3 py-2 text-sm font-bold text-textPrimary hover:bg-background"
           >
             Home
           </Link>
@@ -199,27 +206,27 @@ export default function Navbar() {
           {NAV_GROUPS.map((group) => {
             const isOpen = mobileAccordion === group.title;
             return (
-              <div key={group.title} className="border-t border-slate-100 pt-2">
+              <div key={group.title} className="border-t border-borderLight pt-2">
                 <button
                   type="button"
                   onClick={() => setMobileAccordion(isOpen ? null : group.title)}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-bold text-textPrimary"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-bold text-textPrimary"
                 >
                   <span>{group.title}</span>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform ${
+                    className={`h-4 w-4 text-textMuted transition-transform ${
                       isOpen ? "rotate-180" : ""
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="pl-3 space-y-1 pb-2">
+                  <div className="space-y-1 pb-2 pl-3">
                     {group.items.map((item) => (
                       <Link
                         key={item.href + item.label}
                         href={item.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="block rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-background hover:text-textPrimary"
+                        className="block rounded-lg px-3 py-1.5 text-xs font-medium text-textSecondary hover:bg-background hover:text-textPrimary"
                       >
                         {item.label}
                       </Link>
@@ -233,23 +240,23 @@ export default function Navbar() {
           <Link
             href="/releases"
             onClick={() => setMobileMenuOpen(false)}
-            className="block rounded-lg px-3 py-2 text-sm font-bold text-textPrimary hover:bg-slate-50"
+            className="block rounded-xl px-3 py-2 text-sm font-bold text-textPrimary hover:bg-background"
           >
             Releases &amp; developer tools
           </Link>
 
-          <div className="pt-3 flex gap-2 border-t border-slate-100">
+          <div className="flex gap-2 border-t border-borderLight pt-3">
             <Link
               href="/browse"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center rounded-xl border border-slate-200 bg-surface py-2.5 text-xs font-bold text-slate-700"
+              className="flex-1 rounded-full border border-ink/15 bg-white py-2.5 text-center text-xs font-bold text-textPrimary"
             >
               Browse
             </Link>
             <Link
               href="/app"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white"
+              className="gradient-cta flex-1 rounded-full py-2.5 text-center text-xs font-bold text-white"
             >
               Open studio
             </Link>

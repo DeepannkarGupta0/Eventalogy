@@ -5,35 +5,159 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Bot,
+  Briefcase,
   Building2,
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
+  FileCheck2,
+  GraduationCap,
+  Landmark,
+  Layers,
+  LockKeyhole,
   MapPin,
   MessageCircle,
+  Mic2,
+  PartyPopper,
+  ReceiptText,
   Search,
   ShieldCheck,
+  Sparkles,
+  Trophy,
+  UserCheck,
   Users,
   Wallet,
+  Wand2,
 } from "lucide-react";
 import type { VenueItem, VendorItem } from "@/data/catalog";
 import { getPublicApiBase, mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
 
+const PILLARS = [
+  {
+    icon: Bot,
+    title: "AI Planner & 5-Step Flow",
+    body: "A conversational planner turns date, city, guests and budget into a tailored itinerary, budget split and vendor matches in seconds.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Verified Marketplace",
+    body: "KYC/GST-vetted venues and partners across 20+ categories with transparent pricing and rate protection.",
+  },
+  {
+    icon: UserCheck,
+    title: "Dedicated Coordinator",
+    body: "A trained on-ground coordinator runs arrivals, checklists, technical riders and D-day execution.",
+  },
+  {
+    icon: Landmark,
+    title: "IP & Corporate Production",
+    body: "Full-stack execution for institutional clients, corporate conclaves, sports leagues and government summits.",
+  },
+];
+
 const STEPS = [
+  { n: "01", title: "Share your brief", body: "Date, city, guest count, budget and the services you already know you need." },
+  { n: "02", title: "AI builds the plan", body: "Get a tailored itinerary, budget split and shortlist of matching venues and partners." },
+  { n: "03", title: "Compare real quotes", body: "Review itemised quotes from verified venues and production teams side by side." },
+  { n: "04", title: "Lock milestones in escrow", body: "Approve the plan and release payments against clear 25/50/25 milestones." },
+  { n: "05", title: "Run the show", body: "Track the schedule, coordinator checklist and payments in one live workspace." },
+];
+
+const PARTNER_LOGOS = [
+  { name: "NIT Raipur", src: "/partners/nitrr.jpg" },
+  { name: "Startup India", src: "/partners/startup-india.png" },
+  { name: "DST-NIDHI", src: "/partners/dst-nidhi.jpg" },
+  { name: "Google", src: "/partners/google.png" },
+  { name: "AIIMS", src: "/partners/aiims.jpg" },
+  { name: "Odoo", src: "/partners/odoo.png" },
+  { name: "CCPL", src: "/partners/ccpl.png" },
+  { name: "CSCS", src: "/partners/cscs.jpg" },
+  { name: "MOIET", src: "/partners/moiet.png" },
+  { name: "PMG Mumbai", src: "/partners/pmg-mumbai.jpg" },
+  { name: "SportsMint", src: "/partners/sportsmint.jpg" },
+  { name: "GGreenTech", src: "/partners/ggreentech.jpg" },
+  { name: "CleanTech", src: "/partners/cleantech.png" },
+  { name: "Master League", src: "/partners/master-league.jpg" },
+  { name: "Legend90", src: "/partners/legend90.jpg" },
+  { name: "DST India", src: "/partners/dst-india.jpg" },
+];
+
+const PAST_EVENTS = [
   {
-    icon: ClipboardList,
-    title: "Tell us about your event",
-    body: "Share the date, city, guest count and budget. Add the services you already know you need.",
+    title: "Chhattisgarh Cricket Premier League (CCPL) & CSCS",
+    detail: "Operations, gating and infrastructure management across large-scale cricket league matchdays.",
+    tags: ["Sports league", "Gating", "Infrastructure"],
+    icon: Trophy,
   },
   {
-    icon: Search,
-    title: "Compare venues and quotes",
-    body: "See matching venues and production partners side by side, with an itemised budget you can review.",
+    title: "Raipur Comedy Festival",
+    detail: "Central India's biggest comedy festival — on-ground operations and production support.",
+    tags: ["Live comedy", "Production"],
+    icon: Mic2,
   },
   {
-    icon: CalendarCheck,
-    title: "Confirm and run the show",
-    body: "Approve your plan, track payment milestones and keep the schedule in one place on the day.",
+    title: "E-Summit NIT Raipur & Chhattisgarh Startup Summit 2025, Durg",
+    detail: "Campus and startup summits handled from stage planning to delegate experience.",
+    tags: ["Campus", "Summit"],
+    icon: GraduationCap,
+  },
+  {
+    title: "ISIE Formula Imperial & Indian Karting Race 2025",
+    detail: "Ground operations for motorsport events, from gating to participant movement.",
+    tags: ["Motorsport", "Operations"],
+    icon: Briefcase,
+  },
+  {
+    title: "AI Impact Summit 2026, Bharat & AIIMS Raipur programmes",
+    detail: "Institutional programme operations and production execution for flagship summits.",
+    tags: ["Institutional", "AI Summit"],
+    icon: Landmark,
+  },
+];
+
+const USE_CASES = [
+  {
+    title: "Weddings & celebrations",
+    body: "Venues, catering, decor, photography and production for weddings, sangeets and receptions.",
+    tags: ["Mehendi", "Sangeet", "Reception"],
+    href: "/browse?tab=venues",
+    cta: "Browse venues",
+    icon: PartyPopper,
+    tint: "from-[#FFF1EA] via-[#FFF9F4] to-white",
+    iconBg: "bg-accent text-white",
+  },
+  {
+    title: "Corporate & summits",
+    body: "Convention halls, stage and AV crews, delegate flows and one clear budget for launches and award nights.",
+    tags: ["Offsites", "Launches", "Awards"],
+    href: "/browse?tab=vendors",
+    cta: "Browse vendors",
+    icon: Briefcase,
+    tint: "from-[#F3EDFF] via-[#FAF7FF] to-white",
+    iconBg: "bg-accent-violet text-white",
+  },
+  {
+    title: "Concerts & shows",
+    body: "Rigging, power, staging, safety checks and run-of-show planning for live music and ticketed shows.",
+    tags: ["Rigging", "Power", "Run of show"],
+    href: "/app",
+    cta: "Start a plan",
+    icon: Mic2,
+    tint: "from-[#FDF0FF] via-[#FEF8FF] to-white",
+    iconBg: "bg-accent-magenta text-white",
+  },
+  {
+    title: "Government & campus",
+    body: "Public campaigns, convocations, festivals and university programmes with audited on-ground operations.",
+    tags: ["Govt events", "College fests"],
+    href: "/services",
+    cta: "See services",
+    icon: Landmark,
+    tint: "from-[#FFF7E6] via-[#FFFDF7] to-white",
+    iconBg: "bg-amber-500 text-white",
   },
 ];
 
@@ -41,10 +165,11 @@ export default function HomePage() {
   const router = useRouter();
   const [searchTab, setSearchTab] = useState<"venues" | "vendors">("venues");
   const [heroQuery, setHeroQuery] = useState("");
+  const [previewTab, setPreviewTab] = useState<"plan" | "venues" | "budget">("plan");
 
   const [venues, setVenues] = useState<VenueItem[]>([]);
   const [vendors, setVendors] = useState<VendorItem[]>([]);
-  const [counts, setCounts] = useState({ venues: 0, vendors: 0 });
+  const [counts, setCounts] = useState({ venues: 0, vendors: 0, locations: 0 });
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState(false);
 
@@ -61,6 +186,7 @@ export default function HomePage() {
         setCounts({
           venues: Number(data.counts?.venues || 0),
           vendors: Number(data.counts?.vendors || 0),
+          locations: Number(data.counts?.locations || 0),
         });
       } catch {
         if (!cancelled) setListingsError(true);
@@ -80,33 +206,47 @@ export default function HomePage() {
     router.push(`/browse?tab=${searchTab}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
   };
 
+  const statVenues = counts.venues ? counts.venues.toLocaleString("en-IN") : "31,000+";
+  const statVendors = counts.vendors ? counts.vendors.toLocaleString("en-IN") : "9,000+";
+  const statLocations = counts.locations ? counts.locations.toLocaleString("en-IN") : "230+";
+
   return (
     <div className="bg-background text-textPrimary">
-      {/* Hero */}
-      <section className="border-b border-borderLight bg-surfaceWarm">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-24">
+      {/* ================= HERO ================= */}
+      <section className="relative overflow-hidden border-b border-ink/10 bg-background">
+        <div className="pointer-events-none absolute inset-0 tech-grid-light" />
+        <div className="pointer-events-none absolute -left-40 top-0 h-[420px] w-[420px] rounded-full bg-[#F59E0B]/15 blur-[120px]" />
+        <div className="pointer-events-none absolute right-0 top-24 h-[480px] w-[480px] rounded-full bg-[#C026D3]/15 blur-[130px]" />
+
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 pb-10 pt-12 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-16 lg:pt-20">
           <div className="space-y-7 lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-goldDark">
-              Venues, vendors and event planning in one place
-            </p>
-            <h1 className="font-playfair text-4xl font-bold leading-[1.08] tracking-tight text-textPrimary sm:text-5xl lg:text-6xl">
-              The chaos of planning an event,{" "}
-              <span className="text-brand-goldDark">handled.</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-textSecondary shadow-sm backdrop-blur">
+              <span className="h-2 w-2 rounded-full bg-accent shadow-[0_0_0_3px_rgba(242,95,58,0.18)]" />
+              India&apos;s celebration operating system
+            </div>
+
+            <h1 className="font-display text-[2.65rem] font-extrabold leading-[1.02] tracking-[-0.045em] text-textPrimary sm:text-6xl xl:text-[4.35rem]">
+              Every event,
+              <br />
+              <span className="gradient-text">engineered end to end.</span>
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-textSecondary sm:text-lg">
-              Find venues and production partners, build an itemised budget, and keep every decision in
-              one workspace — from the first idea to the final cue.
+
+            <p className="max-w-xl text-base leading-relaxed text-textSecondary sm:text-lg">
+              Eventalogy brings your venues, production partners, itemised budget, floorplans and
+              milestone payments into one live workspace — with an AI planner and an on-ground
+              coordinator behind every plan.
             </p>
 
-            <div className="max-w-2xl rounded-2xl border border-borderLight bg-surface p-2.5 shadow-sm">
+            {/* Search panel */}
+            <div className="max-w-2xl rounded-[1.4rem] border border-ink/10 bg-white p-2.5 shadow-card">
               <div className="flex items-center gap-1 border-b border-borderLight px-1 pb-2">
                 <button
                   type="button"
                   onClick={() => setSearchTab("venues")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                     searchTab === "venues"
-                      ? "bg-textPrimary text-white"
-                      : "text-textSecondary hover:bg-surfaceElevated"
+                      ? "bg-ink text-white shadow-sm"
+                      : "text-textSecondary hover:bg-background hover:text-textPrimary"
                   }`}
                 >
                   <Building2 className="h-4 w-4" />
@@ -115,19 +255,23 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setSearchTab("vendors")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                     searchTab === "vendors"
-                      ? "bg-textPrimary text-white"
-                      : "text-textSecondary hover:bg-surfaceElevated"
+                      ? "bg-ink text-white shadow-sm"
+                      : "text-textSecondary hover:bg-background hover:text-textPrimary"
                   }`}
                 >
                   <Users className="h-4 w-4" />
-                  <span>Vendors</span>
+                  <span>Vendors &amp; production</span>
                 </button>
+                <span className="ml-auto hidden items-center gap-1.5 pr-2 text-[11px] font-semibold text-textMuted sm:inline-flex">
+                  <Sparkles className="h-3.5 w-3.5 text-accent" />
+                  AI assisted
+                </span>
               </div>
               <form onSubmit={handleHeroSearch} className="flex flex-col gap-2 pt-2 sm:flex-row">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-textMuted" />
+                  <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-textMuted" />
                   <input
                     type="text"
                     value={heroQuery}
@@ -135,150 +279,560 @@ export default function HomePage() {
                     aria-label={searchTab === "venues" ? "Search venues" : "Search vendors"}
                     placeholder={
                       searchTab === "venues"
-                        ? "Search by city or venue name"
-                        : "Search by service or city"
+                        ? "Search by city, venue or space type"
+                        : "Search by service, crew or city"
                     }
-                    className="w-full rounded-xl border border-borderLight bg-background py-2.5 pl-9 pr-3 text-sm text-textPrimary placeholder:text-textMuted focus:border-brand-gold focus:bg-surface focus:outline-none"
+                    className="w-full rounded-xl border border-transparent bg-background py-3 pl-11 pr-3 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:bg-white focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-goldDark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-textPrimary"
+                  className="gradient-cta inline-flex items-center justify-center gap-1.5 rounded-xl px-6 py-3 text-sm font-bold text-white shadow-sm transition"
                 >
-                  <span>Browse {searchTab === "venues" ? "venues" : "vendors"}</span>
+                  <span>Search {searchTab === "venues" ? "venues" : "vendors"}</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/app"
-                className="inline-flex items-center gap-2 rounded-xl bg-textPrimary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-goldDark"
+                className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-bold text-white shadow-card transition-colors hover:bg-accent-dark"
               >
-                <span>Open the planning studio</span>
+                <Sparkles className="h-4 w-4 text-accent" />
+                <span>Start planning free</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/browse"
-                className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-surface px-5 py-3 text-sm font-semibold text-textPrimary transition-colors hover:border-brand-gold"
+                className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/80 px-5 py-3 text-sm font-bold text-textPrimary transition-colors hover:border-ink/35 hover:bg-white"
               >
-                <span>Browse venues &amp; vendors</span>
+                <span>Explore venues &amp; partners</span>
+                <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
+
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-textSecondary">
+              {["Verified venues & vendors", "25/50/25 escrow milestones", "On-ground coordinator"].map(
+                (item) => (
+                  <span key={item} className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    {item}
+                  </span>
+                )
+              )}
+            </div>
           </div>
 
-          {/* Honest summary panel instead of animated chat demo */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-borderLight bg-surface p-6 shadow-sm sm:p-8">
-              <p className="text-sm font-semibold text-brand-goldDark">What you get</p>
-              <h2 className="mt-2 font-playfair text-2xl font-bold text-textPrimary">
-                One plan you can actually review
-              </h2>
-              <ul className="mt-5 space-y-4">
-                {[
-                  {
-                    icon: Building2,
-                    title: "Real venue and vendor details",
-                    body: "Capacity, pricing and services come from the listing — no placeholder numbers.",
-                  },
-                  {
-                    icon: Wallet,
-                    title: "An itemised budget",
-                    body: "See estimated costs by category before you commit to anything.",
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: "Safety checks on layouts",
-                    body: "Floorplans flag issues like narrow exits before the event is confirmed.",
-                  },
-                ].map((item) => (
-                  <li key={item.title} className="flex gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-goldLight text-brand-goldDark">
-                      <item.icon className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-textPrimary">{item.title}</p>
-                      <p className="mt-0.5 text-sm leading-relaxed text-textSecondary">{item.body}</p>
+          {/* Product preview */}
+          <div className="relative lg:col-span-5">
+            <div className="relative rounded-[2rem] border border-ink/10 bg-gradient-to-br from-white to-[#EDE5D6] p-3 shadow-card sm:p-4">
+              <div className="relative overflow-hidden rounded-[1.5rem] bg-ink p-5 text-white sm:p-6">
+                <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent/40 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-accent-magenta/30 blur-3xl" />
+                <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-60" />
+
+                <div className="relative">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/10">
+                        <Layers className="h-3.5 w-3.5 text-accent" />
+                      </span>
+                      <span className="text-xs font-semibold text-white/80">Eventalogy Studio</span>
                     </div>
-                  </li>
-                ))}
-              </ul>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                      Live plan
+                    </span>
+                  </div>
+
+                  <div className="mt-5 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">
+                        Current brief
+                      </p>
+                      <h2 className="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">
+                        Wedding · 450 guests
+                      </h2>
+                      <p className="mt-1 text-xs text-white/55">Dec 2026 · Raipur · ₹18L budget</p>
+                    </div>
+                    <span className="rounded-xl bg-white/10 px-2.5 py-1.5 text-[10px] font-bold text-white/80">
+                      5-step flow
+                    </span>
+                  </div>
+
+                  <div className="mt-5 flex gap-1 rounded-xl bg-white/[0.06] p-1">
+                    {(
+                      [
+                        ["plan", "AI plan"],
+                        ["venues", "Matches"],
+                        ["budget", "Budget"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setPreviewTab(key)}
+                        className={`flex-1 rounded-lg px-3 py-2 text-[11px] font-bold transition-colors ${
+                          previewTab === key
+                            ? "bg-white text-ink shadow-sm"
+                            : "text-white/60 hover:text-white"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 min-h-[190px]">
+                    {previewTab === "plan" && (
+                      <div className="space-y-3">
+                        <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-white/10 p-3 text-xs leading-relaxed text-white/85">
+                          Plan a December wedding for 450 guests in Raipur under ₹18L with a
+                          heritage venue and stage production.
+                        </div>
+                        <div className="max-w-[94%] rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] p-3 text-xs leading-relaxed text-white/75">
+                          <span className="mb-2 flex items-center gap-1.5 font-bold text-accent">
+                            <Wand2 className="h-3.5 w-3.5" /> Eventalogy AI is on it
+                          </span>
+                          Matching 3 heritage venues, 2 stage partners and a full budget split.
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {["3 venue matches", "Budget split ready", "Coordinator assigned"].map(
+                            (chip) => (
+                              <span
+                                key={chip}
+                                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-white/75"
+                              >
+                                <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                                {chip}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {previewTab === "venues" && (
+                      <div className="space-y-2.5">
+                        {(venues.length > 0
+                          ? venues.slice(0, 2).map((v) => ({
+                              name: v.name,
+                              meta: `${v.fullCity} · ${v.capacityLabel}`,
+                              price: v.tariff,
+                              image: v.image,
+                            }))
+                          : [
+                              {
+                                name: "Heritage Palace",
+                                meta: "Raipur · 500+ guests",
+                                price: "From ₹2.4L",
+                                image:
+                                  "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=300&auto=format&fit=crop",
+                              },
+                              {
+                                name: "Grand Convention Hall",
+                                meta: "Raipur · 800+ guests",
+                                price: "From ₹1.8L",
+                                image:
+                                  "https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=300&auto=format&fit=crop",
+                              },
+                            ]
+                        ).map((venue) => (
+                          <div
+                            key={venue.name}
+                            className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-2.5"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={venue.image}
+                              alt={venue.name}
+                              className="h-12 w-14 rounded-lg object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold text-white">{venue.name}</p>
+                              <p className="mt-0.5 truncate text-[10px] text-white/55">{venue.meta}</p>
+                            </div>
+                            <span className="shrink-0 text-[11px] font-bold text-accent">{venue.price}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {previewTab === "budget" && (
+                      <div className="space-y-3.5">
+                        {[
+                          { label: "Venue & hospitality", pct: 42, color: "bg-accent" },
+                          { label: "Stage, sound & lights", pct: 26, color: "bg-amber-400" },
+                          { label: "Catering & decor", pct: 22, color: "bg-accent-magenta" },
+                          { label: "Buffer & contingency", pct: 10, color: "bg-emerald-400" },
+                        ].map((row) => (
+                          <div key={row.label}>
+                            <div className="flex items-center justify-between text-[11px] font-semibold text-white/70">
+                              <span>{row.label}</span>
+                              <span className="text-white">{row.pct}%</span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                              <div
+                                className={`h-full rounded-full ${row.color}`}
+                                style={{ width: `${row.pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                        <p className="pt-1 text-[10px] text-white/45">
+                          Escrow milestones: 25% booking · 50% production · 25% event day
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating chips */}
+              <div className="absolute -left-4 bottom-10 hidden items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3.5 py-2.5 shadow-card sm:flex">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <LockKeyhole className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold text-textPrimary">Milestone in escrow</p>
+                  <p className="text-[10px] text-textMuted">25% held safely · released on sign-off</p>
+                </div>
+              </div>
+              <div className="absolute -right-3 top-10 hidden items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3.5 py-2.5 shadow-card sm:flex">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-light text-accent-dark">
+                  <FileCheck2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold text-textPrimary">Layout safety check</p>
+                  <p className="text-[10px] text-textMuted">Exit widths &amp; capacity passed</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Live stats strip */}
+        <div className="relative mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-3 rounded-[1.6rem] border border-ink/10 bg-white p-4 shadow-soft sm:gap-4 lg:grid-cols-4 lg:p-6">
+            {[
+              { value: statVenues, label: "Verified venues listed", icon: Building2 },
+              { value: statVendors, label: "Production partners", icon: Users },
+              { value: statLocations, label: "Cities & regions", icon: MapPin },
+              { value: "25/50/25", label: "Milestone escrow", icon: ShieldCheck },
+            ].map((stat) => (
+              <div key={stat.label} className="flex items-center gap-3 rounded-xl p-2 sm:gap-4 sm:p-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background text-accent-dark sm:h-12 sm:w-12">
+                  <stat.icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-display text-xl font-extrabold tracking-tight text-textPrimary sm:text-2xl">
+                    {stat.value}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-textSecondary sm:text-xs">
+                    {stat.label}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= PARTNERS ================= */}
+      <section className="border-b border-ink/10 bg-surface py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center gap-1 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-textMuted">
+              Worked &amp; collaborated with
+            </p>
+            <p className="text-sm text-textSecondary">
+              Institutions, campuses, brands and production platforms across India
+            </p>
+          </div>
+          <div className="marquee-mask relative mt-7 overflow-hidden">
+            <div className="flex w-max animate-marquee items-center gap-4 hover:[animation-play-state:paused]">
+              {[...PARTNER_LOGOS, ...PARTNER_LOGOS].map((partner, index) => (
+                <div
+                  key={partner.name + index}
+                  className="flex h-16 w-[142px] shrink-0 items-center justify-center rounded-2xl border border-borderLight bg-white px-3"
+                  title={partner.name}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={partner.src}
+                    alt={partner.name}
+                    loading="lazy"
+                    className="max-h-10 max-w-[116px] object-contain mix-blend-multiply"
+                  />
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-goldDark">
-            How it works
-          </p>
-          <h2 className="font-playfair text-3xl font-bold tracking-tight text-textPrimary sm:text-4xl">
-            From first brief to event day
-          </h2>
-        </div>
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <div
-              key={step.title}
-              className="rounded-2xl border border-borderLight bg-surface p-6"
-            >
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surfaceElevated text-brand-goldDark">
-                  <step.icon className="h-5 w-5" />
-                </span>
-                <span className="text-xs font-semibold text-textMuted">Step {index + 1}</span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold text-textPrimary">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-textSecondary">{step.body}</p>
+      {/* ================= BENTO: 4-PILLAR STACK ================= */}
+      <section className="relative bg-background py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl space-y-3">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
+                The 4-pillar stack
+              </p>
+              <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
+                Not a directory.
+                <br />
+                <span className="gradient-text-cool">An event operations stack.</span>
+              </h2>
+              <p className="max-w-xl text-sm leading-relaxed text-textSecondary sm:text-base">
+                Most portals stop at a phone number. Eventalogy connects AI planning, verified
+                supply, escrowed money and real on-ground execution.
+              </p>
             </div>
-          ))}
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-1.5 self-start rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-bold text-textPrimary transition-colors hover:border-ink/35 md:self-auto"
+            >
+              <span>Explore services</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+            {/* AI Planner */}
+            <div className="relative overflow-hidden rounded-[1.8rem] bg-ink p-6 text-white shadow-card lg:col-span-5">
+              <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-accent/40 blur-3xl" />
+              <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-50" />
+              <div className="relative">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-accent">
+                  <Bot className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 font-display text-xl font-bold tracking-tight">
+                  AI Planner &amp; 5-Step Flow
+                </h3>
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-white/65">
+                  Describe the event in plain words. Get a tailored itinerary, budget distribution
+                  and vendor matches in seconds — then refine in five guided steps.
+                </p>
+                <div className="mt-5 space-y-2.5">
+                  <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-white/10 px-3.5 py-2.5 text-xs text-white/80">
+                    Corporate offsite · 200 guests · Hyderabad · ₹9L
+                  </div>
+                  <div className="w-fit max-w-[92%] rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs text-white/75">
+                    <span className="mb-1 flex items-center gap-1.5 font-bold text-accent">
+                      <Sparkles className="h-3.5 w-3.5" /> Draft plan ready
+                    </span>
+                    Convention hall shortlist + AV crew + 25/50/25 payment plan.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Verified marketplace */}
+            <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-white p-6 shadow-sm lg:col-span-4">
+              <div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <BadgeCheck className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                  Verified Marketplace
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-textSecondary">
+                  KYC/GST-vetted venues and partners across 20+ categories with transparent pricing
+                  and rate protection.
+                </p>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-2.5">
+                {["KYC verified", "GST compliant", "Rate protection", "20+ categories"].map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-background px-3 py-2 text-[11px] font-bold text-textPrimary"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Coordinator */}
+            <div className="rounded-[1.8rem] border border-ink/10 bg-white p-6 shadow-sm lg:col-span-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-light text-accent-dark">
+                <UserCheck className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                Dedicated Coordinator
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-textSecondary">
+                A trained person on-site to oversee vendors, arrivals, checklists and technical
+                riders.
+              </p>
+              <div className="mt-5 space-y-2 rounded-2xl bg-background p-3.5">
+                {["Vendor check-in", "Stage & sound check", "Guest flow & exits"].map((task) => (
+                  <p key={task} className="flex items-center gap-2 text-xs font-semibold text-textPrimary">
+                    <ClipboardList className="h-3.5 w-3.5 text-accent" />
+                    {task}
+                  </p>
+                ))}
+              </div>
+            </div>
+
+            {/* Escrow */}
+            <div className="rounded-[1.8rem] border border-ink/10 bg-[#FFF6F1] p-6 shadow-sm lg:col-span-4">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-accent-dark">
+                <LockKeyhole className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                Milestone Escrow
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-textSecondary">
+                Money moves only when work moves — 25% booking, 50% production, 25% event day.
+              </p>
+              <div className="mt-5 flex items-center gap-2">
+                {[
+                  ["25%", "Booking"],
+                  ["50%", "Production"],
+                  ["25%", "Event day"],
+                ].map(([pct, label], index) => (
+                  <div key={label} className="flex flex-1 items-center gap-2">
+                    <div className="flex-1 rounded-xl bg-white p-3 text-center shadow-sm">
+                      <p className="font-display text-lg font-extrabold text-textPrimary">{pct}</p>
+                      <p className="text-[10px] font-semibold text-textMuted">{label}</p>
+                    </div>
+                    {index < 2 && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" />}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Production & floorplans */}
+            <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-white p-6 shadow-sm lg:col-span-4">
+              <div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F3EDFF] text-accent-violet">
+                  <ReceiptText className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                  One itemised budget &amp; safe layouts
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-textSecondary">
+                  See costs by category before you commit, and get floorplan checks for exits,
+                  capacity and safety before event day.
+                </p>
+              </div>
+              <div className="mt-5 space-y-2 rounded-2xl border border-borderLight bg-background p-3.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <span className="text-textSecondary">Category budget</span>
+                  <span className="text-textPrimary">100% mapped</span>
+                </div>
+                <div className="flex h-2 overflow-hidden rounded-full bg-surfaceElevated">
+                  <span className="w-[42%] bg-accent" />
+                  <span className="w-[26%] bg-amber-400" />
+                  <span className="w-[22%] bg-accent-magenta" />
+                  <span className="w-[10%] bg-emerald-500" />
+                </div>
+                <p className="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-emerald-700">
+                  <FileCheck2 className="h-3.5 w-3.5" /> Exit width &amp; capacity check passed
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 pillars compact list */}
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {PILLARS.map((pillar) => (
+              <div
+                key={pillar.title}
+                className="flex gap-3 rounded-2xl border border-borderLight bg-white/70 p-4"
+              >
+                <pillar.icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <div>
+                  <p className="text-xs font-bold text-textPrimary">{pillar.title}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-textSecondary">{pillar.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Live featured listings */}
-      <section className="border-y border-borderLight bg-surface py-16 lg:py-20">
+      {/* ================= HOW IT WORKS ================= */}
+      <section className="border-y border-ink/10 bg-surface py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
+              How it works
+            </p>
+            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
+              From first brief to final cue
+            </h2>
+            <p className="text-sm leading-relaxed text-textSecondary sm:text-base">
+              Five guided steps replace the endless calls, spreadsheets and scattered quotes.
+            </p>
+          </div>
+
+          <div className="relative mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="pointer-events-none absolute left-0 right-0 top-6 hidden border-t border-dashed border-ink/15 lg:block" />
+            {STEPS.map((step) => (
+              <div
+                key={step.n}
+                className="relative flex flex-col rounded-2xl border border-borderLight bg-background p-5"
+              >
+                <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ink font-display text-xs font-extrabold text-white ring-4 ring-surface">
+                  {step.n}
+                </span>
+                <h3 className="mt-4 font-display text-base font-bold tracking-tight text-textPrimary">
+                  {step.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-textSecondary">{step.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= LIVE CATALOG ================= */}
+      <section className="bg-background py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-goldDark">
-                Listed on Eventalogy
+            <div className="max-w-2xl space-y-3">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
+                Live marketplace
               </p>
-              <h2 className="font-playfair text-3xl font-bold tracking-tight text-textPrimary sm:text-4xl">
+              <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
                 Venues and partners you can plan with
               </h2>
-              <p className="text-sm text-textSecondary">
+              <p className="text-sm text-textSecondary sm:text-base">
                 {counts.venues > 0 || counts.vendors > 0
-                  ? `${counts.venues.toLocaleString("en-IN")} venues and ${counts.vendors.toLocaleString("en-IN")} production vendors listed.`
-                  : "Live listings from the Eventalogy catalog."}
+                  ? `${counts.venues.toLocaleString("en-IN")} active venues and ${counts.vendors.toLocaleString("en-IN")} production partners listed right now.`
+                  : "Real listings from the Eventalogy catalog — no placeholder inventory."}
               </p>
             </div>
             <Link
               href="/browse"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-goldDark hover:text-textPrimary"
+              className="inline-flex items-center gap-1.5 self-start rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-dark md:self-auto"
             >
-              <span>View the full catalog</span>
+              <span>Explore the full catalog</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
           {listingsLoading ? (
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-              {[1, 2, 3].map((n) => (
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div
                   key={n}
-                  className="animate-pulse rounded-2xl border border-borderLight bg-background p-5"
+                  className="animate-pulse rounded-[1.4rem] border border-borderLight bg-white p-4"
                 >
-                  <div className="h-36 rounded-xl bg-surfaceElevated" />
+                  <div className="h-40 rounded-xl bg-surfaceElevated" />
                   <div className="mt-4 h-5 w-2/3 rounded bg-surfaceElevated" />
                   <div className="mt-2 h-4 w-1/2 rounded bg-surfaceElevated" />
                 </div>
               ))}
             </div>
           ) : listingsError ? (
-            <div className="mt-8 rounded-2xl border border-dashed border-borderLight bg-background p-8 text-center">
+            <div className="mt-8 rounded-2xl border border-dashed border-borderLight bg-white p-8 text-center">
               <p className="text-base font-semibold text-textPrimary">
                 Couldn&apos;t load listings right now
               </p>
@@ -287,80 +841,98 @@ export default function HomePage() {
               </p>
               <Link
                 href="/browse"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-textPrimary px-5 py-2.5 text-sm font-semibold text-white"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
               >
                 <span>Open catalog</span>
               </Link>
             </div>
           ) : venues.length === 0 && vendors.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-dashed border-borderLight bg-background p-8 text-center">
+            <div className="mt-8 rounded-2xl border border-dashed border-borderLight bg-white p-8 text-center">
               <p className="text-base font-semibold text-textPrimary">No listings published yet</p>
               <p className="mt-1 text-sm text-textSecondary">
                 Start a plan in the studio and we&apos;ll match venues and partners as they join.
               </p>
               <Link
                 href="/app"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-textPrimary px-5 py-2.5 text-sm font-semibold text-white"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
               >
                 <span>Open the planning studio</span>
               </Link>
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {venues.slice(0, 2).map((venue) => (
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {venues.slice(0, 3).map((venue) => (
                 <Link
                   key={venue.id}
                   href={`/browse/${venue.id}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-borderLight bg-background transition-colors hover:border-brand-gold"
+                  className="card-lift group flex flex-col overflow-hidden rounded-[1.4rem] border border-ink/10 bg-white"
                 >
-                  <div className="h-40 w-full overflow-hidden bg-surfaceElevated">
+                  <div className="relative h-44 w-full overflow-hidden bg-surfaceElevated">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={venue.image}
                       alt={venue.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-brand-goldDark">
+                    <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
                       {venue.spaceType}
                     </span>
-                    <h3 className="mt-1 text-lg font-bold text-textPrimary">{venue.name}</h3>
+                    {venue.verified && (
+                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-emerald-700 backdrop-blur">
+                        <BadgeCheck className="h-3 w-3" /> Verified
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="font-display text-lg font-bold tracking-tight text-textPrimary">
+                      {venue.name}
+                    </h3>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-textSecondary">
-                      <MapPin className="h-3.5 w-3.5" />
+                      <MapPin className="h-3.5 w-3.5 text-accent" />
                       {venue.fullCity}
                     </p>
-                    <div className="mt-4 flex items-center justify-between border-t border-borderLight pt-3 text-sm">
+                    <div className="mt-4 flex items-center justify-between border-t border-borderLight pt-3.5 text-sm">
                       <span className="font-semibold text-textPrimary">{venue.capacityLabel}</span>
-                      <span className="font-semibold text-brand-goldDark">{venue.tariff}</span>
+                      <span className="font-bold text-accent-dark">{venue.tariff}</span>
                     </div>
                   </div>
                 </Link>
               ))}
-              {vendors.slice(0, 1).map((vendor) => (
+              {vendors.slice(0, 3).map((vendor) => (
                 <Link
                   key={vendor.id}
                   href={`/browse/${vendor.id}`}
-                  className="group flex flex-col rounded-2xl border border-borderLight bg-background p-5 transition-colors hover:border-brand-gold"
+                  className="card-lift group flex flex-col overflow-hidden rounded-[1.4rem] border border-ink/10 bg-white"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surfaceElevated text-brand-goldDark">
-                    <Users className="h-5 w-5" />
-                  </span>
-                  <span className="mt-4 text-xs font-semibold uppercase tracking-wide text-brand-goldDark">
-                    {vendor.category}
-                  </span>
-                  <h3 className="mt-1 text-lg font-bold text-textPrimary">{vendor.name}</h3>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-textSecondary">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {vendor.city}
-                  </p>
-                  <p className="mt-3 text-sm leading-relaxed text-textSecondary">{vendor.manifest}</p>
-                  <div className="mt-4 flex items-center justify-between border-t border-borderLight pt-3 text-sm">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
-                      <CheckCircle2 className="h-4 w-4" />
-                      {vendor.tier}
+                  <div className="relative h-32 w-full overflow-hidden bg-surfaceElevated">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={vendor.image}
+                      alt={vendor.name}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+                      {vendor.category}
                     </span>
-                    <span className="font-semibold text-brand-goldDark">{vendor.pricing}</span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="font-display text-lg font-bold tracking-tight text-textPrimary">
+                      {vendor.name}
+                    </h3>
+                    <p className="mt-1 flex items-center gap-1.5 text-sm text-textSecondary">
+                      <MapPin className="h-3.5 w-3.5 text-accent" />
+                      {vendor.city}
+                    </p>
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-textSecondary">
+                      {vendor.manifest}
+                    </p>
+                    <div className="mt-4 flex items-center justify-between border-t border-borderLight pt-3.5 text-sm">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                        <CheckCircle2 className="h-4 w-4" />
+                        {vendor.tier}
+                      </span>
+                      <span className="font-bold text-accent-dark">{vendor.pricing}</span>
+                    </div>
                   </div>
                 </Link>
               ))}
@@ -369,77 +941,174 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* What you can plan */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {[
-            {
-              title: "Weddings and celebrations",
-              body: "Venues, catering, decor, photography and production for weddings, sangeets and receptions.",
-              href: "/browse?tab=venues",
-              cta: "Browse venues",
-            },
-            {
-              title: "Corporate events",
-              body: "Convention halls, stage and AV crews, and a clear budget for summits, launches and award nights.",
-              href: "/browse?tab=vendors",
-              cta: "Browse vendors",
-            },
-            {
-              title: "Concerts and shows",
-              body: "Rigging, power, staging and run-of-show planning with safety checks along the way.",
-              href: "/app",
-              cta: "Start a plan",
-            },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="flex flex-col justify-between rounded-2xl border border-borderLight bg-surface p-6"
-            >
-              <div>
-                <h3 className="text-xl font-bold text-textPrimary">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-textSecondary">{item.body}</p>
-              </div>
-              <Link
-                href={item.href}
-                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-goldDark hover:text-textPrimary"
+      {/* ================= USE CASES ================= */}
+      <section className="border-y border-ink/10 bg-surface py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
+              Built for every stage
+            </p>
+            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
+              From a 50-guest birthday to a 15,000-seat show
+            </h2>
+          </div>
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {USE_CASES.map((item) => (
+              <div
+                key={item.title}
+                className={`card-lift flex flex-col justify-between rounded-[1.6rem] border border-ink/10 bg-gradient-to-br ${item.tint} p-6`}
               >
-                <span>{item.cta}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          ))}
+                <div>
+                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.iconBg}`}>
+                    <item.icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-textSecondary">{item.body}</p>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {item.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-ink/10 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-textSecondary"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <Link
+                  href={item.href}
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-textPrimary hover:text-accent-dark"
+                >
+                  <span>{item.cta}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Closing CTA */}
-      <section className="border-t border-borderLight bg-surfaceWarm">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="font-playfair text-3xl font-bold tracking-tight text-textPrimary sm:text-4xl">
-              Ready to plan your event?
-            </h2>
-            <p className="text-base text-textSecondary">
-              Start with a short brief in the planning studio, or talk to us on WhatsApp if you prefer.
-            </p>
+      {/* ================= PAST WORK / TRACTION ================= */}
+      <section className="relative overflow-hidden bg-ink py-16 text-white lg:py-24">
+        <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-60" />
+        <div className="pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-accent/30 blur-[110px]" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-accent-magenta/25 blur-[110px]" />
+
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl space-y-3">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+                Proven on ground
+              </p>
+              <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
+                Past work that runs
+                <br />
+                <span className="gradient-text">real crowds.</span>
+              </h2>
+              <p className="max-w-xl text-sm leading-relaxed text-white/65 sm:text-base">
+                From cricket league matchdays to comedy festivals and national summits — Eventalogy
+                has handled operations, gating, infrastructure and production on ground.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <span className="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white/80">
+                Incubated at NITRR-FIE
+              </span>
+              <span className="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white/80">
+                Supported under DST-NIDHI
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/app"
-              className="inline-flex items-center gap-2 rounded-xl bg-textPrimary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-goldDark"
-            >
-              <span>Open the planning studio</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <a
-              href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%27d%20like%20help%20planning%20an%20event."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl border border-borderLight bg-surface px-6 py-3 text-sm font-semibold text-textPrimary transition-colors hover:border-brand-gold"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>Chat on WhatsApp</span>
-            </a>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {PAST_EVENTS.map((event, index) => (
+              <div
+                key={event.title}
+                className={`card-lift relative overflow-hidden rounded-[1.6rem] border border-white/10 bg-white/[0.06] p-6 backdrop-blur-sm ${
+                  index === 0 ? "lg:col-span-2" : ""
+                }`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-accent">
+                    <event.icon className="h-5 w-5" />
+                  </span>
+                  <span className="font-display text-3xl font-extrabold text-white/10">
+                    0{index + 1}
+                  </span>
+                </div>
+                <h3 className="mt-5 font-display text-lg font-bold tracking-tight text-white">
+                  {event.title}
+                </h3>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{event.detail}</p>
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {event.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-white/70"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 text-xs text-white/55">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> High-impact event portfolio
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Institutional & government programs
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Sports leagues & live festivals
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= CLOSING CTA ================= */}
+      <section className="bg-background py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-[2.2rem] border border-ink/10 bg-white p-7 shadow-card sm:p-10 lg:p-14">
+            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-accent/20 blur-[100px]" />
+            <div className="pointer-events-none absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-accent-magenta/15 blur-[100px]" />
+            <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+              <div className="max-w-2xl space-y-3">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
+                  Ready when you are
+                </p>
+                <h2 className="font-display text-3xl font-extrabold tracking-[-0.04em] text-textPrimary sm:text-4xl lg:text-5xl">
+                  Ready to run your <span className="gradient-text">next event?</span>
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-textSecondary sm:text-base">
+                  Start with a short brief in the planning studio. Compare verified venues and
+                  partners, lock milestones in escrow and run the show from one workspace.
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:flex-col">
+                <Link
+                  href="/app"
+                  className="gradient-cta inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold text-white shadow-glow transition"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>Open the planning studio</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <a
+                  href="https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%27d%20like%20help%20planning%20an%20event."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-6 py-3.5 text-sm font-bold text-textPrimary transition-colors hover:border-ink/35"
+                >
+                  <MessageCircle className="h-4 w-4 text-emerald-600" />
+                  <span>Chat with the team</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
