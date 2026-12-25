@@ -9,26 +9,26 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#F7F3EC",
+        background: "#FAF8F5",
         surface: "#FFFFFF",
-        surfaceElevated: "#F1EBDF",
-        surfaceWarm: "#FCF9F4",
-        borderLight: "#E7DFD0",
-        textPrimary: "#111114",
-        textSecondary: "#53535E",
-        textMuted: "#7A7A86",
+        surfaceElevated: "#F5F1E8",
+        surfaceWarm: "#FFFDF9",
+        borderLight: "#E8E2D5",
+        textPrimary: "#18181B",
+        textSecondary: "#52525B",
+        textMuted: "#71717A",
         ink: {
-          DEFAULT: "#111114",
-          soft: "#1B1B22",
-          muted: "#2A2A33",
+          DEFAULT: "#141518",
+          soft: "#1B1C20",
+          muted: "#25262B",
         },
         accent: {
-          DEFAULT: "#F25F3A",
-          dark: "#C2410C",
-          light: "#FFF0EA",
-          amber: "#F59E0B",
-          magenta: "#C026D3",
-          violet: "#7C3AED",
+          DEFAULT: "#C59B27",
+          dark: "#996515",
+          light: "#FBF3DE",
+          amber: "#D4AF37",
+          magenta: "#B8860B",
+          violet: "#8A6A1F",
         },
         brand: {
           gold: "#C59B27",
@@ -51,7 +51,7 @@ const config: Config = {
       boxShadow: {
         soft: "0 10px 40px -12px rgba(17, 17, 20, 0.12)",
         card: "0 18px 50px -24px rgba(17, 17, 20, 0.25)",
-        glow: "0 0 60px -12px rgba(242, 95, 58, 0.55)",
+        glow: "0 0 60px -12px rgba(197, 155, 39, 0.55)",
       },
       borderRadius: {
         "4xl": "2rem",

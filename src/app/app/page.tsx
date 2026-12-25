@@ -49,7 +49,7 @@ export default function WebAppGatewayPage() {
               Eventalogy Web Studio &amp; Android App
             </p>
 
-            <h1 className="font-outfit text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#18181B] leading-[1.08]">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.04em] text-[#18181B] leading-[1.06]">
               Plan, Book &amp; Manage Events{" "}
               <span className="gold-gradient-text">in One Workspace.</span>
             </h1>
@@ -77,7 +77,7 @@ export default function WebAppGatewayPage() {
                 href={studioSrc}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
+                className="gradient-cta inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-glow transition"
               >
                 <span>Open Web Studio</span>
                 <ExternalLink className="h-4 w-4" />

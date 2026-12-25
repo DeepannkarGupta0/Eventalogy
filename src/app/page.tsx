@@ -126,8 +126,8 @@ const USE_CASES = [
     href: "/browse?tab=venues",
     cta: "Browse venues",
     icon: PartyPopper,
-    tint: "from-[#FFF1EA] via-[#FFF9F4] to-white",
-    iconBg: "bg-accent text-white",
+    tint: "from-[#FBF3DE] via-[#FFFDF9] to-white",
+    iconBg: "bg-brand-goldDark text-white",
   },
   {
     title: "Corporate & summits",
@@ -136,8 +136,8 @@ const USE_CASES = [
     href: "/browse?tab=vendors",
     cta: "Browse vendors",
     icon: Briefcase,
-    tint: "from-[#F3EDFF] via-[#FAF7FF] to-white",
-    iconBg: "bg-accent-violet text-white",
+    tint: "from-[#F5F1E8] via-[#FFFDF9] to-white",
+    iconBg: "bg-ink text-brand-goldBright",
   },
   {
     title: "Concerts & shows",
@@ -146,8 +146,8 @@ const USE_CASES = [
     href: "/app",
     cta: "Start a plan",
     icon: Mic2,
-    tint: "from-[#FDF0FF] via-[#FEF8FF] to-white",
-    iconBg: "bg-accent-magenta text-white",
+    tint: "from-[#FFFBEF] via-[#FFFDF8] to-white",
+    iconBg: "bg-brand-gold text-white",
   },
   {
     title: "Government & campus",
@@ -156,8 +156,8 @@ const USE_CASES = [
     href: "/services",
     cta: "See services",
     icon: Landmark,
-    tint: "from-[#FFF7E6] via-[#FFFDF7] to-white",
-    iconBg: "bg-amber-500 text-white",
+    tint: "from-[#FFF6E0] via-[#FFFDF7] to-white",
+    iconBg: "bg-brand-emerald text-white",
   },
 ];
 
@@ -215,13 +215,13 @@ export default function HomePage() {
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden border-b border-ink/10 bg-background">
         <div className="pointer-events-none absolute inset-0 tech-grid-light" />
-        <div className="pointer-events-none absolute -left-40 top-0 h-[420px] w-[420px] rounded-full bg-[#F59E0B]/15 blur-[120px]" />
-        <div className="pointer-events-none absolute right-0 top-24 h-[480px] w-[480px] rounded-full bg-[#C026D3]/15 blur-[130px]" />
+        <div className="pointer-events-none absolute -left-40 top-0 h-[420px] w-[420px] rounded-full bg-[#D4AF37]/20 blur-[120px]" />
+        <div className="pointer-events-none absolute right-0 top-24 h-[480px] w-[480px] rounded-full bg-[#C59B27]/20 blur-[130px]" />
 
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 pb-10 pt-12 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-16 lg:pt-20">
           <div className="space-y-7 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-textSecondary shadow-sm backdrop-blur">
-              <span className="h-2 w-2 rounded-full bg-accent shadow-[0_0_0_3px_rgba(242,95,58,0.18)]" />
+              <span className="h-2 w-2 rounded-full bg-accent shadow-[0_0_0_3px_rgba(197,155,39,0.22)]" />
               India&apos;s celebration operating system
             </div>
 
@@ -464,7 +464,7 @@ export default function HomePage() {
                       <div className="space-y-3.5">
                         {[
                           { label: "Venue & hospitality", pct: 42, color: "bg-accent" },
-                          { label: "Stage, sound & lights", pct: 26, color: "bg-amber-400" },
+                          { label: "Stage, sound & lights", pct: 26, color: "bg-brand-goldBright" },
                           { label: "Catering & decor", pct: 22, color: "bg-accent-magenta" },
                           { label: "Buffer & contingency", pct: 10, color: "bg-emerald-400" },
                         ].map((row) => (
@@ -680,7 +680,7 @@ export default function HomePage() {
             </div>
 
             {/* Escrow */}
-            <div className="rounded-[1.8rem] border border-ink/10 bg-[#FFF6F1] p-6 shadow-sm lg:col-span-4">
+            <div className="rounded-[1.8rem] border border-ink/10 bg-brand-goldLight p-6 shadow-sm lg:col-span-4">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-accent-dark">
                 <LockKeyhole className="h-5 w-5" />
               </span>
@@ -710,7 +710,7 @@ export default function HomePage() {
             {/* Production & floorplans */}
             <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-white p-6 shadow-sm lg:col-span-4">
               <div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F3EDFF] text-accent-violet">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-goldLight text-brand-goldDark">
                   <ReceiptText className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
@@ -728,7 +728,7 @@ export default function HomePage() {
                 </div>
                 <div className="flex h-2 overflow-hidden rounded-full bg-surfaceElevated">
                   <span className="w-[42%] bg-accent" />
-                  <span className="w-[26%] bg-amber-400" />
+                  <span className="w-[26%] bg-brand-goldBright" />
                   <span className="w-[22%] bg-accent-magenta" />
                   <span className="w-[10%] bg-emerald-500" />
                 </div>

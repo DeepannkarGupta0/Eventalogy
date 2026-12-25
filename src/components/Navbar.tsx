@@ -81,7 +81,7 @@ export default function Navbar() {
   if (pathname?.startsWith("/masoom-sharma")) return null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-ink/10 bg-[#F7F3EC]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 w-full border-b border-ink/10 bg-[#FAF8F5]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="group flex items-center gap-2.5">
           <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-ink font-display text-sm font-extrabold tracking-tight text-white shadow-sm transition-transform group-hover:-rotate-3">

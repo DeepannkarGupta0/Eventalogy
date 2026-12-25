@@ -166,17 +166,20 @@ function BrowseContent() {
       />
 
       {/* Header + 2-Pillar Switcher */}
-      <section className="border-b border-[#E8E2D5] bg-white pt-10 pb-8 px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold text-[#B8860B] uppercase tracking-widest">
+      <section className="relative overflow-hidden border-b border-ink/10 bg-background px-4 pb-10 pt-12 sm:px-6 lg:px-8">
+        <div className="pointer-events-none absolute inset-0 tech-grid-light" />
+        <div className="pointer-events-none absolute -left-24 top-0 h-64 w-64 rounded-full bg-[#D4AF37]/25 blur-[100px]" />
+        <div className="pointer-events-none absolute right-0 top-8 h-72 w-72 rounded-full bg-[#C59B27]/20 blur-[110px]" />
+        <div className="relative mx-auto max-w-7xl space-y-7">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
                 Curated Event Marketplace
               </p>
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[#18181B]">
+              <h1 className="font-display text-4xl font-extrabold tracking-[-0.04em] text-textPrimary sm:text-5xl">
                 Browse Verified {activeTab === "venues" ? "Venues" : "Vendors"}
               </h1>
-              <p className="text-sm text-slate-600 max-w-2xl">
+              <p className="max-w-2xl text-sm text-textSecondary sm:text-base">
                 {totalCounts.venues > 0 || totalCounts.vendors > 0
                   ? `${totalCounts.venues.toLocaleString("en-IN")} venues and ${totalCounts.vendors.toLocaleString("en-IN")} production vendors listed on Eventalogy.`
                   : "Browse listed venues and production vendors, or ask the planning assistant for a shortlist."}
@@ -184,14 +187,14 @@ function BrowseContent() {
             </div>
 
             {/* 2-Category Switcher: Venues | Vendors */}
-            <div className="inline-flex rounded-2xl border border-[#E8E2D5] bg-[#FAF8F5] p-1.5 self-start">
+            <div className="inline-flex self-start rounded-full border border-ink/10 bg-white p-1.5 shadow-soft">
               <button
                 type="button"
                 onClick={() => handleTabChange("venues")}
-                className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
+                className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all ${
                   activeTab === "venues"
-                    ? "bg-[#18181B] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#18181B]"
+                    ? "bg-ink text-white shadow-sm"
+                    : "text-textSecondary hover:text-textPrimary"
                 }`}
               >
                 <Building2 className="h-4 w-4" />
@@ -202,10 +205,10 @@ function BrowseContent() {
               <button
                 type="button"
                 onClick={() => handleTabChange("vendors")}
-                className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
+                className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all ${
                   activeTab === "vendors"
-                    ? "bg-[#18181B] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#18181B]"
+                    ? "bg-ink text-white shadow-sm"
+                    : "text-textSecondary hover:text-textPrimary"
                 }`}
               >
                 <Users className="h-4 w-4" />
@@ -217,7 +220,7 @@ function BrowseContent() {
           </div>
 
           {/* Search & Category-Specific Filters */}
-          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between rounded-2xl border border-slate-200 bg-[#FCFCFD] p-3">
+          <div className="flex flex-col items-stretch justify-between gap-3 rounded-[1.4rem] border border-ink/10 bg-white p-3 shadow-soft lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -232,7 +235,7 @@ function BrowseContent() {
                     ? "Search city, venue, or type..."
                     : "Search service, city, or gear..."
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-[#18181B] placeholder:text-slate-400 focus:border-[#B8860B] focus:outline-none"
+                className="w-full rounded-xl border border-transparent bg-background py-2.5 pl-10 pr-4 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -243,10 +246,10 @@ function BrowseContent() {
                     key={type}
                     type="button"
                     onClick={() => setSelectedSpaceType(type)}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                    className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
                       selectedSpaceType === type
-                        ? "bg-[#B8860B] text-white"
-                        : "bg-white border border-slate-200 text-slate-600 hover:border-slate-300"
+                        ? "gradient-cta text-white shadow-sm"
+                        : "border border-borderLight bg-white text-textSecondary hover:border-ink/25"
                     }`}
                   >
                     {type}
@@ -271,10 +274,10 @@ function BrowseContent() {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedVendorCategory(cat)}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                    className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
                       selectedVendorCategory === cat
-                        ? "bg-[#B8860B] text-white"
-                        : "bg-white border border-slate-200 text-slate-600 hover:border-slate-300"
+                        ? "gradient-cta text-white shadow-sm"
+                        : "border border-borderLight bg-white text-textSecondary hover:border-ink/25"
                     }`}
                   >
                     {cat}
@@ -336,7 +339,7 @@ function BrowseContent() {
                 {filteredVenues.map((venue, idx) => (
                   <div
                     key={venue.id}
-                    className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
+                    className="card-lift group flex flex-col justify-between overflow-hidden rounded-[1.4rem] border border-ink/10 bg-white shadow-sm"
                   >
                     <div>
                       <Link href={`/browse/${venue.id}`} className="block relative h-52 overflow-hidden bg-slate-100">
@@ -363,7 +366,7 @@ function BrowseContent() {
                       <div className="p-5 space-y-3">
                         <div>
                           <Link href={`/browse/${venue.id}`} className="hover:text-[#B8860B] transition-colors">
-                            <h2 title={venue.name} className="text-lg font-extrabold text-[#18181B] leading-snug line-clamp-1">
+                            <h2 title={venue.name} className="font-display text-lg font-bold tracking-tight text-textPrimary leading-snug line-clamp-1">
                               {venue.name}
                             </h2>
                           </Link>
@@ -402,7 +405,7 @@ function BrowseContent() {
                       <button
                         type="button"
                         onClick={() => setPlanModal({ open: true, name: venue.name, type: "venue", city: venue.city })}
-                        className="flex-1 rounded-xl bg-[#18181B] py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+                        className="gradient-cta flex-1 rounded-full py-2.5 text-xs font-bold text-white transition"
                       >
                         Plan with This Venue
                       </button>
@@ -455,7 +458,7 @@ function BrowseContent() {
               {filteredVendors.map((vendor, idx) => (
                 <div
                   key={vendor.id}
-                  className="group rounded-3xl border border-[#E8E2D5] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#D4AF37] transition-all flex flex-col justify-between"
+                  className="card-lift group flex flex-col justify-between overflow-hidden rounded-[1.4rem] border border-ink/10 bg-white shadow-sm"
                 >
                   <div>
                     <Link href={`/browse/${vendor.id}`} className="block relative h-48 overflow-hidden bg-slate-100">
@@ -486,7 +489,7 @@ function BrowseContent() {
                           {vendor.category}
                         </p>
                         <Link href={`/browse/${vendor.id}`} className="hover:text-[#B8860B] transition-colors">
-                          <h2 className="text-lg font-extrabold text-[#18181B] leading-snug mt-0.5">
+                          <h2 className="font-display text-lg font-bold tracking-tight text-textPrimary leading-snug mt-0.5">
                             {vendor.name}
                           </h2>
                         </Link>
@@ -548,18 +551,18 @@ function BrowseContent() {
         )}
 
         {/* Bottom Concierge CTA */}
-        <div className="mt-14 rounded-3xl border border-[#E8E2D5] bg-white p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-          <div className="space-y-1.5">
-            <h3 className="text-xl font-extrabold text-[#18181B]">
+        <div className="relative mt-14 flex flex-col items-center justify-between gap-6 overflow-hidden rounded-[2rem] border border-ink/10 bg-gradient-to-br from-[#FFFDF9] via-background to-[#FBF3DE] p-8 shadow-soft md:flex-row">
+          <div className="space-y-2">
+            <h3 className="font-display text-xl font-extrabold tracking-tight text-textPrimary sm:text-2xl">
               Want our Event Concierge to match Venues &amp; Vendors for your budget?
             </h3>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-textSecondary">
               Start your brief on the home page or open the full studio web app.
             </p>
           </div>
           <Link
             href="/app"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shrink-0"
+            className="gradient-cta inline-flex shrink-0 items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-glow transition"
           >
             <span>Open the planning studio</span>
             <ArrowRight className="h-4 w-4" />
