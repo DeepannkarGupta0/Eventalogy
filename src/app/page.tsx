@@ -30,7 +30,6 @@ import {
   UserCheck,
   Users,
   Wallet,
-  Wand2,
   X,
 } from "lucide-react";
 import type { VenueItem, VendorItem } from "@/data/catalog";
@@ -40,8 +39,8 @@ import QuickBriefBuilder from "@/components/QuickBriefBuilder";
 const PILLARS = [
   {
     icon: Bot,
-    title: "AI Planner & 5-Step Flow",
-    body: "A conversational planner turns date, city, guests and budget into a tailored itinerary, budget split and vendor matches in seconds.",
+    title: "Event Planner & 5-Step Flow",
+    body: "A guided planner turns date, city, guests and budget into a tailored itinerary, budget split and vendor matches.",
   },
   {
     icon: BadgeCheck,
@@ -62,7 +61,7 @@ const PILLARS = [
 
 const STEPS = [
   { n: "01", title: "Share your brief", body: "Date, city, guest count, budget and the services you already know you need." },
-  { n: "02", title: "AI builds the plan", body: "Get a tailored itinerary, budget split and shortlist of matching venues and partners." },
+  { n: "02", title: "Eventalogy builds the plan", body: "Get a tailored itinerary, budget split and shortlist of matching venues and partners." },
   { n: "03", title: "Compare real quotes", body: "Review itemised quotes from verified venues and production teams side by side." },
   { n: "04", title: "Lock milestones in escrow", body: "Approve the plan and release payments against clear 25/50/25 milestones." },
   { n: "05", title: "Run the show", body: "Track the schedule, coordinator checklist and payments in one live workspace." },
@@ -244,10 +243,9 @@ export default function HomePage() {
               India&apos;s celebration operating system
             </div>
 
-            <h1 className="font-display text-[2.65rem] font-extrabold leading-[1.02] tracking-[-0.045em] text-textPrimary sm:text-6xl xl:text-[4.35rem]">
-              Every event,
-              <br />
-              <span className="gradient-text">engineered end to end.</span>
+            <h1 className="font-display text-[clamp(1.95rem,8vw,2.65rem)] font-extrabold leading-[1.02] tracking-[-0.045em] text-textPrimary lg:text-[clamp(2.65rem,4.15vw,3.75rem)]">
+              <span className="block">Every event,</span>
+              <span className="gradient-text block text-balance">engineered end to end.</span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-textSecondary sm:text-lg">
@@ -285,7 +283,7 @@ export default function HomePage() {
                 </button>
                 <span className="ml-auto hidden items-center gap-1.5 pr-2 text-[11px] font-semibold text-textMuted sm:inline-flex">
                   <Sparkles className="h-3.5 w-3.5 text-accent" />
-                  AI assisted
+                  Guided planning
                 </span>
               </div>
               <form onSubmit={handleHeroSearch} className="flex flex-col gap-2 pt-2 sm:flex-row">
@@ -384,7 +382,7 @@ export default function HomePage() {
                   <div className="mt-5 flex gap-1 rounded-xl bg-white/[0.06] p-1">
                     {(
                       [
-                        ["plan", "AI plan"],
+                        ["plan", "Event plan"],
                         ["venues", "Matches"],
                         ["budget", "Budget"],
                       ] as const
@@ -411,11 +409,16 @@ export default function HomePage() {
                           Plan a December wedding for 450 guests in Raipur under ₹18L with a
                           heritage venue and stage production.
                         </div>
-                        <div className="max-w-[94%] rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] p-3 text-xs leading-relaxed text-white/75">
-                          <span className="mb-2 flex items-center gap-1.5 font-bold text-accent">
-                            <Wand2 className="h-3.5 w-3.5" /> Eventalogy AI is on it
+                        <div className="flex max-w-[96%] items-start gap-2.5 rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] p-3 text-xs leading-relaxed text-white/75">
+                          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D4AF37] to-[#996515] text-ink shadow-sm">
+                            <Bot className="h-4 w-4" />
                           </span>
-                          Matching 3 heritage venues, 2 stage partners and a full budget split.
+                          <div>
+                            <span className="mb-1.5 flex items-center gap-1.5 font-bold text-brand-goldBright">
+                              <Sparkles className="h-3.5 w-3.5" /> Eventalogy AI planner
+                            </span>
+                            Matching 3 heritage venues, 2 stage partners and a full budget split.
+                          </div>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {["3 venue matches", "Budget split ready", "Coordinator assigned"].map(
@@ -510,7 +513,7 @@ export default function HomePage() {
               </div>
 
               {/* Floating chips */}
-              <div className="absolute -left-4 bottom-10 hidden items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3.5 py-2.5 shadow-card sm:flex">
+              <div className="absolute -bottom-5 left-3 hidden items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3.5 py-2.5 shadow-card sm:flex">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                   <LockKeyhole className="h-4 w-4" />
                 </span>
@@ -519,7 +522,7 @@ export default function HomePage() {
                   <p className="text-[10px] text-textMuted">25% held safely · released on sign-off</p>
                 </div>
               </div>
-              <div className="absolute -right-3 top-10 hidden items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3.5 py-2.5 shadow-card sm:flex">
+              <div className="absolute -top-5 right-3 hidden items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3.5 py-2.5 shadow-card sm:flex">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-light text-accent-dark">
                   <FileCheck2 className="h-4 w-4" />
                 </span>
@@ -609,7 +612,7 @@ export default function HomePage() {
                 <span className="gradient-text-cool">An event operations stack.</span>
               </h2>
               <p className="max-w-xl text-sm leading-relaxed text-textSecondary sm:text-base">
-                Most portals stop at a phone number. Eventalogy connects AI planning, verified
+                Most portals stop at a phone number. Eventalogy connects guided planning, verified
                 supply, escrowed money and real on-ground execution.
               </p>
             </div>
@@ -623,7 +626,7 @@ export default function HomePage() {
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
-            {/* AI Planner */}
+            {/* MCP server & connectors */}
             <div className="relative overflow-hidden rounded-[1.8rem] bg-ink p-6 text-white shadow-card lg:col-span-5">
               <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-accent/40 blur-3xl" />
               <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-50" />
