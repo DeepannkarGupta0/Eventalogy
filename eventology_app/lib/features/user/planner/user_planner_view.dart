@@ -115,7 +115,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
     'Start with the occasion. Pick a type or choose Other to type your own.',
     'Choose country, state and city first. Then pick a listed venue style or your own room.',
     'Set the date and how many guests you expect so the plan can size the space.',
-    'Give a total budget. You can ask the assistant to adjust it later.',
+    'Give a total budget. You can ask Stud to adjust it later.',
     'Pick the services you need and add any must-have notes for the plan.',
   ];
 
@@ -586,7 +586,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
                 TextButton(
                   onPressed: () => context.push('/ai-chat'),
                   child: const Text(
-                    'AI Workspace',
+                    'Stud',
                     style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 13,
@@ -696,7 +696,7 @@ class _UserPlannerViewState extends State<UserPlannerView> {
               color: AppColors.primary,
             ),
             label: const Text(
-              'Open AI Workspace',
+              'Open Stud',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 13,

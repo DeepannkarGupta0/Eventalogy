@@ -120,7 +120,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Tell the assistant what to adjust in the plan.',
+                  'Tell Stud what to adjust in the plan.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
@@ -336,7 +336,7 @@ class _AgentChatPanelState extends State<AgentChatPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Planning assistant',
+                  'Stud',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 15,

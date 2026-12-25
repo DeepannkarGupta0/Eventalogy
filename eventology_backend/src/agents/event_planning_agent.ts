@@ -350,7 +350,7 @@ ${JSON.stringify(req, null, 2)}${
           requiresReview: false,
           sources: [
             {
-              title: "Eventalogy AI Visual Studio",
+              title: "Stud Visual Studio",
               sourceType: "web",
               notes: `Provider model: ${visualRes.modelUsed}`,
             },
