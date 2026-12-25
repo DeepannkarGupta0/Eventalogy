@@ -1,13 +1,13 @@
-# Eventology (Eventalogy International) — Master Technical Blueprint
+# Eventalogy (Eventalogy International) — Master Technical Blueprint
 
-> **Audit Scope & Baseline:** Generated from static inspection of the main Eventology monorepo worktree (`eventology_system_documentation` branch, matching `main` commit baseline `8df8005` in `D:\Projects\Eventology`) and the companion marketing showcase repository (`D:\Projects\Eventology-Website`, latest commit `5500433` deployed at `https://eventology-website.vercel.app`). All symbols, routes, collections, schemas, and gaps documented below reflect the actual codebase state without assumption.
+> **Audit Scope & Baseline:** Generated from static inspection of the main Eventalogy monorepo worktree (`eventology_system_documentation` branch, matching `main` commit baseline `8df8005` in `D:\Projects\Eventalogy`) and the companion marketing showcase repository (`D:\Projects\Eventology-Website`, latest commit `5500433` deployed at `https://eventology-website.vercel.app`). All symbols, routes, collections, schemas, and gaps documented below reflect the actual codebase state without assumption.
 
 ---
 
 ## 1. Product & High-Level Architecture
 
 ### 1.1 Core Purpose
-**Eventology** (branded externally as **Eventalogy International**) is a multi-tenant event production, engineering-verification, procurement, and escrow marketplace platform built for luxury weddings, corporate summits, exhibitions, and live concerts. It combines:
+**Eventalogy** (branded externally as **Eventalogy International**) is a multi-tenant event production, engineering-verification, procurement, and escrow marketplace platform built for luxury weddings, corporate summits, exhibitions, and live concerts. It combines:
 1. A **14-node LangGraph multi-agent orchestration engine** (`eventology_backend/src/graph/index.ts`) for conversational event intake, service/venue/vendor matching, availability checks, and budget estimation.
 2. **Deterministic physical engineering & spatial CAD engines** (`eventology_backend/src/services/physics/`, `services/spatial/`) implementing NBC 2016 Part 4 life-safety egress screening, AC electrical load checks, beam rigging reactions, IS 875 Part 3 wind-load ballast sizing, acoustic SPL ray-tracing, and OpenCV blueprint vectorization (`tools/cv_blueprint_extractor.py`).
 3. A **transactional procurement & escrow ledger** (RFQs, quotations, bookings, capacity reservations, milestone settlements, cancellations, Razorpay payment orders/webhooks).
@@ -50,7 +50,7 @@ Verified across `eventology_app/firestore.rules`, `eventology_backend/src/api/ad
 
 ### 1.5 Folder Structure & Entry Points
 
-**Main Monorepo (`eventology_system_documentation` / `D:\Projects\Eventology`):**
+**Main Monorepo (`eventology_system_documentation` / `D:\Projects\Eventalogy`):**
 - `eventology_backend/` — Core Express API, LangGraph agents, deterministic physics/spatial/logistics engines, Razorpay, omnichannel webhooks, verification scripts, and Jest suites.
   - **Entry point:** `eventology_backend/src/index.ts` (Express server bootstrap, CORS, OWASP headers, `/api/*` router mounts, `/health`, `/api/seed`).
   - `src/graph/` — LangGraph `StateGraph` (`index.ts`), `GraphState` reducers (`state.ts`), legacy `routing.ts`.
@@ -61,7 +61,7 @@ Verified across `eventology_app/firestore.rules`, `eventology_backend/src/api/ad
   - `src/scripts/` — CLI seed (`seedProduction.ts`), role claim tool (`setRole.ts`), E2E demo (`run_e2e_corporate_conference_demo.ts`), 16+ collection verifier scripts (`verify*.ts`).
   - `src/tests/` — ~60 Jest unit/integration/emulator tests & live probe scripts.
 - `eventology_app/` — Flutter Web & mobile client + Firebase rules/indexes + legacy backend folder.
-  - **Entry point:** `eventology_app/lib/main.dart` -> `EventologyApp` (`MaterialApp.router` using `app_router.dart`).
+  - **Entry point:** `eventology_app/lib/main.dart` -> `EventalogyApp` (`MaterialApp.router` using `app_router.dart`).
   - `lib/core/` — `ApiConfig`, `Collections`, `FirebaseOptions`, `EmulatorConfig`, `FirestoreConfig` (`user-data`), `app_router.dart`, `app_colors.dart`, `app_theme.dart`, shared web layout widgets.
   - `lib/models/` — 28+ Dart data models (`fromFirestore` / JSON models).
   - `lib/services/` — `AuthStateNotifier`, `FirebaseAuthService`, 21 Firestore repositories (`lib/services/firestore/`), 8 REST API client services (`*_api_service.dart`).
@@ -245,8 +245,8 @@ erDiagram
   - `ChannelConversationService`: in-memory conversation state fallback.
   - `UserChannelIdentityService` & `EngineeringReviewerService`: in-memory test-fallback `Map`s.
 - **File Storage Buckets:**
-  - Configured Firebase storage bucket: `eventalogy-p1.firebasestorage.app` (`firebase_options.dart` & `FIREBASE_STORAGE_BUCKET` env check in `D:\Projects\Eventology\eventology_backend\src\services\storage\artifact_storage_service.ts`).
-  - `artifact_storage_service.ts` is intended to store generated PDF artifacts and return signed/download URLs (`storage/artifacts/...`), **but the file is missing from the `eventology_system_documentation` worktree** (`D:\Projects\Eventology` has it untracked), and `eventology_app/pubspec.yaml` does not include `firebase_storage`.
+  - Configured Firebase storage bucket: `eventalogy-p1.firebasestorage.app` (`firebase_options.dart` & `FIREBASE_STORAGE_BUCKET` env check in `D:\Projects\Eventalogy\eventology_backend\src\services\storage\artifact_storage_service.ts`).
+  - `artifact_storage_service.ts` is intended to store generated PDF artifacts and return signed/download URLs (`storage/artifacts/...`), **but the file is missing from the `eventology_system_documentation` worktree** (`D:\Projects\Eventalogy` has it untracked), and `eventology_app/pubspec.yaml` does not include `firebase_storage`.
 
 ---
 
@@ -350,13 +350,13 @@ erDiagram
 
 ## 5. Frontend & Design System
 
-Eventology currently operates **two distinct frontend applications** sharing branding and navigation links:
+Eventalogy currently operates **two distinct frontend applications** sharing branding and navigation links:
 
 ### 5.1 Frontend A: Next.js 15 Showcase & 3D Gateway (`D:\Projects\Eventology-Website`)
 - **Framework & State:** Next.js `15.1.6` (App Router, SSR + `"use client"` interactive views), React `19`, React local `useState`/`useRef` hooks (no Redux/Zustand/React Query).
 - **Routing & Pages:**
   - `/` (`src/app/page.tsx`): Fullscreen 650vh 3D square-door portal showcase (`StorytellingScrollInner.tsx`), live trust strip, 6 service category cards, omnichannel cards, customer journeys, concierge callback CTA (`CallbackModal.tsx`), links to `/app`.
-  - `/app` (`src/app/app/page.tsx`): Production launchpad linking out to `NEXT_PUBLIC_APP_URL` (`https://app.eventology.in`), with toggleable in-browser iframe preview and role overview cards.
+  - `/app` (`src/app/app/page.tsx`): Production launchpad linking out to `NEXT_PUBLIC_APP_URL` (`https://app.eventalogy.com`), with toggleable in-browser iframe preview and role overview cards.
   - `/venues` (`src/app/venues/page.tsx`): Filterable/searchable showcase of 6 hardcoded luxury venues (`venuesCatalog`).
   - `/vendors` (`src/app/vendors/page.tsx`): Filterable showcase of 6 hardcoded equipment/catering suppliers (`vendorsCatalog`).
   - `/escrow` (`src/app/escrow/page.tsx`): Interactive 25% / 50% / 25% Milestone Escrow calculator slider (5–200 Lakhs INR).
@@ -431,7 +431,7 @@ Eventology currently operates **two distinct frontend applications** sharing bra
 
 ### 7.1 Critical Security & Build Blockers
 1. **Unauthenticated Omnichannel Mutation Endpoints (`eventology_backend/src/api/omnichannel_routes.ts`):** `POST /api/omnichannel/link-account` and `POST /api/omnichannel/message` do **not** apply `verifyFirebaseToken` or any webhook HMAC signature check, allowing arbitrary callers to inject messages into `ChannelConversationService` under forged `externalId`s.
-2. **Missing Storage Service Module in Active Worktree (`artifact_routes.ts:3`):** `eventology_backend/src/api/artifact_routes.ts` imports `ArtifactStorageService` from `../services/storage/artifact_storage_service`, which does not exist in `eventology_system_documentation` (present untracked only in `D:\Projects\Eventology`), causing compilation failure until committed/synced.
+2. **Missing Storage Service Module in Active Worktree (`artifact_routes.ts:3`):** `eventology_backend/src/api/artifact_routes.ts` imports `ArtifactStorageService` from `../services/storage/artifact_storage_service`, which does not exist in `eventology_system_documentation` (present untracked only in `D:\Projects\Eventalogy`), causing compilation failure until committed/synced.
 3. **Unauthenticated Dev Seed Endpoint Guard (`index.ts`):** `/api/seed` correctly blocks `NODE_ENV === "production"`, but any staging environment not setting `NODE_ENV=production` exposes public database seeding.
 4. **CORS Production Origin Mismatch (`index.ts`):** Default prod whitelist allows `eventalogy.io`, `app.eventalogy.io`, and `eventalogy.in`, omitting `https://eventology-website.vercel.app` unless `CORS_ORIGIN` is explicitly set.
 

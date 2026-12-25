@@ -185,7 +185,7 @@ export class PaymentProviderService {
     const safeRef = String(input.referenceId || input.settlementId).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
     const contact = await this.payoutRequest("/contacts", {
       name: input.vendorName.slice(0, 120),
-      email: (input.email || `vendor-${input.vendorId}@eventology.in`).slice(0, 200),
+      email: (input.email || `vendor-${input.vendorId}@eventalogy.com`).slice(0, 200),
       contact: (input.phone || "9999999999").replace(/[^0-9+]/g, "").slice(0, 15) || "9999999999",
       type: "vendor",
       reference_id: `vendor_${hashKey(input.vendorId)}`,

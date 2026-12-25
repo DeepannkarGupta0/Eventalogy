@@ -103,7 +103,7 @@ export class ImageGenerationService {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.EVENTOLOGY_WEB_URL || "https://eventology.in",
+        "HTTP-Referer": process.env.EVENTOLOGY_WEB_URL || "https://eventalogy.com",
         "X-Title": "Eventalogy AI Visual Studio",
       },
       body: JSON.stringify({

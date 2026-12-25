@@ -1,7 +1,7 @@
 # Eventalogy 2.0 — Project Execution Map & State Verification
 
 **Document Identifier:** `EVENTALOGY-EXEC-MAP-2026-V1`  
-**Root Repository:** `D:\Projects\Eventology`  
+**Root Repository:** `D:\Projects\Eventalogy`  
 **Execution Timestamp:** 2026-10-20T23:58:00+05:30  
 **Current Branch:** `main` (Ahead of `origin/main` by 3 commits)  
 **Classification:** Core System Execution Tracker  
@@ -15,7 +15,7 @@ Eventalogy 2.0 is an enterprise-grade, AI-orchestrated event production and mark
 ### Non-Negotiable Founder Decisions
 1. **Multiple Event Types Day One:** Weddings, Corporate Summits, Birthday Celebrations, Sangeets, and Social Galas are supported from launch.
 2. **Pan-India Ambition:** Architected for multi-city scale (Mumbai, Delhi-NCR, Bengaluru, Raipur, Jaipur, etc.) with localized vendor discovery and compliance.
-3. **Escrow & Merchant of Record Boundary:** The customer pays **Eventology**, and Eventology disburses payments to vendors. Direct off-platform vendor settlement is strictly prohibited.
+3. **Escrow & Merchant of Record Boundary:** The customer pays **Eventalogy**, and Eventalogy disburses payments to vendors. Direct off-platform vendor settlement is strictly prohibited.
 4. **Managed Vendor Network:** High-touch curation with verification flags (`verified`, `rating`, `status`), preventing unauthorized catalog listings.
 5. **Human-in-the-Loop Consequential Actions:** AI agents recommend, search, draft budgets, and assemble bills-of-materials (BOM); human coordinators and customers explicitly approve bookings, payments, and contract executions.
 6. **Unified Stack:**
@@ -30,10 +30,10 @@ Eventalogy 2.0 is an enterprise-grade, AI-orchestrated event production and mark
 
 ## 2. Repository Topology & Document Map
 
-All active development is strictly located on drive `D:\Projects\Eventology`:
+All active development is strictly located on drive `D:\Projects\Eventalogy`:
 
 ```
-D:\Projects\Eventology
+D:\Projects\Eventalogy
 â”œâ”€â”€ architecture_specifications/
 â”‚   â”œâ”€â”€ eventology_agent_contracts.md           # Formal Zod & Dart schemas for all 11+ agents
 â”‚   â”œâ”€â”€ eventology_architecture_proposal.md     # Target vs baseline multi-agent production architecture
@@ -65,7 +65,7 @@ D:\Projects\Eventology
 
 ## 3. Git Status & Uncommitted Working State
 
-Inspected via `git -C D:\Projects\Eventology status` on `main`:
+Inspected via `git -C D:\Projects\Eventalogy status` on `main`:
 - **Branch Health:** Ahead of `origin/main` by 3 local commits.
 - **Uncommitted Modifications (Preserved and Untouched):**
   - `eventology_app/lib/core/routing/app_router.dart` (Registered `/my-enquiries`)
@@ -477,7 +477,7 @@ Inspected via `git -C D:\Projects\Eventology status` on `main`:
   - *Unsupported Cases (Explicitly Blocked & Flagged as "requires_review"):*
     * Continuous multi-span trusses with >2 supports (statically indeterminate; requires structural engineer FEA).
     * Cantilevers, curved arches, and single-point suspensions.
-    * Incomplete or missing nameplate ratings (Eventology strictly refuses to guess missing electrical specs).
+    * Incomplete or missing nameplate ratings (Eventalogy strictly refuses to guess missing electrical specs).
     * Dynamic hoist acceleration/shock factors, wind/lateral environmental loads, bridle angle tension multipliers, hardware ratings (shackles/slings), and building roof capacity.
     * Triplen harmonics and cable voltage drop over distance.
   - *Separation of Technical Validation and Human Approval:*
@@ -1076,7 +1076,7 @@ uleVersion, lifeSafetyStatus, preliminaryScreeningPassed).
    - In accordance with Phase 2 rules ("Do not spend indefinitely retrying a blocked installer. If no viable Android target can be established, stop and provide the exact blocker and the shortest practical resolution. Do not claim a device run."), the process was stopped.
 4. **Android APK Compilation Verification:**
    - Executed: `flutter build apk --debug --dart-define=USE_FIREBASE_EMULATOR=true`
-   - Outcome: Exit code 0, built `d:\Projects\Eventology\eventology_app\build\app\outputs\flutter-apk\app-debug.apk` (212,738,652 bytes) in 123.7s.
+   - Outcome: Exit code 0, built `d:\Projects\Eventalogy\eventology_app\build\app\outputs\flutter-apk\app-debug.apk` (212,738,652 bytes) in 123.7s.
    - Proves Android Gradle plugins, Kotlin Gradle plugins, Android SDK 36, and Firebase client plugins (`firebase_core`, `firebase_auth`, `cloud_firestore`) compile without conflict with emulator definitions.
 5. **Firebase Emulators Operational Status:**
    - Firestore Emulator: Responding HTTP 200 `Ok` on `127.0.0.1:8080/`.
@@ -1200,7 +1200,7 @@ uleVersion, lifeSafetyStatus, preliminaryScreeningPassed).
 - **Index:** `enquiries` (`vendorId` ASC, `createdAt` DESC).
 - **Status:** Inspected, verified against emulator, awaiting production deployment approval.
 
-### Proposal B: Escrow Payment Gateway Integration (Customer -> Eventology -> Vendor)
+### Proposal B: Escrow Payment Gateway Integration (Customer -> Eventalogy -> Vendor)
 - **Scope:** Connect `payment_routes.ts` and `Razorpay`/`Cashfree`/`Stripe` webhook to enforce merchant-of-record boundary.
 - **Status:** Inspected, proposed, awaiting approval.
 
@@ -1370,7 +1370,7 @@ uleVersion, lifeSafetyStatus, preliminaryScreeningPassed).
 ### Sandbox vs. Mocked Verification:
 - **Current State:** Automated tests execute against isolated in-memory stores and local Firebase emulators. External network calls to live payment gateways are completely suppressed.
 - **Provider Mode:** The backend operates with Razorpay test mode / deterministic test doubles (`TEST_KEY_ID`, `TEST_KEY_SECRET`, `TEST_WEBHOOK_SECRET`). No live charges, real money movements, or production webhook deliveries are made.
-- **Legal/Operational Note:** Eventology currently records payment captures with status `"paid"`. No representation of statutory escrow operations or unlicensed banking is made.
+- **Legal/Operational Note:** Eventalogy currently records payment captures with status `"paid"`. No representation of statutory escrow operations or unlicensed banking is made.
 
 ### Remaining Integration, Legal, and Operational Blockers:
 1. **Live Razorpay Route / Escrow Agreement:** Formal legal agreement with Razorpay and banking partners for automated marketplace split disbursement / nodal escrow accounts is required before automated multi-vendor payouts can legally execute.
@@ -1814,7 +1814,7 @@ Prior to collecting sensitive vendor data or enabling automated disbursements, t
 
 ### Exact Implementation Changes:
 1. **Priority 0: Corrected Payment Protection & Escrow Claim (`booking_checkout_screen.dart` & `booking_checkout_test.dart`):**
-   - Replaced unsupported claims stating payment is held on the Eventology platform or guaranteed in escrow until delivery.
+   - Replaced unsupported claims stating payment is held on the Eventalogy platform or guaranteed in escrow until delivery.
    - Implemented an accurate, customer-facing 4-part disclosure (`_buildPaymentDisclosureNotice`):
      - **Verification Status:** Cryptographically verified on the server upon authorization before booking confirmation.
      - **Sandbox vs Real Money:** Test-mode sandbox transactions simulate gateway verification for testing and do not transfer real fiat funds.
@@ -1965,7 +1965,7 @@ Prior to collecting sensitive vendor data or enabling automated disbursements, t
      - Commercial notes text input.
      - Mandatory commercial policy confirmation checkbox (`Key('confirm_policy_checkbox')`) gating the submit proposal action.
    - **Manual Reconciliation Modal & Notices:**
-     - Prominent disclaimer: `"Notice: Entering external payout confirmation marks funds as 'Manual Ledger Reconciliation Recorded' on Eventology internal ledger. This is an administrative manual reconciliation and does NOT constitute independent gateway verification or bank transfer proof."`.
+     - Prominent disclaimer: `"Notice: Entering external payout confirmation marks funds as 'Manual Ledger Reconciliation Recorded' on Eventalogy internal ledger. This is an administrative manual reconciliation and does NOT constitute independent gateway verification or bank transfer proof."`.
      - Status badges display explicit labels (`Approved â€” Payout Not Configured`, `Manual Ledger Reconciliation Recorded`).
 
 ### Security Findings & Decisions Applied:
@@ -2558,7 +2558,7 @@ Resolve the architectural and operational reliability defects identified in the 
    - **Actions:** "Download Official PDF" button and "Copy Link" action.
 
 5. **Reproducible End-to-End Enterprise Demonstration (`run_e2e_corporate_conference_demo.ts`):**
-   - Exercised the complete Eventology architecture using a realistic corporate conference dataset ("TechVision Global Summit 2026", 450 delegates, 1,000 mÂ² venue, 58 kW power, 12m box truss rig):
+   - Exercised the complete Eventalogy architecture using a realistic corporate conference dataset ("TechVision Global Summit 2026", 450 delegates, 1,000 mÂ² venue, 58 kW power, 12m box truss rig):
      - **Phase 1: Canonical State:** Synchronized 5-Step Planner and AI Architect to shared `GraphState` (`stateVersion: 1`, `changeLog: [...]`).
      - **Phase 2: Engineering Verification:** Real deterministic physics checks:
        - NBC 2016 Part 4 Occupancy: $1.40\text{ m}^2/\text{person}$ factor with $714\text{ allowable occupants} \ge 450$ delegates.
@@ -3081,10 +3081,10 @@ Resolve the architectural and operational reliability defects identified in the 
 4. **Authentication on High-Sensitivity Routes (`live_operations_routes.ts`, `artifact_routes.ts`, `vendor_rfq_routes.ts`):** Enforced `verifyFirebaseToken` with support for both `Bearer <token>` and `?token=<idToken>` query parameters for binary downloads and SSE streams.
 5. **Security Headers (OWASP) & Anti-Fingerprinting:** Disabled `x-powered-by`, added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 1; mode=block`, `Referrer-Policy: strict-origin-when-cross-origin`, and `HSTS`.
 6. **Bounded Request Body Limits:** Enforced explicit 10 MB payload limits on `express.json()` and `express.urlencoded()`.
-7. **Production CORS Policy:** Restricted CORS in production to trusted Eventology origins (`https://eventology.io`, `https://app.eventology.io`).
+7. **Production CORS Policy:** Restricted CORS in production to trusted Eventalogy origins (`https://eventology.io`, `https://app.eventology.io`).
 8. **Android Network Security Config (`network_security_config.xml`):** Enforced TLS/HTTPS for all external communication, restricting cleartext HTTP strictly to local loopback emulators.
 9. **Verification Suite:**
-   - Dedicated security test suite ([`security_vulnerabilities_hardening.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/security_vulnerabilities_hardening.test.ts)): **5/5 passed (100%)**.
+   - Dedicated security test suite ([`security_vulnerabilities_hardening.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/security_vulnerabilities_hardening.test.ts)): **5/5 passed (100%)**.
    - Zero TypeScript errors (`npx tsc --noEmit`), zero Flutter analyzer errors (`dart analyze`).
    - All backend & frontend suites passing at 100%. Ready for public commercial production launch.
 
@@ -3093,23 +3093,23 @@ Resolve the architectural and operational reliability defects identified in the 
 ## 62. Milestone 61: Specialist Physical Engineering Mechanics (Acoustics, Structural Staging, Pillars & Stalls) (COMPLETED & VERIFIED)
 
 **Delivered & Grounded in Engineering Standards:**
-1. **Acoustic Engineering & Municipal Curfew Engine ([`acoustic_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/physics/acoustic_service.ts)):**
+1. **Acoustic Engineering & Municipal Curfew Engine ([`acoustic_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/physics/acoustic_service.ts)):**
    - Implements line-array near-field cylindrical decay ($3\text{ dB}$ per doubling of distance) vs far-field point-source spherical decay ($6\text{ dB}$ per doubling of distance).
    - Computes line-array transition distance: $r_t = \frac{3 \cdot f \cdot L^2}{c}$.
    - Detects mandatory delay tower placements when audience depth $> 35\text{ m}$ or when SPL drop exceeds $12\text{ dB}$, with Haas effect psychoacoustic time alignment ($t_{\text{delay}} = \frac{d}{c} \cdot 1000 + 15\text{ ms}$).
    - Enforces CPCB India Noise Rules 2000 sound limits across industrial, commercial, residential, and silence zones with night-time curfews.
-2. **Structural Staging, Deck Load & Pillar Sightline Mechanics ([`structural_staging_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/physics/structural_staging_service.ts)):**
+2. **Structural Staging, Deck Load & Pillar Sightline Mechanics ([`structural_staging_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/physics/structural_staging_service.ts)):**
    - Modular stage platform deck grid layout ($8\times 4\text{ ft}$ / $2\times 1\text{ m}$) with Uniform Distributed Live Load (UDL) calculations against ANSI E1.21 and IS 875 rated capacities ($500\text{--}750\text{ kg/m}^2$).
    - Leg point load reaction distribution, screw-jack leveling checks, perimeter safety guardrails ($H \ge 0.75\text{ m}$), and mandatory diagonal X-bracing when stage height $H \ge 1.0\text{ m}$.
    - Venue architectural column/pillar sightline ray-tracing: calculates obstruction shadow cone ($\theta = 2\arcsin(r/d)$), blocked floor area trapezoids, and dead-seat identification to prevent selling obstructed views.
    - Upright box truss totem pillar ballast calculations: lateral overturning moments ($F_{\text{lateral}} \cdot h + P \cdot e$), restoring moments, and required baseplate deadweight ballast with Safety Factor $\ge 2.0$.
-3. **Exhibition Stall & Modular Booth Fabrication Mechanics ([`exhibition_stall_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/physics/exhibition_stall_service.ts)):**
+3. **Exhibition Stall & Modular Booth Fabrication Mechanics ([`exhibition_stall_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/physics/exhibition_stall_service.ts)):**
    - Modular booth structural framing: Octanorm ($40\text{ mm}$), Maxima ($80\text{ mm}$), and Custom Timber/Plywood framing.
    - Cantilever wall stability checks: enforces unbraced height limits ($2.5\text{ m}$ Octanorm, $4.0\text{ m}$ Maxima) and flags mandatory return wall bracing or ceiling ties.
    - Exhibition aisle clearances (ITPO / NBC 2016 Part 4): main avenues $\ge 3.0\text{ m}$, cross-aisles $\ge 2.0\text{ m}$.
    - Raised false flooring mechanics: accessible wheelchair ramp slope check ($\le 1:12$) and under-floor electrical raceway capacity check (NFPA 70 40% fill limit).
 4. **Verification Suite:**
-   - Dedicated physical mechanics test suite ([`specialist_engineering_mechanics.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/specialist_engineering_mechanics.test.ts)): **7/7 passed (100%)**.
+   - Dedicated physical mechanics test suite ([`specialist_engineering_mechanics.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/specialist_engineering_mechanics.test.ts)): **7/7 passed (100%)**.
    - Zero TypeScript compile errors (`npx tsc --noEmit`).
 
 ---
@@ -3117,25 +3117,25 @@ Resolve the architectural and operational reliability defects identified in the 
 ## 63. Milestone 62: Continuous Self-Improvement, Training Pipeline & Unified Multi-Discipline Physics (COMPLETED & VERIFIED)
 
 **Delivered & Operationalized:**
-1. **Unified Multi-Discipline Spatial Physics Audit Engine ([`multi_discipline_physics_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/physics/multi_discipline_physics_service.ts)):**
+1. **Unified Multi-Discipline Spatial Physics Audit Engine ([`multi_discipline_physics_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/physics/multi_discipline_physics_service.ts)):**
    - Coordinates all specialized engineering disciplines into an automated pre-flight audit: Life Safety & Egress (NBC 2016 Part 4), Stage Structural Mechanics (ANSI E1.21), Pillar Sightline Occlusion cones ($\theta = 2\arcsin(r/d)$), Upright Truss Totem Ballast ($SF \ge 2.0$), Acoustic SPL Dispersion & CPCB Curfews, and Exhibition Stall Fabrication & ITPO Aisle Clearances.
    - Computes deterministic Engineering Safety Score ($0\text{--}100$) and itemizes critical safety violations vs. advisory notes.
-2. **Grounded Knowledge Retrieval & PKU In-Context Grounding ([`knowledge_retrieval_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/training/knowledge_retrieval_service.ts)):**
+2. **Grounded Knowledge Retrieval & PKU In-Context Grounding ([`knowledge_retrieval_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/training/knowledge_retrieval_service.ts)):**
    - Ingests and aggregates historical Production Knowledge Units (PKUs) generated during post-event field closeouts.
    - Automatically synthesizes Grounded Prompt Injection Context containing verified in-field power demands (kW), load-cell rigging weights (kg), FOH sound pressure Leq (dBA), diesel burn rates (L/hr), and verified operational hazards/gotchas.
    - Enforces strict tenant boundaries: strips commercial pricing and private client identities while publishing verified physical infrastructure facts under `GLOBAL_SHARED_TECHNICAL_KNOWLEDGE`.
-3. **Continuous Self-Improvement Analyzer ([`improvement_analyzer_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/training/improvement_analyzer_service.ts)):**
+3. **Continuous Self-Improvement Analyzer ([`improvement_analyzer_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/training/improvement_analyzer_service.ts)):**
    - Ingests telemetry variance samples between planned estimates and verified field actuals.
    - Evaluates Expected Risk-Adjusted Impact (ERAI):
      $$\text{ERAI} = \frac{\text{Failure Frequency} \times \text{Severity Weight}}{\text{Implementation Risk} \times \text{Rollout Cost}}$$
    - Emits ranked improvement proposals for prompt optimization, safety factor adjustments, and formula calibrations.
-4. **Agent Training Dataset Exporter ([`agent_training_dataset_exporter.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/training/agent_training_dataset_exporter.ts)):**
+4. **Agent Training Dataset Exporter ([`agent_training_dataset_exporter.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/training/agent_training_dataset_exporter.ts)):**
    - **Supervised Fine-Tuning (SFT) Exporter:** Generates industry-standard conversational JSONL pairs (`system`, `user`, `assistant`) for fine-tuning OpenAI, Gemini Tuning, and Hugging Face models on zero-violation engineering specifications.
    - **Direct Preference Optimization (DPO) Exporter:** Synthesizes paired preference data (`prompt`, `chosen` zero-violation plan vs. `rejected` plan with structural or acoustic violations) to train alignment layers on physical law compliance.
-5. **Autonomous Evaluation Harness ([`evaluation_harness_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/training/evaluation_harness_service.ts)):**
+5. **Autonomous Evaluation Harness ([`evaluation_harness_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/training/evaluation_harness_service.ts)):**
    - Automated regression and safety gate testing battery running golden scenarios.
    - Enforces 100% zero-tolerance pass rate for safety gate adherence, 100% mathematical precision for physics calculations, and 0.0% hallucination rate.
-6. **REST API Endpoints ([`training_routes.ts`](file:///d:/Projects/Eventology/eventology_backend/src/api/training_routes.ts)):**
+6. **REST API Endpoints ([`training_routes.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/api/training_routes.ts)):**
    - Mounted at `/api/training`:
      - `GET /api/training/pku/context/:venueName`: In-context grounded prompt context retrieval.
      - `POST /api/training/evaluate`: Executes the Evaluation Harness battery across Golden Scenarios.
@@ -3144,8 +3144,8 @@ Resolve the architectural and operational reliability defects identified in the 
      - `POST /api/training/export/dpo`: Exports DPO preference JSONL.
      - `POST /api/training/audit/comprehensive`: Runs an all-in-one multi-discipline physics & spatial engineering audit.
 7. **Verification Suite:**
-   - Dedicated test suite ([`training_and_self_improvement.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/training_and_self_improvement.test.ts)): **7/7 passed (100%)**.
-   - Combined specialized suites ([`specialist_engineering_mechanics.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/specialist_engineering_mechanics.test.ts), [`security_vulnerabilities_hardening.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/security_vulnerabilities_hardening.test.ts), [`training_and_self_improvement.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/training_and_self_improvement.test.ts)): **19/19 passed (100%)**.
+   - Dedicated test suite ([`training_and_self_improvement.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/training_and_self_improvement.test.ts)): **7/7 passed (100%)**.
+   - Combined specialized suites ([`specialist_engineering_mechanics.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/specialist_engineering_mechanics.test.ts), [`security_vulnerabilities_hardening.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/security_vulnerabilities_hardening.test.ts), [`training_and_self_improvement.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/training_and_self_improvement.test.ts)): **19/19 passed (100%)**.
    - Backend TypeScript Compilation: `npx tsc --noEmit` — **0 errors (100% clean)**.
 
 ---
@@ -3153,36 +3153,36 @@ Resolve the architectural and operational reliability defects identified in the 
 ## 64. Milestone 64: Instagram Agent Bot Integration, Omnipresent Floating AI Concierge & Stability Hardening (COMPLETED & VERIFIED)
 
 **Delivered & Operationalized:**
-1. **Instagram Graph API Direct Messaging Engine ([`instagram_messaging_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/instagram_messaging_service.ts)):**
+1. **Instagram Graph API Direct Messaging Engine ([`instagram_messaging_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/instagram_messaging_service.ts)):**
    - Implements Meta Graph API v21.0 integration for bidirectional Instagram Direct Message communication.
    - Handles text dispatching with automatic 950-character boundary chunking to comply with Meta limits.
    - Supports rich image attachments for moodboard and technical floorplan deliveries directly inside Instagram Direct Messages.
    - Quick-reply action buttons ("View Verified Venues", "Chat with Architect", "Review Proposal") for frictionless customer interactions.
    - Test-mode safety bypass for offline unit testing without external network dependencies.
-2. **Instagram LangGraph Agent Bridge ([`instagram_agent_bridge.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/instagram_agent_bridge.ts)):**
+2. **Instagram LangGraph Agent Bridge ([`instagram_agent_bridge.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/instagram_agent_bridge.ts)):**
    - Bridges Instagram Scoped IDs (IGSIDs) to user sessions and LangGraph execution threads (`ig_<igsid>`).
-   - Dispatches incoming DM messages to the Eventology Orchestrator Agent and multi-agent workflow.
+   - Dispatches incoming DM messages to the Eventalogy Orchestrator Agent and multi-agent workflow.
    - Handles graph interrupts (`isGraphInterrupt`) when the system awaits human-in-the-loop decisions (e.g. quote approvals, budget threshold agreements) and formats actionable reply options back to Instagram.
    - Extracts generated visual production artifacts (moodboards, floorplans) and delivers them as rich image messages.
-3. **Instagram Webhook Gateway ([`instagram_routes.ts`](file:///d:/Projects/Eventology/eventology_backend/src/api/instagram_routes.ts)):**
+3. **Instagram Webhook Gateway ([`instagram_routes.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/api/instagram_routes.ts)):**
    - `GET /api/instagram/webhook`: Implements Meta webhook challenge verification (`hub.mode`, `hub.verify_token`, `hub.challenge`).
    - `POST /api/instagram/webhook`: Verifies HMAC-SHA256 signatures (`x-hub-signature-256`) against `INSTAGRAM_APP_SECRET`.
    - In-memory message deduplication ring buffer (cache TTL 10 minutes) preventing duplicate processing of retried webhook notifications.
    - Asynchronous worker dispatch acknowledging Meta webhooks within 200ms while executing multi-agent reasoning in background.
-4. **Omnipresent Floating AI Concierge Badge ([`user_shell_screen.dart`](file:///d:/Projects/Eventology/eventology_app/lib/features/user/shell/user_shell_screen.dart)):**
+4. **Omnipresent Floating AI Concierge Badge ([`user_shell_screen.dart`](file:///d:/Projects/Eventalogy/eventology_app/lib/features/user/shell/user_shell_screen.dart)):**
    - Installed floating luxury pill badge in the bottom-right corner (`bottom: padding.bottom + 92`, `right: 16`), hovering smoothly above the bottom navigation bar across all tabs (Home, Venues/Vendors, Events, Profile).
    - Glassmorphic styling with deep obsidian background, gold accent border, glowing icon, and luxury typography (`AI CONCIERGE`).
    - Instant single-tap routing to `/ai-chat` for seamless conversational event architecture from anywhere in the app.
-5. **5-Step Guided Planner to AI Chat Synergistic Bridge ([`ai_planner_flow_screen.dart`](file:///d:/Projects/Eventology/eventology_app/lib/features/user/ai/screens/ai_planner_flow_screen.dart)):**
+5. **5-Step Guided Planner to AI Chat Synergistic Bridge ([`ai_planner_flow_screen.dart`](file:///d:/Projects/Eventalogy/eventology_app/lib/features/user/ai/screens/ai_planner_flow_screen.dart)):**
    - Integrated floating "AI Assistant" button in the bottom right (`bottom: 110`, `right: 18`) and "Ask AI" AppBar action.
    - Seamlessly extracts current form state (selected event type, theme/vision, target city, guest count) and navigates to `/ai-chat` with pre-filled context, ensuring the user is never stuck in form fields.
-6. **Stability & Dead-Button Hardening ([`event_planner_screen.dart`](file:///d:/Projects/Eventology/eventology_app/lib/features/user/planner/event_planner_screen.dart)):**
+6. **Stability & Dead-Button Hardening ([`event_planner_screen.dart`](file:///d:/Projects/Eventalogy/eventology_app/lib/features/user/planner/event_planner_screen.dart)):**
    - Fixed dead "Request Quote" buttons in the planner overview, replacing inert SnackBar alerts with intelligent navigation to `/ai-chat` pre-populated with context-specific quote requests.
    - Verified clean navigation routes across all tabs.
 7. **Verification Suite:**
-   - Dedicated Instagram Agent Bridge Jest suite ([`instagram_agent_bridge.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/instagram_agent_bridge.test.ts)): **4/4 passed (100%)**.
-   - Combined core backend suites ([`instagram_agent_bridge.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/instagram_agent_bridge.test.ts), [`specialist_engineering_mechanics.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/specialist_engineering_mechanics.test.ts), [`security_vulnerabilities_hardening.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/security_vulnerabilities_hardening.test.ts), [`training_and_self_improvement.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/training_and_self_improvement.test.ts)): **23/23 passed (100%)**.
-   - Flutter Widget Tests ([`live_run_of_show_screen_test.dart`](file:///d:/Projects/Eventology/eventology_app/test/features/user/operations/live_run_of_show_screen_test.dart), [`booking_checkout_test.dart`](file:///d:/Projects/Eventology/eventology_app/test/features/user/booking_checkout_test.dart)): **10/10 passed (100%)**.
+   - Dedicated Instagram Agent Bridge Jest suite ([`instagram_agent_bridge.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/instagram_agent_bridge.test.ts)): **4/4 passed (100%)**.
+   - Combined core backend suites ([`instagram_agent_bridge.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/instagram_agent_bridge.test.ts), [`specialist_engineering_mechanics.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/specialist_engineering_mechanics.test.ts), [`security_vulnerabilities_hardening.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/security_vulnerabilities_hardening.test.ts), [`training_and_self_improvement.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/training_and_self_improvement.test.ts)): **23/23 passed (100%)**.
+   - Flutter Widget Tests ([`live_run_of_show_screen_test.dart`](file:///d:/Projects/Eventalogy/eventology_app/test/features/user/operations/live_run_of_show_screen_test.dart), [`booking_checkout_test.dart`](file:///d:/Projects/Eventalogy/eventology_app/test/features/user/booking_checkout_test.dart)): **10/10 passed (100%)**.
    - Flutter Dart Analyzer: **0 fatal errors (100% clean)**.
    - Backend TypeScript: `tsc --noEmit` — **0 errors (100% clean)**.
 
@@ -3191,7 +3191,7 @@ Resolve the architectural and operational reliability defects identified in the 
 ## 65. Milestone 65: Draw.io Floorplan Serializer, 1-Click Launch Engine & Workspace Integration (COMPLETED & VERIFIED)
 
 **Delivered & Operationalized:**
-1. **Draw.io Floorplan XML Serializer ([`drawio_xml_serializer.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/spatial/drawio_xml_serializer.ts)):**
+1. **Draw.io Floorplan XML Serializer ([`drawio_xml_serializer.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/spatial/drawio_xml_serializer.ts)):**
    - Deterministically transforms `SpatialLayoutModel` into standard Draw.io / diagrams.net `mxGraphModel` XML.
    - Converts metric coordinates to pixel scale (default 40 px/meter) with boundary margin offsets.
    - **Floorplan Stencils & Layers:**
@@ -3205,14 +3205,14 @@ Resolve the architectural and operational reliability defects identified in the 
      - Candidate egress escape vectors with arrows and travel distance annotations.
 2. **1-Click Launch & Direct Embed Engine:**
    - Generates direct URI format: `https://app.diagrams.net/?splash=0#R{encoded_xml}`, allowing any client or coordinator to click once and immediately edit the floorplan in their web browser or app WebView with zero installations.
-3. **REST API Endpoints ([`artifact_routes.ts`](file:///d:/Projects/Eventology/eventology_backend/src/api/artifact_routes.ts)):**
+3. **REST API Endpoints ([`artifact_routes.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/api/artifact_routes.ts)):**
    - `POST /api/artifacts/drawio/serialize`: Accepts a `SpatialLayoutModel` and returns `{ success: true, xml, byteSize, totalEntities, embedUrl }`.
    - `POST /api/artifacts/drawio/serialize?format=xml`: Streams raw `floorplan.drawio` download file.
-4. **Flutter UI Integration ([`workspace_artifacts_panel.dart`](file:///d:/Projects/Eventology/eventology_app/lib/features/user/ai/widgets/workspace_artifacts_panel.dart)):**
+4. **Flutter UI Integration ([`workspace_artifacts_panel.dart`](file:///d:/Projects/Eventalogy/eventology_app/lib/features/user/ai/widgets/workspace_artifacts_panel.dart)):**
    - Added `'Draw.io 2D'` interactive trigger in the Spatial Layout card header.
    - Added `'Edit in Draw.io'` action button in the AutoCAD DXF section, allowing instant copying and launching of the 2D floorplan editor.
 5. **Verification Suite:**
-   - Dedicated Draw.io Serializer test suite ([`drawio_xml_serializer.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/drawio_xml_serializer.test.ts)): **8/8 passed (100%)**.
+   - Dedicated Draw.io Serializer test suite ([`drawio_xml_serializer.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/drawio_xml_serializer.test.ts)): **8/8 passed (100%)**.
    - Flutter Widget Tests: **10/10 passed (100%)**.
    - Dart Analyzer: **0 fatal errors**.
    - TypeScript Compilation: `tsc --noEmit` — **0 errors (100% clean)**.
@@ -3222,7 +3222,7 @@ Resolve the architectural and operational reliability defects identified in the 
 ## 71. Milestone 71: Computer Vision (CNN) Blueprint Vectorizer Engine (COMPLETED & VERIFIED)
 
 **Delivered & Operationalized:**
-1. **Python OpenCV Extraction Pipeline ([`cv_blueprint_extractor.py`](file:///d:/Projects/Eventology/eventology_backend/src/tools/cv_blueprint_extractor.py)):**
+1. **Python OpenCV Extraction Pipeline ([`cv_blueprint_extractor.py`](file:///d:/Projects/Eventalogy/eventology_backend/src/tools/cv_blueprint_extractor.py)):**
    - Industrial-grade computer vision pipeline using Python 3.14, OpenCV 5.1, NumPy 2.5, and SciPy 1.18.
    - **Bilateral Filtering & Canny Edge Detection:** Suppresses drafting paper grain while preserving sharp architectural walls.
    - **Morphological Closing:** Bridges drafting ticks and line breaks.
@@ -3232,19 +3232,19 @@ Resolve the architectural and operational reliability defects identified in the 
      - High-solidity compact internal contours classified as structural grid columns and load-bearing pillars.
      - Wall boundary breaks and indentations detected as ingress/egress doorways.
    - **Metric Scale Calibration:** Resolves pixels to physical meters from known hall dimensions or architectural aspect ratios.
-2. **Node.js Service Bridge ([`blueprint_vision_service.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/spatial/blueprint_vision_service.ts)):**
+2. **Node.js Service Bridge ([`blueprint_vision_service.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/spatial/blueprint_vision_service.ts)):**
    - Seamlessly invokes `cv_blueprint_extractor.py` via `child_process.spawnSync` targeting the active Python environment (`C:\Users\Admin\AppData\Local\Python\bin\python.exe`).
    - Automatically falls back to deterministic heuristic processing if Python is unavailable or if input is corrupted.
    - Emits verified `SpatialLayoutModel` and ready-to-render Draw.io XML graph model.
 3. **Verification Suite:**
-   - Jest test suite ([`blueprint_vision_service.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/blueprint_vision_service.test.ts)): **2/2 passed (100%)**.
+   - Jest test suite ([`blueprint_vision_service.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/blueprint_vision_service.test.ts)): **2/2 passed (100%)**.
 
 ---
 
 ## 72. Milestone 72: Standalone NBC 2016 Spatial Egress & Life Safety Proof Engine (COMPLETED & VERIFIED)
 
 **Delivered & Operationalized:**
-1. **Spatial Egress Engine ([`spatial_egress_engine.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/spatial/spatial_egress_engine.ts)):**
+1. **Spatial Egress Engine ([`spatial_egress_engine.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/spatial/spatial_egress_engine.ts)):**
    - Standalone, zero-dependency mathematical proof engine for assembly occupancy egress under the **National Building Code of India (NBC 2016 Part 4 - Fire & Life Safety)** and **NFPA 101 Life Safety Code**.
    - **Table 3 Occupant Load Formulas:**
      - Concentrated Assembly (auditorium chairs): $0.6\,\text{m}^2/\text{person}$.
@@ -3266,14 +3266,14 @@ Resolve the architectural and operational reliability defects identified in the 
    - **Cryptographic Stamping Authority:**
      - Generates ISO/IEC 52120 / NBC 2016 compliance verification certificate with unique SHA-256 hash.
 2. **Verification Suite:**
-   - Dedicated Jest test suite ([`spatial_egress_engine.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/spatial_egress_engine.test.ts)): **3/3 passed (100%)**.
+   - Dedicated Jest test suite ([`spatial_egress_engine.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/spatial_egress_engine.test.ts)): **3/3 passed (100%)**.
 
 ---
 
 ## 73. Milestone 73: 2D Spatial Constraint Solver & 3D Sightline Occlusion Raycaster (COMPLETED & VERIFIED)
 
 **Delivered & Operationalized:**
-1. **Spatial Constraint Solver ([`spatial_constraint_solver.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/spatial/spatial_constraint_solver.ts)):**
+1. **Spatial Constraint Solver ([`spatial_constraint_solver.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/spatial/spatial_constraint_solver.ts)):**
    - Deterministic 2D geometric constraint satisfaction engine for event floorplans.
    - **Non-Overlapping Polygon Verification:**
      - Proves pairwise disjointness $\text{Poly}_i \cap \text{Poly}_j = \emptyset$ using Axis-Aligned Bounding Box (AABB) and Separating Axis Theorem (SAT).
@@ -3287,7 +3287,7 @@ Resolve the architectural and operational reliability defects identified in the 
      - Detects visual blocking by load-bearing columns, FOH consoles, and speaker towers.
      - Computes visual quality score ($0.0$ to $1.0$) accounting for distance decay and off-axis viewing angles.
 2. **Verification Suite:**
-   - Dedicated Jest test suite ([`spatial_constraint_solver.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/spatial_constraint_solver.test.ts)): **4/4 passed (100%)**.
+   - Dedicated Jest test suite ([`spatial_constraint_solver.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/spatial_constraint_solver.test.ts)): **4/4 passed (100%)**.
 
 ---
 
@@ -3297,15 +3297,15 @@ Resolve the architectural and operational reliability defects identified in the 
 
 **Delivered & Operationalized:**
 1. **Open-Source Developer Packages (`packages/`):**
-   - **`@eventology/spatial-egress` ([`packages/spatial-egress/`](file:///d:/Projects/Eventology/packages/spatial-egress/)):** Standalone npm package with `package.json`, `README.md`, `tsconfig.json`, exporting NBC 2016 Part 4 mathematical egress proofs under MIT license.
-   - **`@eventology/drawio-floorplan` ([`packages/drawio-floorplan/`](file:///d:/Projects/Eventology/packages/drawio-floorplan/)):** Standalone npm package exporting Draw.io XML graph serialization and 1-click launch URLs under Apache-2.0 license.
-   - **`@eventology/stage-cue-engine` ([`packages/stage-cue-engine/`](file:///d:/Projects/Eventology/packages/stage-cue-engine/)):** Standalone npm package exporting live production show caller state machines and curfew compression under MIT license.
-2. **Live Show Caller State Machine & Curfew Compression ([`stage_cue_engine.ts`](file:///d:/Projects/Eventology/eventology_backend/src/services/ops/stage_cue_engine.ts)):**
+   - **`@eventology/spatial-egress` ([`packages/spatial-egress/`](file:///d:/Projects/Eventalogy/packages/spatial-egress/)):** Standalone npm package with `package.json`, `README.md`, `tsconfig.json`, exporting NBC 2016 Part 4 mathematical egress proofs under MIT license.
+   - **`@eventology/drawio-floorplan` ([`packages/drawio-floorplan/`](file:///d:/Projects/Eventalogy/packages/drawio-floorplan/)):** Standalone npm package exporting Draw.io XML graph serialization and 1-click launch URLs under Apache-2.0 license.
+   - **`@eventology/stage-cue-engine` ([`packages/stage-cue-engine/`](file:///d:/Projects/Eventalogy/packages/stage-cue-engine/)):** Standalone npm package exporting live production show caller state machines and curfew compression under MIT license.
+2. **Live Show Caller State Machine & Curfew Compression ([`stage_cue_engine.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/services/ops/stage_cue_engine.ts)):**
    - Manages cue lifecycle states (`standby` $\to$ `warning` $\to$ `go` $\to$ `complete` / `aborted` / `skipped`) across departments (Lighting, Audio, Video, Pyro, Talent, Stage Management).
    - **Dynamic Curfew Compression Algorithm:** When a live show runs behind schedule (e.g. VIP delay), automatically compresses flexible cue durations while locking headliner and ritual moments to ensure completion ahead of municipal 10:00 PM noise curfews.
    - **SMPTE Timecode Engine:** Bi-directional conversion between frames and SMPTE timecodes (`HH:MM:SS:FF`) across 24, 25, 29.97, and 30 fps.
 3. **Verification Suite:**
-   - Dedicated Jest test suite ([`stage_cue_engine.test.ts`](file:///d:/Projects/Eventology/eventology_backend/src/tests/stage_cue_engine.test.ts)): **3/3 passed (100%)**.
+   - Dedicated Jest test suite ([`stage_cue_engine.test.ts`](file:///d:/Projects/Eventalogy/eventology_backend/src/tests/stage_cue_engine.test.ts)): **3/3 passed (100%)**.
 
 ---
 
@@ -3328,7 +3328,7 @@ Resolve the architectural and operational reliability defects identified in the 
    - TypeScript (`tsc --noEmit`): **0 errors**.
    - Dart Analyzer: **0 fatal errors**.
 4. **Deep Tech Moat Established:**
-   - Eventology is fundamentally differentiated from generic LLM chatbots with real Computer Vision (OpenCV), Physics (IS 875 Wind Loads, ISO 9613 Acoustics), Spatial Constraint Satisfaction (AABB/SAT), Life-Safety Building Codes (NBC 2016 Part 4), Reverse-Auction Procurement, and Live Stage Operations.
+   - Eventalogy is fundamentally differentiated from generic LLM chatbots with real Computer Vision (OpenCV), Physics (IS 875 Wind Loads, ISO 9613 Acoustics), Spatial Constraint Satisfaction (AABB/SAT), Life-Safety Building Codes (NBC 2016 Part 4), Reverse-Auction Procurement, and Live Stage Operations.
 
 
 

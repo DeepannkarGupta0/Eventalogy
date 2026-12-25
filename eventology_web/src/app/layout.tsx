@@ -2,8 +2,8 @@
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Eventology has moved",
-  description: "Eventology releases, MCP setup and AI client configs now live on the main Eventology website.",
+  title: "Eventalogy has moved",
+  description: "Eventalogy releases, MCP setup and AI client configs now live on the main Eventalogy website.",
   robots: { index: false, follow: true },
 };
 

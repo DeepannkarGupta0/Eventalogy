@@ -43,7 +43,7 @@ The project ecosystem is split cleanly into two local directory structures with 
 
 ```
 d:\Projects\
-├── Eventology\                          # Main System Workspace
+├── Eventalogy\                          # Main System Workspace
 │   ├── eventology_app\                  # Flutter Multi-Platform App (iOS/Android/Web/Desktop)
 │   │   ├── lib\                         # Core, Features, Models, Services, UI
 │   │   ├── test\                        # Unit & Widget Test Suites
@@ -74,7 +74,7 @@ d:\Projects\
 ```
 
 ### Git Branch Strategy
-- **`D:\Projects\Eventology`**:
+- **`D:\Projects\Eventalogy`**:
   - `main`: Tracks the Flutter application, backend services, database rules, and architecture specs. **Never commit raw website files directly to main.**
   - `website`: Dedicated branch mirroring the `eventology_web/` code to ensure backend developers have full website reference without polluting the mobile/backend git log.
 - **`D:\Projects\Eventology-Website`**:
@@ -120,7 +120,7 @@ The design system for the site lives in `tailwind.config.ts` and `src/app/global
 
 ## 5. Cross-Platform Client & Vendor Application (Flutter)
 
-Located in `D:\Projects\Eventology\eventology_app`, this is the enterprise operational client for clients, vendors, and directors.
+Located in `D:\Projects\Eventalogy\eventology_app`, this is the enterprise operational client for clients, vendors, and directors.
 
 ### Architecture:
 - **Flutter SDK:** 3.13.3+
@@ -138,7 +138,7 @@ Located in `D:\Projects\Eventology\eventology_app`, this is the enterprise opera
 
 ## 6. Autonomous Multi-Agent AI Backend (LangGraph & Node.js)
 
-Located in `D:\Projects\Eventology\eventology_backend`, this is the event planning engine. It uses a LangGraph `StateGraph` with a Firestore checkpointer (or `MemorySaver` in local/test mode) and a single orchestrator node that decides the next agent.
+Located in `D:\Projects\Eventalogy\eventology_backend`, this is the event planning engine. It uses a LangGraph `StateGraph` with a Firestore checkpointer (or `MemorySaver` in local/test mode) and a single orchestrator node that decides the next agent.
 
 ### Graph topology (actual nodes)
 
@@ -180,10 +180,10 @@ The old `graph/routing.ts`, legacy `agents/event_intake/agent.ts` and `agents/ev
 ---
 ## 7. Database Schema & Firestore Security Architecture
 
-Defined in `D:\Projects\Eventology\eventology_app\firestore.rules`:
+Defined in `D:\Projects\Eventalogy\eventology_app\firestore.rules`:
 
 ### Collections Structure (Named Database: `user-data`):
-> Full database, rules, index, and Razorpay payment specification: [database_and_payments_handover.md](file:///d:/Projects/Eventology/architecture_specifications/database_and_payments_handover.md)
+> Full database, rules, index, and Razorpay payment specification: [database_and_payments_handover.md](file:///d:/Projects/Eventalogy/architecture_specifications/database_and_payments_handover.md)
 
 - **Master Data:** `/users/{userId}`, `/venues/{venueId}`, `/vendors/{vendorId}`, `/services/{serviceId}`, `/packages/{packageId}`, `/categories/{categoryId}`, `/eventTypes/{eventTypeId}`, `/locations/{locationId}`, `/venueTypes/{venueTypeId}`
 - **Transactions & Procurement:** `/events/{eventId}`, `/enquiries/{enquiryId}`, `/rfqs/{rfqId}`, `/vendor_rfqs/{rfqId}`, `/rfq_batches/{batchId}`, `/quotations/{quotationId}`, `/bookings/{bookingId}`, `/allocations/{allocationId}`, `/payments/{paymentId}`, `/settlements/{settlementId}`, `/financial_settlements/{docId}`, `/reviews/{reviewId}`, `/disputes/{disputeId}`, `/cancellation_requests/{docId}`, `/reservations/{docId}`, `/vendor_availability/{docId}`
@@ -232,7 +232,7 @@ Defined in `D:\Projects\Eventology\eventology_app\firestore.rules`:
 ### Mirroring to Main Repository:
 To update the mirrored web code in the main workspace:
 ```bash
-# In D:\Projects\Eventology:
+# In D:\Projects\Eventalogy:
 git checkout website
 # Sync modified files from D:\Projects\Eventology-Website\ into eventology_web\
 git add eventology_web/
@@ -261,7 +261,7 @@ git checkout main
    - Fixed `firebase.json` to target named database `user-data` and deployed `firestore.rules` + 50 composite indexes (`firestore.indexes.json`) to `eventalogy-p1`.
    - Fixed Razorpay milestone tranche idempotency, partial-vs-full status handling, refund webhooks, and Firestore transaction read-before-write ordering (`razorpay_service.ts`, `payment_routes.ts`, `payment_api_service.dart`).
    - Hardened Flutter deserialization across all 22 models (`firestore_parsers.dart`), eliminated N+1 settlement waterfalls (`settlement_service.ts`), added 60s auth role caching (`auth.ts`), enabled Firestore persistence, and parallelized Flutter master-data fetches (`Future.wait`).
-   - Full details in [database_and_payments_handover.md](file:///d:/Projects/Eventology/architecture_specifications/database_and_payments_handover.md).
+   - Full details in [database_and_payments_handover.md](file:///d:/Projects/Eventalogy/architecture_specifications/database_and_payments_handover.md).
 
 ---
 
@@ -278,7 +278,7 @@ git checkout main
 ### Completed Milestones
 1. **Website Architecture, 5-Pillar Sitemap & AI Discovery (`D:\Projects\Eventology-Website`, `website` branch)**
    - Replaced duplicate top-level links with the 5-pillar dropdown `Navbar` and matching `Footer` (**Home**, **Product**, **Resources**, **Company**, **Support**), backed by 13 new sitemap pages (`/services`, `/cost-estimator`, `/pricing`, `/resources/blog`, `/resources/case-studies`, `/resources/templates`, `/about`, `/team`, `/careers`, `/partner`, `/testimonials`, `/support`, `/faqs`).
-   - Eliminated "Request Quote / Callback" gates across `/`, `/browse`, `/browse/[id]`, and `/packages/[id]`, routing directly into Eventology Studio (`/app`) via `PlanWithAiModal`.
+   - Eliminated "Request Quote / Callback" gates across `/`, `/browse`, `/browse/[id]`, and `/packages/[id]`, routing directly into Eventalogy Studio (`/app`) via `PlanWithAiModal`.
    - Fixed `ScrollStory3D` desktop scroll pacing, added 4.2s auto-advance on `ComparisonCarousel`, fixed `EventJourneyBackground` layering (`z-0` behind `<main className="relative z-10">`), replaced `/wordmark.png` grey-box artifact with `E EVENTALOGY` wordmark, added `/browse` skeleton cards + `onError` image fallbacks + 12-item pagination, and stripped AI-slop phrasing (`Sparkles`, fake macOS chrome, `STUDIO ACTIVE`, `WhatsApp bot`, `Deterministic`) across `src/`.
    - Added `/llms.txt`, `/llms-full.txt`, `GET /api/public/openapi.json`, and `POST /api/public/pre-plan` for external LLM discovery, plus newest-first `GET /api/public/catalog` sorting in `eventology_backend/src/api/public_routes.ts`.
 
@@ -301,7 +301,7 @@ git checkout main
    - Stored role map (`design_audit/DESIGN_MAP.md`), AI component audit (`design_audit/AI_COMPONENTS_AUDIT.md`), agentic/formula/CAD audit (`design_audit/AGENTIC_WORKFLOW_AUDIT.md` + `_part_*.md`), and `design_audit/screenshots/{client,vendor,admin}/` (14 Client + 2 Vendor public screenshots).
 
 ### Verified Deployment & Build Status (as of 2026-12-17)
-- **Git Branches Synced:** `origin/eventology_system_documentation` (`bf85700`), `origin/main` (`9c04f6b`), `origin/website` (`3adb79f`). *(Note: `EVENTOLOGY_MASTER_SYSTEM_DOCUMENTATION.md` was updated locally in `D:\Projects\Eventology` on 2026-12-22 after the `9c04f6b` push.)*
+- **Git Branches Synced:** `origin/eventology_system_documentation` (`bf85700`), `origin/main` (`9c04f6b`), `origin/website` (`3adb79f`). *(Note: `EVENTOLOGY_MASTER_SYSTEM_DOCUMENTATION.md` was updated locally in `D:\Projects\Eventalogy` on 2026-12-22 after the `9c04f6b` push.)*
 - **Live URLs Verified (`200 OK`):** `https://eventology-website.vercel.app/` (`dpl_HuRGko6ozb6qcUw1xDZdZ2bAvbRH`), `/browse`, `/studio/index.html`, `/studio/main.dart.js`, and `https://eventology-backend-kffn.onrender.com/health`.
 - **Known Follow-Up Items:**
   - Constrain `/studio/signup` (`signup_screen.dart`) to a centered `maxWidth` card on desktop (matching `/studio/login`), and verify mobile `/studio/signup` + authenticated Client/Vendor/Admin screenshots once test logins are supplied.
@@ -332,7 +332,7 @@ git checkout main
 
 **Website redesign (`D:\Projects\Eventology-Website`, branch `ui/website-redesign` `eea482c`):**
 - New home page with live catalog listings; browse and detail pages use the public catalog API only (no static/fake fallback data); packages/pricing page fetch live packages.
-- Contact page redesigned with working WhatsApp handoff; escrow/terms/privacy pages rewritten with plain, honest wording and single contact source (`+91 80000 93812` and `privacy@eventology.in`).
+- Contact page redesigned with working WhatsApp handoff; escrow/terms/privacy pages rewritten with plain, honest wording and single contact source (`+91 80000 93812` and `privacy@eventalogy.com`).
 - Sitemap pages rewritten without fake case studies, testimonials, downloadable templates or unverifiable claims; dead motion/demo components removed; sitemap lists static routes only.
 - `eventology_web` retired: root now redirects to the main site `/releases`; `ConnectorsDirectory` presets already live on `/releases` and `SKILL.md` was copied to `public/skills/eventology-planner/`.
 

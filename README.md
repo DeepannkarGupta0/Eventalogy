@@ -1,7 +1,7 @@
-# Eventology (Flagship Enterprise Platform)
+# Eventalogy (Flagship Enterprise Platform)
 
 <p align="center">
-  <img src="eventology_app/assets/images/logo.png" alt="Eventology Logo" width="140" onerror="this.style.display='none'"/>
+  <img src="eventology_app/assets/images/logo.png" alt="Eventalogy Logo" width="140" onerror="this.style.display='none'"/>
 </p>
 
 <p align="center">
@@ -24,9 +24,9 @@
 
 ## 🏛️ Executive Summary
 
-**Eventology** is a high-reliability commercial event management and engineering platform built for high-stakes corporate galas, stadium concerts, weddings, and municipal festivals.
+**Eventalogy** is a high-reliability commercial event management and engineering platform built for high-stakes corporate galas, stadium concerts, weddings, and municipal festivals.
 
-Unlike conversational chatbot apps or speculative LLM wrappers, Eventology operates exclusively on **deterministic engineering primitives**:
+Unlike conversational chatbot apps or speculative LLM wrappers, Eventalogy operates exclusively on **deterministic engineering primitives**:
 * **SAT 2D Polygon Packing Solvers** that prevent equipment and guest density conflicts.
 * **NBC 2016 Life Safety Proofs** certifying emergency exit throughput and egress travel limits.
 * **Double-Entry Escrow Ledgers** enforcing India's institutional 25% / 50% / 25% milestone payouts.
@@ -37,11 +37,11 @@ Unlike conversational chatbot apps or speculative LLM wrappers, Eventology opera
 
 ## 📱🌐 Unified Multiplatform Topology: Mobile App + Web Platform
 
-Eventology is engineered as a **single unified multi-platform codebase** that builds native mobile applications and an enterprise web platform simultaneously without duplicated maintenance:
+Eventalogy is engineered as a **single unified multi-platform codebase** that builds native mobile applications and an enterprise web platform simultaneously without duplicated maintenance:
 
 ```mermaid
 flowchart TB
-    subgraph Core["Eventology Unified Flutter Codebase"]
+    subgraph Core["Eventalogy Unified Flutter Codebase"]
         State["Business Logic & State (GoRouter, CatalogRepository, EscrowLedger)"]
         Breakpoints{"Screen Width Check (Breakpoint: 960px)"}
         State --> Breakpoints
@@ -58,7 +58,7 @@ flowchart TB
     Breakpoints -->|< 960px| MobileOutput
     Breakpoints -->|>= 960px| WebOutput
 
-    subgraph Backend["Eventology TypeScript Core Services"]
+    subgraph Backend["Eventalogy TypeScript Core Services"]
         API["Express API Gateway & Token Security"]
         Engines["SAT Spatial Solver • OpenCV Vectorizer • Reverse-Auction Matrix • Escrow Ledger"]
         DB["Cloud Firestore • Razorpay Escrow • WhatsApp Cloud API"]
@@ -105,7 +105,7 @@ flowchart TB
 ## 📂 Repository Structure
 
 ```
-Eventology/
+Eventalogy/
 ├── README.md                          # Platform documentation
 ├── firebase.json                      # Firebase Hosting (SPA) & Firestore emulator rules
 ├── vercel.json                        # Vercel Edge CDN configuration
@@ -159,7 +159,7 @@ npm run build
 npm run dev
 ```
 
-### 2. Flutter App Local Development (`app.eventology.in` / Android / iOS)
+### 2. Flutter App Local Development (`app.eventalogy.com` / Android / iOS)
 ```bash
 cd eventology_app
 flutter pub get
@@ -175,7 +175,7 @@ flutter run -d android
 ```bash
 cd eventology_app
 
-# A. Build Flutter Web App Bundle (for app.eventology.in / Firebase Hosting)
+# A. Build Flutter Web App Bundle (for app.eventalogy.com / Firebase Hosting)
 flutter build web --release
 
 # B. Build Android Production APK / App Bundle

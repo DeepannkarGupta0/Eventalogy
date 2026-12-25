@@ -62,15 +62,10 @@ const firstPartyOrigins = [
   "https://eventalogy.com",
   "https://www.eventalogy.com",
   "https://app.eventalogy.com",
-  "https://eventalogy.io",
-  "https://app.eventalogy.io",
-  "https://eventalogy.in",
-  "https://eventology.in",
-  "https://app.eventology.in",
-  "https://www.eventology.in",
   "https://eventology-website.vercel.app",
   "https://eventologyweb.vercel.app",
   "https://eventology-web.vercel.app",
+  "https://eventalogy-p1.web.app",
 ];
 const configuredOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
