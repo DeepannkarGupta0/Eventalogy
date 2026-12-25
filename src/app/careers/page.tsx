@@ -24,8 +24,15 @@ export default function CareersPage() {
           title: "Customer help desk",
           body: "We help customers and partners over WhatsApp and email when a booking or listing needs attention.",
         },
+        {
+          tag: "HR & careers",
+          title: "hr@eventalogy.com",
+          body: "Send your CV, portfolio or a short introduction with what you would like to work on.",
+          href: "mailto:hr@eventalogy.com",
+          cta: "Email HR",
+        },
       ]}
-      note="No specific roles are listed right now. If you'd like to introduce yourself, message us on WhatsApp with what you do and a link to your work."
+      note="No specific roles are listed right now. If you'd like to introduce yourself, email hr@eventalogy.com or message us on WhatsApp with what you do and a link to your work."
     />
   );
 }

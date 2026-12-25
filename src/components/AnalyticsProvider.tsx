@@ -8,6 +8,31 @@ import { getPublicApiBase } from "@/lib/catalogApi";
 const CONSENT_KEY = "eventalogy_analytics_consent";
 const SESSION_KEY = "eventalogy_analytics_session";
 
+declare global {
+  interface Window {
+    _paq?: unknown[][];
+    dataLayer?: unknown[];
+  }
+}
+
+function matomo(args: unknown[]) {
+  try {
+    window._paq = window._paq || [];
+    window._paq.push(args);
+  } catch {
+    // Analytics must never break the page.
+  }
+}
+
+function gtagEvent(...args: unknown[]) {
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(args);
+  } catch {
+    // Analytics must never break the page.
+  }
+}
+
 function getSessionId(): string {
   try {
     let sid = window.localStorage.getItem(SESSION_KEY);
@@ -70,7 +95,13 @@ export default function AnalyticsProvider() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(CONSENT_KEY);
-      if (saved === "granted" || saved === "denied") setConsent(saved);
+      if (saved === "granted" || saved === "denied") {
+        setConsent(saved);
+        if (saved === "granted") {
+          matomo(["rememberConsentGiven"]);
+          gtagEvent("consent", "update", { analytics_storage: "granted" });
+        }
+      }
     } catch {
       // ignore storage errors
     }
@@ -87,6 +118,18 @@ export default function AnalyticsProvider() {
       path: pathname || "/",
       query: searchParams?.toString() || "",
     });
+    try {
+      matomo(["setCustomUrl", window.location.href]);
+      matomo(["setDocumentTitle", document.title]);
+      matomo(["trackPageView"]);
+      gtagEvent("event", "page_view", {
+        page_title: document.title,
+        page_location: window.location.href,
+        page_path: page,
+      });
+    } catch {
+      // ignore
+    }
   }, [pathname, searchParams, consent]);
 
   // Interaction tracking for buttons and links (no form field values).
@@ -124,6 +167,10 @@ export default function AnalyticsProvider() {
     } catch {
       // ignore
     }
+    matomo([value === "granted" ? "rememberConsentGiven" : "forgetConsentGiven"]);
+    gtagEvent("consent", "update", {
+      analytics_storage: value === "granted" ? "granted" : "denied",
+    });
     setConsent(value);
   };
 

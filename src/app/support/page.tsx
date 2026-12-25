@@ -17,10 +17,24 @@ export default function SupportPage() {
           cta: "Open WhatsApp",
         },
         {
+          tag: "Helpdesk & support",
+          title: "support@eventalogy.com",
+          body: "For help with an event plan, a booking, payments or your account. Include your booking or event reference if you have one.",
+          href: "mailto:support@eventalogy.com",
+          cta: "Email support",
+        },
+        {
+          tag: "Technical issues",
+          title: "tech@eventalogy.com",
+          body: "For website bugs, login problems, API or developer-tool issues and bug reports.",
+          href: "mailto:tech@eventalogy.com",
+          cta: "Email tech team",
+        },
+        {
           tag: "Data & privacy",
-          title: "privacy@eventology.in",
+          title: "privacy@eventalogy.com",
           body: "To request a copy or correction of your personal data, or for any privacy question.",
-          href: "mailto:privacy@eventology.in",
+          href: "mailto:privacy@eventalogy.com",
           cta: "Send an email",
         },
         {

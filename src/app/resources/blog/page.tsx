@@ -22,8 +22,15 @@ export default function BlogPage() {
           title: "Build a run of show you can actually follow",
           body: "List load-in, soundcheck, doors, main programme and pack-down with times and owners, then share it with every vendor.",
         },
+        {
+          tag: "Content & blog",
+          title: "content@eventalogy.com",
+          body: "For story ideas, corrections, guest posts or editorial enquiries — or read more at blog.eventalogy.com.",
+          href: "mailto:content@eventalogy.com",
+          cta: "Email the content team",
+        },
       ]}
-      note="These notes are general guidance, not a substitute for advice from your venue or a qualified professional."
+      note="These notes are general guidance, not a substitute for advice from your venue or a qualified professional. For editorial enquiries, write to content@eventalogy.com."
     />
   );
 }

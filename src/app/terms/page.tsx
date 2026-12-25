@@ -101,10 +101,10 @@ export default function TermsOfServicePage() {
               </a>{" "}
               or by email to{" "}
               <a
-                href="mailto:privacy@eventology.in"
+                href="mailto:privacy@eventalogy.com"
                 className="font-semibold text-brand-goldDark hover:underline"
               >
-                privacy@eventology.in
+                privacy@eventalogy.com
               </a>
               . See also our{" "}
               <Link href="/privacy" className="font-semibold text-brand-goldDark hover:underline">

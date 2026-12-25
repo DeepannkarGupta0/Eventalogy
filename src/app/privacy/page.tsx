@@ -164,7 +164,7 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-[#18181B]">9. User Rights</h2>
             <p><strong>9.1</strong> You have the right to: (9.1.1) Access your data, (9.1.2) Rectify errors or outdated information, (9.1.3) Withdraw consent, and (9.1.4) Delete your account and data (subject to legal limits).</p>
-            <p><strong>9.2</strong> All requests can be made via email to: <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a></p>
+            <p><strong>9.2</strong> All requests can be made via email to: <a href="mailto:privacy@eventalogy.com" className="text-[#B8860B] font-semibold hover:underline">privacy@eventalogy.com</a></p>
           </section>
 
           <section className="space-y-2">
@@ -178,7 +178,7 @@ export default function PrivacyPolicyPage() {
             <p><strong>11.1</strong> In compliance with Indian law, we have appointed a Grievance Officer:</p>
             <ul className="pl-5 list-disc space-y-1">
               <li>Grievance Officer, Eventalogy</li>
-              <li>Email: <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a></li>
+              <li>Email: <a href="mailto:privacy@eventalogy.com" className="text-[#B8860B] font-semibold hover:underline">privacy@eventalogy.com</a></li>
               <li>Response Time: Within 15 days</li>
             </ul>
           </section>
@@ -205,7 +205,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-lg font-bold text-[#18181B]">15. Contact Information</h2>
             <p>
               <strong>15.1</strong> For any queries, contact us at:{" "}
-              <a href="mailto:privacy@eventology.in" className="text-[#B8860B] font-semibold hover:underline">privacy@eventology.in</a>{" "}
+              <a href="mailto:privacy@eventalogy.com" className="text-[#B8860B] font-semibold hover:underline">privacy@eventalogy.com</a>{" "}
               or{" "}
               <a href="https://wa.me/918000093812" className="text-[#B8860B] font-semibold hover:underline">WhatsApp +91 80000 93812</a>
               <br />

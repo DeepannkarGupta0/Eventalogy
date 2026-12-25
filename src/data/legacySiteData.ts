@@ -3,8 +3,8 @@ export const COMPANY_INFO = {
   legalEntity: "Aavni Enterprises Pvt Ltd & Eventalogy",
   since: "December 2024",
   address: "CCC Building, NIT Raipur, GE Road, Raipur, Chhattisgarh, India",
-  bookingEmail: "privacy@eventology.in",
-  businessEmail: "privacy@eventology.in",
+  bookingEmail: "support@eventalogy.com",
+  businessEmail: "info@eventalogy.com",
   phone: "+91 80000 93812",
   whatsappUrl:
     "https://wa.me/918000093812?text=Hi%20Eventalogy!%20I%20would%20like%20to%20plan%20an%20event.",

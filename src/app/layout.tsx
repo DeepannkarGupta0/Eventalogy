@@ -66,6 +66,30 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Sora:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-1S2VP9J9WY" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('consent', 'default', { analytics_storage: 'denied' });
+gtag('config', 'G-1S2VP9J9WY');`,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `var _paq = window._paq = window._paq || [];
+_paq.push(['requireConsent']);
+_paq.push(['enableLinkTracking']);
+(function() {
+  var u="https://analytics.eventalogy.com/";
+  _paq.push(['setTrackerUrl', u+'matomo.php']);
+  _paq.push(['setSiteId', '1']);
+  var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+  g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+})();`,
+          }}
+        />
       </head>
       <body className="bg-[#FAF8F5] text-[#18181B] antialiased min-h-screen font-outfit selection:bg-[#FDE68A] selection:text-[#78350F] flex flex-col">
         <Suspense fallback={null}>

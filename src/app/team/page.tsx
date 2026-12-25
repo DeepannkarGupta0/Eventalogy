@@ -22,8 +22,15 @@ export default function TeamPage() {
           title: "Customer help desk",
           body: "We help customers and partners over WhatsApp and email when something needs a person.",
         },
+        {
+          tag: "General enquiries",
+          title: "info@eventalogy.com",
+          body: "For general questions about Eventalogy, press or anything else — we will route it to the right person.",
+          href: "mailto:info@eventalogy.com",
+          cta: "Email us",
+        },
       ]}
-      note="Want to work or partner with us? Message us on WhatsApp and tell us what you do."
+      note="Want to work or partner with us? Email info@eventalogy.com, hr@eventalogy.com for careers, partners@eventalogy.com for listings, or message us on WhatsApp and tell us what you do."
     />
   );
 }
