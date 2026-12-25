@@ -56,6 +56,7 @@ function BrowseContent() {
   const [selectedSpaceType, setSelectedSpaceType] = useState<string>("All");
   const [minCapacity, setMinCapacity] = useState<number>(0);
   const [selectedVendorCategory, setSelectedVendorCategory] = useState<string>("All");
+  const [sortBy, setSortBy] = useState<"recommended" | "capacity" | "name" | "rating">("recommended");
   const [planModal, setPlanModal] = useState<{ open: boolean; name: string; type: "venue" | "vendor"; city: string }>({
     open: false,
     name: "",
@@ -131,6 +132,7 @@ function BrowseContent() {
   const handleTabChange = (tab: "venues" | "vendors") => {
     setActiveTab(tab);
     setPage(1);
+    setSortBy("recommended");
   };
 
   const filteredVenues = venues.filter((v) => {
@@ -153,6 +155,18 @@ function BrowseContent() {
       v.manifest.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCat = selectedVendorCategory === "All" || v.categoryKey === selectedVendorCategory;
     return matchesQ && matchesCat;
+  });
+
+  const sortedVenues = [...filteredVenues].sort((a, b) => {
+    if (sortBy === "capacity") return b.capacityPax - a.capacityPax;
+    if (sortBy === "name") return a.name.localeCompare(b.name);
+    return 0;
+  });
+
+  const sortedVendors = [...filteredVendors].sort((a, b) => {
+    if (sortBy === "name") return a.name.localeCompare(b.name);
+    if (sortBy === "rating") return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+    return 0;
   });
 
   return (
@@ -266,6 +280,16 @@ function BrowseContent() {
                   <option value={1000}>1,000+ Guests</option>
                   <option value={2000}>2,000+ Guests</option>
                 </select>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as "recommended" | "capacity" | "name" | "rating")}
+                  className="rounded-full border border-borderLight bg-white px-4 py-2 text-xs font-bold text-textPrimary focus:border-accent focus:outline-none"
+                  aria-label="Sort venues"
+                >
+                  <option value="recommended">Sort: Recommended</option>
+                  <option value="capacity">Capacity: high to low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
@@ -283,6 +307,16 @@ function BrowseContent() {
                     {cat}
                   </button>
                 ))}
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as "recommended" | "capacity" | "name" | "rating")}
+                  className="rounded-full border border-borderLight bg-white px-4 py-2 text-xs font-bold text-textPrimary focus:border-accent focus:outline-none"
+                  aria-label="Sort vendors"
+                >
+                  <option value="recommended">Sort: Recommended</option>
+                  <option value="rating">Rating: high to low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
               </div>
             )}
           </div>
@@ -336,7 +370,7 @@ function BrowseContent() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredVenues.map((venue, idx) => (
+                {sortedVenues.map((venue, idx) => (
                   <div
                     key={venue.id}
                     className="card-lift group flex flex-col justify-between overflow-hidden rounded-[1.4rem] border border-ink/10 bg-white shadow-sm"
@@ -455,7 +489,7 @@ function BrowseContent() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredVendors.map((vendor, idx) => (
+              {sortedVendors.map((vendor, idx) => (
                 <div
                   key={vendor.id}
                   className="card-lift group flex flex-col justify-between overflow-hidden rounded-[1.4rem] border border-ink/10 bg-white shadow-sm"

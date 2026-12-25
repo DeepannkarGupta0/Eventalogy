@@ -31,9 +31,11 @@ import {
   Users,
   Wallet,
   Wand2,
+  X,
 } from "lucide-react";
 import type { VenueItem, VendorItem } from "@/data/catalog";
 import { getPublicApiBase, mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
+import QuickBriefBuilder from "@/components/QuickBriefBuilder";
 
 const PILLARS = [
   {
@@ -811,6 +813,82 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ================= COMPARISON: OLD WAY VS EVENTALOGY ================= */}
+      <section className="relative overflow-hidden border-y border-ink/10 bg-surface py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl space-y-3 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
+              Why teams switch
+            </p>
+            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
+              Traditional planning vs one workspace
+            </h2>
+            <p className="text-sm leading-relaxed text-textSecondary sm:text-base">
+              Based on what actually goes wrong while planning events across India — and how
+              Eventalogy is built to remove each step of friction.
+            </p>
+          </div>
+
+          <div className="mt-10 overflow-hidden rounded-[1.6rem] border border-ink/10 bg-white shadow-soft">
+            <div className="hidden grid-cols-[1.15fr_1fr_1.2fr] gap-4 border-b border-borderLight bg-background/70 px-6 py-4 text-[11px] font-bold uppercase tracking-[0.14em] text-textMuted md:grid">
+              <span>What slows you down</span>
+              <span>Old way</span>
+              <span className="text-accent-dark">With Eventalogy</span>
+            </div>
+            {[
+              {
+                area: "Finding venues & partners",
+                old: "12–15+ calls across scattered vendor networks",
+                next: "One live catalog with verified venues & production partners",
+              },
+              {
+                area: "Quotes & pricing",
+                old: "Opaque pricing and endless WhatsApp quote loops",
+                next: "Itemised quotes side by side with transparent details",
+              },
+              {
+                area: "Payments",
+                old: "Lump-sum advances and uncertainty on the event day",
+                next: "25/50/25 milestone escrow, released on sign-off",
+              },
+              {
+                area: "Vendor trust",
+                old: "Unvetted contacts with zero accountability",
+                next: "KYC/GST-vetted partners across 20+ categories",
+              },
+              {
+                area: "Event day",
+                old: "The host chasing every vendor and checklist",
+                next: "Dedicated on-ground coordinator with a live checklist",
+              },
+              {
+                area: "Layouts & safety",
+                old: "Guesswork on capacity, exits and power",
+                next: "Floorplan checks for exits, capacity and safety",
+              },
+            ].map((row) => (
+              <div
+                key={row.area}
+                className="grid grid-cols-1 gap-3 border-t border-borderLight px-5 py-5 first:border-t-0 md:grid-cols-[1.15fr_1fr_1.2fr] md:items-center md:gap-4 md:px-6"
+              >
+                <p className="font-display text-sm font-bold text-textPrimary">{row.area}</p>
+                <p className="flex items-start gap-2 text-sm leading-snug text-textSecondary">
+                  <X className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                  <span>{row.old}</span>
+                </p>
+                <p className="flex items-start gap-2 rounded-xl bg-[#FFFDF9] px-3 py-2 text-sm font-semibold leading-snug text-textPrimary md:-my-1">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{row.next}</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= 30-SECOND BRIEF BUILDER ================= */}
+      <QuickBriefBuilder />
 
       {/* ================= LIVE CATALOG ================= */}
       <section className="bg-background py-16 lg:py-24">

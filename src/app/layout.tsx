@@ -4,6 +4,7 @@ import "./globals.css";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import ConciergeBar from "@/components/ConciergeBar";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eventalogy.com"),
@@ -71,8 +72,9 @@ export default function RootLayout({
           <AnalyticsProvider />
         </Suspense>
         <Navbar />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 pb-[72px] md:pb-0">{children}</main>
         <Footer />
+        <ConciergeBar />
       </body>
     </html>
   );
