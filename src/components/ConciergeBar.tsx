@@ -22,14 +22,14 @@ export default function ConciergeBar() {
           href={WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Chat with the Eventalogy concierge on WhatsApp"
+          aria-label="Chat with Eventalogy support on WhatsApp"
           className="group fixed bottom-6 right-6 z-40 hidden items-center gap-2.5 rounded-full border border-white/10 bg-ink px-4 py-3 text-xs font-bold text-white shadow-card transition-all hover:-translate-y-0.5 hover:bg-accent-dark md:inline-flex"
         >
           <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
             <MessageCircle className="h-4 w-4" />
             <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-400" />
           </span>
-          <span>Chat with concierge</span>
+          <span>Chat with support</span>
         </a>
       )}
 

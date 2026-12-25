@@ -331,7 +331,7 @@ export default function WebAppGatewayPage() {
                 Connect Eventalogy to Antigravity, Claude, Gemini CLI, Cursor &amp; more
               </p>
               <p className="text-xs text-slate-600">
-                Download the @eventology/mcp stdio package, eventology-planner SKILL.md, and all 7 AI client config presets.
+                Download the @eventology/mcp package, manage connector keys in Studio Connectors, and copy the 7 MCP client config presets.
               </p>
             </div>
             <Link

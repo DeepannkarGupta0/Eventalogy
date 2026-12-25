@@ -1,4 +1,4 @@
-# Eventalogy — Complete Platform & API Guide for AI Assistants
+# Eventalogy — Platform & API Guide
 
 Eventalogy (https://eventalogy.com/) is an Indian event-tech marketplace and deterministic production studio covering 5,600+ venues and 3,248+ vendors across 698 Indian locations.
 
@@ -9,9 +9,10 @@ Eventalogy (https://eventalogy.com/) is an Indian event-tech marketplace and det
    - Returns recommended package tier (`Essential` from ₹49,000, `Celebration` from ₹1,49,000, `Corporate` from ₹2,25,000), indicative INR budget split, matching verified venues, and a `continueInEventalogyUrl` handoff link so the user can finalize inside Eventalogy Web App (`/app`).
 3. **25/50/25 Milestone Escrow:** 25% booking lock, 50% load-in/soundcheck handover, 25% clean strike.
 4. **OpenAPI 3.1 Schema:** https://eventology-backend-kffn.onrender.com/api/public/openapi.json
-5. **Model Context Protocol (MCP) & AI Skills:**
+5. **Model Context Protocol (MCP) & Connectors:**
    - Streamable HTTP Endpoint: https://eventology-backend-kffn.onrender.com/mcp
    - Discovery Manifest: https://eventology-backend-kffn.onrender.com/.well-known/mcp.json
-   - Portable Skill (`eventology-planner`): https://eventalogy.com/skills/eventology-planner/SKILL.md
+   - Connector Keys API: https://eventology-backend-kffn.onrender.com/api/connectors/keys
+   - Studio Connectors: https://eventalogy.com/studio/index.html#/connectors
    - Releases, Client Configs & Tarballs: https://eventalogy.com/releases
-6. **Contact & WhatsApp Concierge:** +91 80000 93812 (https://wa.me/918000093812)
+6. **Contact & WhatsApp Support:** +91 80000 93812 (https://wa.me/918000093812)

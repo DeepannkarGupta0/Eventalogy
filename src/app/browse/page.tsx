@@ -196,7 +196,7 @@ function BrowseContent() {
               <p className="max-w-2xl text-sm text-textSecondary sm:text-base">
                 {totalCounts.venues > 0 || totalCounts.vendors > 0
                   ? `${totalCounts.venues.toLocaleString("en-IN")} venues and ${totalCounts.vendors.toLocaleString("en-IN")} production vendors listed on Eventalogy.`
-                  : "Browse listed venues and production vendors, or ask the planning assistant for a shortlist."}
+                  : "Browse listed venues and production vendors, or start a plan in the studio."}
               </p>
             </div>
 
@@ -584,11 +584,11 @@ function BrowseContent() {
           </>
         )}
 
-        {/* Bottom Concierge CTA */}
+        {/* Bottom planning CTA */}
         <div className="relative mt-14 flex flex-col items-center justify-between gap-6 overflow-hidden rounded-[2rem] border border-ink/10 bg-gradient-to-br from-[#FFFDF9] via-background to-[#FBF3DE] p-8 shadow-soft md:flex-row">
           <div className="space-y-2">
             <h3 className="font-display text-xl font-extrabold tracking-tight text-textPrimary sm:text-2xl">
-              Want our Event Concierge to match Venues &amp; Vendors for your budget?
+              Want to match venues &amp; vendors to your budget?
             </h3>
             <p className="text-sm text-textSecondary">
               Start your brief on the home page or open the full studio web app.

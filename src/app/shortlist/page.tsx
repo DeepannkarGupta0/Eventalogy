@@ -31,7 +31,7 @@ export default function ShortlistPage() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-textSecondary">
           Shortlisted venues, vendors and packages are saved in this browser.
-          Adding an item does not send an enquiry. Start an AI plan in the
+          Adding an item does not send an enquiry. Start a plan in the
           planning studio, review it, and enquiries are sent only after admin
           approval.
         </p>

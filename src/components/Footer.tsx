@@ -69,7 +69,7 @@ export default function Footer() {
               />
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-slate-400">
-              The operating system for India&apos;s celebration &amp; experiential economy — AI
+              The operating system for India&apos;s celebration &amp; experiential economy — guided
               planning, verified venues and production partners, milestone escrow and on-ground
               coordinators.
             </p>
@@ -84,11 +84,11 @@ export default function Footer() {
                 <span>WhatsApp</span>
               </a>
               <a
-                href="mailto:info.eventalogyint@gmail.com"
+                href="mailto:info@eventalogy.com"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
               >
                 <Mail className="h-3.5 w-3.5 text-accent" />
-                <span>info.eventalogyint@gmail.com</span>
+                <span>info@eventalogy.com</span>
               </a>
             </div>
             <div className="space-y-1.5 text-xs text-slate-500">

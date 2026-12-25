@@ -76,12 +76,8 @@ function CopyButton({
 
 function getAssetIcon(id: string) {
   switch (id) {
-    case "agentic-bundle":
-      return <Package className="h-5 w-5" />;
     case "mcp-stdio-tgz":
       return <Terminal className="h-5 w-5" />;
-    case "planner-skill":
-      return <BookOpen className="h-5 w-5" />;
     case "client-configs":
       return <FileCode2 className="h-5 w-5" />;
     case "android-apk":
@@ -135,8 +131,8 @@ export default function ReleasesClientView({
           </div>
 
           <h1 className="font-outfit text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#18181B] leading-[1.08] max-w-4xl">
-            Agentic MCP Packages, AI Skills &amp;{" "}
-            <span className="gold-gradient-text">Client Builds.</span>
+            MCP Server, Connector Keys &amp;{" "}
+            <span className="gold-gradient-text">Client Configs.</span>
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
@@ -144,20 +140,16 @@ export default function ReleasesClientView({
             <code className="rounded bg-[#F5F1E8] px-1.5 py-0.5 font-mono text-sm text-[#18181B]">
               @eventology/mcp
             </code>{" "}
-            stdio bridge, portable{" "}
-            <code className="rounded bg-[#F5F1E8] px-1.5 py-0.5 font-mono text-sm text-[#18181B]">
-              eventology-planner
-            </code>{" "}
-            skill, 7 AI client config presets, Web Studio, and Android APK v1.1.0.
+            stdio package, 7 MCP client config presets, Studio Connectors and Web Studio.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <a
-              href={`${GITHUB_RELEASE_PAGE.replace("/tag/v1.1.0", "/download/v1.1.0/eventology-agentic-bundle.zip")}`}
+              href={MCP_ENDPOINTS.tarballUrl}
               className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
             >
               <Download className="h-4 w-4 text-[#D4AF37]" />
-              <span>Download Agentic Suite (.zip)</span>
+              <span>Download MCP Package (.tgz)</span>
             </a>
 
             <a
@@ -376,10 +368,10 @@ export default function ReleasesClientView({
               7 Ready-to-Use Client Presets
             </p>
             <h2 className="font-outfit text-2xl sm:text-3xl font-black text-[#18181B] tracking-tight">
-              AI Client Configuration Switcher
+              MCP Client Configuration Switcher
             </h2>
             <p className="text-sm text-slate-600">
-              Select your AI assistant, copy its audited JSON config, and replace{" "}
+              Select your MCP client, copy its audited JSON config, and replace{" "}
               <code className="rounded bg-[#F5F1E8] px-1.5 py-0.5 font-mono text-xs text-[#18181B]">
                 evt_mcp_YOUR_KEY
               </code>{" "}
@@ -471,21 +463,7 @@ export default function ReleasesClientView({
               </div>
 
             <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
-              <a
-                href="/skills/eventology-planner/SKILL.md"
-                className="rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] px-3.5 py-2 text-[#18181B] hover:border-[#D4AF37] transition-colors"
-              >
-                Local SKILL.md
-              </a>
-              <a
-                href={`${GITHUB_RELEASE_PAGE.replace("/tag/v1.1.0", "/download/v1.1.0/eventology-planner-SKILL.md")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] px-3.5 py-2 text-[#18181B] hover:border-[#D4AF37] transition-colors"
-              >
-                Release SKILL.md
-              </a>
-              <a
+<a
                 href="/llms.txt"
                 className="rounded-xl border border-[#E8E2D5] bg-[#FAF8F5] px-3.5 py-2 text-[#18181B] hover:border-[#D4AF37] transition-colors"
               >
@@ -530,7 +508,7 @@ export default function ReleasesClientView({
               <div className="flex items-start sm:items-center gap-2.5 text-xs text-emerald-900">
                 <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
                 <span>
-                  <strong>Two-Step Checkout Guarantee:</strong> AI agents can prepare draft checkouts via{" "}
+                  <strong>Two-Step Checkout Guarantee:</strong> MCP clients can prepare draft checkouts via{" "}
                   <code className="font-mono">prepare_booking_checkout</code>, while final payment approval always requires human sign-off in Eventalogy Studio.
                 </span>
               </div>

@@ -250,7 +250,7 @@ export default function HomePage() {
 
             <p className="max-w-xl text-base leading-relaxed text-textSecondary sm:text-lg">
               Eventalogy brings your venues, production partners, itemised budget, floorplans and
-              milestone payments into one live workspace — with an AI planner and an on-ground
+              milestone payments into one live workspace — with a guided planner and an on-ground
               coordinator behind every plan.
             </p>
 
@@ -415,7 +415,7 @@ export default function HomePage() {
                           </span>
                           <div>
                             <span className="mb-1.5 flex items-center gap-1.5 font-bold text-brand-goldBright">
-                              <Sparkles className="h-3.5 w-3.5" /> Eventalogy AI planner
+                              <Sparkles className="h-3.5 w-3.5" /> Sample plan preview
                             </span>
                             Matching 3 heritage venues, 2 stage partners and a full budget split.
                           </div>
@@ -632,25 +632,24 @@ export default function HomePage() {
               <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-50" />
               <div className="relative">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-accent">
-                  <Bot className="h-5 w-5" />
+                  <Layers className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 font-display text-xl font-bold tracking-tight">
-                  AI Planner &amp; 5-Step Flow
+                  MCP Server &amp; Connectors
                 </h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-white/65">
-                  Describe the event in plain words. Get a tailored itinerary, budget distribution
-                  and vendor matches in seconds — then refine in five guided steps.
+                  Connect supported tools to the Eventalogy MCP server and manage scoped connector
+                  keys from Studio Connectors.
                 </p>
-                <div className="mt-5 space-y-2.5">
-                  <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-white/10 px-3.5 py-2.5 text-xs text-white/80">
-                    Corporate offsite · 200 guests · Hyderabad · ₹9L
-                  </div>
-                  <div className="w-fit max-w-[92%] rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs text-white/75">
-                    <span className="mb-1 flex items-center gap-1.5 font-bold text-accent">
-                      <Sparkles className="h-3.5 w-3.5" /> Draft plan ready
-                    </span>
-                    Convention hall shortlist + AV crew + 25/50/25 payment plan.
-                  </div>
+                <div className="mt-5 space-y-2 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 text-xs text-white/75">
+                  <p className="font-mono text-[11px] text-white/85">POST /mcp</p>
+                  <p className="font-mono text-[11px] text-white/85">/api/connectors/keys</p>
+                  <Link
+                    href="/releases"
+                    className="mt-1 inline-flex items-center gap-1.5 font-bold text-accent hover:underline"
+                  >
+                    Explore MCP server &amp; connectors <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               </div>
             </div>

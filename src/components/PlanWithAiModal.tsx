@@ -115,7 +115,7 @@ export default function PlanWithAiModal({
         </form>
 
         <p className="border-t border-borderLight pt-4 text-xs leading-relaxed text-textSecondary">
-          Enquiries are sent only after you review your AI plan and an admin
+          Enquiries are sent only after you review your plan and an admin
           approves it in the planning studio.
         </p>
       </div>
