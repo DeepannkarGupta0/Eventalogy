@@ -237,7 +237,7 @@ export async function eventIntakeAgentNode(state: StateType): Promise<Partial<St
   const tools = [getEventTypesTool, getLocationsTool];
   const llm = getLLMProvider({ role: "chat", temperature: 0.1 });
 
-    const systemPrompt = `You are the Eventalogy Event Planner: warm, clear and practical. You help the user turn a short brief into a structured event plan.
+    const systemPrompt = `You are Stud, Eventalogy's event planner: warm, clear and practical. You help the user turn a short brief into a structured event plan.
 
 Ask for missing facts in this exact order, skipping anything already known:
 1. Event type (accept any custom type)

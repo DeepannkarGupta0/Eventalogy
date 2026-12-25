@@ -97,7 +97,7 @@ describe("Eventalogy MCP Server, Connector Keys & Transport Suite", () => {
           "generate_stage_cues",
           "create_event_workspace",
           "prepare_booking_checkout",
-          "plan_event_with_agent",
+          "plan_event",
         ])
       );
       expect(res.data.tools).toHaveLength(21);
@@ -234,7 +234,7 @@ describe("Eventalogy MCP Server, Connector Keys & Transport Suite", () => {
         expect(names).toContain("generate_stage_cues");
         expect(names).toContain("create_event_workspace");
         expect(names).toContain("prepare_booking_checkout");
-        expect(names).toContain("plan_event_with_agent");
+        expect(names).toContain("plan_event");
 
         // 2. validate_spatial_egress
         const egressRes = await client.callTool({
@@ -347,9 +347,9 @@ describe("Eventalogy MCP Server, Connector Keys & Transport Suite", () => {
         expect(checkoutJson.requiresHumanApproval).toBe(true);
         expect(checkoutJson.checkoutUrl).toContain(`checkoutBookingId=${checkoutJson.bookingId}`);
 
-        // 7. plan_event_with_agent
+        // 7. plan_event
         const planRes = await client.callTool({
-          name: "plan_event_with_agent",
+          name: "plan_event",
           arguments: {
             brief: "Plan a 300-guest corporate summit in Mumbai on 2026-12-20",
           },

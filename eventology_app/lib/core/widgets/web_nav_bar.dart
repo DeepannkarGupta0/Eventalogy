@@ -343,7 +343,7 @@ class _AccountMenuButton extends StatelessWidget {
           value: 'ai_chat',
           child: _MenuItemLabel(
             icon: Icons.auto_awesome_outlined,
-            label: 'AI Workspace',
+            label: 'Stud',
           ),
         ),
         const PopupMenuItem(

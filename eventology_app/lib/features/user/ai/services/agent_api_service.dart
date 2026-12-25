@@ -419,7 +419,7 @@ class AgentSessionController extends ChangeNotifier {
           _activeNode = null;
           break;
         case 'error':
-          _error = "The planning assistant couldn't finish this step. Try again or start a new plan.";
+          _error = "Stud couldn't finish this step. Try again or start a new plan.";
           _isStreaming = false;
           _activeNode = null;
           break;

@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+﻿import { randomUUID } from "crypto";
 import { z } from "zod";
 import { HumanMessage } from "@langchain/core/messages";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
@@ -130,7 +130,7 @@ export const MCP_TOOL_CATALOG: McpToolMetadata[] = [
   { name: "generate_floorplan_xml", category: "engineering", description: "Generate deterministic Draw.io mxGraphModel XML floorplan and embed URL.", requiresAuth: false },
   { name: "generate_stage_cues", category: "engineering", description: "Generate SMPTE show cues and curfew time-compression schedule.", requiresAuth: false },
   { name: "generate_concept_visual", category: "engineering", description: "Generate a photorealistic 8K event production concept render.", requiresAuth: true },
-  { name: "plan_event_with_agent", category: "planning", description: "Run Eventalogy's multi-agent LangGraph planner to produce recommendations and budget.", requiresAuth: true },
+  { name: "plan_event", category: "planning", description: "Create an Eventalogy event plan with recommendations and budget.", requiresAuth: true },
   { name: "create_event_workspace", category: "handoff", description: "Create a draft corporate event workspace and return its Eventalogy Studio URL.", requiresAuth: true },
   { name: "create_vendor_enquiry", category: "handoff", description: "Send a non-binding availability enquiry to a vendor for an event.", requiresAuth: true },
   { name: "prepare_booking_checkout", category: "handoff", description: "Validate availability and create a pending checkout URL for human approval (never auto-charges).", requiresAuth: true },
@@ -147,11 +147,11 @@ export function createEventalogyMcpServer(context: McpAuthContext): McpServer {
         tools: {},
       },
       instructions:
-        "Eventalogy MCP Server exposes deterministic corporate event discovery, NBC 2016 spatial safety proofs, Draw.io floorplans, show-cue timing, multi-agent planning, and two-step human-approved checkout links.",
+        "Eventalogy MCP Server exposes deterministic corporate event discovery, NBC 2016 spatial safety proofs, Draw.io floorplans, show-cue timing, structured event planning, and two-step human-approved checkout links.",
     }
   );
 
-  // ─── 1. Discovery & Pricing (Read-Only) ─────────────────────────────────────
+  // â”€â”€â”€ 1. Discovery & Pricing (Read-Only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   server.registerTool(
     "list_event_types",
@@ -365,7 +365,7 @@ export function createEventalogyMcpServer(context: McpAuthContext): McpServer {
     }
   );
 
-  // ─── 2. Deterministic Engineering & Production ────────────────────────────────
+  // â”€â”€â”€ 2. Deterministic Engineering & Production â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   server.registerTool(
     "validate_spatial_egress",
@@ -640,14 +640,14 @@ export function createEventalogyMcpServer(context: McpAuthContext): McpServer {
     }
   );
 
-  // ─── 3. Planning & Handoff Actions (Authenticated) ──────────────────────────
+  // â”€â”€â”€ 3. Planning & Handoff Actions (Authenticated) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   server.registerTool(
-    "plan_event_with_agent",
+    "plan_event",
     {
-      title: "Plan Event with Eventalogy Agent",
+      title: "Plan Event with Eventalogy",
       description:
-        "Invokes Eventalogy's LangGraph multi-agent planner to synthesize venue/vendor matches, budget breakdown, and an Eventalogy Studio URL.",
+        "Creates an Eventalogy plan with venue/vendor matches, budget breakdown, and an Eventalogy Studio URL.",
       inputSchema: {
         brief: z.string().describe("Corporate or event planning brief (city, date, guests, budget, requirements)"),
         eventId: z.string().optional().describe("Optional existing eventId to attach the planning session to"),

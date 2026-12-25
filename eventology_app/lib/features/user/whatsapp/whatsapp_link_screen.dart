@@ -343,7 +343,7 @@ class _WhatsAppLinkScreenState extends State<WhatsAppLinkScreen> {
         children: [
           if (_waLinked)
             const _StatusBanner(
-              text: 'WhatsApp is linked. You can now message the Eventalogy assistant on WhatsApp.',
+              text: 'WhatsApp is linked. You can now message Stud on WhatsApp.',
               isError: false,
             )
           else if (!_waCodeSent) ...[
@@ -542,7 +542,7 @@ class _WhatsAppLinkScreenState extends State<WhatsAppLinkScreen> {
         children: [
           if (_igLinked) ...[
             const _StatusBanner(
-              text: 'Instagram is linked. You can DM the Eventalogy assistant for event updates.',
+              text: 'Instagram is linked. You can DM Stud for event updates.',
               isError: false,
             ),
             const SizedBox(height: 12),
@@ -569,7 +569,7 @@ class _WhatsAppLinkScreenState extends State<WhatsAppLinkScreen> {
           ] else ...[
             if (_igConfigured == false) ...[
               const _StatusBanner(
-                text: 'Instagram assistant is not enabled on the server yet. You can generate a code now; DMs will work after admin adds Instagram credentials.',
+                text: 'Stud on Instagram is not enabled on the server yet. You can generate a code now; DMs will work after admin adds Instagram credentials.',
                 isError: true,
               ),
               const SizedBox(height: 12),

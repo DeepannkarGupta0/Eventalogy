@@ -91,7 +91,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
         ? 'Planning your event...'
         : hasSession
         ? 'Resume planning'
-        : 'Planning assistant';
+        : 'Stud';
 
     return Material(
       color: Colors.transparent,
@@ -101,8 +101,8 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
       child: Semantics(
         button: true,
         label: hasSession
-            ? 'Resume planning assistant'
-            : 'Open planning assistant',
+            ? 'Resume Stud'
+            : 'Open Stud',
         child: InkWell(
           onTap: () => setState(() => _isOpen = true),
           borderRadius: BorderRadius.circular(12),
@@ -175,7 +175,7 @@ class _FloatingAiConciergeState extends State<FloatingAiConcierge> {
           const SizedBox(width: 10),
           const Expanded(
             child: Text(
-              'Planning assistant',
+              'Stud',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textPrimary,
