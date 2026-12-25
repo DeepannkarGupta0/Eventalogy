@@ -21,6 +21,10 @@ export const metadata: Metadata = {
     "event milestone escrow",
   ],
   authors: [{ name: "Eventalogy International" }],
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
   openGraph: {
     title: "Eventalogy | Event Venues, Vendors & Production Platform",
     description:

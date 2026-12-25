@@ -60,14 +60,13 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand */}
           <div className="space-y-5 lg:col-span-4">
-            <Link href="/" className="flex items-center gap-3">
-              <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white font-display text-base font-extrabold text-ink">
-                E
-                <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-accent" />
-              </span>
-              <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-white">
-                EVENTALOGY
-              </span>
+            <Link href="/" className="inline-flex items-center" aria-label="Eventalogy home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/eventalogy-logo.png"
+                alt="Eventalogy — India ka apna event platform"
+                className="h-12 w-auto object-contain brightness-0 invert"
+              />
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-slate-400">
               The operating system for India&apos;s celebration &amp; experiential economy — AI
