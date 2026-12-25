@@ -345,3 +345,13 @@ Test every relevant route as: **guest, customer A, customer B, vendor A, vendor 
 - Backend `tsc --noEmit` clean; `instagram_messaging_service`, `instagram_agent_bridge`, `omnichannel_identity`, `mcp_server` suites passed (31 tests).
 - Flutter analyzer no errors; `studio_redesign_test.dart` passed (3 tests).
 - Android artifacts were not rebuilt in this small Instagram pass (previous artifacts remain valid; next full build will include the connector UI update).
+
+---
+
+## 16. "Stud" Agent Name & Website MCP-Only Cleanup - 25 Dec 2026
+
+- Renamed user-facing assistant labels to **Stud** across Flutter: app bar/tabs ("Stud"), empty chat prompt, floating launcher, planner buttons ("Stud" / "Open Stud"), error/help copy, and WhatsApp/Instagram connector messages. Backend intake prompt now introduces "Stud, Eventalogy's event planner"; concept visual artifact title is "Stud Visual Studio".
+- Website no longer reveals the agent: removed all visible "AI Planner / AI assistant / Eventic / Concierge / Agentic / skill" wording; home card now **MCP Server & Connectors** with `POST /mcp` and `/api/connectors/keys`; hero preview uses neutral "Sample plan preview"; releases page renamed **MCP Server, Connector Keys & Client Configs**, only MCP server/connector packages and client configs shown; removed Agentic bundle + SKILL.md cards and public `SKILL.md`; `llms.txt` / `llms-full.txt` rewritten for MCP server + connectors only.
+- Backend MCP tool `plan_event_with_agent` renamed to **`plan_event`**; catalog/server descriptions no longer mention "multi-agent"/LangGraph. `mcp_tool_registry.ts` and `mcp_server.test.ts` updated.
+- Verification: Flutter analyzer clean + **172 tests passed**; backend `tsc --noEmit` clean + `mcp_server.test.ts` **8 tests passed**; website `npm run build` passed; web studio rebuilt (93.0s) and deployed via clean worktree (`cdadcde`); backend deployed (Render `9f1f65f`); live checks: `/releases` 200 no "Agentic/AI agents", homepage no "AI Planner/concierge" and MCP card present; `/.well-known/mcp.json` has `plan_event` and no `plan_event_with_agent`/`multi-agent`; dynamic backend health 200. Android artifacts not rebuilt this pass (new "Stud" labels appear in web now; rebuild APK/AAB next build).
+- Note: other uncommitted website files from another process were left untouched and not included in the deploy worktree.
