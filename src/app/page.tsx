@@ -83,6 +83,11 @@ const PARTNER_LOGOS = [
   { name: "Master League", src: "/partners/master-league.jpg" },
   { name: "Legend90", src: "/partners/legend90.jpg" },
   { name: "DST India", src: "/partners/dst-india.jpg" },
+  { name: "Khelo India", src: "/partners/khelo-india.png" },
+  { name: "Startup Chhattisgarh", src: "/partners/startup-chhattisgarh.jpg" },
+  { name: "AI Impact Summit", src: "/partners/ai-impact-summit.jpg" },
+  { name: "SIS Entertainment", src: "/partners/sis-entertainment.jpg" },
+  { name: "TrendyAI", src: "/partners/trendyai.png" },
 ];
 
 const PAST_EVENTS = [
@@ -91,30 +96,42 @@ const PAST_EVENTS = [
     detail: "Operations, gating and infrastructure management across large-scale cricket league matchdays.",
     tags: ["Sports league", "Gating", "Infrastructure"],
     icon: Trophy,
+    image: "/past-work/ccpl-cscs.jpg",
   },
   {
     title: "Raipur Comedy Festival",
     detail: "Central India's biggest comedy festival — on-ground operations and production support.",
     tags: ["Live comedy", "Production"],
     icon: Mic2,
+    image: "/past-work/raipur-comedy-festival.jpg",
   },
   {
     title: "E-Summit NIT Raipur & Chhattisgarh Startup Summit 2025, Durg",
     detail: "Campus and startup summits handled from stage planning to delegate experience.",
     tags: ["Campus", "Summit"],
     icon: GraduationCap,
+    image: "/past-work/e-summit.jpg",
   },
   {
     title: "ISIE Formula Imperial & Indian Karting Race 2025",
     detail: "Ground operations for motorsport events, from gating to participant movement.",
     tags: ["Motorsport", "Operations"],
     icon: Briefcase,
+    image: "/past-work/formula-imperial.jpg",
   },
   {
     title: "AI Impact Summit 2026, Bharat & AIIMS Raipur programmes",
     detail: "Institutional programme operations and production execution for flagship summits.",
     tags: ["Institutional", "AI Summit"],
     icon: Landmark,
+    image: "/past-work/ai-impact-summit.jpg",
+  },
+  {
+    title: "Weddings, sangeets & private celebrations",
+    detail: "Entrance decor, stage and mandap setups, hospitality flow and on-day coordination.",
+    tags: ["Weddings", "Decor", "Coordination"],
+    icon: PartyPopper,
+    image: "/past-work/wedding-setup.jpg",
   },
 ];
 
@@ -545,18 +562,18 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center gap-1 text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-textMuted">
-              Worked &amp; collaborated with
+              Partners &amp; collaborators
             </p>
             <p className="text-sm text-textSecondary">
-              Institutions, campuses, brands and production platforms across India
+              Institutions, campuses, brands and production platforms we have worked with across India
             </p>
           </div>
           <div className="marquee-mask relative mt-7 overflow-hidden">
-            <div className="flex w-max animate-marquee items-center gap-4 hover:[animation-play-state:paused]">
+            <div className="flex w-max animate-marquee items-stretch gap-4 hover:[animation-play-state:paused]">
               {[...PARTNER_LOGOS, ...PARTNER_LOGOS].map((partner, index) => (
                 <div
                   key={partner.name + index}
-                  className="flex h-16 w-[142px] shrink-0 items-center justify-center rounded-2xl border border-borderLight bg-white px-3"
+                  className="flex h-[88px] w-[156px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-borderLight bg-white px-3 py-2.5"
                   title={partner.name}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -564,8 +581,11 @@ export default function HomePage() {
                     src={partner.src}
                     alt={partner.name}
                     loading="lazy"
-                    className="max-h-10 max-w-[116px] object-contain mix-blend-multiply"
+                    className="max-h-9 max-w-[122px] object-contain mix-blend-multiply"
                   />
+                  <span className="max-w-full truncate text-[10px] font-bold uppercase tracking-wide text-textMuted">
+                    {partner.name}
+                  </span>
                 </div>
               ))}
             </div>
@@ -1022,35 +1042,43 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {PAST_EVENTS.map((event, index) => (
               <div
                 key={event.title}
-                className={`card-lift relative overflow-hidden rounded-[1.6rem] border border-white/10 bg-white/[0.06] p-6 backdrop-blur-sm ${
-                  index === 0 ? "lg:col-span-2" : ""
-                }`}
+                className="card-lift relative overflow-hidden rounded-[1.6rem] border border-white/10 bg-white/[0.06] backdrop-blur-sm"
               >
-                <div className="flex items-start justify-between gap-4">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-accent">
+                <div className="relative h-44 w-full overflow-hidden bg-ink-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={event.image}
+                    alt={event.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
+                  <span className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-ink/70 text-brand-goldBright backdrop-blur">
                     <event.icon className="h-5 w-5" />
                   </span>
-                  <span className="font-display text-3xl font-extrabold text-white/10">
+                  <span className="absolute right-4 top-3 font-display text-3xl font-extrabold text-white/35">
                     0{index + 1}
                   </span>
                 </div>
-                <h3 className="mt-5 font-display text-lg font-bold tracking-tight text-white">
-                  {event.title}
-                </h3>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{event.detail}</p>
-                <div className="mt-5 flex flex-wrap gap-1.5">
-                  {event.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-white/70"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+                <div className="p-5">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-white">
+                    {event.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/60">{event.detail}</p>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {event.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-white/70"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             ))}
@@ -1061,11 +1089,22 @@ export default function HomePage() {
               <CheckCircle2 className="h-4 w-4 text-emerald-400" /> High-impact event portfolio
             </span>
             <span className="inline-flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Institutional & government programs
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Institutional &amp; government programs
             </span>
             <span className="inline-flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Sports leagues & live festivals
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Sports leagues &amp; live festivals
             </span>
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-white/10 pt-6 text-[11px] font-semibold text-white/55">
+            <span className="uppercase tracking-[0.16em] text-white/40">Our ecosystem</span>
+            {["Eventalogy BTS", "Eventalogy Live", "Eventalogy Media", "Eventalogy Productions", "Eventalogy Web/App", "Eventalogy Talent", "Eventalogy Campus"].map((branch) => (
+              <span
+                key={branch}
+                className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-white/70"
+              >
+                {branch}
+              </span>
+            ))}
           </div>
         </div>
       </section>
