@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import PlanWithAiModal from "@/components/PlanWithAiModal";
 import ShortlistButton from "@/components/ShortlistButton";
-import { mapApiVenue, mapApiVendor, getPublicApiBase } from "@/lib/catalogApi";
+import { mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
 import type { VenueItem, VendorItem } from "@/data/catalog";
 
 const VENUE_TYPES = ["All", "Heritage Palace", "Convention Hall", "Resort", "Outdoor Lawn"] as const;
@@ -75,7 +75,6 @@ function BrowseContent() {
 
   useEffect(() => {
     let cancelled = false;
-    const apiBase = getPublicApiBase();
     const qParam = searchQuery.trim() ? `&q=${encodeURIComponent(searchQuery.trim())}` : "";
 
     const load = async () => {
@@ -87,7 +86,7 @@ function BrowseContent() {
       }
 
       try {
-        const res = await fetch(`${apiBase}/api/public/catalog?tab=${activeTab}&page=${page}&limit=12${qParam}`);
+        const res = await fetch(`/api/catalog?tab=${activeTab}&page=${page}&limit=12${qParam}`);
         const data = await res.json().catch(() => null);
         if (!res.ok || !data?.success) {
           throw new Error("Catalog request failed");

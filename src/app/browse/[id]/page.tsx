@@ -16,7 +16,7 @@ import {
 import PlanWithAiModal from "@/components/PlanWithAiModal";
 import ShortlistButton from "@/components/ShortlistButton";
 import type { VenueItem, VendorItem } from "@/data/catalog";
-import { getPublicApiBase, mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
+import { mapApiVenue, mapApiVendor } from "@/lib/catalogApi";
 
 export default function BrowseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -32,9 +32,7 @@ export default function BrowseDetailPage({ params }: { params: Promise<{ id: str
     const load = async () => {
       setStatus("loading");
       try {
-        const res = await fetch(
-          `${getPublicApiBase()}/api/public/catalog/${encodeURIComponent(id)}`
-        );
+        const res = await fetch(`/api/catalog/${encodeURIComponent(id)}`);
         if (cancelled) return;
         if (res.status === 404) {
           setListing(null);
