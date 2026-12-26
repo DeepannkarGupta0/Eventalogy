@@ -93,33 +93,34 @@ export function PlanningRoadmap({ onOpenOutreach }: { onOpenOutreach: () => void
   const currentPhase = TIMELINE_PHASES[phaseIdx];
 
   return (
-    <section className="border-t border-ink/10 bg-surface py-16 lg:py-24">
+    <section className="border-t border-ink/10 bg-surface py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-2xl space-y-2.5">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="max-w-2xl space-y-4">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
               <CalendarClock className="h-3.5 w-3.5" />
               How it works
             </p>
-            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
+            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
               From first brief to event day
             </h2>
             <p className="text-sm text-textSecondary sm:text-base">
-              Click any phase to see what Eventalogy handles versus the quick approvals you make.
+              Click any phase to see what Eventalogy handles versus your approvals.
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenOutreach}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-ink/15 bg-background px-4 py-2.5 text-xs font-bold text-textPrimary transition hover:border-accent md:self-auto"
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-ink/15 bg-background px-5 py-2.5 text-xs font-bold text-textPrimary transition hover:border-accent md:self-auto"
           >
             <Mail className="h-3.5 w-3.5 text-accent-dark" />
             <span>Read sample outreach</span>
           </button>
         </div>
 
-        <div className="mt-10 rounded-[1.8rem] border border-ink/10 bg-background p-5 shadow-soft sm:p-7">
-          <div className="space-y-1.5 sm:space-y-3">
+        {/* Open-canvas Gantt Timeline (no outer box wrapper) */}
+        <div className="mt-14">
+          <div className="space-y-2.5 sm:space-y-4">
             {TIMELINE_PHASES.map((phase, idx) => {
               const active = idx === phaseIdx;
               return (
@@ -204,8 +205,8 @@ export function TrustFaq() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <section className="border-t border-ink/10 bg-surface py-16 lg:py-24">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+    <section className="border-t border-ink/10 bg-surface py-24 lg:py-32">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
         <div className="lg:col-span-4">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
             Common questions

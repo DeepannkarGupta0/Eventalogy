@@ -219,7 +219,7 @@ export default function HomePage() {
           }}
         />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 pb-10 pt-8 sm:gap-12 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-16 lg:pt-20">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 pb-12 pt-10 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8 lg:pb-24 lg:pt-24">
           <div className="space-y-5 sm:space-y-7 lg:col-span-7">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -637,11 +637,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ================= BENTO: 4-PILLAR STACK ================= */}
-      <section className="relative bg-background py-16 lg:py-24">
+      {/* ================= OPEN 4-PILLAR STACK (SPACIOUS, NO OUTER BOXES) ================= */}
+      <section className="relative bg-background py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div className="max-w-2xl space-y-3">
+            <div className="max-w-2xl space-y-4">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
                 The 4-pillar stack
               </p>
@@ -651,36 +651,34 @@ export default function HomePage() {
                 <span className="gradient-text-cool">An event operations stack.</span>
               </h2>
               <p className="max-w-xl text-sm leading-relaxed text-textSecondary sm:text-base">
-                Most portals stop at a phone number. Eventalogy connects guided planning, verified
-                supply, escrowed money and real on-ground execution.
+                Guided planning, verified supply, escrowed money and on-ground execution — all connected.
               </p>
             </div>
             <Link
               href="/services"
-              className="inline-flex items-center gap-1.5 self-start rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-bold text-textPrimary transition-colors hover:border-ink/35 md:self-auto"
+              className="inline-flex items-center gap-1.5 self-start rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-bold text-textPrimary transition-colors hover:border-ink/35 md:self-auto"
             >
               <span>Explore services</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          {/* Balanced 2x2 grid for event hosts */}
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {/* Open, wide-gapped 2x2 editorial pillars */}
+          <div className="mt-16 grid grid-cols-1 gap-x-16 gap-y-14 md:grid-cols-2">
             {/* 1. Guided planner & safe layouts */}
-            <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-white p-7 shadow-sm">
+            <div className="flex flex-col justify-between border-t border-ink/10 pt-8">
               <div>
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-goldLight text-brand-goldDark">
                   <ReceiptText className="h-5 w-5" />
                 </span>
-                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                <h3 className="mt-5 font-display text-2xl font-bold tracking-tight text-textPrimary">
                   Guided Planner &amp; Safe Layouts
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-textSecondary">
-                  Turn your date, city, guests and budget into an itinerary, category budget split
-                  and floorplan safety checks before you commit.
+                <p className="mt-2.5 max-w-md text-sm leading-relaxed text-textSecondary sm:text-base">
+                  Date, city, guests and budget turned into an itemised split and floorplan safety checks.
                 </p>
               </div>
-              <div className="mt-6 space-y-2 rounded-2xl border border-borderLight bg-background p-4">
+              <div className="mt-6 max-w-md space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-semibold">
                   <span className="text-textSecondary">Category budget</span>
                   <span className="text-textPrimary">100% mapped</span>
@@ -691,39 +689,38 @@ export default function HomePage() {
                   <AnimatedBar width="22%" className="h-full bg-accent-magenta" delay={0.34} />
                   <AnimatedBar width="10%" className="h-full bg-emerald-500" delay={0.46} />
                 </div>
-                <p className="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-emerald-700">
+                <p className="flex items-center gap-1.5 pt-1 text-xs font-semibold text-emerald-700">
                   <FileCheck2 className="h-3.5 w-3.5" /> Exit width &amp; capacity check passed
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setProofModal("breakdown")}
-                className="mt-5 inline-flex items-center gap-1.5 self-start text-xs font-bold text-accent-dark transition hover:text-textPrimary"
+                className="mt-6 inline-flex items-center gap-1.5 self-start text-sm font-bold text-accent-dark transition hover:text-textPrimary"
               >
                 <span>See sample breakdown</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
             {/* 2. Verified marketplace */}
-            <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-white p-7 shadow-sm">
+            <div className="flex flex-col justify-between border-t border-ink/10 pt-8">
               <div>
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                   <BadgeCheck className="h-5 w-5" />
                 </span>
-                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                <h3 className="mt-5 font-display text-2xl font-bold tracking-tight text-textPrimary">
                   Verified Marketplace
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-textSecondary">
-                  KYC/GST-vetted venues and partners across 20+ categories with transparent pricing
-                  and rate protection.
+                <p className="mt-2.5 max-w-md text-sm leading-relaxed text-textSecondary sm:text-base">
+                  KYC/GST-vetted venues and partners across 20+ categories with transparent pricing.
                 </p>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-2.5">
+              <div className="mt-6 flex max-w-md flex-wrap gap-2">
                 {["KYC verified", "GST compliant", "Rate protection", "20+ categories"].map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-background px-3 py-2 text-[11px] font-bold text-textPrimary"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-sm"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                     {tag}
@@ -732,69 +729,68 @@ export default function HomePage() {
               </div>
               <Link
                 href="/browse"
-                className="mt-5 inline-flex items-center gap-1.5 self-start text-xs font-bold text-accent-dark transition hover:text-textPrimary"
+                className="mt-6 inline-flex items-center gap-1.5 self-start text-sm font-bold text-accent-dark transition hover:text-textPrimary"
               >
                 <span>Browse verified catalog</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
             {/* 3. Milestone escrow */}
-            <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-brand-goldLight p-7 shadow-sm">
+            <div className="flex flex-col justify-between border-t border-ink/10 pt-8">
               <div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-accent-dark">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-goldLight text-accent-dark">
                   <LockKeyhole className="h-5 w-5" />
                 </span>
-                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                <h3 className="mt-5 font-display text-2xl font-bold tracking-tight text-textPrimary">
                   Milestone Escrow
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-textSecondary">
+                <p className="mt-2.5 max-w-md text-sm leading-relaxed text-textSecondary sm:text-base">
                   Money moves only when work moves — 25% booking, 50% production, 25% event day.
                 </p>
               </div>
-              <div className="mt-6 flex items-center gap-2">
+              <div className="mt-6 flex max-w-md items-center gap-3">
                 {[
                   ["25%", "Booking"],
                   ["50%", "Production"],
                   ["25%", "Event day"],
                 ].map(([pct, label], index) => (
-                  <div key={label} className="flex flex-1 items-center gap-2">
-                    <div className="flex-1 rounded-xl bg-white p-3 text-center shadow-sm">
-                      <p className="font-display text-lg font-extrabold text-textPrimary">{pct}</p>
-                      <p className="text-[10px] font-semibold text-textMuted">{label}</p>
+                  <div key={label} className="flex flex-1 items-center gap-3">
+                    <div>
+                      <p className="font-display text-2xl font-extrabold text-textPrimary">{pct}</p>
+                      <p className="text-[11px] font-semibold text-textMuted">{label}</p>
                     </div>
-                    {index < 2 && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" />}
+                    {index < 2 && <ArrowRight className="h-4 w-4 shrink-0 text-accent" />}
                   </div>
                 ))}
               </div>
               <button
                 type="button"
                 onClick={() => setProofModal("escrow")}
-                className="mt-5 inline-flex items-center gap-1.5 self-start text-xs font-bold text-accent-dark transition hover:text-textPrimary"
+                className="mt-6 inline-flex items-center gap-1.5 self-start text-sm font-bold text-accent-dark transition hover:text-textPrimary"
               >
                 <span>Preview escrow flow</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
             {/* 4. Dedicated coordinator */}
-            <div className="flex flex-col justify-between rounded-[1.8rem] border border-ink/10 bg-white p-7 shadow-sm">
+            <div className="flex flex-col justify-between border-t border-ink/10 pt-8">
               <div>
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-light text-accent-dark">
                   <UserCheck className="h-5 w-5" />
                 </span>
-                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
+                <h3 className="mt-5 font-display text-2xl font-bold tracking-tight text-textPrimary">
                   Dedicated Coordinator
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-textSecondary">
-                  A trained coordinator on-site to oversee vendors, arrivals, checklists, technical
-                  riders and D-day execution.
+                <p className="mt-2.5 max-w-md text-sm leading-relaxed text-textSecondary sm:text-base">
+                  A trained coordinator on-site overseeing vendors, arrivals, checklists and D-day cues.
                 </p>
               </div>
-              <div className="mt-6 grid grid-cols-1 gap-2 rounded-2xl bg-background p-4 sm:grid-cols-3">
+              <div className="mt-6 flex max-w-md flex-wrap gap-x-6 gap-y-2.5">
                 {["Vendor check-in", "Stage & sound check", "Guest flow & exits"].map((task) => (
-                  <p key={task} className="flex items-center gap-2 text-xs font-semibold text-textPrimary">
-                    <ClipboardList className="h-3.5 w-3.5 shrink-0 text-accent" />
+                  <p key={task} className="flex items-center gap-2 text-xs font-semibold text-textPrimary sm:text-sm">
+                    <ClipboardList className="h-4 w-4 shrink-0 text-accent" />
                     {task}
                   </p>
                 ))}
@@ -802,10 +798,10 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setProofModal("checklist")}
-                className="mt-5 inline-flex items-center gap-1.5 self-start text-xs font-bold text-accent-dark transition hover:text-textPrimary"
+                className="mt-6 inline-flex items-center gap-1.5 self-start text-sm font-bold text-accent-dark transition hover:text-textPrimary"
               >
                 <span>Try sample D-day checklist</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -822,7 +818,7 @@ export default function HomePage() {
       <QuickBriefBuilder />
 
       {/* ================= LIVE CATALOG ================= */}
-      <section className="bg-background py-16 lg:py-24">
+      <section className="bg-background py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div className="max-w-2xl space-y-3">
@@ -970,7 +966,7 @@ export default function HomePage() {
       </section>
 
       {/* ================= PAST WORK / TRACTION ================= */}
-      <section className="relative overflow-hidden bg-ink py-16 text-white lg:py-24">
+      <section className="relative overflow-hidden bg-ink py-24 text-white lg:py-32">
         <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-50" />
         <div
           className="pointer-events-none absolute inset-0"
@@ -1074,7 +1070,7 @@ export default function HomePage() {
       <TrustFaq />
 
       {/* ================= CLOSING CTA ================= */}
-      <section className="bg-background py-16 lg:py-24">
+      <section className="bg-background py-24 lg:py-32">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[2.2rem] border border-ink/10 bg-white p-7 shadow-card sm:p-10 lg:p-14">
             <div

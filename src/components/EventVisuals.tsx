@@ -120,24 +120,23 @@ export default function EventVisuals() {
   const focusedNode = ESCROW_NODES[escrowFocus];
 
   return (
-    <section className="border-b border-ink/10 bg-surface py-16 lg:py-24">
+    <section className="border-b border-ink/10 bg-surface py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl space-y-3">
+        <div className="max-w-2xl space-y-4">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
             Visual planning clarity
           </p>
-          <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
+          <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
             See where every rupee goes — and how it stays protected
           </h2>
           <p className="text-sm leading-relaxed text-textSecondary sm:text-base">
-            Switch event types, adjust a sample budget slider, or click milestone points to explore
-            how Eventalogy structures splits and escrow protection.
+            Switch event types, adjust the budget slider, or click any milestone to inspect how splits and escrow work.
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* ─── LEFT: INTERACTIVE BUDGET DONUT CHART ─── */}
-          <div className="rounded-[1.8rem] border border-ink/10 bg-background p-6 shadow-soft sm:p-7 lg:col-span-7">
+        <div className="mt-14 grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
+          {/* ─── LEFT: OPEN-CANVAS BUDGET DONUT CHART (NO OUTER BOX) ─── */}
+          <div className="lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-goldLight text-accent-dark">
