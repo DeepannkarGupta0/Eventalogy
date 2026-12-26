@@ -24,7 +24,6 @@ import {
   Landmark,
   Layers,
   LockKeyhole,
-  Mail,
   MapPin,
   MessageCircle,
   Mic2,
@@ -47,15 +46,7 @@ import ProofModals, { type ProofModalKind } from "@/components/ProofModals";
 import { AnimatedBar, CountUpNumber, Reveal } from "@/components/MotionPrimitives";
 import EventVisuals from "@/components/EventVisuals";
 import OutreachInboxModal from "@/components/OutreachInboxModal";
-import TrustExtras from "@/components/TrustExtras";
-
-const STEPS = [
-  { n: "01", title: "Share your brief", body: "Date, city, guest count, budget and the services you already know you need." },
-  { n: "02", title: "Eventalogy builds the plan", body: "Get a tailored itinerary, budget split and shortlist of matching venues and partners." },
-  { n: "03", title: "Compare real quotes", body: "Review itemised quotes from verified venues and production teams side by side." },
-  { n: "04", title: "Lock milestones in escrow", body: "Approve the plan and release payments against clear 25/50/25 milestones." },
-  { n: "05", title: "Run the show", body: "Track the schedule, coordinator checklist and payments in one live workspace." },
-];
+import { PlanningRoadmap, TrustFaq } from "@/components/TrustExtras";
 
 const PARTNER_LOGOS = [
   { name: "NIT Raipur", src: "/partners/nitrr.jpg" },
@@ -123,49 +114,6 @@ const PAST_EVENTS = [
     tags: ["Weddings", "Decor", "Coordination"],
     icon: PartyPopper,
     image: "/past-work/wedding-setup.jpg",
-  },
-];
-
-const USE_CASES = [
-  {
-    title: "Weddings & celebrations",
-    body: "Venues, catering, decor, photography and production for weddings, sangeets and receptions.",
-    tags: ["Mehendi", "Sangeet", "Reception"],
-    href: "/browse?tab=venues",
-    cta: "Browse venues",
-    icon: PartyPopper,
-    tint: "from-[#FBF3DE] via-[#FFFDF9] to-white",
-    iconBg: "bg-brand-goldDark text-white",
-  },
-  {
-    title: "Corporate & summits",
-    body: "Convention halls, stage and AV crews, delegate flows and one clear budget for launches and award nights.",
-    tags: ["Offsites", "Launches", "Awards"],
-    href: "/browse?tab=vendors",
-    cta: "Browse vendors",
-    icon: Briefcase,
-    tint: "from-[#F5F1E8] via-[#FFFDF9] to-white",
-    iconBg: "bg-ink text-brand-goldBright",
-  },
-  {
-    title: "Concerts & shows",
-    body: "Rigging, power, staging, safety checks and run-of-show planning for live music and ticketed shows.",
-    tags: ["Rigging", "Power", "Run of show"],
-    href: "/app",
-    cta: "Start a plan",
-    icon: Mic2,
-    tint: "from-[#FFFBEF] via-[#FFFDF8] to-white",
-    iconBg: "bg-brand-gold text-white",
-  },
-  {
-    title: "Government & campus",
-    body: "Public campaigns, convocations, festivals and university programmes with audited on-ground operations.",
-    tags: ["Govt events", "College fests"],
-    href: "/services",
-    cta: "See services",
-    icon: Landmark,
-    tint: "from-[#FFF6E0] via-[#FFFDF7] to-white",
-    iconBg: "bg-brand-emerald text-white",
   },
 ];
 
@@ -861,217 +809,17 @@ export default function HomePage() {
               </button>
             </div>
           </div>
-
-          {/* Slim developer integration strip — preserves MCP & connectors cleanly */}
-          <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-ink/10 bg-ink px-5 py-4 text-white sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-accent">
-                <Layers className="h-4 w-4" />
-              </span>
-              <p className="text-xs text-white/80 sm:text-sm">
-                <span className="font-bold text-white">For teams &amp; builders:</span> Connect
-                supported tools via the Eventalogy MCP Server &amp; scoped Studio Connectors.
-              </p>
-            </div>
-            <Link
-              href="/releases"
-              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-accent transition hover:text-white"
-            >
-              <span>Releases &amp; MCP docs</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
         </div>
       </section>
-
-      {/* ================= HOW IT WORKS ================= */}
-      <section className="border-y border-ink/10 bg-surface py-16 lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
-              How it works
-            </p>
-            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
-              From first brief to final cue
-            </h2>
-            <p className="text-sm leading-relaxed text-textSecondary sm:text-base">
-              Five guided steps replace the endless calls, spreadsheets and scattered quotes.
-            </p>
-          </div>
-
-          <div className="relative mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <motion.div
-              initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
-              style={{ transformOrigin: "left" }}
-              className="pointer-events-none absolute left-0 right-0 top-6 hidden border-t border-dashed border-accent/50 lg:block"
-            />
-            {STEPS.map((step, idx) => (
-              <Reveal key={step.n} delay={idx * 0.09} className="relative flex flex-col">
-              <div
-                className="relative flex h-full flex-col rounded-2xl border border-borderLight bg-background p-5 transition duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-soft"
-              >
-                <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ink font-display text-xs font-extrabold text-white ring-4 ring-surface">
-                  {step.n}
-                </span>
-                <h3 className="mt-4 font-display text-base font-bold tracking-tight text-textPrimary">
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-textSecondary">{step.body}</p>
-              </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-borderLight bg-background px-5 py-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-goldLight text-accent-dark">
-                <Mail className="h-4 w-4" />
-              </span>
-              <p className="text-xs text-textSecondary sm:text-sm">
-                <span className="font-bold text-textPrimary">Curious how vendor outreach looks?</span>{" "}
-                Preview structured sample threads for venues, AV riders and escrow terms.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOutreachOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-accent-dark"
-            >
-              <span>Read sample outreach</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ================= COMPARISON: OLD WAY VS EVENTALOGY ================= */}
-      <section className="relative overflow-hidden border-b border-ink/10 bg-surface py-16 lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
-              Why teams switch
-            </p>
-            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
-              Traditional planning vs one workspace
-            </h2>
-            <p className="text-sm leading-relaxed text-textSecondary sm:text-base">
-              Based on what actually goes wrong while planning events across India — and how
-              Eventalogy is built to remove each step of friction.
-            </p>
-          </div>
-
-          {/* Visual Before/After Benchmark Bars (honest qualitative comparison) */}
-          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {[
-              {
-                title: "Shortlisting & quote clarity",
-                oldLabel: "Old way · Scattered calls & PDFs",
-                oldWidth: "92%",
-                newLabel: "Eventalogy · One verified catalog",
-                newWidth: "24%",
-              },
-              {
-                title: "Payments & event-day tracking",
-                oldLabel: "Old way · Separate advances & manual chasing",
-                oldWidth: "88%",
-                newLabel: "Eventalogy · 25/50/25 escrow + live checklist",
-                newWidth: "28%",
-              },
-            ].map((bar) => (
-              <div
-                key={bar.title}
-                className="rounded-[1.4rem] border border-ink/10 bg-background p-5 sm:p-6"
-              >
-                <p className="font-display text-sm font-bold text-textPrimary">{bar.title}</p>
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <div className="flex items-baseline justify-between gap-3 text-xs text-textSecondary">
-                      <span className="min-w-0">{bar.oldLabel}</span>
-                      <span className="shrink-0 font-semibold text-textMuted">High effort</span>
-                    </div>
-                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white">
-                      <AnimatedBar width={bar.oldWidth} className="h-full rounded-full bg-slate-300" delay={0.1} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex items-baseline justify-between gap-3 text-xs font-semibold text-textPrimary">
-                      <span className="min-w-0">{bar.newLabel}</span>
-                      <span className="shrink-0 text-emerald-700">Streamlined</span>
-                    </div>
-                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white">
-                      <AnimatedBar width={bar.newWidth} className="h-full rounded-full bg-accent" delay={0.28} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 overflow-hidden rounded-[1.6rem] border border-ink/10 bg-white shadow-soft">
-            <div className="hidden grid-cols-[1.15fr_1fr_1.2fr] gap-4 border-b border-borderLight bg-background/70 px-6 py-4 text-[11px] font-bold uppercase tracking-[0.14em] text-textMuted md:grid">
-              <span>What slows you down</span>
-              <span>Old way</span>
-              <span className="text-accent-dark">With Eventalogy</span>
-            </div>
-            {[
-              {
-                area: "Finding venues & partners",
-                old: "12–15+ calls across scattered vendor networks",
-                next: "One live catalog with verified venues & production partners",
-              },
-              {
-                area: "Quotes & pricing",
-                old: "Opaque pricing and endless WhatsApp quote loops",
-                next: "Itemised quotes side by side with transparent details",
-              },
-              {
-                area: "Payments",
-                old: "Lump-sum advances and uncertainty on the event day",
-                next: "25/50/25 milestone escrow, released on sign-off",
-              },
-              {
-                area: "Vendor trust",
-                old: "Unvetted contacts with zero accountability",
-                next: "KYC/GST-vetted partners across 20+ categories",
-              },
-              {
-                area: "Event day",
-                old: "The host chasing every vendor and checklist",
-                next: "Dedicated on-ground coordinator with a live checklist",
-              },
-              {
-                area: "Layouts & safety",
-                old: "Guesswork on capacity, exits and power",
-                next: "Floorplan checks for exits, capacity and safety",
-              },
-            ].map((row) => (
-              <div
-                key={row.area}
-                className="grid grid-cols-1 gap-3 border-t border-borderLight px-5 py-5 first:border-t-0 md:grid-cols-[1.15fr_1fr_1.2fr] md:items-center md:gap-4 md:px-6"
-              >
-                <p className="font-display text-sm font-bold text-textPrimary">{row.area}</p>
-                <p className="flex items-start gap-2 text-sm leading-snug text-textSecondary">
-                  <X className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                  <span>{row.old}</span>
-                </p>
-                <p className="flex items-start gap-2 rounded-xl bg-[#FFFDF9] px-3 py-2 text-sm font-semibold leading-snug text-textPrimary md:-my-1">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>{row.next}</span>
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ================= 30-SECOND BRIEF BUILDER ================= */}
-      <QuickBriefBuilder />
 
       {/* ================= VISUAL PLANNING CHARTS (DONUT + ESCROW CURVE) ================= */}
       <EventVisuals />
+
+      {/* ================= INTERACTIVE ROADMAP + SAMPLE OUTREACH ================= */}
+      <PlanningRoadmap onOpenOutreach={() => setOutreachOpen(true)} />
+
+      {/* ================= 30-SECOND BRIEF BUILDER ================= */}
+      <QuickBriefBuilder />
 
       {/* ================= LIVE CATALOG ================= */}
       <section className="bg-background py-16 lg:py-24">
@@ -1098,40 +846,6 @@ export default function HomePage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-
-          {/* Live Catalog Proportional Mix Bar (real API numbers) */}
-          {counts.venues + counts.vendors > 0 && (
-            <div className="mt-6 rounded-2xl border border-ink/10 bg-white px-5 py-4 shadow-soft">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                <span className="text-textPrimary">
-                  Live supply mix · {(counts.venues + counts.vendors).toLocaleString("en-IN")} listings
-                </span>
-                <div className="flex flex-wrap items-center gap-4 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 text-textSecondary">
-                    <span className="h-2.5 w-2.5 rounded-full bg-accent" />
-                    Venues{" "}
-                    <strong className="text-textPrimary">
-                      {Math.round((counts.venues / (counts.venues + counts.vendors)) * 100)}%
-                    </strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-textSecondary">
-                    <span className="h-2.5 w-2.5 rounded-full bg-ink" />
-                    Partners{" "}
-                    <strong className="text-textPrimary">
-                      {Math.round((counts.vendors / (counts.venues + counts.vendors)) * 100)}%
-                    </strong>
-                  </span>
-                </div>
-              </div>
-              <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-surfaceElevated">
-                <div
-                  className="h-full shrink-0 bg-accent transition-all duration-700"
-                  style={{ width: `${Math.round((counts.venues / (counts.venues + counts.vendors)) * 100)}%` }}
-                />
-                <div className="h-full flex-1 bg-ink" />
-              </div>
-            </div>
-          )}
 
           {listingsLoading ? (
             <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -1255,86 +969,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ================= USE CASES ================= */}
-      <section className="border-y border-ink/10 bg-surface py-16 lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-dark">
-              Built for every stage
-            </p>
-            <h2 className="font-display text-3xl font-extrabold tracking-[-0.035em] text-textPrimary sm:text-4xl">
-              From a 50-guest birthday to a 15,000-seat show
-            </h2>
-          </div>
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {USE_CASES.map((item, idx) => (
-              <Reveal key={item.title} delay={idx * 0.07} className="flex">
-              <div
-                className={`card-lift flex w-full flex-col justify-between rounded-[1.6rem] border border-ink/10 bg-gradient-to-br ${item.tint} p-6`}
-              >
-                <div>
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.iconBg}`}>
-                    <item.icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-textPrimary">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-textSecondary">{item.body}</p>
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {item.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-ink/10 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-textSecondary"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <Link
-                  href={item.href}
-                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-textPrimary hover:text-accent-dark"
-                >
-                  <span>{item.cta}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-              </Reveal>
-            ))}
-          </div>
-
-          {/* Role-based quick paths ("Who Eventalogy is built for") */}
-          <div className="mt-10 border-t border-borderLight pt-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-textMuted">
-              Built for every team
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-              {[
-                { label: "Families & Weddings", note: "One plan & escrow", href: "/app" },
-                { label: "Corporate & HR", note: "Offsites & summits", href: "/browse?tab=venues" },
-                { label: "Campus & Govt", note: "Audited execution", href: "/services" },
-                { label: "Event Agencies", note: "Verified supply", href: "/browse?tab=vendors" },
-                { label: "Venues & Vendors", note: "List your inventory", href: "/partner" },
-              ].map((role) => (
-                <Link
-                  key={role.label}
-                  href={role.href}
-                  className="group flex items-center justify-between gap-2 rounded-2xl border border-borderLight bg-background px-4 py-3.5 transition hover:border-accent hover:bg-white"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-textPrimary group-hover:text-accent-dark">
-                      {role.label}
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] text-textMuted">{role.note}</p>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 text-textMuted transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent-dark" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ================= PAST WORK / TRACTION ================= */}
       <section className="relative overflow-hidden bg-ink py-16 text-white lg:py-24">
         <div className="pointer-events-none absolute inset-0 tech-grid-dark opacity-50" />
@@ -1433,22 +1067,11 @@ export default function HomePage() {
               <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Sports leagues &amp; live festivals
             </span>
           </div>
-          <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-white/10 pt-6 text-[11px] font-semibold text-white/55">
-            <span className="uppercase tracking-[0.16em] text-white/40">Our ecosystem</span>
-            {["Eventalogy BTS", "Eventalogy Live", "Eventalogy Media", "Eventalogy Productions", "Eventalogy Web/App", "Eventalogy Talent", "Eventalogy Campus"].map((branch) => (
-              <span
-                key={branch}
-                className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-white/70"
-              >
-                {branch}
-              </span>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* ================= TIMELINE, FORMAT SPOTLIGHT & TRUST FAQ ================= */}
-      <TrustExtras />
+      {/* ================= TRUST FAQ ================= */}
+      <TrustFaq />
 
       {/* ================= CLOSING CTA ================= */}
       <section className="bg-background py-16 lg:py-24">
