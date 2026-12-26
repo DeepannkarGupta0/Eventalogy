@@ -51,10 +51,15 @@ export default function Footer() {
   if (pathname?.startsWith("/masoom-sharma")) return null;
 
   return (
-    <footer className="relative z-10 overflow-hidden bg-ink px-4 py-16 text-slate-400 sm:px-6 lg:px-8">
+    <footer className="relative z-10 overflow-hidden bg-ink px-4 pb-24 pt-16 text-slate-300 sm:px-6 md:pb-12 lg:px-8">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-accent/20 blur-[100px]" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-accent-magenta/20 blur-[110px]" />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle 300px at 8% 18%, rgba(212,175,55,0.14) 0%, transparent 72%), radial-gradient(circle 300px at 92% 92%, rgba(197,155,39,0.12) 0%, transparent 72%)",
+        }}
+      />
 
       <div className="relative mx-auto max-w-7xl space-y-12">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
@@ -91,13 +96,13 @@ export default function Footer() {
                 <span>info@eventalogy.com</span>
               </a>
             </div>
-            <div className="space-y-1.5 text-xs text-slate-500">
+            <div className="space-y-1.5 text-xs text-slate-300">
               <p className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-slate-400" />
+                <Phone className="h-3.5 w-3.5 text-accent" />
                 +91 7217895106
               </p>
               <p className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                <MapPin className="h-3.5 w-3.5 text-accent" />
                 NIT Raipur, GE Road, Raipur, Chhattisgarh
               </p>
             </div>
@@ -142,27 +147,24 @@ export default function Footer() {
           </Link>
         </div>
 
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-300 sm:flex-row sm:items-center">
           <p>
             &copy; {new Date().getFullYear()} Eventalogy International Pvt Ltd. All rights reserved.
-            <span className="hidden sm:inline"> · CIN: U56210CT2026PTC021046</span>
+            <span className="hidden text-slate-400 sm:inline"> · CIN: U56210CT2026PTC021046</span>
           </p>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link href="/terms" className="transition-colors hover:text-slate-300">
+          <div className="flex flex-wrap items-center gap-5 md:pr-16">
+            <Link href="/terms" className="text-slate-300 transition-colors hover:text-white">
               Terms
             </Link>
-            <Link href="/privacy" className="transition-colors hover:text-slate-300">
+            <Link href="/privacy" className="text-slate-300 transition-colors hover:text-white">
               Privacy
             </Link>
-            <Link href="/escrow" className="transition-colors hover:text-slate-300">
+            <Link href="/escrow" className="text-slate-300 transition-colors hover:text-white">
               Escrow
             </Link>
-            <Link href="/releases" className="transition-colors hover:text-slate-300">
+            <Link href="/releases" className="text-slate-300 transition-colors hover:text-white">
               Releases
             </Link>
-            <a href="/llms.txt" className="transition-colors hover:text-slate-300">
-              llms.txt
-            </a>
           </div>
         </div>
       </div>
